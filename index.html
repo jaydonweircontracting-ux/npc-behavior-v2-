@@ -24,12 +24,12 @@ const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
 let W=0,H=0,dpr=1,seed=73421,camera={x:1100,y:760,zoom:1},drag=null;
 const clockDate=document.getElementById('gameDate'),clockTime=document.getElementById('gameTime');
 const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
-let gameMinutes=8*60,lastClockTick=performance.now();
+let gameMinutes=8*60,gameDay=1,lastClockTick=performance.now();
 function updateClock(now){
  const elapsed=Math.max(0,Math.min(1000,now-lastClockTick));lastClockTick=now;
  gameMinutes+=elapsed/1000*5;
- while(gameMinutes>=1440)gameMinutes-=1440;
- const totalDays=1,monthIndex=0,dayOfMonth=1,year=1;
+ while(gameMinutes>=1440){gameMinutes-=1440;gameDay++;}
+ const totalDays=gameDay,monthIndex=Math.floor((totalDays-1)/30)%12,dayOfMonth=((totalDays-1)%30)+1,year=Math.floor((totalDays-1)/360)+1;
  const hours=Math.floor(gameMinutes/60),minutes=Math.floor(gameMinutes%60);
  const period=hours<5?'Night':hours<7?'Dawn':hours<12?'Morning':hours<17?'Afternoon':hours<20?'Dusk':'Night';
  clockDate.textContent=months[monthIndex]+' '+dayOfMonth+' · Year '+year;
