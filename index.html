@@ -20,10 +20,10 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #npcUi{display:none;position:fixed;left:14px;top:120px;z-index:6;width:240px;padding:14px;border-radius:13px;background:#183b2be8;color:#f5f8ec;font:13px system-ui}#npcUi button{float:right}</style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0009</div>
+<div id="buildNumber">BUILD #0010</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
 <div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-days="1">+1 Day</button><button data-days="360">+1 Year</button><button data-days="36000">+100 Years</button><button data-days="360000">+1000 Years</button></div></div>
-<script>
+<div id='npcUi'><button id='npcClose'>✕</button><b id='npcName'></b><div id='npcInfo'></div></div><script>
 (()=>{
 const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
 let W=0,H=0,dpr=1,seed=73421,camera={x:1100,y:760,zoom:1},drag=null;
@@ -159,5 +159,5 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 </script>
-<div id='npcUi'><button id='npcClose'>✕</button><b id='npcName'></b><div id='npcInfo'></div></div></body>
+</body>
 </html>
