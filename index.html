@@ -1,5 +1,125 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>NPC World</title><style>html,body{margin:0;height:100%;overflow:hidden;background:#2e9e44}canvas{display:block;touch-action:none}</style></head><body><canvas id="c"></canvas><script>
-const BUILD=1;const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-let W,H;function resize(){W=cv.width=innerWidth;H=cv.height=innerHeight}addEventListener('resize',resize);resize();
-function draw(){ctx.fillStyle='#2e9e44';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.font='bold 14px sans-serif';ctx.fillText('BUILD '+BUILD,18,29);requestAnimationFrame(draw)}draw();
-</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>NPC World — Green World</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#244f31;color:#f4f7ef}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.hud{position:fixed;z-index:2;pointer-events:none}
+.top{top:14px;left:14px;right:14px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.panel{pointer-events:auto;background:rgba(18,34,25,.82);border:1px solid rgba(220,245,220,.17);box-shadow:0 8px 28px #10221755;backdrop-filter:blur(12px);border-radius:14px;padding:11px 14px}
+.brand{font-weight:750;letter-spacing:.02em;font-size:14px}.sub{font-size:11px;color:#b6cbb9;margin-top:3px}
+.actions{display:flex;gap:7px;pointer-events:auto}
+button{border:1px solid #ffffff24;background:#294a34;color:#f3f8f1;border-radius:10px;padding:9px 12px;font:600 12px inherit;cursor:pointer}
+button:hover{background:#3b6546}button:active{transform:translateY(1px)}
+.bottom{left:14px;bottom:14px;display:flex;gap:8px;align-items:flex-end}
+.legend{display:flex;gap:12px;align-items:center;font-size:11px;color:#d4e3d4}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.hint{position:fixed;right:15px;bottom:17px;color:#e2eee1a8;font-size:11px;text-shadow:0 1px 4px #18301f;pointer-events:none}
+@media(max-width:560px){.top{top:9px;left:9px;right:9px}.panel{padding:9px 10px}.actions{gap:5px}button{padding:9px}.bottom{left:9px;bottom:9px}.hint{right:10px;bottom:14px;font-size:10px}}
+</style>
+</head>
+<body>
+<canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
+<div class="hud top">
+ <div class="panel"><div class="brand">THE LIVING WORLD</div><div class="sub">A new world · Day 1 · Peaceful wilderness</div></div>
+ <div class="actions"><button id="newWorld">New world</button><button id="home">Recenter</button></div>
+</div>
+<div class="hud bottom">
+ <div class="panel legend">
+  <span><i class="dot" style="background:#54a9ff;box-shadow:0 0 8px #54a9ff"></i>Blue</span>
+  <span><i class="dot" style="background:#ff83b5;box-shadow:0 0 8px #ff83b5"></i>Pink</span>
+  <span>🌳 Trees</span><span>🪨 Rocks</span>
+ </div>
+</div>
+<div class="hint">Drag to explore · Pinch or scroll to zoom</div>
+<script>
+(()=>{
+const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
+let W=0,H=0,dpr=1,seed=73421,camera={x:1100,y:760,zoom:1},drag=null;
+const WORLD={w:2200,h:1520};
+let trees=[],rocks=[],bushes=[],flowers=[],grass=[],patches=[],pond={x:1530,y:440,rx:245,ry:155};
+let people=[{x:990,y:775,color:'#54a9ff',name:'Blue'},{x:1090,y:815,color:'#ff83b5',name:'Pink'}];
+function rngFactory(s){let a=s>>>0;return()=>{a+=0x6D2B79F5;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+let rand;
+function ellipse(x,y,rx,ry,fill,stroke){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke()}}
+function generate(){
+ rand=rngFactory(seed);trees=[];rocks=[];bushes=[];flowers=[];grass=[];patches=[];
+ for(let i=0;i<125;i++)patches.push({x:rand()*WORLD.w,y:rand()*WORLD.h,rx:60+rand()*170,ry:35+rand()*105,h:rand()});
+ for(let i=0;i<245;i++)grass.push({x:rand()*WORLD.w,y:rand()*WORLD.h,r:2+rand()*5,a:rand()*6.28});
+ for(let i=0;i<82;i++){let x=rand()*WORLD.w,y=rand()*WORLD.h;if(Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.35)continue;trees.push({x,y,s:.68+rand()*.8,h:rand()})}
+ for(let i=0;i<46;i++){let x=rand()*WORLD.w,y=rand()*WORLD.h;if(Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.2)continue;rocks.push({x,y,s:7+rand()*17,r:rand()})}
+ for(let i=0;i<74;i++)bushes.push({x:rand()*WORLD.w,y:rand()*WORLD.h,s:9+rand()*12})
+ for(let i=0;i<155;i++)flowers.push({x:rand()*WORLD.w,y:rand()*WORLD.h,c:['#f4df8a','#f5f1e7','#e9a6bd','#b8c9f1'][Math.floor(rand()*4)]})
+}
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
+function drawTree(t){
+ const x=t.x,y=t.y,s=t.s;
+ ellipse(x+3*s,y+9*s,19*s,7*s,'#285b35aa');
+ ctx.fillStyle='#755238';ctx.fillRect(x-4*s,y-8*s,8*s,23*s);
+ ellipse(x,y-18*s,19*s,20*s,'#24663a');
+ ellipse(x-10*s,y-23*s,12*s,14*s,'#2d7943');
+ ellipse(x+10*s,y-25*s,13*s,15*s,'#35864a');
+ ellipse(x-2*s,y-32*s,11*s,12*s,'#3c914f');
+ ellipse(x-6*s,y-26*s,5*s,5*s,'#63a95d88');
+}
+function drawRock(r){
+ let x=r.x,y=r.y,s=r.s;ellipse(x+2,y+5,s*1.1,s*.48,'#285c35aa');
+ ctx.beginPath();ctx.moveTo(x-s,y+2);ctx.lineTo(x-s*.72,y-s*.55);ctx.lineTo(x-s*.12,y-s*.9);ctx.lineTo(x+s*.7,y-s*.48);ctx.lineTo(x+s,y+2);ctx.closePath();ctx.fillStyle='#89958a';ctx.fill();ctx.strokeStyle='#68776c';ctx.lineWidth=2;ctx.stroke();
+ ctx.beginPath();ctx.moveTo(x-s*.55,y-s*.1);ctx.lineTo(x-s*.1,y-s*.68);ctx.lineTo(x+s*.12,y-s*.15);ctx.closePath();ctx.fillStyle='#b5beb2';ctx.fill();
+}
+function drawPond(){
+ ctx.save();ctx.translate(pond.x,pond.y);
+ ellipse(0,10,pond.rx+23,pond.ry+18,'#4d843f');
+ ellipse(0,0,pond.rx+12,pond.ry+9,'#b6c68b');
+ ellipse(0,-2,pond.rx,pond.ry,'#4d9d9a');
+ ellipse(-12,-9,pond.rx*.88,pond.ry*.82,'#61b4aa');
+ ctx.strokeStyle='#a6d8c0aa';ctx.lineWidth=4;
+ for(let i=0;i<5;i++){ctx.beginPath();ctx.ellipse(-35+i*25,-35+i*8,45+i*5,7,0,0,Math.PI*2);ctx.stroke()}
+ ctx.restore();
+}
+function draw(){
+ if(!W||!H)return;
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+ ctx.fillStyle='#244f31';ctx.fillRect(0,0,W,H);
+ ctx.save();ctx.translate(W/2,H/2);ctx.scale(camera.zoom,camera.zoom);ctx.translate(-camera.x,-camera.y);
+ // broad green ground
+ ctx.fillStyle='#70ad55';ctx.fillRect(0,0,WORLD.w,WORLD.h);
+ // soft natural variation
+ for(const p of patches){ellipse(p.x,p.y,p.rx,p.ry,p.h>.5?'#7db85d35':'#4d994b20')}
+ // distant meadow bands and low rolling clearings
+ for(let i=0;i<18;i++){let x=(i*173+seed%97)%WORLD.w,y=(i*281+seed%211)%WORLD.h;ellipse(x,y,90+(i%4)*28,24+(i%3)*13,'#9bc96a18')}
+ // pond and shoreline
+ drawPond();
+ // little ground tufts
+ for(const g of grass){ctx.save();ctx.translate(g.x,g.y);ctx.rotate(g.a);ctx.strokeStyle='#3f873f88';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-g.r,2);ctx.quadraticCurveTo(-g.r*.3,-g.r,g.r*.2,-g.r*.8);ctx.moveTo(0,3);ctx.quadraticCurveTo(g.r*.5,-g.r*.8,g.r,0);ctx.stroke();ctx.restore()}
+ // stones, shrubs, trees sorted by depth
+ const items=[...rocks.map(o=>({y:o.y,kind:'rock',o})),...bushes.map(o=>({y:o.y,kind:'bush',o})),...trees.map(o=>({y:o.y,kind:'tree',o}))].sort((a,b)=>a.y-b.y);
+ for(const it of items){if(it.kind==='tree')drawTree(it.o);else if(it.kind==='rock')drawRock(it.o);else{const b=it.o;ellipse(b.x,b.y+3,b.s*1.2,b.s*.55,'#285b35aa');ellipse(b.x,b.y,b.s,b.s*.72,'#397d42');ellipse(b.x-b.s*.5,b.y-2,b.s*.62,b.s*.58,'#478e49')}}
+ for(const f of flowers){ellipse(f.x,f.y,2.1,2.1,f.c)}
+ // characters
+ for(const p of people){
+  ellipse(p.x,p.y+10,13,5,'#244d32aa');
+  ellipse(p.x,p.y,10,10,p.color,'#f5fff0');
+  ellipse(p.x-3,p.y-4,3,3,'#ffffffaa');
+  ctx.font='600 13px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#315c38';ctx.strokeText(p.name,p.x,p.y-18);ctx.fillStyle='#fff';ctx.fillText(p.name,p.x,p.y-18);
+ }
+ // subtle world boundary
+ ctx.strokeStyle='#d5e8b244';ctx.lineWidth=8;ctx.strokeRect(0,0,WORLD.w,WORLD.h);
+ ctx.restore();
+}
+function screenToWorld(x,y){return{x:(x-W/2)/camera.zoom+camera.x,y:(y-H/2)/camera.zoom+camera.y}}
+canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,cx:camera.x,cy:camera.y};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;camera.x=drag.cx-(e.clientX-drag.x)/camera.zoom;camera.y=drag.cy-(e.clientY-drag.y)/camera.zoom;camera.x=Math.max(0,Math.min(WORLD.w,camera.x));camera.y=Math.max(0,Math.min(WORLD.h,camera.y));draw()});
+canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);
+canvas.addEventListener('wheel',e=>{e.preventDefault();let before=screenToWorld(e.clientX,e.clientY);camera.zoom=Math.max(.55,Math.min(2.2,camera.zoom*(e.deltaY<0?1.1:.9)));let after=screenToWorld(e.clientX,e.clientY);camera.x+=before.x-after.x;camera.y+=before.y-after.y;draw()},{passive:false});
+document.getElementById('newWorld').addEventListener('click',()=>{seed=(seed*1664525+1013904223)>>>0;generate();draw()});
+document.getElementById('home').addEventListener('click',()=>{camera={x:1100,y:760,zoom:1};draw()});
+generate();resize();addEventListener('resize',resize);
+})();
+</script>
+</body>
+</html>
