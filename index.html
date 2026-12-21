@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>NPC World</title><style>html,body{margin:0;height:100%;overflow:hidden;background:#2e9e44}canvas{display:block;touch-action:none}</style></head><body><canvas id="c"></canvas><script>
-const BUILD=2;const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const BUILD=3;const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let W,H,gameMinutes=480,cam={x:0,y:0,z:1,tz:1},selected=null,uiTab='stats';
 function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px'}addEventListener('resize',resize);resize();
 const trees=[],rocks=[],mush=[],grass=[],berries=[],poops=[];
@@ -30,7 +30,7 @@ cv.addEventListener('pointerup',e=>{pointers.delete(e.pointerId);if(pointers.siz
  tapStart=null});
 cv.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);pinchD=0});
 function say(n,t){n.bubbles.push({t,at:Date.now()});npcs.forEach(m=>m.conversations.push(n.name+": "+t))}
-function tick(){for(const n of npcs){n.food=Math.max(0,n.food-10/(8*60*60));n.water=Math.max(0,n.water-10/(8*60*60));if(n.food<=0)n.hp=Math.max(0,n.hp-10/(1*60*60))}}
+function tick(){for(const n of npcs){n.food=Math.max(0,n.food-10/(8*60*60));n.water=Math.max(0,n.water-10/(8*60*60));if(n.food<=0)n.hp=Math.max(0,n.hp-10/(1*60*60));if(n.hp<=0)n.dead=true}}
 function draw(){
  gameMinutes+=1/60;tick();
  const dpr=Math.min(devicePixelRatio||1,2);ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -50,7 +50,7 @@ function draw(){
  for(const n of npcs){
   ctx.fillStyle='rgba(255,235,120,0.35)';ctx.beginPath();ctx.moveTo(n.x,n.y);ctx.arc(n.x,n.y,70,n.face-0.5,n.face+0.5);ctx.closePath();ctx.fill();
   const sq=n.state==='bathroom'?Math.sin(Date.now()/150)*2+4:0;
-  ctx.fillStyle=n.color;ctx.beginPath();ctx.arc(n.x,n.y+sq,12,0,7);ctx.fill();
+  ctx.fillStyle=n.dead?'#888':n.color;ctx.beginPath();ctx.arc(n.x,n.y+sq,12,0,7);ctx.fill();
   ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(n.age,n.x,n.y+sq+4);
   n.bubbles.forEach((b,i)=>{ctx.font='12px sans-serif';const w=ctx.measureText(b.t).width+16;
    ctx.globalAlpha=Math.max(0.2,1-(Date.now()-b.at)/6000);ctx.fillStyle='#fff';ctx.beginPath();
