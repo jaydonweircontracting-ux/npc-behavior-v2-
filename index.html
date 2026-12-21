@@ -9,7 +9,8 @@
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#244f31;color:#f4f7ef}
 canvas{display:block;width:100%;height:100%;touch-action:none}
 
-#buildNumber{position:fixed;top:14px;right:14px;z-index:5;padding:8px 11px;border:1px solid #e7f2df35;border-radius:10px;background:#183b2bd9;box-shadow:0 5px 20px #10271955;backdrop-filter:blur(10px);font:650 11px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.08em;color:#e6f2df;pointer-events:none}\n#worldClock{position:fixed;top:14px;left:14px;z-index:5;pointer-events:none;padding:10px 14px;border:1px solid #e7f2df35;border-radius:13px;background:#183b2bd9;box-shadow:0 5px 20px #10271955;backdrop-filter:blur(10px);font-size:13px;line-height:1.35;color:#f5f8ec}
+#buildNumber{position:fixed;top:14px;right:14px;z-index:5;padding:8px 11px;border:1px solid #e7f2df35;border-radius:10px;background:#183b2bd9;box-shadow:0 5px 20px #10271955;backdrop-filter:blur(10px);font:650 11px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.08em;color:#e6f2df;pointer-events:none}
+#worldClock{position:fixed;top:14px;left:14px;z-index:5;pointer-events:none;padding:10px 14px;border:1px solid #e7f2df35;border-radius:13px;background:#183b2bd9;box-shadow:0 5px 20px #10271955;backdrop-filter:blur(10px);font-size:13px;line-height:1.35;color:#f5f8ec}
 #worldClock .date{font-weight:650;letter-spacing:.01em}
 #worldClock .time{font-variant-numeric:tabular-nums;color:#dcebd4;font-size:12px;margin-top:2px}
 #timeSkips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:9px;pointer-events:auto}
@@ -19,7 +20,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0008</div>\n<canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
+<div id="buildNumber">BUILD #0008</div>
+<canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
 <div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-days="1">+1 Day</button><button data-days="360">+1 Year</button><button data-days="36000">+100 Years</button><button data-days="360000">+1000 Years</button></div></div>
 <script>
 (()=>{
