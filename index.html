@@ -20,7 +20,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #npcUi{display:none;position:fixed;left:14px;top:120px;z-index:6;width:240px;padding:14px;border-radius:13px;background:#183b2be8;color:#f5f8ec;font:13px system-ui}#npcUi button{float:right}#liveMsg{position:fixed;top:50px;right:14px;z-index:5;padding:6px 10px;border-radius:9px;background:#183b2bd9;color:#f5f8ec;font:11px system-ui}</style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0013</div>
+<div id="buildNumber">BUILD #0014</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
 <div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-mins="60">+1 hr</button><button data-mins="600">+10 hr</button><button data-mins="1440">+1 Day</button></div></div>
 <div id='liveMsg'>checking…</div><div id='npcUi'><button id='npcClose'>✕</button><b id='npcName'></b><div id='npcInfo'></div></div><script>
@@ -49,7 +49,7 @@ document.querySelectorAll('#timeSkips button').forEach(button=>{
 });
 const WORLD={w:2200,h:1520};
 let trees=[],rocks=[],bushes=[],flowers=[],grass=[],patches=[],pond={x:1530,y:440,rx:245,ry:155};
-let people=[{x:990,y:775,color:'#54a9ff',name:'Blue',hp:10,food:10,water:10},{x:1090,y:815,color:'#ff83b5',name:'Pink',hp:10,food:10,water:10}];
+let people=[{x:990,y:775,color:'#54a9ff',name:'Blue',face:0,hp:10,food:10,water:10},{x:1090,y:815,color:'#ff83b5',name:'Pink',face:Math.PI,hp:10,food:10,water:10}];
 function rngFactory(s){let a=s>>>0;return()=>{a+=0x6D2B79F5;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 let rand;
 function ellipse(x,y,rx,ry,fill,stroke){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke()}}
@@ -109,6 +109,7 @@ function draw(){
  for(const f of flowers){ellipse(f.x,f.y,2.1,2.1,f.c)}
  // characters
  for(const p of people){
+  ctx.fillStyle='rgba(255,235,120,0.35)';ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.arc(p.x,p.y,90,p.face-0.5,p.face+0.5);ctx.closePath();ctx.fill();
   ellipse(p.x,p.y+10,13,5,'#244d32aa');
   ellipse(p.x,p.y,10,10,p.color,'#f5fff0');
   ellipse(p.x-3,p.y-4,3,3,'#ffffffaa');
@@ -159,7 +160,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=13;
+const MY_BUILD=14;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
