@@ -17,10 +17,10 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #timeSkips button{border:1px solid #dcebd433;border-radius:7px;background:#315b40;color:#f4f7ef;padding:7px 9px;font:600 11px system-ui;white-space:nowrap;cursor:pointer}
 #timeSkips button:active{background:#527e56;transform:scale(.97)}
 @media(max-width:560px){#buildNumber{top:10px;right:10px;padding:7px 9px;font-size:10px}#worldClock{top:10px;left:10px;padding:8px 11px;font-size:12px}#timeSkips button{padding:7px 6px;font-size:10px}}
-</style>
+#npcUi{display:none;position:fixed;left:14px;top:120px;z-index:6;width:240px;padding:14px;border-radius:13px;background:#183b2be8;color:#f5f8ec;font:13px system-ui}#npcUi button{float:right}</style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0008</div>
+<div id="buildNumber">BUILD #0009</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
 <div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-days="1">+1 Day</button><button data-days="360">+1 Year</button><button data-days="36000">+100 Years</button><button data-days="360000">+1000 Years</button></div></div>
 <script>
@@ -142,12 +142,22 @@ function zoomAt(x,y,factor){const before=screenToWorld(x,y);camera.zoom=Math.max
 canvas.addEventListener('pointerdown',e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});canvas.setPointerCapture(e.pointerId);if(pointers.size===1){drag={x:e.clientX,y:e.clientY,cx:camera.x,cy:camera.y}}else if(pointers.size===2){drag=null;const pts=[...pointers.values()];pinchStart={distance:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),zoom:camera.zoom,world:screenToWorld((pts[0].x+pts[1].x)/2,(pts[0].y+pts[1].y)/2)}}});
 canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2&&pinchStart){const pts=[...pointers.values()],dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),midX=(pts[0].x+pts[1].x)/2,midY=(pts[0].y+pts[1].y)/2;camera.zoom=Math.max(.55,Math.min(2.5,pinchStart.zoom*dist/Math.max(1,pinchStart.distance)));const under=screenToWorld(midX,midY);camera.x+=pinchStart.world.x-under.x;camera.y+=pinchStart.world.y-under.y;draw()}else if(drag){camera.x=drag.cx-(e.clientX-drag.x)/camera.zoom;camera.y=drag.cy-(e.clientY-drag.y)/camera.zoom;camera.x=Math.max(0,Math.min(WORLD.w,camera.x));camera.y=Math.max(0,Math.min(WORLD.h,camera.y));draw()}});
 function endPointer(e){pointers.delete(e.pointerId);if(pointers.size<2)pinchStart=null;if(pointers.size===1){const p=[...pointers.values()][0];drag={x:p.x,y:p.y,cx:camera.x,cy:camera.y}}else if(!pointers.size)drag=null}
-canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointercancel',endPointer);
+let tapStart=null;
+canvas.addEventListener('pointerdown',e=>{tapStart={x:e.clientX,y:e.clientY}});
+canvas.addEventListener('pointerup',e=>{endPointer(e);
+ if(tapStart&&Math.hypot(e.clientX-tapStart.x,e.clientY-tapStart.y)<12){
+  const w=screenToWorld(e.clientX,e.clientY);
+  const p=people.find(p=>Math.hypot(p.x-w.x,p.y-w.y)<40);
+  if(p){document.getElementById('npcName').textContent=p.name;
+   document.getElementById('npcInfo').textContent='x '+Math.round(p.x)+'  y '+Math.round(p.y);
+   document.getElementById('npcUi').style.display='block'}}
+ tapStart=null});
+document.getElementById('npcClose').onclick=()=>document.getElementById('npcUi').style.display='none';canvas.addEventListener('pointercancel',endPointer);
 canvas.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,e.deltaY<0?1.1:1/1.1)},{passive:false});
 generate();resize();addEventListener('resize',resize);
 function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)}
 requestAnimationFrame(clockLoop);
 })();
 </script>
-</body>
+<div id='npcUi'><button id='npcClose'>✕</button><b id='npcName'></b><div id='npcInfo'></div></div></body>
 </html>
