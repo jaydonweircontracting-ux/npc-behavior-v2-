@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>NPC World</title><style>html,body{margin:0;height:100%;overflow:hidden;background:#2e9e44}canvas{display:block;touch-action:none}</style></head><body><canvas id="c"></canvas><script>
-const BUILD=5;const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const BUILD=6;const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let W,H,gameMinutes=480,cam={x:0,y:0,z:1,tz:1},selected=null,uiTab='stats';
 function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px'}addEventListener('resize',resize);resize();
 const trees=[],rocks=[],mush=[],grass=[],berries=[],poops=[];
@@ -13,7 +13,7 @@ for(let i=0;i<60;i++)berries.push({...offRiver(),amt:16});
 const R=()=>1+Math.floor(Math.random()*10);
 const MALE=['Thomas','James','John','Peter','David','Michael','Robert','William','Henry','George'];const FEMALE=['Eliza','Mary','Anna','Sarah','Emma','Laura','Kate','Nina','Clara','Rosa'];
 const LAST=['Stone','River','Wolf','Oak','Fern','Clay','Hawk','Bear','Elm','Fox','Ash','Brook','Field','Hill','Lake','Marsh','North','Pine','Reed','Vale'];
-function makeNpc(x){const female=Math.random()<0.5;const first=(female?FEMALE:MALE)[Math.floor(Math.random()*10)];const name=first+' '+LAST[Math.floor(Math.random()*LAST.length)];return{x,y:0,color:female?'#ff5fa2':'#3a7bd5',gender:female?'Female':'Male',name,age:18+Math.floor(Math.random()*23),hp:10,food:10,water:10,face:0,bubbles:[],memories:[],discoveries:[],relationships:{},conversations:[]}}
+function makeNpc(x){const female=Math.random()<0.5;const first=(female?FEMALE:MALE)[Math.floor(Math.random()*10)];const name=first+' '+LAST[Math.floor(Math.random()*LAST.length)];return{x,y:0,color:female?'#ff5fa2':'#3a7bd5',gender:female?'Female':'Male',name,age:18+Math.floor(Math.random()*23),hp:10,food:10,water:10,inventory:{berries:0,mushrooms:0},tx:0,ty:0,face:0,bubbles:[],memories:[],discoveries:[],relationships:{},conversations:[]}}
 const npcs=[makeNpc(0)];
 let drag=null,tapStart=null;const pointers=new Map();let pinchD=0;
 cv.addEventListener('pointerdown',e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});drag={x:e.clientX,y:e.clientY};tapStart={x:e.clientX,y:e.clientY}});
@@ -30,7 +30,29 @@ cv.addEventListener('pointerup',e=>{pointers.delete(e.pointerId);if(pointers.siz
  tapStart=null});
 cv.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);pinchD=0});
 function say(n,t){n.bubbles.push({t,at:Date.now()});npcs.forEach(m=>m.conversations.push(n.name+": "+t))}
-function tick(){for(const n of npcs){n.food=Math.max(0,n.food-10/(8*60*60));n.water=Math.max(0,n.water-10/(8*60*60));if(n.food<=0||n.water<=0)n.hp=Math.max(0,n.hp-10/(1*60*60));if(n.hp<=0)n.dead=true}}
+function tick(){for(const n of npcs){if(n.dead)continue;
+ n.food=Math.max(0,n.food-10/(8*60*60));n.water=Math.max(0,n.water-10/(8*60*60));
+ if(n.food<=0||n.water<=0)n.hp=Math.max(0,n.hp-10/(1*60*60));if(n.hp<=0)n.dead=true;
+ // eat from inventory at 4-5
+ if(n.food<=5&&(n.inventory.berries>0||n.inventory.mushrooms>0)){
+  if(n.inventory.berries>0){n.inventory.berries--;n.food=Math.min(10,n.food+3)}
+  else{n.inventory.mushrooms--;n.food=Math.min(10,n.food+3)}}
+ // seek water <=6, priority <=3
+ let target=null;
+ if(n.water<=6){target={x:n.x,y:riverY(n.x)-15,kind:'water',pri:n.water<=3?2:1}}
+ if(n.food<=6){const src=[...berries.filter(b=>b.amt>0).map(b=>({...b,kind:'berry',ref:b})),...mush.map(m=>({...m,kind:'mushroom',ref:m}))].sort((a,b)=>Math.hypot(a.x-n.x,a.y-n.y)-Math.hypot(b.x-n.x,b.y-n.y))[0];
+  if(src&&(!target||n.food<=3))target={x:src.x,y:src.y,kind:src.kind,ref:src.ref}}
+ if(target){n.tx=target.x;n.ty=target.y;
+  const d=Math.hypot(n.tx-n.x,n.ty-n.y);
+  if(d>10){n.face=Math.atan2(n.ty-n.y,n.tx-n.x);n.x+=Math.cos(n.face)*0.8;n.y+=Math.sin(n.face)*0.8}
+  else{
+   if(target.kind==='water'){n.water=Math.min(10,n.water+5)}
+   else if(target.kind==='berry'&&target.ref.amt>0){target.ref.amt-=4;n.inventory.berries+=4}
+   else if(target.kind==='mushroom'){const i=mush.indexOf(target.ref);if(i>=0){mush.splice(i,1);n.inventory.mushrooms++}}
+  }
+ }
+ const ry=riverY(n.x);if(n.y>ry&&n.y<ry+60)n.y=ry-2;
+}}
 function draw(){
  gameMinutes+=1/60;tick();
  const dpr=Math.min(devicePixelRatio||1,2);ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -66,13 +88,13 @@ function draw(){
  const hh=Math.floor(gameMinutes/60)%24,mm=Math.floor(gameMinutes%60),ap=hh>=12?'PM':'AM',h12=hh%12||12;
  ctx.fillText('June 1, Year 0001 BC  '+h12+':'+String(mm).padStart(2,'0')+' '+ap,W-100,32);
  ['+1h','+4h','+10h'].forEach((b,i)=>{ctx.fillStyle='rgba(0,0,0,0.55)';ctx.fillRect(W-190+i*62,48,56,28);ctx.fillStyle='#fff';ctx.fillText(b,W-162+i*62,67)});
- if(selected){ctx.fillStyle='rgba(0,0,0,0.82)';ctx.fillRect(10,60,300,190);
+ if(selected){ctx.fillStyle='rgba(0,0,0,0.82)';ctx.fillRect(10,60,300,230);
   ctx.fillStyle='#c0392b';ctx.fillRect(260,70,40,30);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='bold 14px sans-serif';ctx.fillText('✕',280,90);
   ctx.textAlign='left';ctx.font='bold 16px sans-serif';ctx.fillText(selected.name+'  '+selected.gender+'  Age '+selected.age,20,95);
   ctx.font='13px sans-serif';
   [['HP',selected.hp.toFixed(1),'#e74c3c'],['Hunger',selected.food.toFixed(1),'#e67e22'],['Thirst',selected.water.toFixed(1),'#3498db']].forEach((b,i)=>{
    ctx.fillStyle='#fff';ctx.fillText(b[0]+' '+b[1]+'/10',20,125+i*35);
-   ctx.fillStyle='#333';ctx.fillRect(110,112+i*35,180,16);ctx.fillStyle=b[2];ctx.fillRect(110,112+i*35,180*b[1]/10,16)})}
+   ctx.fillStyle='#333';ctx.fillRect(110,112+i*35,180,16);ctx.fillStyle=b[2];ctx.fillRect(110,112+i*35,180*b[1]/10,16)});ctx.fillStyle='#fff';ctx.fillText('Inventory: Berries '+selected.inventory.berries+'  Mushrooms '+selected.inventory.mushrooms,20,235)}
  requestAnimationFrame(draw);
 }
 draw();window.__world={npcs,trees,rocks};
