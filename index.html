@@ -12,9 +12,6 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .top{top:14px;left:14px;right:14px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .panel{pointer-events:auto;background:rgba(18,34,25,.82);border:1px solid rgba(220,245,220,.17);box-shadow:0 8px 28px #10221755;backdrop-filter:blur(12px);border-radius:14px;padding:11px 14px}
 .brand{font-weight:750;letter-spacing:.02em;font-size:14px}.sub{font-size:11px;color:#b6cbb9;margin-top:3px}
-.actions{display:flex;gap:7px;pointer-events:auto}
-button{border:1px solid #ffffff24;background:#294a34;color:#f3f8f1;border-radius:10px;padding:9px 12px;font:600 12px inherit;cursor:pointer}
-button:hover{background:#3b6546}button:active{transform:translateY(1px)}
 
 .bottom{left:14px;bottom:14px;display:flex;gap:8px;align-items:flex-end}
 .legend{display:flex;gap:12px;align-items:center;font-size:11px;color:#d4e3d4}
@@ -27,7 +24,6 @@ button:hover{background:#3b6546}button:active{transform:translateY(1px)}
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
 <div class="hud top">
  <div class="panel"><div class="brand">THE LIVING WORLD</div><div class="sub">A new world · Day 1 · Peaceful wilderness</div></div>
- <div class="actions"><button id="newWorld">New world</button><button id="home">Recenter</button></div>
 </div>
 <div class="hud bottom">
  <div class="panel legend">
@@ -116,12 +112,10 @@ function screenToWorld(x,y){return{x:(x-W/2)/camera.zoom+camera.x,y:(y-H/2)/came
 const pointers=new Map();let pinchStart=null;
 function zoomAt(x,y,factor){const before=screenToWorld(x,y);camera.zoom=Math.max(.55,Math.min(2.5,camera.zoom*factor));const after=screenToWorld(x,y);camera.x+=before.x-after.x;camera.y+=before.y-after.y;camera.x=Math.max(0,Math.min(WORLD.w,camera.x));camera.y=Math.max(0,Math.min(WORLD.h,camera.y));draw()}
 canvas.addEventListener('pointerdown',e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});canvas.setPointerCapture(e.pointerId);if(pointers.size===1){drag={x:e.clientX,y:e.clientY,cx:camera.x,cy:camera.y}}else if(pointers.size===2){drag=null;const pts=[...pointers.values()];pinchStart={distance:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),zoom:camera.zoom,world:screenToWorld((pts[0].x+pts[1].x)/2,(pts[0].y+pts[1].y)/2)}}});
-canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2&&pinchStart){const pts=[...pointers.values()],dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),midX=(pts[0].x+pts[1].x)/2,midY=(pts[0].y+pts[1].y)/2;camera.zoom=Math.max(.55,Math.min(2.5,pinchStart.zoom*dist/Math.max(1,pinchStart.distance)));const under=screenToWorld(midX,midY);camera.x+=pinchStart.world.x-under.x;camera.y+=pinchStart.world.y-under.y;updateZoomLabel();draw()}else if(drag){camera.x=drag.cx-(e.clientX-drag.x)/camera.zoom;camera.y=drag.cy-(e.clientY-drag.y)/camera.zoom;camera.x=Math.max(0,Math.min(WORLD.w,camera.x));camera.y=Math.max(0,Math.min(WORLD.h,camera.y));draw()}});
+canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2&&pinchStart){const pts=[...pointers.values()],dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),midX=(pts[0].x+pts[1].x)/2,midY=(pts[0].y+pts[1].y)/2;camera.zoom=Math.max(.55,Math.min(2.5,pinchStart.zoom*dist/Math.max(1,pinchStart.distance)));const under=screenToWorld(midX,midY);camera.x+=pinchStart.world.x-under.x;camera.y+=pinchStart.world.y-under.y;draw()}else if(drag){camera.x=drag.cx-(e.clientX-drag.x)/camera.zoom;camera.y=drag.cy-(e.clientY-drag.y)/camera.zoom;camera.x=Math.max(0,Math.min(WORLD.w,camera.x));camera.y=Math.max(0,Math.min(WORLD.h,camera.y));draw()}});
 function endPointer(e){pointers.delete(e.pointerId);if(pointers.size<2)pinchStart=null;if(pointers.size===1){const p=[...pointers.values()][0];drag={x:p.x,y:p.y,cx:camera.x,cy:camera.y}}else if(!pointers.size)drag=null}
 canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointercancel',endPointer);
 canvas.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,e.deltaY<0?1.1:1/1.1)},{passive:false});
-document.getElementById('newWorld').addEventListener('click',()=>{seed=(seed*1664525+1013904223)>>>0;generate();draw()});
-document.getElementById('home').addEventListener('click',()=>{camera={x:1100,y:760,zoom:1};updateZoomLabel();draw()});
 generate();resize();addEventListener('resize',resize);
 })();
 </script>
