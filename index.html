@@ -374,10 +374,11 @@ function makeDialogue(speaker,listener,topic,stage,first){
  if(first){
   const lines=[
    ()=>chooseLine(speaker,'intro-a',['Hello. I do not think we have met. I am '+self+'.','Good day. My name is '+self+'. What should I call you?','Oh, hello. I am '+self+'. I have not spoken with you before.']),
-   ()=>chooseLine(speaker,'intro-b',['It is good to meet you, '+name+'. What brings you out here?','Nice to meet you. Have you been living around here long?','I am glad we crossed paths. What have you been doing today?']),
-   ()=>chooseLine(speaker,'intro-c',['I will remember your name. It is nice not to be alone out here.','I hope we meet again. It helps to know who lives nearby.','Well, '+name+', I should get on. I am sure we will speak again.'])
+   ()=>chooseLine(speaker,'intro-b',['I am '+self+'. It is good to meet you. Have you been around here long?','My name is '+self+'. Nice to meet you. Are you exploring too?','I am '+self+'. I have been trying to learn my way around. What about you?']),
+   ()=>chooseLine(speaker,'intro-c',['Not very long. I am still learning what is around us.','I have been here a little while, but there is plenty I have not discovered.','I am finding my feet. There is more to this place than I first thought.']),
+   ()=>chooseLine(speaker,'intro-d',['Then perhaps we will cross paths again. It is good to know someone nearby.','I hope we speak again. It makes this place feel a little less unfamiliar.','Well, it was nice meeting you. I should get back to what I was doing.'])
   ];
-  return lines[Math.min(stage,2)]();
+  return lines[Math.min(stage,3)]();
  }
  const firstName=name;
  const context=currentContext(speaker);
@@ -485,7 +486,7 @@ function socialTick(mins){
  for(let i=0;i<alive.length;i++)for(let j=i+1;j<alive.length;j++){
   const a=alive[i],b=alive[j],key=[a.id,b.id].sort().join('|');
   if(activeTalks[key]||totalGameMins<(a.socialUntil||0)||totalGameMins<(b.socialUntil||0))continue;
-  if(Math.hypot(a.x-b.x,a.y-b.y)>105)continue;
+  if(Math.hypot(a.x-b.x,a.y-b.y)>150)continue;
   const ra=relation(a,b);
   if(totalGameMins-(ra.lastTalk||-1e9)<90)continue;
   startTalk(a,b);
