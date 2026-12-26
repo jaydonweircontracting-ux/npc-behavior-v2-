@@ -22,7 +22,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <body>
 <div id="buildNumber">BUILD #0043</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-mins="60">+1 hr</button><button data-mins="600">+10 hr</button><button data-mins="1440">+1 Day</button><button id="hideSkip">Hide</button></div></div>
+<div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-mins="60">+1 hr</button><button data-mins="600">+10 hr</button><button data-mins="1440">+1 Day</button><button id="hideSkip">Hide</button><button id="resetSave">New game</button></div></div>
 <div id='liveMsg'>checking…</div><div id='npcUi'><button id='npcClose'>✕</button><b id='npcName'></b><div class='tabs'><button id='tabStats'>Stats</button><button id='tabInv'>Inventory</button><button id='tabMem'>Memory</button><button id='tabDisc'>Discovery</button><button id='tabThought'>Thoughts</button><button id='tabFeel'>Feelings</button><button id='tabRel'>Relationship</button><button id='tabConv'>Conversation</button><button id='tabGoals'>Goals</button><button id='tabPri'>Priority</button><button id='tabCraft'>Crafting</button><button id='tabStudy'>Study</button><button id='tabCombat'>Combat</button><button id='tabSkills'>Skills</button><button id='tabStatPts'>Stat Points</button></div><div id='npcInfo'></div><div id='npcInv' style='display:none'>Empty</div><div id='npcMem' style='display:none'>No memories</div><div id='npcDisc' style='display:none'>No discoveries</div><div id='npcThought' style='display:none'>—</div><div id='npcFeel' style='display:none'>—</div><div id='npcRel' style='display:none'>No relationships</div><div id='npcConv' style='display:none'>No conversation</div><div id='npcGoals' style='display:none'>No goals</div><div id='npcPri' style='display:none'>1. Stay alive — HP not hitting 0</div><div id='npcCraft' style='display:none'>Nothing to craft</div><div id='npcStudy' style='display:none'>Nothing studied</div><div id='npcCombat' style='display:none'>Combat Level 1</div><div id='npcSkills' style='display:none'>No skills yet</div><div id='npcStatPts' style='display:none'>—</div></div><script>
 (()=>{
 const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
@@ -178,7 +178,7 @@ canvas.addEventListener('pointerup',e=>{endPointer(e);
   const p=people.find(p=>Math.hypot(p.x-w.x,p.y-w.y)<40);
   if(p){selectedPerson=p;document.getElementById('npcName').textContent=p.name+' · '+p.gender+' · Age '+p.age;
    document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+(b[1]*10)+'%"></div></div>').join('');
-   document.getElementById('npcStatPts').innerHTML='STR '+p.str+'<br>DEX '+p.dex+'<br>LUCK '+p.luck+'<br>INT '+p.int+'<br>Stat Points: '+p.statPoints+' (5 per combat level)';document.getElementById('npcSkills').innerHTML=['Attack','Strength','Defence','Hitpoints','Ranged','Prayer','Magic','Cooking','Woodcutting','Fletching','Fishing','Firemaking','Crafting','Smithing','Mining','Herblore','Agility','Thieving','Slayer','Farming','Runecraft','Hunter','Construction'].map(k=>k+' 1').join('<br>');document.getElementById('npcCombat').textContent='Combat Level '+p.combatLevel;document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';renderSocial(p);document.getElementById('npcDisc').innerHTML=renderDiscovery(p);document.getElementById('npcThought').textContent=p.thought||'—';document.getElementById('npcGoals').innerHTML=renderGoals(p);document.getElementById('npcInv').textContent=Object.keys(p.inventory).length?JSON.stringify(p.inventory):'Empty';
+   document.getElementById('npcStatPts').innerHTML='STR '+p.str+'<br>DEX '+p.dex+'<br>LUCK '+p.luck+'<br>INT '+p.int+'<br>Stat Points: '+p.statPoints+' (5 per combat level)';document.getElementById('npcSkills').innerHTML=['Attack','Strength','Defence','Hitpoints','Ranged','Prayer','Magic','Cooking','Woodcutting','Fletching','Fishing','Firemaking','Crafting','Smithing','Mining','Herblore','Agility','Thieving','Slayer','Farming','Runecraft','Hunter','Construction'].map(k=>k+' 1').join('<br>');document.getElementById('npcCombat').textContent='Combat Level '+p.combatLevel;document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';document.getElementById('npcDisc').innerHTML=renderDiscovery(p);document.getElementById('npcThought').textContent=p.thought||'—';document.getElementById('npcGoals').innerHTML=renderGoals(p);document.getElementById('npcRel').innerHTML=renderRel(p);document.getElementById('npcConv').innerHTML=renderConv(p);document.getElementById('npcFeel').innerHTML=renderFeelings(p);document.getElementById('npcInv').textContent=Object.keys(p.inventory).length?JSON.stringify(p.inventory):'Empty';
    document.getElementById('npcUi').style.display='block'}}
  tapStart=null});
 const showTab=id=>['npcInfo','npcInv','npcMem','npcDisc','npcThought','npcFeel','npcRel','npcConv','npcGoals','npcPri','npcCraft','npcStudy','npcCombat','npcSkills','npcStatPts'].forEach(x=>document.getElementById(x).style.display=x===id?'block':'none');
@@ -219,11 +219,13 @@ function walkTo(p,tp,mins){const dx=tp.x-p.x,dy=tp.y-p.y,d=Math.hypot(dx,dy);
  return Math.hypot(tp.x-p.x,tp.y-p.y)<18}
 function refreshTabs(p){if(selectedPerson!==p)return;
  document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';
- renderSocial(p);
  document.getElementById('npcDisc').innerHTML=renderDiscovery(p);
  document.getElementById('npcThought').textContent=p.thought||'—';
  document.getElementById('npcInv').textContent=Object.keys(p.inventory).length?Object.entries(p.inventory).map(e=>e[0]+' x'+e[1]).join(', '):'Empty';
- document.getElementById('npcGoals').innerHTML=renderGoals(p)}
+ document.getElementById('npcGoals').innerHTML=renderGoals(p);
+ document.getElementById('npcRel').innerHTML=renderRel(p);
+ document.getElementById('npcConv').innerHTML=renderConv(p);
+ document.getElementById('npcFeel').innerHTML=renderFeelings(p)}
 function renderDiscovery(p){
  const list=INSPECT_ORDER.map(k=>(p.known[k]?'✓ ':'○ ')+LEARN[k][0]).join('<br>');
  return list+(p.discoveries.length?'<br><br>'+p.discoveries.join('<br>'):'')}
@@ -245,11 +247,10 @@ function learn(p,k,tp){p.known[k]={x:Math.round(tp.x),y:Math.round(tp.y)};
  p.memories.push('Inspected '+k+' and learned: '+L[1]);
  p.thought=L[2];refreshTabs(p);unlockIdeas(p)}
 function npcTick(mins){if(typeof people==='undefined'||typeof trees==='undefined')return;
- totalGameMins+=mins;
- socialTick(mins);
+ totalGameMins+=mins;socialTick(mins);
  for(const b of bushes)if(!b.berries&&b.regrowAt&&totalGameMins>=b.regrowAt){b.berries=true;b.regrowAt=0}
  for(const p of people){if(p.dead)continue;
-  if((p.socialUntil||0)>totalGameMins)continue;
+  if(convo&&(p===convo.a||p===convo.b))continue;
   // eat from inventory first
   if(p.food<=5&&(p.inventory.Berries||0)>0){p.inventory.Berries--;if(!p.inventory.Berries)delete p.inventory.Berries;
    p.food=Math.min(10,p.food+5);p.action='Eating berries';p.thought='Eating berries. That helps.';
@@ -293,215 +294,194 @@ function npcTick(mins){if(typeof people==='undefined'||typeof trees==='undefined
   p.inspectTimer+=mins;
   if(p.inspectTimer>=Math.max(4,15-p.int)){p.inspectTimer=0;learn(p,next,n.tp)}
  }}
-
-/* SOCIAL INTELLIGENCE + PERSISTENT MEMORY */
-const SOCIAL_KEY='npc-world-social-v1';
-let socialClock=0,activeTalks={},talkSequence=0;
+// ---------- social system ----------
+const INTERESTS=['nature','food','exploring','building','stories','the weather','animals','making tools'];
 function ensureSocial(p){
- if(!p.id)p.id='npc-'+Math.random().toString(36).slice(2,10);
- p.relationships=p.relationships||{};
- p.conversationLog=p.conversationLog||[];
- p.memoryFacts=p.memoryFacts||[];
- p.met=p.met||{};
- p.usedLines=p.usedLines||[];
- p.socialUntil=p.socialUntil||0;
-}
-people.forEach(ensureSocial);
-function socialSave(){
- try{localStorage.setItem(SOCIAL_KEY,JSON.stringify({people,gameMinutes,gameDay,totalGameMins,talkSequence,activeTalks,seed}));}catch(e){}
-}
-function socialLoad(){
- try{const raw=localStorage.getItem(SOCIAL_KEY);if(!raw)return;
-  const d=JSON.parse(raw);if(!d||!Array.isArray(d.people)||d.people.length!==people.length)return;
-  people=d.people;people.forEach(ensureSocial);
-  if(Number.isFinite(d.gameMinutes))gameMinutes=d.gameMinutes;
-  if(Number.isFinite(d.gameDay))gameDay=d.gameDay;
-  if(Number.isFinite(d.totalGameMins))totalGameMins=d.totalGameMins;
-  if(Number.isFinite(d.talkSequence))talkSequence=d.talkSequence;
-  if(d.activeTalks&&typeof d.activeTalks==='object')activeTalks=d.activeTalks;
-  if(Number.isFinite(d.seed))seed=d.seed;
- }catch(e){}
-}
-function remember(p,text,kind='experience'){
- if(!text)return;
- p.memories=p.memories||[];
- p.memoryFacts=p.memoryFacts||[];
- const fact={text,kind,at:Math.round(totalGameMins),day:gameDay};
- p.memoryFacts.push(fact);
- p.memories.push(text);
- if(p.memoryFacts.length>160)p.memoryFacts.splice(0,p.memoryFacts.length-160);
- if(p.memories.length>160)p.memories.splice(0,p.memories.length-160);
- refreshTabs(p);
-}
-function relation(a,b){
- a.relationships=a.relationships||{};
- if(!a.relationships[b.id])a.relationships[b.id]={name:b.name,met:false,trust:0,affinity:0,meetings:0,lastTalk:0,sharedTopics:[]};
- return a.relationships[b.id];
-}
-function timeLabel(){const h=Math.floor(gameMinutes/60);return h<5?'night':h<7?'early morning':h<12?'morning':h<17?'afternoon':h<20?'evening':'night'}
-function currentContext(p){
- if(p.food<=3)return 'hunger';
- if(p.water<=3)return 'thirst';
- if(p.action&&/berry|food|eat/i.test(p.action))return 'food';
- if(p.known&&p.known.pond)return 'water';
- if(p.known&&p.known.tree)return 'trees';
- if(p.known&&p.known.flower)return 'flowers';
- return 'surroundings';
-}
-function topicFor(a,b,first){
- if(first)return 'introduction';
- const shared=(a.memoryFacts||[]).filter(m=>(b.memoryFacts||[]).some(n=>n.text===m.text)).slice(-1)[0];
- if(shared)return 'shared memory';
- if(!first&&a.relationships[b.id]&&a.relationships[b.id].meetings>1&&a.relationships[b.id].meetings%2===0)return 'shared memory';
- const ca=currentContext(a),cb=currentContext(b);
- if(ca===cb&&['hunger','thirst','food','water'].includes(ca))return ca;
- if(a.known&&b.known){
-  const common=INSPECT_ORDER.filter(k=>a.known[k]&&b.known[k]);
-  if(common.length)return common[(a.relationships[b.id].meetings+common.length-1)%common.length];
+ if(!p.traits){const r=()=>1+Math.floor(Math.random()*10);
+  p.traits={sociability:r(),kindness:r(),curiosity:r(),humour:r(),patience:r()};
+  p.interests=[...INTERESTS].sort(()=>Math.random()-.5).slice(0,2);
+  p.opinions={berries:Math.floor(Math.random()*11)-5,pond:Math.floor(Math.random()*11)-5,
+   trees:Math.floor(Math.random()*11)-5,exploring:Math.floor(Math.random()*11)-5};
+  p.mood=0;p.rels={};p.conversations=[];p.speech=''}
+ return p}
+function relOf(p,other){ensureSocial(p);
+ if(!p.rels[other.name])p.rels[other.name]={met:false,familiarity:0,trust:0,friendship:0,
+  tension:0,conversations:0,lastTopic:'',lastTalk:-9999,facts:[],usedLines:[]};
+ return p.rels[other.name]}
+function moodLabel(p){return p.mood>=4?'Happy':p.mood>=1?'Content':p.mood<=-4?'Upset':p.mood<=-1?'Low':'Calm'}
+function renderFeelings(p){ensureSocial(p);
+ return 'Mood: '+moodLabel(p)+' ('+p.mood+')<br>Interests: '+p.interests.join(', ')+
+ '<br>Sociability '+p.traits.sociability+' · Kindness '+p.traits.kindness+
+ '<br>Curiosity '+p.traits.curiosity+' · Humour '+p.traits.humour+' · Patience '+p.traits.patience}
+function renderRel(p){ensureSocial(p);const names=Object.keys(p.rels);
+ if(!names.length)return 'No relationships';
+ return names.map(n=>{const r=p.rels[n];
+  const stage=!r.met?'Stranger':r.tension>=6&&r.friendship<5?'Rival':r.friendship>=25?'Close friend':
+   r.friendship>=10?'Friend':r.familiarity>=3?'Acquaintance':'Just met';
+  return '<b>'+n+'</b> — '+stage+'<br>Familiarity '+r.familiarity+' · Trust '+r.trust+
+  ' · Friendship '+r.friendship+' · Tension '+r.tension+
+  (r.lastTopic?'<br>Last talked about: '+r.lastTopic:'')+
+  (r.facts.length?'<br>Knows: '+r.facts.join('; '):'')}).join('<br><br>')}
+function renderConv(p){ensureSocial(p);
+ if(!p.conversations.length)return 'No conversation';
+ return p.conversations.slice(-6).map(c=>'<b>With '+c.with+'</b> — '+c.topic+'<br>'+
+  c.lines.map(l=>l.speaker+': '+l.text).join('<br>')).join('<br><br>')}
+let convo=null,convoCooldownUntil=0;
+function pickLine(p,rel,options){const fresh=options.filter(o=>!rel.usedLines.includes(o));
+ const line=(fresh.length?fresh:options)[Math.floor(Math.random()*(fresh.length?fresh.length:options.length))];
+ rel.usedLines.push(line);if(rel.usedLines.length>40)rel.usedLines.shift();return line}
+function buildPlan(a,b){
+ const ra=relOf(a,b),rb=relOf(b,a),lines=[],firstA=a.name.split(' ')[0],firstB=b.name.split(' ')[0];
+ const say=(who,text)=>lines.push({who,text});
+ let topic='getting to know each other',outcome={friend:2,trust:1,tension:0},share=null;
+ if(!ra.met){
+  say(a,pickLine(a,ra,['Hi there. I don\'t think we\'ve met — I\'m '+a.name+'.',
+   'Hello. I\'m '+firstA+'. I haven\'t seen you around here before.',
+   'Hi, I\'m '+a.name+'. What\'s your name?']));
+  say(b,'I\'m '+b.name+'. '+(b.traits.kindness>=6?'Nice to meet you, '+firstA+'.':'Hello, '+firstA+'.'));
+ }else{
+  say(a,pickLine(a,ra,['Hi '+firstB+', good to see you again.',
+   'Hello '+firstB+'. How have you been?',
+   firstB+'! I was wondering how you were getting on.']));
+  say(b,ra.lastTopic?'Hi '+firstA+'. Last time we talked about '+ra.lastTopic+'.':
+   'Hi '+firstA+'. I\'m doing alright.');
  }
- return ['surroundings','daily life','discoveries'][((a.relationships[b.id].meetings||0)+talkSequence)%3];
-}
-function chooseLine(p,key,options){
- p.usedLines=p.usedLines||[];
- const available=options.filter(x=>!p.usedLines.includes(key+'|'+x));
- const pool=available.length?available:options;
- const line=pool[(talkSequence+p.usedLines.length)%pool.length];
- p.usedLines.push(key+'|'+line);
- if(p.usedLines.length>120)p.usedLines.splice(0,p.usedLines.length-120);
- return line;
-}
-function makeDialogue(speaker,listener,topic,stage,first){
- const name=listener.name.split(' ')[0],self=speaker.name.split(' ')[0];
- if(first){
-  const lines=[
-   ()=>chooseLine(speaker,'intro-a',['Hello. I do not think we have met. I am '+self+'.','Good day. My name is '+self+'. What should I call you?','Oh, hello. I am '+self+'. I have not spoken with you before.']),
-   ()=>chooseLine(speaker,'intro-b',['I am '+self+'. It is good to meet you. Have you been around here long?','My name is '+self+'. Nice to meet you. Are you exploring too?','I am '+self+'. I have been trying to learn my way around. What about you?']),
-   ()=>chooseLine(speaker,'intro-c',['Not very long. I am still learning what is around us.','I have been here a little while, but there is plenty I have not discovered.','I am finding my feet. There is more to this place than I first thought.']),
-   ()=>chooseLine(speaker,'intro-d',['Then perhaps we will cross paths again. It is good to know someone nearby.','I hope we speak again. It makes this place feel a little less unfamiliar.','Well, it was nice meeting you. I should get back to what I was doing.'])
-  ];
-  return lines[Math.min(stage,3)]();
+ // choose a real topic from their lives
+ const shareK=INSPECT_ORDER.find(k=>(a.known[k]&&!b.known[k])||(b.known[k]&&!a.known[k]));
+ const sharedInterest=a.interests.find(i=>b.interests.includes(i));
+ if(shareK){
+  const teacher=a.known[shareK]?a:b,learner=teacher===a?b:a;
+  topic='the '+shareK;share={teacher,learner,k:shareK};
+  say(teacher,'Have you found the '+shareK+' yet? '+LEARN[shareK][1].replace(/^./,c=>c.toUpperCase())+'.');
+  say(learner,learner.traits.curiosity>=6?'No, I hadn\'t. That\'s useful to know — thank you.':
+   'Not yet. I\'ll remember that.');
+  say(teacher,'It\'s over at about '+teacher.known[shareK].x+', '+teacher.known[shareK].y+'. Worth the walk.');
+  outcome={friend:3,trust:3,tension:0};
+ }else if(ra.conversations%4===0){
+  const interest=sharedInterest||a.interests[ra.conversations%a.interests.length];topic=interest;
+  say(a,pickLine(a,ra,['I keep thinking about '+interest+'. It\'s one of my favourite things.',
+   'You know what I enjoy? '+interest[0].toUpperCase()+interest.slice(1)+'.',
+   'I was just thinking about '+interest+' again.']));
+  if(b.interests.includes(interest)){say(b,'Mine too. We have that in common, '+firstA+'.');
+   outcome={friend:2,trust:1,tension:0}}
+  else{say(b,'Really? I\'m more into '+b.interests[0]+' myself.');
+   say(a,a.traits.curiosity>=5?'Tell me about that sometime. I\'d like to understand it.':
+    'Fair enough. We\'re different that way.');
+   outcome={friend:1,trust:1,tension:b.traits.patience<=3?1:0}}
+ }else if(ra.conversations%4===2){
+  const key=['berries','pond','trees','exploring'][Math.floor(ra.conversations/4)%4];
+  topic='opinions on '+key;
+  const oa=a.opinions[key],ob=b.opinions[key];
+  say(a,(oa>=0?'I like the '+key+' around here. ':'I\'m not that keen on the '+key+', honestly. ')+
+   'What do you think, '+firstB+'?');
+  if(Math.abs(oa-ob)<=3){say(b,'I feel the same way. Funny how we agree on that.');
+   outcome={friend:2,trust:1,tension:0}}
+  else{say(b,ob>=0?'I disagree — I like them. We see it differently.':
+    'I disagree. They do nothing for me.');
+   say(a,a.traits.patience>=6?'Fair enough. Different eyes, different world.':
+    'Hm. I don\'t see how you can think that.');
+   outcome={friend:0,trust:0,tension:a.traits.patience<=4?2:1}}
+ }else if(ra.conversations%4===3){
+  topic='plans and ideas';
+  say(a,a.ideas.length?'I\'ve been working on an idea: '+a.ideas[a.ideas.length-1].name.toLowerCase()+'.':
+   'I\'m still figuring out what to do with myself here.');
+  say(b,b.ideas.length?'I had one too — '+b.ideas[b.ideas.length-1].name.toLowerCase()+'. Maybe we can help each other.':
+   'One step at a time, '+firstA+'. That\'s how I\'m doing it.');
+  outcome={friend:2,trust:2,tension:0};
+ }else{
+  const ev=[...a.memories].reverse().find(m=>/Picked|Drank|idea|Ate/.test(m));
+  topic='everyday life';
+  say(a,ev?'Lately I\'ve been busy. '+ev+'.':
+   'How are you finding things out here, '+firstB+'?');
+  say(b,b.food<=6?'Honestly, I\'m getting hungry again. Food takes up half my day.':
+   b.water<=6?'Thirsty, mostly. I keep heading back to the pond.':
+   'Not bad. I have '+(b.inventory.Berries||0)+' berries stored, so I\'m not worried about food.');
+  say(a,(a.inventory.Berries||0)>0?'I\'ve stored '+(a.inventory.Berries)+' berries too. It helps knowing they\'re there.':
+   'I should store more food. I keep meaning to.');
+  outcome={friend:1,trust:1,tension:0};
  }
- const firstName=name;
- const context=currentContext(speaker);
- const topics={
-  hunger:[
-   'I have been thinking about finding something to eat. Have you found a good source nearby?',
-   'I picked up some berries earlier. It is useful to know where food grows.',
-   'I try not to wait until I am desperate before looking for food. Have you managed to eat?'
-  ],
-  thirst:[
-   'I have been keeping the pond in mind. Water is something easy to take for granted.',
-   'I am glad there is fresh water nearby. Do you know another place to find it?',
-   'I was heading for a drink. Have you been keeping yourself hydrated?'
-  ],
-  food:[
-   'Those berry bushes are worth remembering. I have started keeping some for later.',
-   'Finding food takes more thought than I expected. Have you found anything useful?',
-   'I have been learning which plants are worth gathering. It makes this place feel less unfamiliar.'
-  ],
-  water:[
-   'The pond is useful to have close by. I wonder what else is around it.',
-   'I have learned where to find water. That makes exploring feel a little safer.',
-   'Have you spent much time near the pond? It is becoming a familiar landmark.'
-  ],
-  trees:[
-   'I have been paying attention to the trees. They could be useful for more than shade.',
-   'The trees give this place a different feeling. I wonder how far this woodland goes.',
-   'I keep noticing how much the landscape changes as you walk through it.'
-  ],
-  flowers:[
-   'I noticed the flowers scattered through the grass. Small things make this place feel alive.',
-   'There are more kinds of flowers here than I first thought. Have you noticed them?',
-   'I sometimes stop to look at the flowers. There is more to this place than survival.'
-  ],
-  surroundings:[
-   'It is quiet out here today. I find myself noticing little things when I slow down.',
-   'The light has changed since earlier. I wonder what this place looks like at night.',
-   'Have you explored much of this area? I still feel there is plenty I have not seen.'
-  ],
-  'daily life':[
-   'I spend most of my time trying to understand this place. What have your days been like?',
-   'Some days feel much the same, but I keep finding something new to notice.',
-   'I wonder what people will make of this place if more of us settle here.'
-  ],
-  discoveries:[
-   'I have been learning about the things around us. Each discovery gives me another question.',
-   'There is a lot I do not understand yet. I would rather learn it properly than guess.',
-   'Have you discovered anything lately that changed how you see this place?'
-  ],
-  'shared memory':[
-   'I remember we both noticed some of the same things last time. It is good to have that in common.',
-   'I was thinking about our earlier conversation. I still remember what you told me.',
-   'It is easier to talk when there is something we both remember.'
-  ]
- };
- if(stage%2===1){
-  const reply=[
-   'I had not thought about it that way. I will keep that in mind.',
-   'That makes sense. I have noticed something similar myself.',
-   'I am not sure yet, but I would like to find out.',
-   'That is interesting. I will remember you said that.',
-   'I suppose we are both still learning how things work here.'
-  ];
-  return chooseLine(speaker,'reply-'+topic,reply);
+ // personal exchange, gated on familiarity
+ if(ra.met||ra.conversations>0){
+  say(b,'What have you been hoping to do next, '+firstA+'?');
+  say(a,a.ideas.length?'I had an idea: '+a.ideas[a.ideas.length-1].name.toLowerCase()+'. I want to work on that.':
+   'Just keep learning this place, I think. One thing at a time.');
  }
- const list=topics[topic]||topics[context]||topics.surroundings;
- return chooseLine(speaker,'topic-'+topic,list);
-}
-function recordUtterance(t,speaker,listener,line,topic){
- const entry={speakerId:speaker.id,speaker:speaker.name,listenerId:listener.id,listener:listener.name,text:line,topic,at:Math.round(totalGameMins),day:gameDay};
- t.log.push(entry);speaker.speech=line;speaker.action='Talking with '+listener.name.split(' ')[0];
- speaker.thought='I am talking with '+listener.name.split(' ')[0]+'.';
- speaker.conversationLog.push(entry);listener.conversationLog.push(entry);
- remember(speaker,'Told '+listener.name+': "'+line+'"','conversation');
- remember(listener,speaker.name+' said: "'+line+'"','conversation');
- relation(speaker,listener).lastTalk=totalGameMins;
-}
-function startTalk(a,b){
- const key=[a.id,b.id].sort().join('|'),ra=relation(a,b),rb=relation(b,a);
- const first=!ra.met||!rb.met;
- const topic=topicFor(a,b,first);
- const t={id:++talkSequence,key,a:a.id,b:b.id,topic,first,turn:0,nextAt:totalGameMins+1,log:[],duration:0};
- activeTalks[key]=t;
- ra.met=rb.met=true;ra.meetings++;rb.meetings++;ra.affinity+=first?1:0;rb.affinity+=first?1:0;
- ra.sharedTopics.push(topic);rb.sharedTopics.push(topic);
- a.met[b.id]=true;b.met[a.id]=true;
- remember(a,first?'Met '+b.name+' and introduced myself.':'Spoke with '+b.name+' again.','social');
- remember(b,first?'Met '+a.name+' and introduced myself.':'Spoke with '+a.name+' again.','social');
- a.socialUntil=b.socialUntil=totalGameMins+9;
-}
+ say(a,pickLine(a,ra,['Anyway, I should get back to it. Take care, '+firstB+'.',
+  'Good talking with you, '+firstB+'. See you around.',
+  'I\'ll let you get on. Stay safe out here.']));
+ say(b,b.traits.kindness>=6?'You too, '+firstA+'. See you soon.':'See you, '+firstA+'.');
+ return{lines,topic,outcome,share}}
+function endConvo(interrupted){
+ if(!convo)return;const{a,b,plan,record}=convo;
+ a.speech='';b.speech='';
+ const ra=relOf(a,b),rb=relOf(b,a);
+ for(const[p,other,r]of[[a,b,ra],[b,a,rb]]){
+  r.met=true;r.conversations++;r.lastTopic=plan.topic;r.lastTalk=totalGameMins;
+  r.familiarity+=2;r.friendship+=plan.outcome.friend;r.trust+=plan.outcome.trust;
+  r.tension=Math.max(0,r.tension+plan.outcome.tension-(plan.outcome.friend>=3?1:0));
+  const fact=other.name.split(' ')[0]+' is '+other.age+' and likes '+other.interests.join(' and ');
+  if(!r.facts.includes(fact))r.facts.push(fact);
+  p.mood=Math.max(-10,Math.min(10,p.mood+(plan.outcome.friend>=3?2:1)-plan.outcome.tension));
+  p.conversations.push({with:other.name,topic:plan.topic,lines:record});
+  if(p.conversations.length>20)p.conversations.shift();
+  p.memories.push('Talked with '+other.name+' about '+plan.topic+(interrupted?' (cut short by hunger/thirst)':''));
+  refreshTabs(p)}
+ if(plan.share&&!plan.share.learner.known[plan.share.k]){
+  const{teacher,learner,k}=plan.share;
+  learner.known[k]={...teacher.known[k]};
+  learner.discoveries.push(LEARN[k][0]+': learned from '+teacher.name+' — '+LEARN[k][1]);
+  learner.memories.push(teacher.name+' told me about the '+k);
+  unlockIdeas(learner);refreshTabs(learner)}
+ convoCooldownUntil=totalGameMins+Math.max(360,780-(a.traits.sociability+b.traits.sociability)*20);
+ convo=null;saveGame()}
 function socialTick(mins){
- socialClock+=mins;
- for(const key of Object.keys(activeTalks)){
-  const t=activeTalks[key];if(totalGameMins<t.nextAt)continue;
-  const a=people.find(p=>p.id===t.a),b=people.find(p=>p.id===t.b);
-  if(!a||!b||a.dead||b.dead){delete activeTalks[key];continue}
-  if(t.turn>=4){a.socialUntil=b.socialUntil=0;a.speech='';b.speech='';a.action='';b.action='';delete activeTalks[key];socialSave();continue}
-  const speaker=t.turn%2===0?a:b,listener=speaker===a?b:a;
-  const line=makeDialogue(speaker,listener,t.topic,t.turn,t.first);
-  recordUtterance(t,speaker,listener,line,t.topic);
-  t.turn++;t.nextAt=totalGameMins+2.2;t.duration+=2.2;
-  refreshTabs(speaker);refreshTabs(listener);
- }
- const alive=people.filter(p=>!p.dead);
- for(let i=0;i<alive.length;i++)for(let j=i+1;j<alive.length;j++){
-  const a=alive[i],b=alive[j],key=[a.id,b.id].sort().join('|');
-  if(activeTalks[key]||totalGameMins<(a.socialUntil||0)||totalGameMins<(b.socialUntil||0))continue;
-  if(Math.hypot(a.x-b.x,a.y-b.y)>150)continue;
-  const ra=relation(a,b);
-  if(totalGameMins-(ra.lastTalk||-1e9)<90)continue;
-  startTalk(a,b);
- }
- if(socialClock>=10){socialClock=0;socialSave()}
-}
-function renderSocial(p){
- const rows=Object.values(p.relationships||{});
- document.getElementById('npcRel').innerHTML=rows.length?rows.map(r=>'<b>'+r.name+'</b> · '+(r.met?'Introduced':'Unknown')+' · '+r.meetings+' conversations · affinity '+r.affinity).join('<br>'):'No relationships yet. NPCs form relationships when they meet and talk.';
- document.getElementById('npcConv').innerHTML=(p.conversationLog||[]).slice(-30).reverse().map(e=>'<div style="padding:5px 0;border-bottom:1px solid #ffffff18"><b>'+e.speaker+'</b>: '+e.text+'<div style="opacity:.55;font-size:10px">Year '+(Math.floor((e.day-1)/360)+1)+' · '+e.topic+'</div></div>').join('')||'No conversations yet. Stay near another NPC and they may approach one another.';
-}
-socialLoad();
-
-generate();resize();addEventListener('resize',resize);
+ if(typeof people==='undefined'||people.length<2)return;
+ people.forEach(ensureSocial);
+ const[a,b]=people;
+ if(convo){
+  const urgent=[a,b].find(p=>!p.dead&&(p.food<=4||p.water<=4));
+  if(urgent&&convo.idx>1&&!convo.interrupting){
+   convo.interrupting=true;
+   convo.plan.lines=convo.plan.lines.slice(0,convo.idx);
+   convo.plan.lines.push({who:urgent,text:urgent.food<=4?
+    'Sorry, I have to go — I need to find food.':'Sorry, I have to go — I need water.'});
+   convo.plan.lines.push({who:urgent===a?b:a,text:'Of course. Go, stay safe.'})}
+  const d=Math.hypot(b.x-a.x,b.y-a.y);
+  if(d>55){walkTo(a,{x:b.x,y:b.y},mins/2);walkTo(b,{x:a.x,y:a.y},mins/2)}
+  a.face=Math.atan2(b.y-a.y,b.x-a.x);b.face=Math.atan2(a.y-b.y,a.x-b.x);
+  a.action='Talking with '+b.name.split(' ')[0];
+  b.action='Talking with '+a.name.split(' ')[0];
+  convo.timer-=mins;
+  if(convo.timer<=0){
+   if(convo.idx>=convo.plan.lines.length){endConvo(convo.interrupting);return}
+   const line=convo.plan.lines[convo.idx++];
+   a.speech=line.who===a?line.text:'';b.speech=line.who===b?line.text:'';
+   line.who.thought='Talking with '+(line.who===a?b:a).name.split(' ')[0]+' about '+convo.plan.topic+'.';
+   convo.record.push({speaker:line.who.name.split(' ')[0],text:line.text});
+   convo.timer=12}
+  return}
+ if(a.dead||b.dead)return;
+ if(totalGameMins<convoCooldownUntil)return;
+ if(a.food<=5||a.water<=5||b.food<=5||b.water<=5)return;
+ if(Math.hypot(b.x-a.x,b.y-a.y)>140)return;
+ const initiator=a.traits.sociability>=b.traits.sociability?a:b;
+ const other=initiator===a?b:a;
+ convo={a:initiator,b:other,plan:buildPlan(initiator,other),idx:0,timer:0,record:[],interrupting:false};
+ // keep a/b as the pair for movement; plan lines carry their own speaker
+ convo.a=a;convo.b=b}
+// ---------- save / load ----------
+const SAVE_KEY='npc-behavior-v2-save';
+function saveGame(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({
+ people,gameMinutes,gameDay,totalGameMins,convoCooldownUntil,
+ bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0}))}))}catch(e){}}
+function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
+ const s=JSON.parse(raw);if(!s.people||s.people.length!==2)return;
+ people=s.people;people.forEach(ensureSocial);
+ gameMinutes=s.gameMinutes;gameDay=s.gameDay;totalGameMins=s.totalGameMins||0;
+ convoCooldownUntil=s.convoCooldownUntil||0;
+ if(s.bushes)s.bushes.forEach((sb,i)=>{if(bushes[i]){bushes[i].berries=sb.berries;bushes[i].regrowAt=sb.regrowAt}});
+}catch(e){}}
+generate();loadGame();resize();setInterval(saveGame,5000);window.__npc=()=>({people,convo,totalGameMins});addEventListener('resize',resize);
 function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)}
 requestAnimationFrame(clockLoop);
 })();
@@ -519,7 +499,7 @@ function canSee(p,x,y){const d=Math.hypot(x-p.x,y-p.y);if(d>90)return false;
  return Math.abs(a)<0.5}
 window.canSee=canSee;
 
-document.getElementById('hideSkip').onclick=e=>{const el=document.getElementById('timeSkips');
+document.getElementById('resetSave').onclick=()=>{localStorage.removeItem('npc-behavior-v2-save');location.reload()};document.getElementById('hideSkip').onclick=e=>{const el=document.getElementById('timeSkips');
  const hidden=el.style.display==='none';el.style.display=hidden?'grid':'none';
  // keep a small show button visible
  if(!hidden){const b=document.createElement('button');b.id='showSkip';b.textContent='Show time';
