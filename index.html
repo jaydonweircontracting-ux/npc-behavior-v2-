@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0046</div>
+<div id="buildNumber">BUILD #0047</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0046</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0047</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -44,8 +44,8 @@ let gameMinutes=8*60,gameDay=1,lastClockTick=performance.now();
 let selectedPerson=null;
 function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+Math.max(0,Math.min(100,b[1]*10))+'%"></div></div>').join('')}
 function drainNeeds(mins){if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;let rem=mins,guard=0;
- while(rem>0&&guard++<2000){const step=Math.min(rem,5);rem-=step;const d=step/(12*60)*10;
-  people.forEach(p=>{if(p.dead)return;const rate=10/(12*60);['food','water'].forEach(k=>{const atZero=p[k]<=0?step:Math.max(0,step-p[k]/rate);p[k]=Math.max(0,p[k]-d);p.hp=Math.max(0,p.hp-atZero/(2*60)*10)});if(p.hp<=0)p.dead=true});
+ while(rem>0&&guard++<2000){const step=Math.min(rem,5);rem-=step;const d0=step/(12*60)*10;
+  people.forEach(p=>{if(p.dead)return;const rate=10/(12*60)*(p.age<13?0.4:1);['food','water'].forEach(k=>{const atZero=p[k]<=0?step:Math.max(0,step-p[k]/rate);p[k]=Math.max(0,p[k]-d0*(p.age<13?0.4:1));p.hp=Math.max(0,p.hp-atZero/(2*60)*10)});if(p.hp<=0)p.dead=true});
   if(typeof npcTick==='function')npcTick(step)}
  if(selectedPerson&&document.getElementById('npcUi').style.display==='block')renderStats(selectedPerson)}
 function updateClock(now){
@@ -71,9 +71,9 @@ const MALE=['Thomas','James','John','Peter','David','Michael','Robert','William'
 const FEMALE=['Eliza','Mary','Anna','Sarah','Emma','Laura','Kate','Nina','Clara','Rosa'];
 const LAST=['Stone','River','Wolf','Oak','Fern','Clay','Hawk','Bear','Elm','Fox','Ash','Brook','Field','Hill','Lake','Marsh','North','Pine','Reed','Vale'];
 function mkPerson(x,y,female){const first=(female?FEMALE:MALE)[Math.floor(Math.random()*10)];
- return{x,y,color:female?'#ff83b5':'#54a9ff',gender:female?'Female':'Male',
+ return{id:Math.random().toString(36).slice(2,9),x,y,color:female?'#ff83b5':'#54a9ff',gender:female?'Female':'Male',
  name:first+' '+LAST[Math.floor(Math.random()*LAST.length)],age:20+Math.floor(Math.random()*21),
- face:female?Math.PI:0,str:1+Math.floor(Math.random()*10),dex:1+Math.floor(Math.random()*10),luck:1+Math.floor(Math.random()*10),int:1+Math.floor(Math.random()*10),combatLevel:1,statPoints:0,hp:10,food:10,water:10,inventory:{},memories:[],discoveries:[],known:{},thought:'',inspectTimer:0,ideas:[]}}
+ face:female?Math.PI:0,str:1+Math.floor(Math.random()*10),dex:1+Math.floor(Math.random()*10),luck:1+Math.floor(Math.random()*10),int:1+Math.floor(Math.random()*10),combatLevel:1,statPoints:0,hp:10,food:10,water:10,inventory:{},memories:[],discoveries:[],known:{},thought:'',inspectTimer:0,ideas:[],partnerId:null,parentIds:[],childIds:[],pregnantUntil:0,lifespan:72+Math.floor(Math.random()*18)}}
 let people=[mkPerson(990,775,false),mkPerson(1090,815,true)];
 function rngFactory(s){let a=s>>>0;return()=>{a+=0x6D2B79F5;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 let rand;
@@ -136,7 +136,7 @@ function draw(){
  for(const p of people){
   if(!p.dead){ctx.fillStyle='rgba(255,235,120,0.35)';ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.arc(p.x,p.y,90,p.face-0.5,p.face+0.5);ctx.closePath();ctx.fill()}
   ellipse(p.x,p.y+10,13,5,'#244d32aa');
-  ellipse(p.x,p.y,10,10,p.dead?'#888':p.color,'#f5fff0');
+  const pr=p.age<3?5:p.age<6?7:p.age<13?8:p.age<18?9:10;ellipse(p.x,p.y,pr,pr,p.dead?'#888':p.color,'#f5fff0');
   ellipse(p.x-3,p.y-4,3,3,'#ffffffaa');
   ctx.font='600 13px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#315c38';ctx.strokeText(p.name,p.x,p.y-18);ctx.fillStyle='#fff';ctx.fillText(p.name,p.x,p.y-18);
   if(!p.dead){let ly=p.y-34;
@@ -187,7 +187,7 @@ canvas.addEventListener('pointerup',e=>{endPointer(e);
  if(tapStart&&Math.hypot(e.clientX-tapStart.x,e.clientY-tapStart.y)<12){
   const w=screenToWorld(e.clientX,e.clientY);
   const p=people.find(p=>Math.hypot(p.x-w.x,p.y-w.y)<40);
-  if(p){selectedPerson=p;document.getElementById('npcName').textContent=p.name+' · '+p.gender+' · Age '+p.age;
+  if(p){selectedPerson=p;document.getElementById('npcName').textContent=p.name+' · '+p.gender+' · Age '+Math.floor(p.age)+' · '+lifeStage(p);
    document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+(b[1]*10)+'%"></div></div>').join('');
    document.getElementById('npcStatPts').innerHTML='STR '+p.str+'<br>DEX '+p.dex+'<br>LUCK '+p.luck+'<br>INT '+p.int+'<br>Stat Points: '+p.statPoints+' (5 per combat level)';document.getElementById('npcSkills').innerHTML=['Attack','Strength','Defence','Hitpoints','Ranged','Prayer','Magic','Cooking','Woodcutting','Fletching','Fishing','Firemaking','Crafting','Smithing','Mining','Herblore','Agility','Thieving','Slayer','Farming','Runecraft','Hunter','Construction'].map(k=>k+' 1').join('<br>');document.getElementById('npcCombat').textContent='Combat Level '+p.combatLevel;document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';document.getElementById('npcDisc').innerHTML=renderDiscovery(p);document.getElementById('npcThought').textContent=p.thought||'—';document.getElementById('npcGoals').innerHTML=renderGoals(p);document.getElementById('npcRel').innerHTML=renderRel(p);document.getElementById('npcConv').innerHTML=renderConv(p);document.getElementById('npcFeel').innerHTML=renderFeelings(p);document.getElementById('npcInv').textContent=Object.keys(p.inventory).length?JSON.stringify(p.inventory):'Empty';
    document.getElementById('npcUi').style.display='block'}}
@@ -226,7 +226,7 @@ function nearestObj(p,k){let best=null,bd=1e9;
  return best}
 function walkTo(p,tp,mins){const dx=tp.x-p.x,dy=tp.y-p.y,d=Math.hypot(dx,dy);
  if(d<1)return true;p.face=Math.atan2(dy,dx);
- const step=Math.min(d,14*mins);p.x+=dx/d*step;p.y+=dy/d*step;
+ const step=Math.min(d,14*mins*(typeof stageSpeed==='function'?stageSpeed(p):1));p.x+=dx/d*step;p.y+=dy/d*step;
  return Math.hypot(tp.x-p.x,tp.y-p.y)<18}
 function refreshTabs(p){if(selectedPerson!==p)return;
  document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';
@@ -258,11 +258,26 @@ function learn(p,k,tp){p.known[k]={x:Math.round(tp.x),y:Math.round(tp.y),source:
  p.memories.push('Inspected '+k+' and learned: '+L[1]);
  p.thought=L[2];refreshTabs(p);unlockIdeas(p)}
 function npcTick(mins){if(typeof people==='undefined'||typeof trees==='undefined')return;
- totalGameMins+=mins;socialTick(mins);groupTick(mins);
+ totalGameMins+=mins;familyTick(mins);socialTick(mins);groupTick(mins);
  for(const b of bushes)if(!b.berries&&b.regrowAt&&totalGameMins>=b.regrowAt){b.berries=true;b.regrowAt=0}
  for(const p of people){if(p.dead)continue;
   if(convo&&(p===convo.a||p===convo.b))continue;
   if(group&&(p===group.a||p===group.b))continue;
+  if(p.age<13){ // children stay near parents and depend on them
+   const parent=(p.parentIds||[]).map(personById).filter(q=>q&&!q.dead)
+    .sort((x,y)=>Math.hypot(x.x-p.x,x.y-p.y)-Math.hypot(y.x-p.x,y.y-p.y))[0];
+   if(p.food<=5&&(p.inventory.Berries||0)>0){p.inventory.Berries--;
+    if(!p.inventory.Berries)delete p.inventory.Berries;p.food=Math.min(10,p.food+5)}
+   if(parent){const d=Math.hypot(parent.x-p.x,parent.y-p.y);
+    p.action=p.age<3?'With '+(parent.gender==='Female'?'mother':'father'):
+     'Following '+parent.name.split(' ')[0];
+    p.thought=p.food<=5?'I am hungry.':p.water<=5?'I am thirsty.':
+     'Staying close to '+parent.name.split(' ')[0]+'.';
+    if(p.age<6){const tx=parent.x+22,ty=parent.y+16,f=Math.min(1,mins/2);
+     p.x+=(tx-p.x)*f;p.y+=(ty-p.y)*f}
+    else if(d>35)walkTo(p,{x:parent.x+20,y:parent.y+15},mins*2);
+    if(p.water<=5&&parent.known['pond']){/* parent leads to water via own needs */}}
+   continue}
   // eat from inventory first
   if(p.food<=5&&(p.inventory.Berries||0)>0){p.inventory.Berries--;if(!p.inventory.Berries)delete p.inventory.Berries;
    p.food=Math.min(10,p.food+5);p.action='Eating berries';p.thought='Eating berries. That helps.';
@@ -286,7 +301,7 @@ function npcTick(mins){if(typeof people==='undefined'||typeof trees==='undefined
   const next=INSPECT_ORDER.find(k=>!p.known[k]);
   if(!next){
    // act on ideas instead of sitting there
-   if(p.ideas.find(i=>i.id==='store-food')&&(p.inventory.Berries||0)<6){
+   if(p.ideas.find(i=>i.id==='store-food')&&(p.inventory.Berries||0)<((p.childIds||[]).length?10:6)){
     const n=nearestObj(p,'berry bush');
     if(n){p.action='Collecting extra berries';p.thought='Storing extra berries for later.';
      if(walkTo(p,n.tp,mins)&&n.t.o.berries){n.t.o.berries=false;n.t.o.regrowAt=totalGameMins+12*60;
@@ -311,6 +326,15 @@ function npcTick(mins){if(typeof people==='undefined'||typeof trees==='undefined
   p.inspectTimer+=mins;
   if(p.inspectTimer>=Math.max(4,15-p.int)){p.inspectTimer=0;learn(p,next,n.tp)}
  }}
+// ---------- life stages / family ----------
+const YEAR_DAYS=30; // configurable: 1 year of age per 30 game days
+function lifeStage(p){return p.age<3?'Baby':p.age<6?'Toddler':p.age<13?'Child':p.age<18?'Teenager':
+ p.age<50?'Adult':p.age<65?'Middle-aged':'Elderly'}
+function stageSpeed(p){return{Baby:0,Toddler:.45,Child:.7,Teenager:.9,Adult:1,'Middle-aged':.9,Elderly:.55}[lifeStage(p)]}
+function relScore(r){if(!r||!r.met)return 0;
+ return Math.max(0,Math.min(10,Math.round(((r.friendship/25)*5+(r.trust/20)*3+
+ Math.min(20,r.familiarity)/20*2-r.tension/5)*10)/10))}
+function personById(id){return people.find(p=>p.id===id)}
 // ---------- social system ----------
 const INTERESTS=['nature','food','exploring','building','stories','the weather','animals','making tools'];
 function ensureSocial(p){
@@ -333,12 +357,24 @@ function renderFeelings(p){ensureSocial(p);
  '<br>Curiosity '+p.traits.curiosity+' · Humour '+p.traits.humour+' · Patience '+p.traits.patience+
  '<br>Confidence '+p.traits.confidence+' · Sensitivity '+p.traits.sensitivity+
  '<br>Background: '+p.background}
-function renderRel(p){ensureSocial(p);const names=Object.keys(p.rels);
- if(!names.length)return 'No relationships';
- return names.map(n=>{const r=p.rels[n];
+function renderRel(p){ensureSocial(p);
+ const partner=p.partnerId?personById(p.partnerId):null;
+ const parents=(p.parentIds||[]).map(personById).filter(Boolean);
+ const kids=(p.childIds||[]).map(personById).filter(Boolean);
+ const fam='<b>'+p.name+'</b> · Age '+Math.floor(p.age)+' · '+lifeStage(p)+
+  '<br>Partner: '+(partner?partner.name:'none')+
+  '<br>Parents: '+(parents.length?parents.map(x=>x.name).join(', '):'unknown')+
+  '<br>Children: '+(kids.length?kids.map(x=>x.name+' ('+Math.floor(x.age)+', '+lifeStage(x)+')').join(', '):'none')+
+  '<br><br>';
+ const names=Object.keys(p.rels);
+ if(!names.length)return fam+'No relationships';
+ return fam+names.map(n=>{const r=p.rels[n];
   const stage=!r.met?'Stranger':r.tension>=6&&r.friendship<5?'Rival':r.friendship>=25?'Close friend':
    r.friendship>=10?'Friend':r.familiarity>=3?'Acquaintance':'Just met';
-  return '<b>'+n+'</b> — '+stage+'<br>Familiarity '+r.familiarity+' · Trust '+r.trust+
+  const sc=relScore(r);
+  return '<b>'+n+'</b> — '+stage+'<br>Relationship '+sc+'/10'+
+  '<div style="background:#333;height:10px"><div style="background:#ff7eb6;height:10px;width:'+(sc*10)+'%"></div></div>'+
+  'Familiarity '+r.familiarity+' · Trust '+r.trust+
   ' · Friendship '+r.friendship+' · Tension '+r.tension+
   (r.lastTopic?'<br>Last talked about: '+r.lastTopic:'')+
   (r.facts.length?'<br>Knows: '+r.facts.join('; '):'')}).join('<br><br>')}
@@ -431,6 +467,8 @@ function buildPlan(a,b){
   say(a,a.ideas.length?'I had an idea: '+a.ideas[a.ideas.length-1].name.toLowerCase()+'. I want to work on that.':
    'Just keep learning this place, I think. One thing at a time.');
  }
+ const romance=romanceSegment(a,b,ra,rb,lines,firstA,firstB);
+ if(romance)Object.assign(outcome,romance);
  // invitation to do something together, actually carried out if accepted
  const act=(a.food<7||b.food<7)&&a.known['berry bush']?'gather':
   (a.water<7||b.water<7)&&a.known['pond']?'pond':
@@ -483,6 +521,14 @@ function endConvo(interrupted){
   learner.memories.push(teacher.name+' told me about the '+k);
   unlockIdeas(learner);refreshTabs(learner)}
  convoCooldownUntil=totalGameMins+Math.max(360,780-(a.traits.sociability+b.traits.sociability)*20);
+ if(plan.outcome.romance){
+  for(const r of[ra,rb]){r.romanceStage=Math.max(1,r.romanceStage||0);r.courting=(r.courting||0)+1}
+  if((ra.courting||0)>=3&&!a.partnerId&&!b.partnerId){
+   a.partnerId=b.id;b.partnerId=a.id;
+   a.memories.push('Became partners with '+b.name);
+   b.memories.push('Became partners with '+a.name);
+   a.thought=b.name.split(' ')[0]+' is my partner now.';
+   b.thought=a.name.split(' ')[0]+' is my partner now.'}}
  const act=plan.outcome.group;convo=null;
  if(act&&!interrupted)startGroup(a,b,act);
  saveGame()}
@@ -548,7 +594,12 @@ function groupTick(mins){
 function socialTick(mins){
  if(typeof people==='undefined'||people.length<2)return;
  people.forEach(ensureSocial);
- const[a,b]=people;
+ let a,b;
+ if(convo){a=convo.a;b=convo.b}
+ else{const adults=people.filter(p=>!p.dead&&p.age>=13);
+  outer:for(let i=0;i<adults.length;i++)for(let j=i+1;j<adults.length;j++)
+   if(Math.hypot(adults[i].x-adults[j].x,adults[i].y-adults[j].y)<140){a=adults[i];b=adults[j];break outer}
+  if(!a)return}
  if(convo){
   const urgent=[a,b].find(p=>!p.dead&&(p.food<=2||p.water<=2));
   if(urgent&&convo.idx>1&&!convo.interrupting){
@@ -587,13 +638,114 @@ function socialTick(mins){
  convo={a:initiator,b:other,initiator,plan:buildPlan(initiator,other),idx:0,timer:0,record:[],interrupting:false};
  // keep a/b as the pair for movement; plan lines carry their own speaker
  convo.a=a;convo.b=b}
+// ---------- romance, birth, aging, parenting ----------
+function compatibility(a,b){
+ const shared=a.interests.filter(i=>b.interests.includes(i)).length;
+ const opinionGap=['berries','pond','trees','exploring']
+  .reduce((s,k)=>s+Math.abs(a.opinions[k]-b.opinions[k]),0)/4;
+ return shared*2+(a.traits.kindness+b.traits.kindness)/2-opinionGap}
+function romanceSegment(a,b,ra,rb,lines,firstA,firstB){
+ if(a.age<18||b.age<18||a.gender===b.gender)return null;
+ const score=relScore(ra);
+ if(a.partnerId===b.id){
+  lines.push({who:a,text:'I am glad it is you and me out here, '+firstB+'.'});
+  lines.push({who:b,text:'Me too. We make a good team.'});
+  return{partner:true}}
+ if(score<7)return null;
+ const compat=compatibility(a,b);
+ if(compat<4)return null; // score unlocks possibility, not a guarantee
+ const stage=ra.romanceStage||0;
+ if(stage===0){
+  lines.push({who:a,text:'Can I say something honest, '+firstB+'? I really enjoy being around you.'});
+  lines.push({who:b,text:'I feel the same way about you, '+firstA+'.'});
+ }else if((ra.courting||0)>=2){
+  lines.push({who:a,text:firstB+', we have built something real here. Will you be my partner?'});
+  lines.push({who:b,text:'Yes. I want us to build a life together.'});
+ }else{
+  lines.push({who:a,text:'You make this place feel like home, '+firstB+'.'});
+  lines.push({who:b,text:'Careful, '+firstA+', keep talking like that and I will never leave your side.'});
+ }
+ return{romance:true}}
+function birth(mother,father){
+ const female=Math.random()<0.5;
+ let child=mkPerson(mother.x+15,mother.y+10,female);
+ let guard=0;
+ while(people.some(p=>p.name===child.name)&&guard++<20)child=mkPerson(mother.x+15,mother.y+10,female);
+ child.name=child.name.split(' ')[0]+' '+father.name.split(' ')[1];
+ guard=0;while(people.some(p=>p.name===child.name)&&guard++<20)
+  child.name=(female?FEMALE:MALE)[Math.floor(Math.random()*10)]+' '+father.name.split(' ')[1];
+ child.age=0;child.parentIds=[mother.id,father.id];
+ child.food=8;child.water=8;
+ ensureSocial(child);ensureSocial(mother);ensureSocial(father);
+ for(const k of Object.keys(child.traits))
+  child.traits[k]=Math.max(1,Math.min(10,Math.round(
+   (mother.traits[k]+father.traits[k])/2+(Math.random()*4-2))));
+ child.interests=[mother.interests[0],father.interests[0]];
+ mother.childIds.push(child.id);father.childIds.push(child.id);mother.lastBirth=totalGameMins;
+ people.push(child);
+ for(const parent of[mother,father]){
+  const r=relOf(parent,child);r.met=true;r.familiarity=10;r.friendship=20;r.trust=20;
+  parent.memories.push('Our child '+child.name+' was born');
+  parent.thought='Our baby, '+child.name+'.';
+  parent.speech='Welcome to the world, '+child.name.split(' ')[0]+'.';
+  refreshTabs(parent)}
+ const rm=relOf(child,mother);rm.met=true;rm.familiarity=10;rm.friendship=20;rm.trust=20;
+ const rf=relOf(child,father);rf.met=true;rf.familiarity=10;rf.friendship=20;rf.trust=20;
+ child.memories.push('Born to '+mother.name+' and '+father.name);
+ saveGame();return child}
+function familyTick(mins){
+ if(typeof people==='undefined')return;
+ for(const p of[...people]){
+  if(p.dead)continue;
+  ensureSocial(p);
+  p.age+=mins/(YEAR_DAYS*1440);
+  if(p.age>=(p.lifespan||80)){p.dead=true;p.hp=0;p.action='Died of old age';p.speech='';
+   for(const q of people)if(q!==p&&(q.parentIds||[]).includes(p.id)||q.partnerId===p.id){
+    q.memories.push(p.name+' died of old age at '+Math.floor(p.age));
+    q.mood=Math.max(-10,q.mood-5);refreshTabs(q)}
+   continue}
+  // pregnancy and birth
+  if(p.gender==='Female'&&p.partnerId&&p.age>=18&&p.age<=45){
+   const partner=personById(p.partnerId);
+   if(partner&&!partner.dead){
+    if(p.pregnantUntil&&totalGameMins>=p.pregnantUntil){
+     p.pregnantUntil=0;birth(p,partner)}
+    else if(!p.pregnantUntil&&(p.childIds||[]).length<4&&
+     totalGameMins-(p.lastBirth||0)>YEAR_DAYS*1440*2&&
+     Math.random()<mins/1440*0.06){
+     p.pregnantUntil=totalGameMins+YEAR_DAYS*1440*0.75;
+     p.thought='I think we are going to have a baby.';
+     p.memories.push('Became pregnant with '+partner.name+'\'s child');
+     partner.memories.push(p.name+' is pregnant with our child')}}}
+  // babies are carried and nursed by their mother
+  if(p.age<3){const mother=(p.parentIds||[]).map(personById).find(q=>q&&q.gender==='Female'&&!q.dead);
+   if(mother){p.x=mother.x+16;p.y=mother.y+12;
+    if((p.food<=6||p.water<=6)&&mother.food>3&&mother.water>3){
+     p.food=Math.min(10,p.food+4);p.water=Math.min(10,p.water+4);
+     mother.food=Math.max(0,mother.food-0.5);mother.water=Math.max(0,mother.water-0.5)}}}
+  // young children drink when a parent is at the pond
+  if(p.age>=3&&p.age<13&&p.water<=6){
+   const nearPond=Math.hypot((p.x-pond.x)/pond.rx,(p.y-pond.y)/pond.ry)<1.25;
+   const parent=(p.parentIds||[]).map(personById).find(q=>q&&!q.dead);
+   if(nearPond||(parent&&parent.water>=9&&Math.hypot(parent.x-p.x,parent.y-p.y)<120))p.water=10}
+  // parents feed hungry young children
+  if(p.age>=18)for(const cid of(p.childIds||[])){
+   const c=personById(cid);
+   if(c&&!c.dead&&c.age<13&&c.food<=5&&(p.inventory.Berries||0)>0&&
+    Math.hypot(c.x-p.x,c.y-p.y)<80){
+    p.inventory.Berries--;if(!p.inventory.Berries)delete p.inventory.Berries;
+    c.food=Math.min(10,c.food+5);p.speech='Here, eat these berries.';
+    p.memories.push('Fed '+c.name);c.memories.push(p.name+' fed me berries');
+    refreshTabs(p);refreshTabs(c)}}
+ }
+}
 // ---------- save / load ----------
 const SAVE_KEY='npc-behavior-v2-save';
 function saveGame(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({
  people,gameMinutes,gameDay,totalGameMins,convoCooldownUntil,
  bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0}))}))}catch(e){}}
 function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
- const s=JSON.parse(raw);if(!s.people||s.people.length!==2)return;
+ const s=JSON.parse(raw);if(!s.people||s.people.length<2)return;
  people=s.people;people.forEach(ensureSocial);
  gameMinutes=s.gameMinutes;gameDay=s.gameDay;totalGameMins=s.totalGameMins||0;
  convoCooldownUntil=s.convoCooldownUntil||0;
@@ -604,7 +756,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=46;
+const MY_BUILD=47;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
