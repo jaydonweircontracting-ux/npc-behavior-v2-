@@ -352,6 +352,7 @@ function topicFor(a,b,first){
  if(first)return 'introduction';
  const shared=(a.memoryFacts||[]).filter(m=>(b.memoryFacts||[]).some(n=>n.text===m.text)).slice(-1)[0];
  if(shared)return 'shared memory';
+ if(!first&&a.relationships[b.id]&&a.relationships[b.id].meetings>1&&a.relationships[b.id].meetings%2===0)return 'shared memory';
  const ca=currentContext(a),cb=currentContext(b);
  if(ca===cb&&['hunger','thirst','food','water'].includes(ca))return ca;
  if(a.known&&b.known){
@@ -475,7 +476,7 @@ function socialTick(mins){
   const t=activeTalks[key];if(totalGameMins<t.nextAt)continue;
   const a=people.find(p=>p.id===t.a),b=people.find(p=>p.id===t.b);
   if(!a||!b||a.dead||b.dead){delete activeTalks[key];continue}
-  if(t.turn>=4){a.socialUntil=b.socialUntil=0;delete activeTalks[key];socialSave();continue}
+  if(t.turn>=4){a.socialUntil=b.socialUntil=0;a.speech='';b.speech='';a.action='';b.action='';delete activeTalks[key];socialSave();continue}
   const speaker=t.turn%2===0?a:b,listener=speaker===a?b:a;
   const line=makeDialogue(speaker,listener,t.topic,t.turn,t.first);
   recordUtterance(t,speaker,listener,line,t.topic);
