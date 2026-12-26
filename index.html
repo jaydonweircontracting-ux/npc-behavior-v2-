@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0045</div>
+<div id="buildNumber">BUILD #0046</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0045</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0046</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -258,10 +258,11 @@ function learn(p,k,tp){p.known[k]={x:Math.round(tp.x),y:Math.round(tp.y),source:
  p.memories.push('Inspected '+k+' and learned: '+L[1]);
  p.thought=L[2];refreshTabs(p);unlockIdeas(p)}
 function npcTick(mins){if(typeof people==='undefined'||typeof trees==='undefined')return;
- totalGameMins+=mins;socialTick(mins);
+ totalGameMins+=mins;socialTick(mins);groupTick(mins);
  for(const b of bushes)if(!b.berries&&b.regrowAt&&totalGameMins>=b.regrowAt){b.berries=true;b.regrowAt=0}
  for(const p of people){if(p.dead)continue;
   if(convo&&(p===convo.a||p===convo.b))continue;
+  if(group&&(p===group.a||p===group.b))continue;
   // eat from inventory first
   if(p.food<=5&&(p.inventory.Berries||0)>0){p.inventory.Berries--;if(!p.inventory.Berries)delete p.inventory.Berries;
    p.food=Math.min(10,p.food+5);p.action='Eating berries';p.thought='Eating berries. That helps.';
@@ -345,7 +346,7 @@ function renderConv(p){ensureSocial(p);
  if(!p.conversations.length)return 'No conversation';
  return p.conversations.slice(-6).map(c=>'<b>With '+c.with+'</b> — '+c.topic+' (Day '+(c.day||'?')+')<br>'+
   c.lines.map(l=>l.speaker+': '+l.text).join('<br>')).join('<br><br>')}
-let convo=null,convoCooldownUntil=0;
+let convo=null,convoCooldownUntil=0,group=null;
 function pickLine(p,rel,options){const fresh=options.filter(o=>!rel.usedLines.includes(o));
  const line=(fresh.length?fresh:options)[Math.floor(Math.random()*(fresh.length?fresh.length:options.length))];
  rel.usedLines.push(line);if(rel.usedLines.length>40)rel.usedLines.shift();return line}
@@ -430,10 +431,33 @@ function buildPlan(a,b){
   say(a,a.ideas.length?'I had an idea: '+a.ideas[a.ideas.length-1].name.toLowerCase()+'. I want to work on that.':
    'Just keep learning this place, I think. One thing at a time.');
  }
- say(a,pickLine(a,ra,['Anyway, I should get back to it. Take care, '+firstB+'.',
-  'Good talking with you, '+firstB+'. See you around.',
-  'I\'ll let you get on. Stay safe out here.']));
- say(b,b.traits.kindness>=6?'You too, '+firstA+'. See you soon.':'See you, '+firstA+'.');
+ // invitation to do something together, actually carried out if accepted
+ const act=(a.food<7||b.food<7)&&a.known['berry bush']?'gather':
+  (a.water<7||b.water<7)&&a.known['pond']?'pond':
+  ra.conversations%2===0?'explore':'rest';
+ const actText={gather:'look for berries together',pond:'walk down to the pond together',
+  explore:'go and check out somewhere new together',rest:'rest together for a while'}[act];
+ say(a,pickLine(a,ra,['Where are you headed, '+firstB+'?',
+  'What were you planning to do next?',
+  'Hey — want to '+actText+'?']));
+ if(lines[lines.length-1].text.startsWith('Where')||lines[lines.length-1].text.startsWith('What were')){
+  say(b,b.known['berry bush']?'I was thinking of looking for food. We could search together.':
+   'Nowhere in particular. I\'m still learning this place.');
+  say(a,'Then let\'s '+actText+'. It\'s better with company.')}
+ const acceptScore=(ra.friendship+ra.trust)/4+b.traits.sociability+b.traits.kindness-ra.tension*2;
+ if(acceptScore>=7||ra.conversations===0){
+  say(b,pickLine(b,rb,['Sure, let\'s go together.','I\'d like that. Lead the way, '+firstA+'.',
+   'Yes — company sounds good.']));
+  outcome.group=act;outcome.friend+=1;
+ }else{
+  say(b,'Not right now, '+firstA+'. I need a bit of time to myself.');
+  say(a,'That\'s alright. Another time, then. How have you been sleeping out here?');
+  say(b,'Well enough. The ground is softer than it looks.');
+ }
+ say(a,pickLine(a,ra,['I\'m glad we ran into each other, '+firstB+'.',
+  'This was nice. We should talk more often.',
+  'Take care, '+firstB+'. I\'ll see you soon.']));
+ say(b,b.traits.kindness>=6?'Me too, '+firstA+'. See you soon.':'See you, '+firstA+'.');
  return{lines,topic,outcome,share}}
 function endConvo(interrupted){
  if(!convo)return;const{a,b,plan,record}=convo;
@@ -459,17 +483,78 @@ function endConvo(interrupted){
   learner.memories.push(teacher.name+' told me about the '+k);
   unlockIdeas(learner);refreshTabs(learner)}
  convoCooldownUntil=totalGameMins+Math.max(360,780-(a.traits.sociability+b.traits.sociability)*20);
- convo=null;saveGame()}
+ const act=plan.outcome.group;convo=null;
+ if(act&&!interrupted)startGroup(a,b,act);
+ saveGame()}
+function startGroup(a,b,act){
+ let target,label;
+ if(act==='gather'){const n=nearestObj(a,'berry bush');if(!n)return;target=n.tp;label='berry bush'}
+ else if(act==='pond'){target=targetPoint(a,{pond:true});label='pond'}
+ else if(act==='explore'){target={x:200+Math.random()*1800,y:200+Math.random()*1100};label='somewhere new'}
+ else{target={x:(pond.x-pond.rx+ (a.known['berry bush']?a.known['berry bush'].x:a.x))/2,
+  y:(pond.y+(a.known['berry bush']?a.known['berry bush'].y:a.y))/2};label='resting spot'}
+ group={a,b,act,target,label,phase:'travel',timer:0,talkTimer:15,speaker:a};
+ for(const p of[a,b]){p.thought='Heading to the '+label+' with '+(p===a?b:a).name.split(' ')[0]+'.'}}
+function endGroup(doneText){
+ if(!group)return;const{a,b,act,label}=group;
+ for(const[p,other]of[[a,b],[b,a]]){
+  p.speech='';p.mood=Math.min(10,p.mood+2);
+  const r=relOf(p,other);r.friendship+=3;r.trust+=2;r.familiarity+=1;
+  p.memories.push(doneText+' with '+other.name);
+  p.thought='That was good, doing that with '+other.name.split(' ')[0]+'.';
+  refreshTabs(p)}
+ group=null;convoCooldownUntil=totalGameMins+360;saveGame()}
+function groupTick(mins){
+ if(!group)return;const{a,b,act,target,label}=group;
+ if(a.dead||b.dead){group=null;return}
+ if(a.food<=2||a.water<=2||b.food<=2||b.water<=2){
+  const needy=a.food<=2||a.water<=2?a:b;
+  needy.speech='I need to sort food and water first — sorry.';
+  endGroup('Had to cut short a trip to the '+label);return}
+ // talk while travelling
+ group.talkTimer-=mins;
+ if(group.talkTimer<=0){group.talkTimer=25;
+  const sp=group.speaker,other=sp===a?b:a;group.speaker=other;
+  const lines=act==='gather'?['Keep an eye out for red berries.','The bushes near here were good last time.','I hope there are enough for both of us.']:
+   act==='pond'?['I can almost hear the water.','We should head back before it gets dark.','The pond is the best find so far.']:
+   act==='explore'?['Have you been over this way before?','Let us check it out.','I wonder what we will find.']:
+   ['It is nice to just stop for a while.','We picked a good spot.','I feel better already.'];
+  a.speech=sp===a?lines[Math.floor(Math.random()*lines.length)]:'';
+  b.speech=sp===b?lines[Math.floor(Math.random()*lines.length)]:''}
+ if(group.phase==='travel'){
+  const dLead=Math.hypot(target.x-a.x,target.y-a.y);
+  const dFollow=Math.hypot(a.x-b.x,a.y-b.y);
+  b.action='Walking with '+a.name.split(' ')[0];
+  if(dFollow>90){a.action='Waiting for '+b.name.split(' ')[0]}
+  else{a.action='Walking to '+label+' together';
+   if(dLead>25)walkTo(a,target,mins)}
+  if(dFollow>35)walkTo(b,{x:a.x+30,y:a.y+20},mins);
+  a.face=Math.atan2(target.y-a.y,target.x-a.x);
+  if(dLead<=30&&dFollow<=70){group.phase='do';group.timer=act==='rest'?60:12;
+   a.speech='We made it.';b.speech=''}
+  return}
+ // doing the activity together
+ group.timer-=mins;
+ const doing={gather:'Gathering berries together',pond:'Drinking at the pond together',
+  explore:'Exploring together',rest:'Resting together'}[act];
+ a.action=doing;b.action=doing;
+ if(group.timer>0)return;
+ if(act==='gather'){for(const p of[a,b])p.inventory.Berries=(p.inventory.Berries||0)+2;
+  const n=nearestObj(a,'berry bush');if(n&&n.t.o){n.t.o.berries=false;n.t.o.regrowAt=totalGameMins+12*60}
+  endGroup('Gathered berries')}
+ else if(act==='pond'){a.water=10;b.water=10;endGroup('Walked to the pond and drank')}
+ else if(act==='explore'){endGroup('Explored somewhere new')}
+ else endGroup('Rested')}
 function socialTick(mins){
  if(typeof people==='undefined'||people.length<2)return;
  people.forEach(ensureSocial);
  const[a,b]=people;
  if(convo){
-  const urgent=[a,b].find(p=>!p.dead&&(p.food<=4||p.water<=4));
+  const urgent=[a,b].find(p=>!p.dead&&(p.food<=2||p.water<=2));
   if(urgent&&convo.idx>1&&!convo.interrupting){
    convo.interrupting=true;
    convo.plan.lines=convo.plan.lines.slice(0,convo.idx);
-   convo.plan.lines.push({who:urgent,text:urgent.food<=4?
+   convo.plan.lines.push({who:urgent,text:urgent.food<=2?
     'Sorry, I have to go — I need to find food.':'Sorry, I have to go — I need water.'});
    convo.plan.lines.push({who:urgent===a?b:a,text:'Of course. Go, stay safe.'})}
   const d=Math.hypot(b.x-a.x,b.y-a.y);
@@ -495,7 +580,7 @@ function socialTick(mins){
   return}
  if(a.dead||b.dead)return;
  if(totalGameMins<convoCooldownUntil)return;
- if(a.food<=5||a.water<=5||b.food<=5||b.water<=5)return;
+ if(a.food<=3.5||a.water<=3.5||b.food<=3.5||b.water<=3.5)return;
  if(Math.hypot(b.x-a.x,b.y-a.y)>140)return;
  const initiator=a.traits.sociability>=b.traits.sociability?a:b;
  const other=initiator===a?b:a;
@@ -519,7 +604,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=45;
+const MY_BUILD=46;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
