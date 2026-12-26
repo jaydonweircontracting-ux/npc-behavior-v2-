@@ -20,7 +20,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #npcUi{display:none;position:fixed;left:14px;top:120px;z-index:6;width:240px;padding:14px;border-radius:13px;background:#183b2be8;color:#f5f8ec;font:13px system-ui}#npcUi{width:320px;max-width:92vw}#npcUi .tabs{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}#npcUi .tabs button{flex:1;font-size:11px;padding:6px 2px}#liveMsg{position:fixed;top:50px;right:14px;z-index:5;padding:6px 10px;border-radius:9px;background:#183b2bd9;color:#f5f8ec;font:11px system-ui}</style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0039</div>
+<div id="buildNumber">BUILD #0040</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
 <div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-mins="60">+1 hr</button><button data-mins="600">+10 hr</button><button data-mins="1440">+1 Day</button><button id="hideSkip">Hide</button></div></div>
 <div id='liveMsg'>checking…</div><div id='npcUi'><button id='npcClose'>✕</button><b id='npcName'></b><div class='tabs'><button id='tabStats'>Stats</button><button id='tabInv'>Inventory</button><button id='tabMem'>Memory</button><button id='tabDisc'>Discovery</button><button id='tabThought'>Thoughts</button><button id='tabFeel'>Feelings</button><button id='tabRel'>Relationship</button><button id='tabConv'>Conversation</button><button id='tabGoals'>Goals</button><button id='tabPri'>Priority</button><button id='tabCraft'>Crafting</button><button id='tabStudy'>Study</button><button id='tabCombat'>Combat</button><button id='tabSkills'>Skills</button><button id='tabStatPts'>Stat Points</button></div><div id='npcInfo'></div><div id='npcInv' style='display:none'>Empty</div><div id='npcMem' style='display:none'>No memories</div><div id='npcDisc' style='display:none'>No discoveries</div><div id='npcThought' style='display:none'>—</div><div id='npcFeel' style='display:none'>—</div><div id='npcRel' style='display:none'>No relationships</div><div id='npcConv' style='display:none'>No conversation</div><div id='npcGoals' style='display:none'>No goals</div><div id='npcPri' style='display:none'>1. Stay alive — HP not hitting 0</div><div id='npcCraft' style='display:none'>Nothing to craft</div><div id='npcStudy' style='display:none'>Nothing studied</div><div id='npcCombat' style='display:none'>Combat Level 1</div><div id='npcSkills' style='display:none'>No skills yet</div><div id='npcStatPts' style='display:none'>—</div></div><script>
@@ -185,7 +185,7 @@ const LEARN={'grass':['Grass','soft ground cover, grows everywhere','Grass under
 const INSPECT_ORDER=['grass','bush','tree','rock','flower','berry bush','pond'];
 let totalGameMins=0;
 function objsOf(k){
- if(k==='grass')return[{k,x:0,y:0,grass:true}];
+ if(k==='grass')return grass.map(o=>({k,x:o.x,y:o.y,o}));
  if(k==='pond'){return[{k,x:pond.x,y:pond.y,pond:true}]}
  if(k==='berry bush')return bushes.filter(b=>b.berries).map(o=>({k,x:o.x,y:o.y,o}));
  if(k==='bush')return bushes.filter(b=>!b.berries).map(o=>({k,x:o.x,y:o.y,o}));
@@ -194,7 +194,7 @@ function objsOf(k){
  if(k==='flower')return flowers.map(o=>({k,x:o.x,y:o.y,o}));
  return[]}
 function targetPoint(p,t){
- if(t.grass)return{x:p.x,y:p.y};
+ 
  if(t.pond){const a=Math.atan2(p.y-pond.y,p.x-pond.x);return{x:pond.x+Math.cos(a)*pond.rx,y:pond.y+Math.sin(a)*pond.ry}}
  return{x:t.x,y:t.y}}
 function nearestObj(p,k){let best=null,bd=1e9;
@@ -245,7 +245,7 @@ function npcTick(mins){if(typeof people==='undefined'||typeof trees==='undefined
   if(!next){p.thought=p.thought||'I know this place now.';continue}
   const n=nearestObj(p,next);
   if(!n)continue;
-  if(n.d>70){walkTo(p,n.tp,mins);p.thought='Looking for a '+next+' to inspect.';continue}
+  if(!walkTo(p,n.tp,mins)){p.thought='Walking to a '+next+' to inspect it.';p.inspectTimer=0;continue}
   p.face=Math.atan2(n.tp.y-p.y,n.tp.x-p.x);
   p.inspectTimer+=mins;
   if(p.inspectTimer>=Math.max(4,15-p.int)){p.inspectTimer=0;learn(p,next,n.tp)}
@@ -255,7 +255,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=39;
+const MY_BUILD=40;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
