@@ -17,12 +17,23 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #timeSkips button{border:1px solid #dcebd433;border-radius:7px;background:#315b40;color:#f4f7ef;padding:7px 9px;font:600 11px system-ui;white-space:nowrap;cursor:pointer}
 #timeSkips button:active{background:#527e56;transform:scale(.97)}
 @media(max-width:560px){#buildNumber{top:10px;right:10px;padding:7px 9px;font-size:10px}#worldClock{top:10px;left:10px;padding:8px 11px;font-size:12px}#timeSkips button{padding:7px 6px;font-size:10px}}
-#npcUi{display:none;position:fixed;left:14px;top:120px;z-index:6;width:240px;padding:14px;border-radius:13px;background:#183b2be8;color:#f5f8ec;font:13px system-ui}#npcUi{width:320px;max-width:92vw}#npcUi .tabs{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}#npcUi .tabs button{flex:1;font-size:11px;padding:6px 2px}#liveMsg{position:fixed;top:50px;right:14px;z-index:5;padding:6px 10px;border-radius:9px;background:#183b2bd9;color:#f5f8ec;font:11px system-ui}</style>
+#npcUi{display:none;position:fixed;left:14px;top:120px;z-index:6;width:240px;padding:14px;border-radius:13px;background:#183b2be8;color:#f5f8ec;font:13px system-ui}#npcUi{width:320px;max-width:92vw}#npcUi .tabs{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}#npcUi .tabs button{flex:1;font-size:11px;padding:6px 2px}#liveMsg{position:fixed;top:50px;right:14px;z-index:5;padding:6px 10px;border-radius:9px;background:#183b2bd9;color:#f5f8ec;font:11px system-ui}#mainMenu{position:fixed;inset:0;z-index:20;background:rgba(18,38,24,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#f4f7ef;font-family:system-ui}
+#mainMenu h1{margin:0;font-size:34px;letter-spacing:.5px}
+#mainMenu .sub{opacity:.75;font-size:13px;margin-bottom:10px}
+#mainMenu button{width:min(280px,80vw);padding:15px;border:1px solid #dcebd455;border-radius:12px;background:#315b40;color:#f4f7ef;font:700 17px system-ui;cursor:pointer}
+#mainMenu button:active{background:#527e56;transform:scale(.98)}
+#menuMsg{min-height:18px;font-size:13px;color:#9fe8a8}
+</style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0044</div>
+<div id="buildNumber">BUILD #0045</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-mins="60">+1 hr</button><button data-mins="600">+10 hr</button><button data-mins="1440">+1 Day</button><button id="hideSkip">Hide</button><button id="resetSave">New game</button></div></div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0045</div>
+<button id="menuContinue">Continue</button>
+<button id="menuNew">New Game</button>
+<button id="menuSave">Save Game</button>
+<div id="menuMsg"></div></div>
+<div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-mins="60">+1 hr</button><button data-mins="600">+10 hr</button><button data-mins="1440">+1 Day</button><button id="hideSkip">Hide</button><button id="saveBtn">Save</button><button id="menuBtn">Menu</button></div></div>
 <div id='liveMsg'>checking…</div><div id='npcUi'><button id='npcClose'>✕</button><b id='npcName'></b><div class='tabs'><button id='tabStats'>Stats</button><button id='tabInv'>Inventory</button><button id='tabMem'>Memory</button><button id='tabDisc'>Discovery</button><button id='tabThought'>Thoughts</button><button id='tabFeel'>Feelings</button><button id='tabRel'>Relationship</button><button id='tabConv'>Conversation</button><button id='tabGoals'>Goals</button><button id='tabPri'>Priority</button><button id='tabCraft'>Crafting</button><button id='tabStudy'>Study</button><button id='tabCombat'>Combat</button><button id='tabSkills'>Skills</button><button id='tabStatPts'>Stat Points</button></div><div id='npcInfo'></div><div id='npcInv' style='display:none'>Empty</div><div id='npcMem' style='display:none'>No memories</div><div id='npcDisc' style='display:none'>No discoveries</div><div id='npcThought' style='display:none'>—</div><div id='npcFeel' style='display:none'>—</div><div id='npcRel' style='display:none'>No relationships</div><div id='npcConv' style='display:none'>No conversation</div><div id='npcGoals' style='display:none'>No goals</div><div id='npcPri' style='display:none'>1. Stay alive — HP not hitting 0</div><div id='npcCraft' style='display:none'>Nothing to craft</div><div id='npcStudy' style='display:none'>Nothing studied</div><div id='npcCombat' style='display:none'>Combat Level 1</div><div id='npcSkills' style='display:none'>No skills yet</div><div id='npcStatPts' style='display:none'>—</div></div><script>
 (()=>{
 const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
@@ -32,7 +43,7 @@ const months=['January','February','March','April','May','June','July','August',
 let gameMinutes=8*60,gameDay=1,lastClockTick=performance.now();
 let selectedPerson=null;
 function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+Math.max(0,Math.min(100,b[1]*10))+'%"></div></div>').join('')}
-function drainNeeds(mins){if(typeof people==='undefined')return;let rem=mins,guard=0;
+function drainNeeds(mins){if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;let rem=mins,guard=0;
  while(rem>0&&guard++<2000){const step=Math.min(rem,5);rem-=step;const d=step/(12*60)*10;
   people.forEach(p=>{if(p.dead)return;const rate=10/(12*60);['food','water'].forEach(k=>{const atZero=p[k]<=0?step:Math.max(0,step-p[k]/rate);p[k]=Math.max(0,p[k]-d);p.hp=Math.max(0,p.hp-atZero/(2*60)*10)});if(p.hp<=0)p.dead=true});
   if(typeof npcTick==='function')npcTick(step)}
@@ -503,12 +514,12 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  convoCooldownUntil=s.convoCooldownUntil||0;
  if(s.bushes)s.bushes.forEach((sb,i)=>{if(bushes[i]){bushes[i].berries=sb.berries;bushes[i].regrowAt=sb.regrowAt}});
 }catch(e){}}
-generate();loadGame();resize();setInterval(saveGame,5000);window.__npc=()=>({people,convo,totalGameMins});addEventListener('resize',resize);
+generate();loadGame();resize();setInterval(saveGame,5000);window.saveGame=saveGame;window.__npc=()=>({people,convo,totalGameMins});addEventListener('resize',resize);
 function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)}
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=44;
+const MY_BUILD=45;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
@@ -521,7 +532,16 @@ function canSee(p,x,y){const d=Math.hypot(x-p.x,y-p.y);if(d>90)return false;
  return Math.abs(a)<0.5}
 window.canSee=canSee;
 
-document.getElementById('resetSave').onclick=()=>{localStorage.removeItem('npc-behavior-v2-save');location.reload()};document.getElementById('hideSkip').onclick=e=>{const el=document.getElementById('timeSkips');
+let menuOpen=sessionStorage.getItem('npc-skip-menu')!=='1';
+sessionStorage.removeItem('npc-skip-menu');
+const menuEl=document.getElementById('mainMenu');
+function showMenu(v){menuOpen=v;menuEl.style.display=v?'flex':'none'}
+showMenu(menuOpen);
+document.getElementById('menuContinue').onclick=()=>showMenu(false);
+document.getElementById('menuNew').onclick=()=>{localStorage.removeItem('npc-behavior-v2-save');sessionStorage.setItem('npc-skip-menu','1');location.reload()};
+document.getElementById('menuSave').onclick=()=>{saveGame();document.getElementById('menuMsg').textContent='Saved ✓'};
+document.getElementById('saveBtn').onclick=e=>{saveGame();e.target.textContent='Saved ✓';setTimeout(()=>e.target.textContent='Save',1500)};
+document.getElementById('menuBtn').onclick=()=>showMenu(true);document.getElementById('hideSkip').onclick=e=>{const el=document.getElementById('timeSkips');
  const hidden=el.style.display==='none';el.style.display=hidden?'grid':'none';
  // keep a small show button visible
  if(!hidden){const b=document.createElement('button');b.id='showSkip';b.textContent='Show time';
