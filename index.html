@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0047</div>
+<div id="buildNumber">BUILD #0048</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0047</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0048</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -84,7 +84,7 @@ function generate(){
  for(let i=0;i<245;i++)grass.push({x:rand()*WORLD.w,y:rand()*WORLD.h,r:2+rand()*5,a:rand()*6.28});
  for(let i=0;i<82;i++){let x=rand()*WORLD.w,y=rand()*WORLD.h;if(Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.35)continue;trees.push({x,y,s:.68+rand()*.8,h:rand()})}
  for(let i=0;i<46;i++){let x=rand()*WORLD.w,y=rand()*WORLD.h;if(Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.2)continue;rocks.push({x,y,s:7+rand()*17,r:rand()})}
- for(let i=0;i<74;i++)bushes.push({x:rand()*WORLD.w,y:rand()*WORLD.h,s:9+rand()*12,berries:rand()<0.5})
+ for(let i=0;i<74;i++){let x=rand()*WORLD.w,y=rand()*WORLD.h;if(Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.15)continue;bushes.push({x,y,s:9+rand()*12,berries:rand()<0.5})}
  for(let i=0;i<155;i++)flowers.push({x:rand()*WORLD.w,y:rand()*WORLD.h,c:['#f4df8a','#f5f1e7','#e9a6bd','#b8c9f1'][Math.floor(rand()*4)]})
 }
 function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
@@ -222,11 +222,20 @@ function targetPoint(p,t){
  if(t.pond){const a=Math.atan2(p.y-pond.y,p.x-pond.x);return{x:pond.x+Math.cos(a)*pond.rx,y:pond.y+Math.sin(a)*pond.ry}}
  return{x:t.x,y:t.y}}
 function nearestObj(p,k){let best=null,bd=1e9;
- for(const t of objsOf(k)){const tp=targetPoint(p,t);const d=Math.hypot(tp.x-p.x,tp.y-p.y);if(d<bd){bd=d;best={t,tp,d}}}
+ for(const t of objsOf(k)){if(!t.pond&&Math.hypot((t.x-pond.x)/pond.rx,(t.y-pond.y)/pond.ry)<1.1)continue;const tp=targetPoint(p,t);const d=Math.hypot(tp.x-p.x,tp.y-p.y);if(d<bd){bd=d;best={t,tp,d}}}
  return best}
+function waterCollision(p){
+ const dx=(p.x-pond.x)/pond.rx,dy=(p.y-pond.y)/pond.ry,d=Math.hypot(dx,dy);
+ if(d<1.03){if(d===0){p.x=pond.x-pond.rx*1.03;p.y=pond.y}else{p.x=pond.x+dx/d*pond.rx*1.03;p.y=pond.y+dy/d*pond.ry*1.03}}}
 function walkTo(p,tp,mins){const dx=tp.x-p.x,dy=tp.y-p.y,d=Math.hypot(dx,dy);
  if(d<1)return true;p.face=Math.atan2(dy,dx);
- const step=Math.min(d,14*mins*(typeof stageSpeed==='function'?stageSpeed(p):1));p.x+=dx/d*step;p.y+=dy/d*step;
+ let ux=dx/d,uy=dy/d;
+ const ex=(p.x-pond.x)/pond.rx,ey=(p.y-pond.y)/pond.ry,ed=Math.hypot(ex,ey);
+ if(ed<1.35&&ed>0){const ox=ex/ed,oy=ey/ed;
+  if(ux*ox+uy*oy<0){let tx=-oy,ty=ox;if(tx*ux+ty*uy<0){tx=-tx;ty=-ty}
+   ux+=tx*1.4;uy+=ty*1.4;const ul=Math.hypot(ux,uy);ux/=ul;uy/=ul}}
+ const step=Math.min(d,14*mins*(typeof stageSpeed==='function'?stageSpeed(p):1));
+ p.x+=ux*step;p.y+=uy*step;waterCollision(p);
  return Math.hypot(tp.x-p.x,tp.y-p.y)<18}
 function refreshTabs(p){if(selectedPerson!==p)return;
  document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';
@@ -258,7 +267,7 @@ function learn(p,k,tp){p.known[k]={x:Math.round(tp.x),y:Math.round(tp.y),source:
  p.memories.push('Inspected '+k+' and learned: '+L[1]);
  p.thought=L[2];refreshTabs(p);unlockIdeas(p)}
 function npcTick(mins){if(typeof people==='undefined'||typeof trees==='undefined')return;
- totalGameMins+=mins;familyTick(mins);socialTick(mins);groupTick(mins);
+ totalGameMins+=mins;familyTick(mins);socialTick(mins);groupTick(mins);people.forEach(waterCollision);
  for(const b of bushes)if(!b.berries&&b.regrowAt&&totalGameMins>=b.regrowAt){b.berries=true;b.regrowAt=0}
  for(const p of people){if(p.dead)continue;
   if(convo&&(p===convo.a||p===convo.b))continue;
@@ -536,7 +545,9 @@ function startGroup(a,b,act){
  let target,label;
  if(act==='gather'){const n=nearestObj(a,'berry bush');if(!n)return;target=n.tp;label='berry bush'}
  else if(act==='pond'){target=targetPoint(a,{pond:true});label='pond'}
- else if(act==='explore'){target={x:200+Math.random()*1800,y:200+Math.random()*1100};label='somewhere new'}
+ else if(act==='explore'){target={x:200+Math.random()*1800,y:200+Math.random()*1100};
+  if(Math.hypot((target.x-pond.x)/pond.rx,(target.y-pond.y)/pond.ry)<1.3)target.x=pond.x-pond.rx-120;
+  label='somewhere new'}
  else{target={x:(pond.x-pond.rx+ (a.known['berry bush']?a.known['berry bush'].x:a.x))/2,
   y:(pond.y+(a.known['berry bush']?a.known['berry bush'].y:a.y))/2};label='resting spot'}
  group={a,b,act,target,label,phase:'travel',timer:0,talkTimer:15,speaker:a};
@@ -615,7 +626,7 @@ function socialTick(mins){
    init.action='Walking to '+other.name.split(' ')[0];
    other.action='Waiting for '+init.name.split(' ')[0];
    const step=Math.min(d-45,14*mins);
-   init.x+=(other.x-init.x)/d*step;init.y+=(other.y-init.y)/d*step;
+   init.x+=(other.x-init.x)/d*step;init.y+=(other.y-init.y)/d*step;waterCollision(init);
    return}
   // stopped, facing each other, then talk
   a.action='Talking with '+b.name.split(' ')[0];
@@ -756,7 +767,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=47;
+const MY_BUILD=48;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
