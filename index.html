@@ -20,7 +20,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #npcUi{display:none;position:fixed;left:14px;top:120px;z-index:6;width:240px;padding:14px;border-radius:13px;background:#183b2be8;color:#f5f8ec;font:13px system-ui}#npcUi{width:320px;max-width:92vw}#npcUi .tabs{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}#npcUi .tabs button{flex:1;font-size:11px;padding:6px 2px}#liveMsg{position:fixed;top:50px;right:14px;z-index:5;padding:6px 10px;border-radius:9px;background:#183b2bd9;color:#f5f8ec;font:11px system-ui}</style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0042</div>
+<div id="buildNumber">BUILD #0043</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
 <div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-mins="60">+1 hr</button><button data-mins="600">+10 hr</button><button data-mins="1440">+1 Day</button><button id="hideSkip">Hide</button></div></div>
 <div id='liveMsg'>checking…</div><div id='npcUi'><button id='npcClose'>✕</button><b id='npcName'></b><div class='tabs'><button id='tabStats'>Stats</button><button id='tabInv'>Inventory</button><button id='tabMem'>Memory</button><button id='tabDisc'>Discovery</button><button id='tabThought'>Thoughts</button><button id='tabFeel'>Feelings</button><button id='tabRel'>Relationship</button><button id='tabConv'>Conversation</button><button id='tabGoals'>Goals</button><button id='tabPri'>Priority</button><button id='tabCraft'>Crafting</button><button id='tabStudy'>Study</button><button id='tabCombat'>Combat</button><button id='tabSkills'>Skills</button><button id='tabStatPts'>Stat Points</button></div><div id='npcInfo'></div><div id='npcInv' style='display:none'>Empty</div><div id='npcMem' style='display:none'>No memories</div><div id='npcDisc' style='display:none'>No discoveries</div><div id='npcThought' style='display:none'>—</div><div id='npcFeel' style='display:none'>—</div><div id='npcRel' style='display:none'>No relationships</div><div id='npcConv' style='display:none'>No conversation</div><div id='npcGoals' style='display:none'>No goals</div><div id='npcPri' style='display:none'>1. Stay alive — HP not hitting 0</div><div id='npcCraft' style='display:none'>Nothing to craft</div><div id='npcStudy' style='display:none'>Nothing studied</div><div id='npcCombat' style='display:none'>Combat Level 1</div><div id='npcSkills' style='display:none'>No skills yet</div><div id='npcStatPts' style='display:none'>—</div></div><script>
@@ -178,7 +178,7 @@ canvas.addEventListener('pointerup',e=>{endPointer(e);
   const p=people.find(p=>Math.hypot(p.x-w.x,p.y-w.y)<40);
   if(p){selectedPerson=p;document.getElementById('npcName').textContent=p.name+' · '+p.gender+' · Age '+p.age;
    document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+(b[1]*10)+'%"></div></div>').join('');
-   document.getElementById('npcStatPts').innerHTML='STR '+p.str+'<br>DEX '+p.dex+'<br>LUCK '+p.luck+'<br>INT '+p.int+'<br>Stat Points: '+p.statPoints+' (5 per combat level)';document.getElementById('npcSkills').innerHTML=['Attack','Strength','Defence','Hitpoints','Ranged','Prayer','Magic','Cooking','Woodcutting','Fletching','Fishing','Firemaking','Crafting','Smithing','Mining','Herblore','Agility','Thieving','Slayer','Farming','Runecraft','Hunter','Construction'].map(k=>k+' 1').join('<br>');document.getElementById('npcCombat').textContent='Combat Level '+p.combatLevel;document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';document.getElementById('npcDisc').innerHTML=renderDiscovery(p);document.getElementById('npcThought').textContent=p.thought||'—';document.getElementById('npcGoals').innerHTML=renderGoals(p);document.getElementById('npcInv').textContent=Object.keys(p.inventory).length?JSON.stringify(p.inventory):'Empty';
+   document.getElementById('npcStatPts').innerHTML='STR '+p.str+'<br>DEX '+p.dex+'<br>LUCK '+p.luck+'<br>INT '+p.int+'<br>Stat Points: '+p.statPoints+' (5 per combat level)';document.getElementById('npcSkills').innerHTML=['Attack','Strength','Defence','Hitpoints','Ranged','Prayer','Magic','Cooking','Woodcutting','Fletching','Fishing','Firemaking','Crafting','Smithing','Mining','Herblore','Agility','Thieving','Slayer','Farming','Runecraft','Hunter','Construction'].map(k=>k+' 1').join('<br>');document.getElementById('npcCombat').textContent='Combat Level '+p.combatLevel;document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';renderSocial(p);document.getElementById('npcDisc').innerHTML=renderDiscovery(p);document.getElementById('npcThought').textContent=p.thought||'—';document.getElementById('npcGoals').innerHTML=renderGoals(p);document.getElementById('npcInv').textContent=Object.keys(p.inventory).length?JSON.stringify(p.inventory):'Empty';
    document.getElementById('npcUi').style.display='block'}}
  tapStart=null});
 const showTab=id=>['npcInfo','npcInv','npcMem','npcDisc','npcThought','npcFeel','npcRel','npcConv','npcGoals','npcPri','npcCraft','npcStudy','npcCombat','npcSkills','npcStatPts'].forEach(x=>document.getElementById(x).style.display=x===id?'block':'none');
@@ -219,6 +219,7 @@ function walkTo(p,tp,mins){const dx=tp.x-p.x,dy=tp.y-p.y,d=Math.hypot(dx,dy);
  return Math.hypot(tp.x-p.x,tp.y-p.y)<18}
 function refreshTabs(p){if(selectedPerson!==p)return;
  document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';
+ renderSocial(p);
  document.getElementById('npcDisc').innerHTML=renderDiscovery(p);
  document.getElementById('npcThought').textContent=p.thought||'—';
  document.getElementById('npcInv').textContent=Object.keys(p.inventory).length?Object.entries(p.inventory).map(e=>e[0]+' x'+e[1]).join(', '):'Empty';
@@ -245,8 +246,10 @@ function learn(p,k,tp){p.known[k]={x:Math.round(tp.x),y:Math.round(tp.y)};
  p.thought=L[2];refreshTabs(p);unlockIdeas(p)}
 function npcTick(mins){if(typeof people==='undefined'||typeof trees==='undefined')return;
  totalGameMins+=mins;
+ socialTick(mins);
  for(const b of bushes)if(!b.berries&&b.regrowAt&&totalGameMins>=b.regrowAt){b.berries=true;b.regrowAt=0}
  for(const p of people){if(p.dead)continue;
+  if((p.socialUntil||0)>totalGameMins)continue;
   // eat from inventory first
   if(p.food<=5&&(p.inventory.Berries||0)>0){p.inventory.Berries--;if(!p.inventory.Berries)delete p.inventory.Berries;
    p.food=Math.min(10,p.food+5);p.action='Eating berries';p.thought='Eating berries. That helps.';
@@ -290,12 +293,218 @@ function npcTick(mins){if(typeof people==='undefined'||typeof trees==='undefined
   p.inspectTimer+=mins;
   if(p.inspectTimer>=Math.max(4,15-p.int)){p.inspectTimer=0;learn(p,next,n.tp)}
  }}
+
+/* SOCIAL INTELLIGENCE + PERSISTENT MEMORY */
+const SOCIAL_KEY='npc-world-social-v1';
+let socialClock=0,activeTalks={},talkSequence=0;
+function ensureSocial(p){
+ if(!p.id)p.id='npc-'+Math.random().toString(36).slice(2,10);
+ p.relationships=p.relationships||{};
+ p.conversationLog=p.conversationLog||[];
+ p.memoryFacts=p.memoryFacts||[];
+ p.met=p.met||{};
+ p.usedLines=p.usedLines||[];
+ p.socialUntil=p.socialUntil||0;
+}
+people.forEach(ensureSocial);
+function socialSave(){
+ try{localStorage.setItem(SOCIAL_KEY,JSON.stringify({people,gameMinutes,gameDay,totalGameMins,talkSequence,activeTalks,seed}));}catch(e){}
+}
+function socialLoad(){
+ try{const raw=localStorage.getItem(SOCIAL_KEY);if(!raw)return;
+  const d=JSON.parse(raw);if(!d||!Array.isArray(d.people)||d.people.length!==people.length)return;
+  people=d.people;people.forEach(ensureSocial);
+  if(Number.isFinite(d.gameMinutes))gameMinutes=d.gameMinutes;
+  if(Number.isFinite(d.gameDay))gameDay=d.gameDay;
+  if(Number.isFinite(d.totalGameMins))totalGameMins=d.totalGameMins;
+  if(Number.isFinite(d.talkSequence))talkSequence=d.talkSequence;
+  if(d.activeTalks&&typeof d.activeTalks==='object')activeTalks=d.activeTalks;
+  if(Number.isFinite(d.seed))seed=d.seed;
+ }catch(e){}
+}
+function remember(p,text,kind='experience'){
+ if(!text)return;
+ p.memories=p.memories||[];
+ p.memoryFacts=p.memoryFacts||[];
+ const fact={text,kind,at:Math.round(totalGameMins),day:gameDay};
+ p.memoryFacts.push(fact);
+ p.memories.push(text);
+ if(p.memoryFacts.length>160)p.memoryFacts.splice(0,p.memoryFacts.length-160);
+ if(p.memories.length>160)p.memories.splice(0,p.memories.length-160);
+ refreshTabs(p);
+}
+function relation(a,b){
+ a.relationships=a.relationships||{};
+ if(!a.relationships[b.id])a.relationships[b.id]={name:b.name,met:false,trust:0,affinity:0,meetings:0,lastTalk:0,sharedTopics:[]};
+ return a.relationships[b.id];
+}
+function timeLabel(){const h=Math.floor(gameMinutes/60);return h<5?'night':h<7?'early morning':h<12?'morning':h<17?'afternoon':h<20?'evening':'night'}
+function currentContext(p){
+ if(p.food<=3)return 'hunger';
+ if(p.water<=3)return 'thirst';
+ if(p.action&&/berry|food|eat/i.test(p.action))return 'food';
+ if(p.known&&p.known.pond)return 'water';
+ if(p.known&&p.known.tree)return 'trees';
+ if(p.known&&p.known.flower)return 'flowers';
+ return 'surroundings';
+}
+function topicFor(a,b,first){
+ if(first)return 'introduction';
+ const shared=(a.memoryFacts||[]).filter(m=>(b.memoryFacts||[]).some(n=>n.text===m.text)).slice(-1)[0];
+ if(shared)return 'shared memory';
+ const ca=currentContext(a),cb=currentContext(b);
+ if(ca===cb&&['hunger','thirst','food','water'].includes(ca))return ca;
+ if(a.known&&b.known){
+  const common=INSPECT_ORDER.filter(k=>a.known[k]&&b.known[k]);
+  if(common.length)return common[(a.relationships[b.id].meetings+common.length-1)%common.length];
+ }
+ return ['surroundings','daily life','discoveries'][((a.relationships[b.id].meetings||0)+talkSequence)%3];
+}
+function chooseLine(p,key,options){
+ p.usedLines=p.usedLines||[];
+ const available=options.filter(x=>!p.usedLines.includes(key+'|'+x));
+ const pool=available.length?available:options;
+ const line=pool[(talkSequence+p.usedLines.length)%pool.length];
+ p.usedLines.push(key+'|'+line);
+ if(p.usedLines.length>120)p.usedLines.splice(0,p.usedLines.length-120);
+ return line;
+}
+function makeDialogue(speaker,listener,topic,stage,first){
+ const name=listener.name.split(' ')[0],self=speaker.name.split(' ')[0];
+ if(first){
+  const lines=[
+   ()=>chooseLine(speaker,'intro-a',['Hello. I do not think we have met. I am '+self+'.','Good day. My name is '+self+'. What should I call you?','Oh, hello. I am '+self+'. I have not spoken with you before.']),
+   ()=>chooseLine(speaker,'intro-b',['It is good to meet you, '+name+'. What brings you out here?','Nice to meet you. Have you been living around here long?','I am glad we crossed paths. What have you been doing today?']),
+   ()=>chooseLine(speaker,'intro-c',['I will remember your name. It is nice not to be alone out here.','I hope we meet again. It helps to know who lives nearby.','Well, '+name+', I should get on. I am sure we will speak again.'])
+  ];
+  return lines[Math.min(stage,2)]();
+ }
+ const firstName=name;
+ const context=currentContext(speaker);
+ const topics={
+  hunger:[
+   'I have been thinking about finding something to eat. Have you found a good source nearby?',
+   'I picked up some berries earlier. It is useful to know where food grows.',
+   'I try not to wait until I am desperate before looking for food. Have you managed to eat?'
+  ],
+  thirst:[
+   'I have been keeping the pond in mind. Water is something easy to take for granted.',
+   'I am glad there is fresh water nearby. Do you know another place to find it?',
+   'I was heading for a drink. Have you been keeping yourself hydrated?'
+  ],
+  food:[
+   'Those berry bushes are worth remembering. I have started keeping some for later.',
+   'Finding food takes more thought than I expected. Have you found anything useful?',
+   'I have been learning which plants are worth gathering. It makes this place feel less unfamiliar.'
+  ],
+  water:[
+   'The pond is useful to have close by. I wonder what else is around it.',
+   'I have learned where to find water. That makes exploring feel a little safer.',
+   'Have you spent much time near the pond? It is becoming a familiar landmark.'
+  ],
+  trees:[
+   'I have been paying attention to the trees. They could be useful for more than shade.',
+   'The trees give this place a different feeling. I wonder how far this woodland goes.',
+   'I keep noticing how much the landscape changes as you walk through it.'
+  ],
+  flowers:[
+   'I noticed the flowers scattered through the grass. Small things make this place feel alive.',
+   'There are more kinds of flowers here than I first thought. Have you noticed them?',
+   'I sometimes stop to look at the flowers. There is more to this place than survival.'
+  ],
+  surroundings:[
+   'It is quiet out here today. I find myself noticing little things when I slow down.',
+   'The light has changed since earlier. I wonder what this place looks like at night.',
+   'Have you explored much of this area? I still feel there is plenty I have not seen.'
+  ],
+  'daily life':[
+   'I spend most of my time trying to understand this place. What have your days been like?',
+   'Some days feel much the same, but I keep finding something new to notice.',
+   'I wonder what people will make of this place if more of us settle here.'
+  ],
+  discoveries:[
+   'I have been learning about the things around us. Each discovery gives me another question.',
+   'There is a lot I do not understand yet. I would rather learn it properly than guess.',
+   'Have you discovered anything lately that changed how you see this place?'
+  ],
+  'shared memory':[
+   'I remember we both noticed some of the same things last time. It is good to have that in common.',
+   'I was thinking about our earlier conversation. I still remember what you told me.',
+   'It is easier to talk when there is something we both remember.'
+  ]
+ };
+ if(stage%2===1){
+  const reply=[
+   'I had not thought about it that way. I will keep that in mind.',
+   'That makes sense. I have noticed something similar myself.',
+   'I am not sure yet, but I would like to find out.',
+   'That is interesting. I will remember you said that.',
+   'I suppose we are both still learning how things work here.'
+  ];
+  return chooseLine(speaker,'reply-'+topic,reply);
+ }
+ const list=topics[topic]||topics[context]||topics.surroundings;
+ return chooseLine(speaker,'topic-'+topic,list);
+}
+function recordUtterance(t,speaker,listener,line,topic){
+ const entry={speakerId:speaker.id,speaker:speaker.name,listenerId:listener.id,listener:listener.name,text:line,topic,at:Math.round(totalGameMins),day:gameDay};
+ t.log.push(entry);speaker.speech=line;speaker.action='Talking with '+listener.name.split(' ')[0];
+ speaker.thought='I am talking with '+listener.name.split(' ')[0]+'.';
+ speaker.conversationLog.push(entry);listener.conversationLog.push(entry);
+ remember(speaker,'Told '+listener.name+': "'+line+'"','conversation');
+ remember(listener,speaker.name+' said: "'+line+'"','conversation');
+ relation(speaker,listener).lastTalk=totalGameMins;
+}
+function startTalk(a,b){
+ const key=[a.id,b.id].sort().join('|'),ra=relation(a,b),rb=relation(b,a);
+ const first=!ra.met||!rb.met;
+ const topic=topicFor(a,b,first);
+ const t={id:++talkSequence,key,a:a.id,b:b.id,topic,first,turn:0,nextAt:totalGameMins+1,log:[],duration:0};
+ activeTalks[key]=t;
+ ra.met=rb.met=true;ra.meetings++;rb.meetings++;ra.affinity+=first?1:0;rb.affinity+=first?1:0;
+ ra.sharedTopics.push(topic);rb.sharedTopics.push(topic);
+ a.met[b.id]=true;b.met[a.id]=true;
+ remember(a,first?'Met '+b.name+' and introduced myself.':'Spoke with '+b.name+' again.','social');
+ remember(b,first?'Met '+a.name+' and introduced myself.':'Spoke with '+a.name+' again.','social');
+ a.socialUntil=b.socialUntil=totalGameMins+9;
+}
+function socialTick(mins){
+ socialClock+=mins;
+ for(const key of Object.keys(activeTalks)){
+  const t=activeTalks[key];if(totalGameMins<t.nextAt)continue;
+  const a=people.find(p=>p.id===t.a),b=people.find(p=>p.id===t.b);
+  if(!a||!b||a.dead||b.dead){delete activeTalks[key];continue}
+  if(t.turn>=4){a.socialUntil=b.socialUntil=0;delete activeTalks[key];socialSave();continue}
+  const speaker=t.turn%2===0?a:b,listener=speaker===a?b:a;
+  const line=makeDialogue(speaker,listener,t.topic,t.turn,t.first);
+  recordUtterance(t,speaker,listener,line,t.topic);
+  t.turn++;t.nextAt=totalGameMins+2.2;t.duration+=2.2;
+  refreshTabs(speaker);refreshTabs(listener);
+ }
+ const alive=people.filter(p=>!p.dead);
+ for(let i=0;i<alive.length;i++)for(let j=i+1;j<alive.length;j++){
+  const a=alive[i],b=alive[j],key=[a.id,b.id].sort().join('|');
+  if(activeTalks[key]||totalGameMins<(a.socialUntil||0)||totalGameMins<(b.socialUntil||0))continue;
+  if(Math.hypot(a.x-b.x,a.y-b.y)>105)continue;
+  const ra=relation(a,b);
+  if(totalGameMins-(ra.lastTalk||-1e9)<90)continue;
+  startTalk(a,b);
+ }
+ if(socialClock>=10){socialClock=0;socialSave()}
+}
+function renderSocial(p){
+ const rows=Object.values(p.relationships||{});
+ document.getElementById('npcRel').innerHTML=rows.length?rows.map(r=>'<b>'+r.name+'</b> · '+(r.met?'Introduced':'Unknown')+' · '+r.meetings+' conversations · affinity '+r.affinity).join('<br>'):'No relationships yet. NPCs form relationships when they meet and talk.';
+ document.getElementById('npcConv').innerHTML=(p.conversationLog||[]).slice(-30).reverse().map(e=>'<div style="padding:5px 0;border-bottom:1px solid #ffffff18"><b>'+e.speaker+'</b>: '+e.text+'<div style="opacity:.55;font-size:10px">Year '+(Math.floor((e.day-1)/360)+1)+' · '+e.topic+'</div></div>').join('')||'No conversations yet. Stay near another NPC and they may approach one another.';
+}
+socialLoad();
+
 generate();resize();addEventListener('resize',resize);
 function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)}
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=42;
+const MY_BUILD=43;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
