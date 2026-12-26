@@ -20,7 +20,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #npcUi{display:none;position:fixed;left:14px;top:120px;z-index:6;width:240px;padding:14px;border-radius:13px;background:#183b2be8;color:#f5f8ec;font:13px system-ui}#npcUi{width:320px;max-width:92vw}#npcUi .tabs{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}#npcUi .tabs button{flex:1;font-size:11px;padding:6px 2px}#liveMsg{position:fixed;top:50px;right:14px;z-index:5;padding:6px 10px;border-radius:9px;background:#183b2bd9;color:#f5f8ec;font:11px system-ui}</style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0043</div>
+<div id="buildNumber">BUILD #0044</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
 <div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-mins="60">+1 hr</button><button data-mins="600">+10 hr</button><button data-mins="1440">+1 Day</button><button id="hideSkip">Hide</button><button id="resetSave">New game</button></div></div>
 <div id='liveMsg'>checking…</div><div id='npcUi'><button id='npcClose'>✕</button><b id='npcName'></b><div class='tabs'><button id='tabStats'>Stats</button><button id='tabInv'>Inventory</button><button id='tabMem'>Memory</button><button id='tabDisc'>Discovery</button><button id='tabThought'>Thoughts</button><button id='tabFeel'>Feelings</button><button id='tabRel'>Relationship</button><button id='tabConv'>Conversation</button><button id='tabGoals'>Goals</button><button id='tabPri'>Priority</button><button id='tabCraft'>Crafting</button><button id='tabStudy'>Study</button><button id='tabCombat'>Combat</button><button id='tabSkills'>Skills</button><button id='tabStatPts'>Stat Points</button></div><div id='npcInfo'></div><div id='npcInv' style='display:none'>Empty</div><div id='npcMem' style='display:none'>No memories</div><div id='npcDisc' style='display:none'>No discoveries</div><div id='npcThought' style='display:none'>—</div><div id='npcFeel' style='display:none'>—</div><div id='npcRel' style='display:none'>No relationships</div><div id='npcConv' style='display:none'>No conversation</div><div id='npcGoals' style='display:none'>No goals</div><div id='npcPri' style='display:none'>1. Stay alive — HP not hitting 0</div><div id='npcCraft' style='display:none'>Nothing to craft</div><div id='npcStudy' style='display:none'>Nothing studied</div><div id='npcCombat' style='display:none'>Combat Level 1</div><div id='npcSkills' style='display:none'>No skills yet</div><div id='npcStatPts' style='display:none'>—</div></div><script>
@@ -228,7 +228,7 @@ function refreshTabs(p){if(selectedPerson!==p)return;
  document.getElementById('npcFeel').innerHTML=renderFeelings(p)}
 function renderDiscovery(p){
  const list=INSPECT_ORDER.map(k=>(p.known[k]?'✓ ':'○ ')+LEARN[k][0]).join('<br>');
- return list+(p.discoveries.length?'<br><br>'+p.discoveries.join('<br>'):'')}
+ return list+'<br>'+INSPECT_ORDER.filter(k=>p.known[k]).map(k=>LEARN[k][0]+': '+(p.known[k].source||'discovered myself')).join('<br>')+(p.discoveries.length?'<br><br>'+p.discoveries.join('<br>'):'')}
 const IDEA_DEFS=[
  {id:'store-food',name:'Store extra berries',desc:'Pick more berries than I need now and keep them for later',when:p=>!!p.known['berry bush']},
  {id:'near-water',name:'Stay near water',desc:'Keep the pond close so drinking is never far',when:p=>!!p.known['pond']},
@@ -241,7 +241,7 @@ function unlockIdeas(p){for(const d of IDEA_DEFS){
 function renderGoals(p){const locked=IDEA_DEFS.filter(d=>!p.ideas.find(i=>i.id===d.id));
  return (p.ideas.length?p.ideas.map(i=>'💡 '+i.name+' — '+i.desc).join('<br>'):'No ideas yet')+
  (locked.length?'<br><br>Not thought of yet: '+locked.map(d=>d.name).join(', '):'')}
-function learn(p,k,tp){p.known[k]={x:Math.round(tp.x),y:Math.round(tp.y)};
+function learn(p,k,tp){p.known[k]={x:Math.round(tp.x),y:Math.round(tp.y),source:'discovered myself'};
  const L=LEARN[k];
  p.discoveries.push(L[0]+': '+L[1]+' (at '+Math.round(tp.x)+', '+Math.round(tp.y)+')');
  p.memories.push('Inspected '+k+' and learned: '+L[1]);
@@ -286,6 +286,11 @@ function npcTick(mins){if(typeof people==='undefined'||typeof trees==='undefined
     if(Math.hypot(spot.x-p.x,spot.y-p.y)>30){p.action='Heading to settle spot';
      p.thought='A spot near food and water.';walkTo(p,spot,mins);continue}
     p.action='Resting at settle spot';p.thought='Food stored, water close. Good spot.';continue}
+   const other=people.find(q=>q!==p);
+   if(other&&!other.dead&&p.traits&&p.traits.sociability>=6&&
+    totalGameMins-(relOf(p,other).lastTalk||0)>720){
+    p.action='Seeking company';p.thought='I could use some company.';
+    walkTo(p,{x:other.x,y:other.y},mins);continue}
    p.action='Idle';continue}
   const n=nearestObj(p,next);
   if(!n)continue;
@@ -298,7 +303,8 @@ function npcTick(mins){if(typeof people==='undefined'||typeof trees==='undefined
 const INTERESTS=['nature','food','exploring','building','stories','the weather','animals','making tools'];
 function ensureSocial(p){
  if(!p.traits){const r=()=>1+Math.floor(Math.random()*10);
-  p.traits={sociability:r(),kindness:r(),curiosity:r(),humour:r(),patience:r()};
+  p.traits={sociability:r(),kindness:r(),curiosity:r(),humour:r(),patience:r(),confidence:r(),sensitivity:r()};
+  p.background=['I grew up near a river like this one','I used to travel a lot before ending up here','I have always lived outdoors, more or less','I came here looking for a quieter life','I was a gatherer before this — plants, mostly'][Math.floor(Math.random()*5)];
   p.interests=[...INTERESTS].sort(()=>Math.random()-.5).slice(0,2);
   p.opinions={berries:Math.floor(Math.random()*11)-5,pond:Math.floor(Math.random()*11)-5,
    trees:Math.floor(Math.random()*11)-5,exploring:Math.floor(Math.random()*11)-5};
@@ -312,7 +318,9 @@ function moodLabel(p){return p.mood>=4?'Happy':p.mood>=1?'Content':p.mood<=-4?'U
 function renderFeelings(p){ensureSocial(p);
  return 'Mood: '+moodLabel(p)+' ('+p.mood+')<br>Interests: '+p.interests.join(', ')+
  '<br>Sociability '+p.traits.sociability+' · Kindness '+p.traits.kindness+
- '<br>Curiosity '+p.traits.curiosity+' · Humour '+p.traits.humour+' · Patience '+p.traits.patience}
+ '<br>Curiosity '+p.traits.curiosity+' · Humour '+p.traits.humour+' · Patience '+p.traits.patience+
+ '<br>Confidence '+p.traits.confidence+' · Sensitivity '+p.traits.sensitivity+
+ '<br>Background: '+p.background}
 function renderRel(p){ensureSocial(p);const names=Object.keys(p.rels);
  if(!names.length)return 'No relationships';
  return names.map(n=>{const r=p.rels[n];
@@ -324,7 +332,7 @@ function renderRel(p){ensureSocial(p);const names=Object.keys(p.rels);
   (r.facts.length?'<br>Knows: '+r.facts.join('; '):'')}).join('<br><br>')}
 function renderConv(p){ensureSocial(p);
  if(!p.conversations.length)return 'No conversation';
- return p.conversations.slice(-6).map(c=>'<b>With '+c.with+'</b> — '+c.topic+'<br>'+
+ return p.conversations.slice(-6).map(c=>'<b>With '+c.with+'</b> — '+c.topic+' (Day '+(c.day||'?')+')<br>'+
   c.lines.map(l=>l.speaker+': '+l.text).join('<br>')).join('<br><br>')}
 let convo=null,convoCooldownUntil=0;
 function pickLine(p,rel,options){const fresh=options.filter(o=>!rel.usedLines.includes(o));
@@ -339,6 +347,9 @@ function buildPlan(a,b){
    'Hello. I\'m '+firstA+'. I haven\'t seen you around here before.',
    'Hi, I\'m '+a.name+'. What\'s your name?']));
   say(b,'I\'m '+b.name+'. '+(b.traits.kindness>=6?'Nice to meet you, '+firstA+'.':'Hello, '+firstA+'.'));
+  say(a,'Where have you come from, '+firstB+'?');
+  say(b,b.background+'. What about you?');
+  say(a,a.background+'. Right now I\'m learning this place — what grows here, where the water is.');
  }else{
   say(a,pickLine(a,ra,['Hi '+firstB+', good to see you again.',
    'Hello '+firstB+'. How have you been?',
@@ -387,7 +398,9 @@ function buildPlan(a,b){
    'I\'m still figuring out what to do with myself here.');
   say(b,b.ideas.length?'I had one too — '+b.ideas[b.ideas.length-1].name.toLowerCase()+'. Maybe we can help each other.':
    'One step at a time, '+firstA+'. That\'s how I\'m doing it.');
-  outcome={friend:2,trust:2,tension:0};
+  say(a,'If I find more food than I need, I\'ll share it with you. That\'s a promise.');
+  say(b,'And I\'ll do the same. We look out for each other.');
+  outcome={friend:2,trust:2,tension:0,promise:true};
  }else{
   const ev=[...a.memories].reverse().find(m=>/Picked|Drank|idea|Ate/.test(m));
   topic='everyday life';
@@ -422,13 +435,15 @@ function endConvo(interrupted){
   const fact=other.name.split(' ')[0]+' is '+other.age+' and likes '+other.interests.join(' and ');
   if(!r.facts.includes(fact))r.facts.push(fact);
   p.mood=Math.max(-10,Math.min(10,p.mood+(plan.outcome.friend>=3?2:1)-plan.outcome.tension));
-  p.conversations.push({with:other.name,topic:plan.topic,lines:record});
+  p.conversations.push({with:other.name,topic:plan.topic,day:gameDay,lines:record});
   if(p.conversations.length>20)p.conversations.shift();
   p.memories.push('Talked with '+other.name+' about '+plan.topic+(interrupted?' (cut short by hunger/thirst)':''));
+  if(plan.outcome.promise)p.memories.push('Promised to share extra food with '+other.name);
+  p.memories=[...new Set(p.memories)].slice(-200);
   refreshTabs(p)}
  if(plan.share&&!plan.share.learner.known[plan.share.k]){
   const{teacher,learner,k}=plan.share;
-  learner.known[k]={...teacher.known[k]};
+  learner.known[k]={...teacher.known[k],source:'told by '+teacher.name};
   learner.discoveries.push(LEARN[k][0]+': learned from '+teacher.name+' — '+LEARN[k][1]);
   learner.memories.push(teacher.name+' told me about the '+k);
   unlockIdeas(learner);refreshTabs(learner)}
@@ -447,8 +462,15 @@ function socialTick(mins){
     'Sorry, I have to go — I need to find food.':'Sorry, I have to go — I need water.'});
    convo.plan.lines.push({who:urgent===a?b:a,text:'Of course. Go, stay safe.'})}
   const d=Math.hypot(b.x-a.x,b.y-a.y);
-  if(d>55){walkTo(a,{x:b.x,y:b.y},mins/2);walkTo(b,{x:a.x,y:a.y},mins/2)}
   a.face=Math.atan2(b.y-a.y,b.x-a.x);b.face=Math.atan2(a.y-b.y,a.x-b.x);
+  if(d>50){ // approach first: no talking while walking
+   const init=convo.initiator,other=init===a?b:a;
+   init.action='Walking to '+other.name.split(' ')[0];
+   other.action='Waiting for '+init.name.split(' ')[0];
+   const step=Math.min(d-45,14*mins);
+   init.x+=(other.x-init.x)/d*step;init.y+=(other.y-init.y)/d*step;
+   return}
+  // stopped, facing each other, then talk
   a.action='Talking with '+b.name.split(' ')[0];
   b.action='Talking with '+a.name.split(' ')[0];
   convo.timer-=mins;
@@ -466,7 +488,7 @@ function socialTick(mins){
  if(Math.hypot(b.x-a.x,b.y-a.y)>140)return;
  const initiator=a.traits.sociability>=b.traits.sociability?a:b;
  const other=initiator===a?b:a;
- convo={a:initiator,b:other,plan:buildPlan(initiator,other),idx:0,timer:0,record:[],interrupting:false};
+ convo={a:initiator,b:other,initiator,plan:buildPlan(initiator,other),idx:0,timer:0,record:[],interrupting:false};
  // keep a/b as the pair for movement; plan lines carry their own speaker
  convo.a=a;convo.b=b}
 // ---------- save / load ----------
@@ -486,7 +508,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=43;
+const MY_BUILD=44;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
