@@ -20,7 +20,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #npcUi{display:none;position:fixed;left:14px;top:120px;z-index:6;width:240px;padding:14px;border-radius:13px;background:#183b2be8;color:#f5f8ec;font:13px system-ui}#npcUi{width:320px;max-width:92vw}#npcUi .tabs{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}#npcUi .tabs button{flex:1;font-size:11px;padding:6px 2px}#liveMsg{position:fixed;top:50px;right:14px;z-index:5;padding:6px 10px;border-radius:9px;background:#183b2bd9;color:#f5f8ec;font:11px system-ui}</style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0038</div>
+<div id="buildNumber">BUILD #0039</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
 <div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-mins="60">+1 hr</button><button data-mins="600">+10 hr</button><button data-mins="1440">+1 Day</button><button id="hideSkip">Hide</button></div></div>
 <div id='liveMsg'>checking…</div><div id='npcUi'><button id='npcClose'>✕</button><b id='npcName'></b><div class='tabs'><button id='tabStats'>Stats</button><button id='tabInv'>Inventory</button><button id='tabMem'>Memory</button><button id='tabDisc'>Discovery</button><button id='tabThought'>Thoughts</button><button id='tabFeel'>Feelings</button><button id='tabRel'>Relationship</button><button id='tabConv'>Conversation</button><button id='tabGoals'>Goals</button><button id='tabPri'>Priority</button><button id='tabCraft'>Crafting</button><button id='tabStudy'>Study</button><button id='tabCombat'>Combat</button><button id='tabSkills'>Skills</button><button id='tabStatPts'>Stat Points</button></div><div id='npcInfo'></div><div id='npcInv' style='display:none'>Empty</div><div id='npcMem' style='display:none'>No memories</div><div id='npcDisc' style='display:none'>No discoveries</div><div id='npcThought' style='display:none'>—</div><div id='npcFeel' style='display:none'>—</div><div id='npcRel' style='display:none'>No relationships</div><div id='npcConv' style='display:none'>No conversation</div><div id='npcGoals' style='display:none'>No goals</div><div id='npcPri' style='display:none'>1. Stay alive — HP not hitting 0</div><div id='npcCraft' style='display:none'>Nothing to craft</div><div id='npcStudy' style='display:none'>Nothing studied</div><div id='npcCombat' style='display:none'>Combat Level 1</div><div id='npcSkills' style='display:none'>No skills yet</div><div id='npcStatPts' style='display:none'>—</div></div><script>
@@ -32,7 +32,11 @@ const months=['January','February','March','April','May','June','July','August',
 let gameMinutes=8*60,gameDay=1,lastClockTick=performance.now();
 let selectedPerson=null;
 function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+Math.max(0,Math.min(100,b[1]*10))+'%"></div></div>').join('')}
-function drainNeeds(mins){if(typeof people==='undefined')return;const d=mins/(12*60)*10;people.forEach(p=>{if(p.dead)return;const rate=10/(12*60);[ 'food','water'].forEach(k=>{const atZero=p[k]<=0?mins:Math.max(0,mins-p[k]/rate);p[k]=Math.max(0,p[k]-d);p.hp=Math.max(0,p.hp-atZero/(2*60)*10)});if(p.hp<=0)p.dead=true});inspectTick(mins);if(selectedPerson&&document.getElementById('npcUi').style.display==='block')renderStats(selectedPerson)}
+function drainNeeds(mins){if(typeof people==='undefined')return;let rem=mins,guard=0;
+ while(rem>0&&guard++<2000){const step=Math.min(rem,5);rem-=step;const d=step/(12*60)*10;
+  people.forEach(p=>{if(p.dead)return;const rate=10/(12*60);['food','water'].forEach(k=>{const atZero=p[k]<=0?step:Math.max(0,step-p[k]/rate);p[k]=Math.max(0,p[k]-d);p.hp=Math.max(0,p.hp-atZero/(2*60)*10)});if(p.hp<=0)p.dead=true});
+  if(typeof npcTick==='function')npcTick(step)}
+ if(selectedPerson&&document.getElementById('npcUi').style.display==='block')renderStats(selectedPerson)}
 function updateClock(now){
  const elapsed=Math.max(0,Math.min(1000,now-lastClockTick));lastClockTick=now;
  const mins=elapsed/1000*5;gameMinutes+=mins;drainNeeds(mins);
@@ -161,7 +165,7 @@ canvas.addEventListener('pointerup',e=>{endPointer(e);
   const p=people.find(p=>Math.hypot(p.x-w.x,p.y-w.y)<40);
   if(p){selectedPerson=p;document.getElementById('npcName').textContent=p.name+' · '+p.gender+' · Age '+p.age;
    document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+(b[1]*10)+'%"></div></div>').join('');
-   document.getElementById('npcStatPts').innerHTML='STR '+p.str+'<br>DEX '+p.dex+'<br>LUCK '+p.luck+'<br>INT '+p.int+'<br>Stat Points: '+p.statPoints+' (5 per combat level)';document.getElementById('npcSkills').innerHTML=['Attack','Strength','Defence','Hitpoints','Ranged','Prayer','Magic','Cooking','Woodcutting','Fletching','Fishing','Firemaking','Crafting','Smithing','Mining','Herblore','Agility','Thieving','Slayer','Farming','Runecraft','Hunter','Construction'].map(k=>k+' 1').join('<br>');document.getElementById('npcCombat').textContent='Combat Level '+p.combatLevel;document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';document.getElementById('npcDisc').innerHTML=p.discoveries.length?p.discoveries.join('<br>'):'No discoveries';document.getElementById('npcThought').textContent=p.thought||'—';document.getElementById('npcInv').textContent=Object.keys(p.inventory).length?JSON.stringify(p.inventory):'Empty';
+   document.getElementById('npcStatPts').innerHTML='STR '+p.str+'<br>DEX '+p.dex+'<br>LUCK '+p.luck+'<br>INT '+p.int+'<br>Stat Points: '+p.statPoints+' (5 per combat level)';document.getElementById('npcSkills').innerHTML=['Attack','Strength','Defence','Hitpoints','Ranged','Prayer','Magic','Cooking','Woodcutting','Fletching','Fishing','Firemaking','Crafting','Smithing','Mining','Herblore','Agility','Thieving','Slayer','Farming','Runecraft','Hunter','Construction'].map(k=>k+' 1').join('<br>');document.getElementById('npcCombat').textContent='Combat Level '+p.combatLevel;document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';document.getElementById('npcDisc').innerHTML=renderDiscovery(p);document.getElementById('npcThought').textContent=p.thought||'—';document.getElementById('npcInv').textContent=Object.keys(p.inventory).length?JSON.stringify(p.inventory):'Empty';
    document.getElementById('npcUi').style.display='block'}}
  tapStart=null});
 const showTab=id=>['npcInfo','npcInv','npcMem','npcDisc','npcThought','npcFeel','npcRel','npcConv','npcGoals','npcPri','npcCraft','npcStudy','npcCombat','npcSkills','npcStatPts'].forEach(x=>document.getElementById(x).style.display=x===id?'block':'none');
@@ -171,38 +175,87 @@ document.getElementById('tabMem').onclick=()=>showTab('npcMem');
 document.getElementById('tabDisc').onclick=()=>showTab('npcDisc');
 document.getElementById('tabThought').onclick=()=>showTab('npcThought');document.getElementById('tabFeel').onclick=()=>showTab('npcFeel');document.getElementById('tabRel').onclick=()=>showTab('npcRel');document.getElementById('tabConv').onclick=()=>showTab('npcConv');document.getElementById('tabGoals').onclick=()=>showTab('npcGoals');document.getElementById('tabPri').onclick=()=>showTab('npcPri');document.getElementById('tabCraft').onclick=()=>showTab('npcCraft');document.getElementById('tabStudy').onclick=()=>showTab('npcStudy');document.getElementById('tabCombat').onclick=()=>showTab('npcCombat');document.getElementById('tabSkills').onclick=()=>showTab('npcSkills');document.getElementById('tabStatPts').onclick=()=>showTab('npcStatPts');document.getElementById('npcClose').onclick=()=>document.getElementById('npcUi').style.display='none';canvas.addEventListener('pointercancel',endPointer);
 canvas.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,e.deltaY<0?1.1:1/1.1)},{passive:false});
-const LEARN={'berry bush':['Berry bush','red berries grow on it — likely food','That bush has red berries. Might be food.'],
+const LEARN={'grass':['Grass','soft ground cover, grows everywhere','Grass under my feet. It grows everywhere.'],
 'bush':['Bush','leafy shrub, no fruit on it','Just leaves, nothing to eat on that one.'],
 'tree':['Tree','tall trunk and leaves — wood and shade','A tree. Wood, if I had a way to cut it.'],
 'rock':['Rock','hard stone, could be useful for tools','Stone. Hard enough for a tool, maybe.'],
 'flower':['Flower','small coloured petals, smells sweet','Pretty. Not sure if it is useful.'],
-'pond':['Pond','fresh water — drinkable','Water. I can drink here.']};
-function inspectTick(mins){if(typeof people==='undefined'||typeof trees==='undefined')return;
- for(const p of people){if(p.dead)continue;p.inspectTimer+=mins;
-  let guard=0;
-  while(p.inspectTimer>=Math.max(4,15-p.int)&&guard++<50){p.inspectTimer-=Math.max(4,15-p.int);
-   const objs=[...bushes.map(o=>({k:o.berries?'berry bush':'bush',x:o.x,y:o.y})),
-    ...trees.map(o=>({k:'tree',x:o.x,y:o.y})),...rocks.map(o=>({k:'rock',x:o.x,y:o.y})),
-    ...flowers.map(o=>({k:'flower',x:o.x,y:o.y})),{k:'pond',x:pond.x,y:pond.y}];
-   const near=objs.filter(o=>!p.known[o.k]&&Math.hypot(o.x-p.x,o.y-p.y)<=90)
-    .sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
-   if(!near)break;
-   p.face=Math.atan2(near.y-p.y,near.x-p.x);
-   p.known[near.k]={x:Math.round(near.x),y:Math.round(near.y)};
-   const L=LEARN[near.k];
-   p.discoveries.push(L[0]+': '+L[1]+' (at '+Math.round(near.x)+', '+Math.round(near.y)+')');
-   p.memories.push('Inspected a '+near.k.toLowerCase()+' and learned: '+L[1]);
-   p.thought=L[2];
-   if(selectedPerson===p){document.getElementById('npcMem').innerHTML=p.memories.join('<br>');
-    document.getElementById('npcDisc').innerHTML=p.discoveries.join('<br>');
-    document.getElementById('npcThought').textContent=p.thought}
-  }}}
+'berry bush':['Berry bush','red berries grow on it — I can pick and eat them for food','Berries! I can eat these when I am hungry.'],
+'pond':['Pond','fresh water — I can drink here to recover thirst','Water. I can drink here when I am thirsty.']};
+const INSPECT_ORDER=['grass','bush','tree','rock','flower','berry bush','pond'];
+let totalGameMins=0;
+function objsOf(k){
+ if(k==='grass')return[{k,x:0,y:0,grass:true}];
+ if(k==='pond'){return[{k,x:pond.x,y:pond.y,pond:true}]}
+ if(k==='berry bush')return bushes.filter(b=>b.berries).map(o=>({k,x:o.x,y:o.y,o}));
+ if(k==='bush')return bushes.filter(b=>!b.berries).map(o=>({k,x:o.x,y:o.y,o}));
+ if(k==='tree')return trees.map(o=>({k,x:o.x,y:o.y,o}));
+ if(k==='rock')return rocks.map(o=>({k,x:o.x,y:o.y,o}));
+ if(k==='flower')return flowers.map(o=>({k,x:o.x,y:o.y,o}));
+ return[]}
+function targetPoint(p,t){
+ if(t.grass)return{x:p.x,y:p.y};
+ if(t.pond){const a=Math.atan2(p.y-pond.y,p.x-pond.x);return{x:pond.x+Math.cos(a)*pond.rx,y:pond.y+Math.sin(a)*pond.ry}}
+ return{x:t.x,y:t.y}}
+function nearestObj(p,k){let best=null,bd=1e9;
+ for(const t of objsOf(k)){const tp=targetPoint(p,t);const d=Math.hypot(tp.x-p.x,tp.y-p.y);if(d<bd){bd=d;best={t,tp,d}}}
+ return best}
+function walkTo(p,tp,mins){const dx=tp.x-p.x,dy=tp.y-p.y,d=Math.hypot(dx,dy);
+ if(d<1)return true;p.face=Math.atan2(dy,dx);
+ const step=Math.min(d,14*mins);p.x+=dx/d*step;p.y+=dy/d*step;
+ return Math.hypot(tp.x-p.x,tp.y-p.y)<18}
+function refreshTabs(p){if(selectedPerson!==p)return;
+ document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';
+ document.getElementById('npcDisc').innerHTML=renderDiscovery(p);
+ document.getElementById('npcThought').textContent=p.thought||'—';
+ document.getElementById('npcInv').textContent=Object.keys(p.inventory).length?Object.entries(p.inventory).map(e=>e[0]+' x'+e[1]).join(', '):'Empty'}
+function renderDiscovery(p){
+ const list=INSPECT_ORDER.map(k=>(p.known[k]?'✓ ':'○ ')+LEARN[k][0]).join('<br>');
+ return list+(p.discoveries.length?'<br><br>'+p.discoveries.join('<br>'):'')}
+function learn(p,k,tp){p.known[k]={x:Math.round(tp.x),y:Math.round(tp.y)};
+ const L=LEARN[k];
+ p.discoveries.push(L[0]+': '+L[1]+' (at '+Math.round(tp.x)+', '+Math.round(tp.y)+')');
+ p.memories.push('Inspected '+k+' and learned: '+L[1]);
+ p.thought=L[2];refreshTabs(p)}
+function npcTick(mins){if(typeof people==='undefined'||typeof trees==='undefined')return;
+ totalGameMins+=mins;
+ for(const b of bushes)if(!b.berries&&b.regrowAt&&totalGameMins>=b.regrowAt){b.berries=true;b.regrowAt=0}
+ for(const p of people){if(p.dead)continue;
+  // eat from inventory first
+  if(p.food<=5&&(p.inventory.Berries||0)>0){p.inventory.Berries--;if(!p.inventory.Berries)delete p.inventory.Berries;
+   p.food=Math.min(10,p.food+5);p.thought='Eating berries. That helps.';
+   p.memories.push('Ate berries and recovered food');refreshTabs(p);continue}
+  // survival: thirst / hunger at 5, lower one first, if they know the source
+  const needWater=p.water<=5&&p.known['pond'],needFood=p.food<=5&&p.known['berry bush'];
+  if(needWater&&(!needFood||p.water<=p.food)){
+   const n=nearestObj(p,'pond');p.thought='I am thirsty. Heading to the water.';
+   if(walkTo(p,n.tp,mins)){p.water=10;p.thought='Drinking from the pond. Better.';
+    p.memories.push('Drank from the pond and recovered thirst');refreshTabs(p)}
+   continue}
+  if(needFood){
+   const n=nearestObj(p,'berry bush');
+   if(!n){p.thought='Hungry, but the berry bushes are bare.';continue}
+   p.thought='I am hungry. Heading to a berry bush.';
+   if(walkTo(p,n.tp,mins)&&n.t.o.berries){n.t.o.berries=false;n.t.o.regrowAt=totalGameMins+12*60;
+    p.inventory.Berries=(p.inventory.Berries||0)+2;
+    p.thought='Picked berries.';p.memories.push('Picked berries from a bush');refreshTabs(p)}
+   continue}
+  // default progression: inspect down the list
+  const next=INSPECT_ORDER.find(k=>!p.known[k]);
+  if(!next){p.thought=p.thought||'I know this place now.';continue}
+  const n=nearestObj(p,next);
+  if(!n)continue;
+  if(n.d>70){walkTo(p,n.tp,mins);p.thought='Looking for a '+next+' to inspect.';continue}
+  p.face=Math.atan2(n.tp.y-p.y,n.tp.x-p.x);
+  p.inspectTimer+=mins;
+  if(p.inspectTimer>=Math.max(4,15-p.int)){p.inspectTimer=0;learn(p,next,n.tp)}
+ }}
 generate();resize();addEventListener('resize',resize);
 function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)}
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=38;
+const MY_BUILD=39;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
