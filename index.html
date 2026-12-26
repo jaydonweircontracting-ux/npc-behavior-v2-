@@ -20,7 +20,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #npcUi{display:none;position:fixed;left:14px;top:120px;z-index:6;width:240px;padding:14px;border-radius:13px;background:#183b2be8;color:#f5f8ec;font:13px system-ui}#npcUi{width:320px;max-width:92vw}#npcUi .tabs{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}#npcUi .tabs button{flex:1;font-size:11px;padding:6px 2px}#liveMsg{position:fixed;top:50px;right:14px;z-index:5;padding:6px 10px;border-radius:9px;background:#183b2bd9;color:#f5f8ec;font:11px system-ui}</style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0036</div>
+<div id="buildNumber">BUILD #0037</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
 <div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-mins="60">+1 hr</button><button data-mins="600">+10 hr</button><button data-mins="1440">+1 Day</button><button id="hideSkip">Hide</button></div></div>
 <div id='liveMsg'>checking…</div><div id='npcUi'><button id='npcClose'>✕</button><b id='npcName'></b><div class='tabs'><button id='tabStats'>Stats</button><button id='tabInv'>Inventory</button><button id='tabMem'>Memory</button><button id='tabDisc'>Discovery</button><button id='tabThought'>Thoughts</button><button id='tabFeel'>Feelings</button><button id='tabRel'>Relationship</button><button id='tabConv'>Conversation</button><button id='tabGoals'>Goals</button><button id='tabPri'>Priority</button><button id='tabCraft'>Crafting</button><button id='tabStudy'>Study</button><button id='tabCombat'>Combat</button><button id='tabSkills'>Skills</button><button id='tabStatPts'>Stat Points</button></div><div id='npcInfo'></div><div id='npcInv' style='display:none'>Empty</div><div id='npcMem' style='display:none'>No memories</div><div id='npcDisc' style='display:none'>No discoveries</div><div id='npcThought' style='display:none'>—</div><div id='npcFeel' style='display:none'>—</div><div id='npcRel' style='display:none'>No relationships</div><div id='npcConv' style='display:none'>No conversation</div><div id='npcGoals' style='display:none'>No goals</div><div id='npcPri' style='display:none'>1. Stay alive — HP not hitting 0</div><div id='npcCraft' style='display:none'>Nothing to craft</div><div id='npcStudy' style='display:none'>Nothing studied</div><div id='npcCombat' style='display:none'>Combat Level 1</div><div id='npcSkills' style='display:none'>No skills yet</div><div id='npcStatPts' style='display:none'>—</div></div><script>
@@ -32,7 +32,7 @@ const months=['January','February','March','April','May','June','July','August',
 let gameMinutes=8*60,gameDay=1,lastClockTick=performance.now();
 let selectedPerson=null;
 function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+Math.max(0,Math.min(100,b[1]*10))+'%"></div></div>').join('')}
-function drainNeeds(mins){if(typeof people==='undefined')return;const d=mins/(12*60)*10;people.forEach(p=>{const rate=10/(12*60);[ 'food','water'].forEach(k=>{const atZero=p[k]<=0?mins:Math.max(0,mins-p[k]/rate);p[k]=Math.max(0,p[k]-d);p.hp=Math.max(0,p.hp-atZero/(2*60)*10)})});if(selectedPerson&&document.getElementById('npcUi').style.display==='block')renderStats(selectedPerson)}
+function drainNeeds(mins){if(typeof people==='undefined')return;const d=mins/(12*60)*10;people.forEach(p=>{if(p.dead)return;const rate=10/(12*60);[ 'food','water'].forEach(k=>{const atZero=p[k]<=0?mins:Math.max(0,mins-p[k]/rate);p[k]=Math.max(0,p[k]-d);p.hp=Math.max(0,p.hp-atZero/(2*60)*10)});if(p.hp<=0)p.dead=true});if(selectedPerson&&document.getElementById('npcUi').style.display==='block')renderStats(selectedPerson)}
 function updateClock(now){
  const elapsed=Math.max(0,Math.min(1000,now-lastClockTick));lastClockTick=now;
  const mins=elapsed/1000*5;gameMinutes+=mins;drainNeeds(mins);
@@ -119,9 +119,9 @@ function draw(){
  for(const f of flowers){ellipse(f.x,f.y,2.1,2.1,f.c)}
  // characters
  for(const p of people){
-  ctx.fillStyle='rgba(255,235,120,0.35)';ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.arc(p.x,p.y,90,p.face-0.5,p.face+0.5);ctx.closePath();ctx.fill();
+  if(!p.dead){ctx.fillStyle='rgba(255,235,120,0.35)';ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.arc(p.x,p.y,90,p.face-0.5,p.face+0.5);ctx.closePath();ctx.fill()}
   ellipse(p.x,p.y+10,13,5,'#244d32aa');
-  ellipse(p.x,p.y,10,10,p.color,'#f5fff0');
+  ellipse(p.x,p.y,10,10,p.dead?'#888':p.color,'#f5fff0');
   ellipse(p.x-3,p.y-4,3,3,'#ffffffaa');
   ctx.font='600 13px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#315c38';ctx.strokeText(p.name,p.x,p.y-18);ctx.fillStyle='#fff';ctx.fillText(p.name,p.x,p.y-18);
  }
@@ -176,7 +176,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=36;
+const MY_BUILD=37;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
