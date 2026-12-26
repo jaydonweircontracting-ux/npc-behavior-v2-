@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0049</div>
+<div id="buildNumber">BUILD #0050</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0049</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0050</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -224,23 +224,90 @@ function objsOf(k){
 function targetPoint(p,t){
  
  if(t.pond){const a=Math.atan2(p.y-pond.y,p.x-pond.x);return{x:pond.x+Math.cos(a)*pond.rx,y:pond.y+Math.sin(a)*pond.ry}}
- return{x:t.x,y:t.y}}
+ let a=Math.atan2(p.y-t.y,p.x-t.x);
+ for(let i=0;i<8;i++){const aa=a+i*Math.PI/4;
+  const pt={x:t.x+Math.cos(aa)*36,y:t.y+Math.sin(aa)*36};
+  if(typeof blockedAt!=='function'||!blockedAt(pt.x,pt.y))return pt}
+ return{x:t.x+Math.cos(a)*36,y:t.y+Math.sin(a)*36}}
 function nearestObj(p,k){let best=null,bd=1e9;
  for(const t of objsOf(k)){if(!t.pond&&Math.hypot((t.x-pond.x)/pond.rx,(t.y-pond.y)/pond.ry)<1.1)continue;const tp=targetPoint(p,t);const d=Math.hypot(tp.x-p.x,tp.y-p.y);if(d<bd){bd=d;best={t,tp,d}}}
  return best}
 function waterCollision(p){
  const dx=(p.x-pond.x)/pond.rx,dy=(p.y-pond.y)/pond.ry,d=Math.hypot(dx,dy);
  if(d<1.03){if(d===0){p.x=pond.x-pond.rx*1.03;p.y=pond.y}else{p.x=pond.x+dx/d*pond.rx*1.03;p.y=pond.y+dy/d*pond.ry*1.03}}}
-function walkTo(p,tp,mins){const dx=tp.x-p.x,dy=tp.y-p.y,d=Math.hypot(dx,dy);
- if(d<1)return true;p.face=Math.atan2(dy,dx);
- let ux=dx/d,uy=dy/d;
- const ex=(p.x-pond.x)/pond.rx,ey=(p.y-pond.y)/pond.ry,ed=Math.hypot(ex,ey);
- if(ed<1.35&&ed>0){const ox=ex/ed,oy=ey/ed;
-  if(ux*ox+uy*oy<0){let tx=-oy,ty=ox;if(tx*ux+ty*uy<0){tx=-tx;ty=-ty}
-   ux+=tx*1.4;uy+=ty*1.4;const ul=Math.hypot(ux,uy);ux/=ul;uy/=ul}}
- const step=Math.min(d,14*mins*(typeof stageSpeed==='function'?stageSpeed(p):1));
- p.x+=ux*step;p.y+=uy*step;waterCollision(p);
- return Math.hypot(tp.x-p.x,tp.y-p.y)<18}
+// ---------- A* pathfinding around water, trees and rocks ----------
+const CELL=40,GW=Math.ceil(WORLD.w/CELL),GH=Math.ceil(WORLD.h/CELL);
+function blockedAt(x,y){
+ if(Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.08)return true;
+ for(const t of trees)if(Math.hypot(x-t.x,y-t.y)<22*t.s+8)return true;
+ for(const r of rocks)if(Math.hypot(x-r.x,y-r.y)<r.s+8)return true;
+ return false}
+function lineClear(x1,y1,x2,y2){
+ const d=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(d/20));
+ for(let i=1;i<n;i++)if(blockedAt(x1+(x2-x1)*i/n,y1+(y2-y1)*i/n))return false;
+ return true}
+function findPath(sx,sy,tx,ty){
+ if(lineClear(sx,sy,tx,ty))return[{x:tx,y:ty}];
+ const start={cx:Math.min(GW-1,Math.max(0,Math.floor(sx/CELL))),
+  cy:Math.min(GH-1,Math.max(0,Math.floor(sy/CELL)))};
+ const goal={cx:Math.min(GW-1,Math.max(0,Math.floor(tx/CELL))),
+  cy:Math.min(GH-1,Math.max(0,Math.floor(ty/CELL)))};
+ const key=(x,y)=>y*GW+x,open=[start],came=new Map(),gs=new Map([[key(start.cx,start.cy),0]]);
+ const h=(x,y)=>Math.hypot(x-goal.cx,y-goal.cy);
+ let found=null,guard=0;
+ while(open.length&&guard++<6000){
+  let bi=0;for(let i=1;i<open.length;i++)
+   if(gs.get(key(open[i].cx,open[i].cy))+h(open[i].cx,open[i].cy)<
+      gs.get(key(open[bi].cx,open[bi].cy))+h(open[bi].cx,open[bi].cy))bi=i;
+  const cur=open.splice(bi,1)[0];
+  if(cur.cx===goal.cx&&cur.cy===goal.cy){found=cur;break}
+  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+   const nx=cur.cx+dx,ny=cur.cy+dy;
+   if(nx<0||ny<0||nx>=GW||ny>=GH)continue;
+   const isGoal=nx===goal.cx&&ny===goal.cy;
+   if(!isGoal&&blockedAt(nx*CELL+20,ny*CELL+20))continue;
+   const ng=gs.get(key(cur.cx,cur.cy))+Math.hypot(dx,dy);
+   if(ng<(gs.get(key(nx,ny))??1e9)){gs.set(key(nx,ny),ng);
+    came.set(key(nx,ny),cur);open.push({cx:nx,cy:ny})}}}
+ if(!found)return[{x:tx,y:ty}];
+ const cells=[];let c=found;
+ while(c){cells.push(c);c=came.get(key(c.cx,c.cy))}
+ cells.reverse();
+ let pts=cells.map(c=>({x:c.cx*CELL+20,y:c.cy*CELL+20}));
+ pts.push({x:tx,y:ty});
+ // smooth: skip waypoints with a clear line
+ const smooth=[];let from={x:sx,y:sy};
+ for(let i=0;i<pts.length;i++){
+  if(i===pts.length-1||!lineClear(from.x,from.y,pts[i+1].x,pts[i+1].y)){
+   smooth.push(pts[i]);from=pts[i]}}
+ return smooth}
+function obstacleCollision(p){
+ waterCollision(p);
+ for(const t of trees){const d=Math.hypot(p.x-t.x,p.y-t.y),r=16*t.s+6;
+  if(d<r&&d>0){p.x=t.x+(p.x-t.x)/d*r;p.y=t.y+(p.y-t.y)/d*r}}
+ for(const r0 of rocks){const d=Math.hypot(p.x-r0.x,p.y-r0.y),r=r0.s+6;
+  if(d<r&&d>0){p.x=r0.x+(p.x-r0.x)/d*r;p.y=r0.y+(p.y-r0.y)/d*r}}}
+function walkTo(p,tp,mins){
+ const distT=Math.hypot(tp.x-p.x,tp.y-p.y);
+ if(distT<30){p.path=null;return true}
+ const targetMoved=!p.pathTarget||Math.hypot(tp.x-p.pathTarget.x,tp.y-p.pathTarget.y)>70;
+ if(!p.path||!p.path.length||(targetMoved&&totalGameMins-(p.pathAt||0)>20)){
+  p.path=findPath(p.x,p.y,tp.x,tp.y);p.pathTarget={x:tp.x,y:tp.y};p.pathAt=totalGameMins}
+ if(p.lastPos&&totalGameMins-(p.lastPosAt||0)>=60){
+  if(Math.hypot(p.x-p.lastPos.x,p.y-p.lastPos.y)<6){
+   p.path=findPath(p.x,p.y,tp.x,tp.y);p.pathAt=totalGameMins;
+   p.x+=30;p.y+=30;obstacleCollision(p)}
+  p.lastPos={x:p.x,y:p.y};p.lastPosAt=totalGameMins}
+ if(!p.lastPos){p.lastPos={x:p.x,y:p.y};p.lastPosAt=totalGameMins}
+ let wp=p.path[0];
+ while(wp&&Math.hypot(wp.x-p.x,wp.y-p.y)<20){p.path.shift();wp=p.path[0]}
+ if(!wp)wp=tp;
+ const dx=wp.x-p.x,dy=wp.y-p.y,d=Math.hypot(dx,dy)||1;
+ p.face=Math.atan2(dy,dx);
+ let step=Math.min(d,14*mins*(typeof stageSpeed==='function'?stageSpeed(p):1));
+ while(step>0){const inc=Math.min(10,step);step-=inc;
+  p.x+=dx/d*inc;p.y+=dy/d*inc;obstacleCollision(p)}
+ return Math.hypot(tp.x-p.x,tp.y-p.y)<30}
 function refreshTabs(p){if(selectedPerson!==p)return;
  document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';
  document.getElementById('npcDisc').innerHTML=renderDiscovery(p);
@@ -766,12 +833,12 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  convoCooldownUntil=s.convoCooldownUntil||0;
  if(s.bushes)s.bushes.forEach((sb,i)=>{if(bushes[i]){bushes[i].berries=sb.berries;bushes[i].regrowAt=sb.regrowAt}});
 }catch(e){}}
-generate();loadGame();resize();setInterval(saveGame,5000);window.saveGame=saveGame;window.__npc=()=>({people,convo,totalGameMins});addEventListener('resize',resize);
+generate();loadGame();resize();setInterval(saveGame,5000);window.saveGame=saveGame;window.walkTo=walkTo;window.findPath=findPath;window.__npc=()=>({people,convo,totalGameMins});addEventListener('resize',resize);
 function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)}
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=49;
+const MY_BUILD=50;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
