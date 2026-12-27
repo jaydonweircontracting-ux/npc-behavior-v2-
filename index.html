@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0409</div>
+<div id="buildNumber">BUILD #0410</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0409</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0410</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3409,7 +3409,35 @@ function ensureTraits(p){if(p.traits8)return;
  p.traits8={courage:r(1),ambition:r(2),cunning:r(3),charm:r(4),
   cruelty:r(5),genius:r(6),loyalty:r(7),piety:r(8)};
  if(Math.random()<0.001)p.gifted=true}
-function diseaseTick(mins){if(typeof people!=='undefined')people.forEach(ensureTraits);
+function happinessTick(mins){
+ // Songs of Syx model: happiness from needs/housing/services vs
+ // expectations that ratchet; loyalty separate; immigration gated.
+ if(typeof people==='undefined')return;
+ let sum=0,n=0;
+ for(const p of people){if(p.dead||p.age<13)continue;
+  const home=(typeof homeHutFor==='function')?homeHutFor(p):null;
+  const fulfil=((p.food||0)+(p.water||0)+(p.energy||0)+(p.warmth||5))/4/10*0.6
+   +(home&&home.stage>=3?0.25:0)+(p.partner?0.15:0);
+  p.expect=(p.expect==null?0.4:p.expect+(fulfil-p.expect)*Math.min(1,mins/1440/30));
+  p.happiness=Math.max(0,Math.min(1,fulfil-(p.expect-0.4)*0.5));
+  p.loyalty=Math.max(0,Math.min(1,(p.loyalty==null?0.6:p.loyalty)
+   +(p.happiness-0.45)*mins/1440*0.05));
+  sum+=p.happiness;n++}
+ window.__avgHappiness=n?sum/n:0;
+ // immigration: happy settlement with huts + food attracts newcomers
+ const alive=people.filter(p=>!p.dead).length;
+ const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
+ if(n&&window.__avgHappiness>0.55&&huts>=1&&alive<huts*6&&
+  Math.random()<mins/(1440*20)){
+  if(typeof mkPerson==='function'){
+   const np=mkPerson(hut?hut.x-500:600,hut?hut.y+200:900,Math.random()<0.5);
+   let g2=0;while(people.some(p=>p.name===np.name)&&g2++<20)
+    np.name=(np.gender==='Female'?FEMALE:MALE)[Math.floor(Math.random()*10)]+' '+np.name.split(' ')[1];
+   np.age=18+Math.floor(Math.random()*20);
+   np.memories=['I heard this is a good place to live. I came to join.'];
+   people.push(np);
+   chronicleEvent(np.name+' immigrated to the settlement')}}}
+function diseaseTick(mins){happinessTick(mins);if(typeof people!=='undefined')people.forEach(ensureTraits);
  // Plague system (video study): spreads by close contact, sick NPCs
  // weaken, recover with immunity or die; healthy avoid the visibly sick.
  if(typeof people==='undefined')return;
@@ -3842,7 +3870,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=409;
+const MY_BUILD=410;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
