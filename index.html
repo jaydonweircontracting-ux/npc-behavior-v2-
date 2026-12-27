@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0102</div>
+<div id="buildNumber">BUILD #0103</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0102</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0103</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -643,6 +643,13 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
    continue}
   // parents care for children who cannot feed themselves yet
   if(p.age>=18){
+   const baby=(p.childIds||[]).map(personById)
+    .find(c=>c&&!c.dead&&c.age<3&&(c.food<=6||c.water<=6));
+   if(baby&&p.gender==='Female'&&
+    Math.hypot(baby.x-p.x,baby.y-p.y)<90){
+    baby.food=10;baby.water=10;baby.speech='';
+    p.action='Nursing '+baby.name.split(' ')[0];
+    p.thought='Feeding my baby.';continue}
    const needy=(p.childIds||[]).map(personById)
     .find(c=>c&&!c.dead&&c.age<13&&(c.food<=5||c.water<=5));
    if(needy){
@@ -661,7 +668,7 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
       const n=nearestObj(p,'pond');
       p.action='Cupping water for '+cname;
       p.thought='I hear '+cname+' crying. I will cup water from the pond.';
-      if(walkTo(p,n.tp,mins)){p.carryingWater=true;p.water=10;
+      if(walkTo(p,n.tp,mins)||Math.hypot((p.x-pond.x)/pond.rx,(p.y-pond.y)/pond.ry)<1.35){p.carryingWater=true;p.water=10;
        p.speech='I have water for you, '+cname+'. Hold on.'}}
      continue}
     if(needy.food<=5&&p.known['berry bush']){
@@ -1669,7 +1676,7 @@ function romanceSegment(a,b,ra,rb,lines,firstA,firstB){
    return{friend:2,trust:1,tension:0}}
   return null}
  const compat=compatibility(a,b);
- if(compat<4||attrA<4||attrB<4)return null; // mutual attraction required
+ if(compat<2||attrA<4||attrB<4)return null; // mutual attraction required
  const stage=ra.romanceStage||0;
  if(stage===0){
   lines.push({who:a,text:'Can I say something honest, '+firstB+'? I really enjoy being around you.'});
@@ -1772,10 +1779,10 @@ function familyTick(mins){
       p.memories.push('Gave birth to '+(n===2?'twins':'triplets'));
       partner.memories.push('We had '+(n===2?'twins':'triplets')+'!')}}
     else if(!p.pregnantUntil&&(p.childIds||[]).length<4&&
-     totalGameMins-(p.lastBirth||0)>YEAR_DAYS*1440*2&&
-     Math.random()<mins/1440*0.06*
-      (ensureMind(p).hormones.familyDesire/6)*
-      (ensureMind(partner).hormones.familyDesire/6)*
+     (!p.lastBirth||totalGameMins-p.lastBirth>YEAR_DAYS*1440*2)&&
+     Math.random()<mins/1440*0.12*
+      ((ensureMind(p).hormones.familyDesire+3)/7)*
+      ((ensureMind(partner).hormones.familyDesire+3)/7)*
       (ensureMind(p).hormones.libido/6)){
      p.pregnantUntil=totalGameMins+270*1440; // 9 months of 30 days
      p.pregnantSince=totalGameMins;
@@ -1896,7 +1903,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=102;
+const MY_BUILD=103;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
