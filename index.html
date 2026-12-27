@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0070</div>
+<div id="buildNumber">BUILD #0071</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0070</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0071</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -1104,6 +1104,8 @@ function ensureMind(p){
  if(!b.self)b.self={enjoys:p.interests[0],fears:'the unknown',trusts:'no one yet',wants:'to understand this place'};
  if(!b.rumours)b.rumours=[];
  if(!b.dreams)b.dreams=[];
+ if(!b.hormones){const base=2+Math.random()*7;b.hormones={libido:base,libidoBase:base,oxytocin:3,dopamine:4,
+  stressHormone:3,familyDesire:Math.random()*10}}
  if(p.sleeping===undefined)p.sleeping=false;
  return b}
 function dream(p){
@@ -1129,6 +1131,14 @@ function mindTick(p,mins){
   /Picking|Gathering|Inspecting/.test(act)?-0.25:/Talking/.test(act)?-0.15:-0.12;
  b.body.energy=Math.max(0,Math.min(10,b.body.energy+cost*(p.age<13||p.age>=65?1.25:1)));
  b.body.pain=Math.max(0,10-p.hp);
+ {const h=b.hormones;
+  const partnerNear=p.partnerId&&people.some(q=>q.id===p.partnerId&&!q.dead&&
+   Math.hypot(q.x-p.x,q.y-p.y)<200);
+  h.oxytocin=Math.max(0,Math.min(10,h.oxytocin+(partnerNear?0.2:-0.05)));
+  h.dopamine=Math.max(0,Math.min(10,h.dopamine+(b.emotions.joy>=6?0.15:-0.05)));
+  h.stressHormone=Math.max(0,Math.min(10,b.body.stress));
+  h.libido=Math.max(0,Math.min(10,h.libido+((h.libidoBase||5)-h.libido)*0.05+(Math.random()-0.5)*0.2-
+   (b.body.energy<=3?0.2:0)-(h.stressHormone>=7?0.2:0)))}
  b.body.stress=Math.max(0,Math.min(10,e.fear*0.6+(p.food<=3?2:0)+(p.water<=3?2:0)+(b.body.energy<=3?2:0)));
  b.body.comfort=Math.max(0,Math.min(10,6-(night?2:0)-(p.food<=3?2:0)+(p.partnerId?1:0)));
  b.body.temperature=night?3:6;
@@ -1190,6 +1200,10 @@ function renderBrain(p){
  '<br><b>Competing goals:</b><br>'+(b.goals.length?b.goals.map(g=>'• '+g.goal+' ('+Math.round(g.score*10)/10+')').join('<br>'):'none')+
  '<br><br><b>Body</b><br>'+bar('Energy',b.body.energy,'#3ddc84')+bar('Pain',b.body.pain,'#e5533d')+
  bar('Stress',b.body.stress,'#ff9f43')+bar('Comfort',b.body.comfort,'#5b8dd9')+
+ '<br><b>Drives</b><br>'+bar('Libido',b.hormones.libido,'#e56bb1')+
+ bar('Bonding (oxytocin)',b.hormones.oxytocin,'#ff8fab')+
+ bar('Excitement (dopamine)',b.hormones.dopamine,'#ffd166')+
+ bar('Family desire',b.hormones.familyDesire,'#c39bd3')+
  '<br><b>Senses</b> — vision '+b.senses.vision+', hearing '+b.senses.hearing+
  '<br>Sees: '+(b.senses.seen.join(', ')||'no one')+
  '<br>Hears: '+(b.senses.heard.join(', ')||'nothing')+
@@ -1206,6 +1220,12 @@ function compatibility(a,b){
  const opinionGap=['berries','pond','trees','exploring']
   .reduce((s,k)=>s+Math.abs(a.opinions[k]-b.opinions[k]),0)/4;
  return shared*2+(a.traits.kindness+b.traits.kindness)/2-opinionGap}
+function attractionTo(p,other){
+ if(p.age<18||other.age<18||p.gender===other.gender)return 0;
+ const r=p.rels&&p.rels[other.name]?p.rels[other.name]:{friendship:0,trust:0,tension:0};
+ const h=ensureMind(p).hormones;
+ return Math.max(0,Math.min(10,compatibility(p,other)*0.7+
+  r.friendship/12+r.trust/15-r.tension/3+h.libido/4+h.oxytocin/6-h.stressHormone/5))}
 function romanceSegment(a,b,ra,rb,lines,firstA,firstB){
  if(a.age<18||b.age<18||a.gender===b.gender)return null;
  const score=relScore(ra);
@@ -1213,9 +1233,16 @@ function romanceSegment(a,b,ra,rb,lines,firstA,firstB){
   lines.push({who:a,text:'I am glad it is you and me out here, '+firstB+'.'});
   lines.push({who:b,text:'Me too. We make a good team.'});
   return{partner:true}}
- if(score<7)return null;
+ const attrA=attractionTo(a,b),attrB=attractionTo(b,a);
+ if(score<7){
+  if(attrA>=6&&attrB>=4&&ra.conversations>=2){
+   lines.push({who:a,text:'I have been hoping I would see you today, '+firstB+'.'});
+   lines.push({who:b,text:attrB>=6?'I was hoping the same, '+firstA+'.':
+    'That is kind of you to say, '+firstA+'.'});
+   return{friend:2,trust:1,tension:0}}
+  return null}
  const compat=compatibility(a,b);
- if(compat<4)return null; // score unlocks possibility, not a guarantee
+ if(compat<4||attrA<4||attrB<4)return null; // mutual attraction required
  const stage=ra.romanceStage||0;
  if(stage===0){
   lines.push({who:a,text:'Can I say something honest, '+firstB+'? I really enjoy being around you.'});
@@ -1306,7 +1333,10 @@ function familyTick(mins){
      p.pregnantUntil=0;birth(p,partner)}
     else if(!p.pregnantUntil&&(p.childIds||[]).length<4&&
      totalGameMins-(p.lastBirth||0)>YEAR_DAYS*1440*2&&
-     Math.random()<mins/1440*0.06){
+     Math.random()<mins/1440*0.06*
+      (ensureMind(p).hormones.familyDesire/6)*
+      (ensureMind(partner).hormones.familyDesire/6)*
+      (ensureMind(p).hormones.libido/6)){
      p.pregnantUntil=totalGameMins+YEAR_DAYS*1440*0.75;
      p.thought='I think we are going to have a baby.';
      p.memories.push('Became pregnant with '+partner.name+'\'s child');
@@ -1375,7 +1405,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=70;
+const MY_BUILD=71;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
