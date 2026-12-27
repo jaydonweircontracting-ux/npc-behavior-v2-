@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0124</div>
+<div id="buildNumber">BUILD #0125</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0124</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0125</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -403,8 +403,34 @@ function draw(){
   if(p.inside){ctx.font='600 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText(p.name+' (inside)'+(p.sleeping?' Zzz':''),hut?hut.x:p.x,(hut?hut.y:p.y)-92);continue}
   if(!p.dead){ctx.fillStyle='rgba(255,235,120,0.35)';ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.arc(p.x,p.y,90,p.face-0.5,p.face+0.5);ctx.closePath();ctx.fill()}
   ellipse(p.x,p.y+10,13,5,'#244d32aa');
-  const pr=p.age<3?5:p.age<6?7:p.age<13?8:p.age<18?9:10;ellipse(p.x,p.y,pr,pr,p.dead?'#888':p.color,'#f5fff0');
-  ellipse(p.x-3,p.y-4,3,3,'#ffffffaa');
+  {const sc=p.age<3?0.45:p.age<6?0.6:p.age<13?0.75:p.age<18?0.9:1;
+   const col=p.dead?'#888':p.color;
+   const walk=p.sleeping?0:Math.sin(performance.now()/160+p.x)*3*sc;
+   ctx.strokeStyle='#3a3a4a';ctx.lineWidth=4*sc;ctx.lineCap='round';
+   ctx.beginPath();ctx.moveTo(p.x-3*sc,p.y+6*sc);
+   ctx.lineTo(p.x-3*sc+walk,p.y+15*sc);
+   ctx.moveTo(p.x+3*sc,p.y+6*sc);
+   ctx.lineTo(p.x+3*sc-walk,p.y+15*sc);ctx.stroke();
+   ctx.fillStyle=col;ctx.beginPath();
+   ctx.roundRect(p.x-7*sc,p.y-8*sc,14*sc,15*sc,4*sc);ctx.fill();
+   ctx.strokeStyle=col;ctx.lineWidth=3.4*sc;ctx.beginPath();
+   ctx.moveTo(p.x-7*sc,p.y-5*sc);ctx.lineTo(p.x-11*sc,p.y+3*sc-walk*0.6);
+   ctx.moveTo(p.x+7*sc,p.y-5*sc);ctx.lineTo(p.x+11*sc,p.y+3*sc+walk*0.6);
+   ctx.stroke();
+   ellipse(p.x,p.y-14*sc,6.5*sc,6.5*sc,'#f2c9a0');
+   ctx.fillStyle=p.gender==='Female'?'#6e4520':'#4a3220';
+   ctx.beginPath();ctx.arc(p.x,p.y-16*sc,6.5*sc,Math.PI,0);ctx.fill();
+   if(p.gender==='Female'){ctx.fillRect(p.x-7*sc,p.y-16*sc,3*sc,12*sc);
+    ctx.fillRect(p.x+4*sc,p.y-16*sc,3*sc,12*sc)}
+   ctx.fillStyle='#222';ctx.beginPath();
+   ctx.arc(p.x-2.2*sc,p.y-13*sc,1*sc,0,7);
+   ctx.arc(p.x+2.2*sc,p.y-13*sc,1*sc,0,7);ctx.fill();
+   if(p.inventory&&p.inventory['Stone sword']){
+    ctx.strokeStyle='#9aa294';ctx.lineWidth=3*sc;ctx.beginPath();
+    ctx.moveTo(p.x+11*sc,p.y+3*sc);ctx.lineTo(p.x+19*sc,p.y-8*sc);ctx.stroke()}
+   else if(p.inventory&&p.inventory['Stone axe']){
+    ctx.strokeStyle='#7a5a36';ctx.lineWidth=3*sc;ctx.beginPath();
+    ctx.moveTo(p.x+11*sc,p.y+3*sc);ctx.lineTo(p.x+17*sc,p.y-6*sc);ctx.stroke()}}
   if(p.pregnantUntil){const mo=(totalGameMins-(p.pregnantSince||totalGameMins))/(30*1440);
    if(mo>3){const br=Math.min(11,4+mo*0.7);ellipse(p.x,p.y+4,br,br,'#f2a7c3','#f5fff0')}}
   ctx.font='600 13px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#315c38';ctx.strokeText(p.name,p.x,p.y-18);ctx.fillStyle='#fff';ctx.fillText(p.name+(p.sleeping?'  Zzz':''),p.x,p.y-18);
@@ -651,7 +677,7 @@ canvas.addEventListener('pointerup',e=>{endPointer(e);
   const p=people.find(p=>Math.hypot(p.x-w.x,p.y-w.y)<40);
   if(p){selectedPerson=p;document.getElementById('npcName').textContent=p.name+' · '+p.gender+' · Age '+Math.floor(p.age)+' · '+lifeStage(p);
    document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+(b[1]*10)+'%"></div></div>').join('');
-   document.getElementById('npcStatPts').innerHTML='STR '+p.str+'<br>DEX '+p.dex+'<br>LUCK '+p.luck+'<br>INT '+p.int+'<br>Stat Points: '+p.statPoints+' (5 per combat level)';document.getElementById('npcSkills').innerHTML=['Attack','Strength','Defence','Hitpoints','Ranged','Prayer','Magic','Cooking','Woodcutting','Fletching','Fishing','Firemaking','Crafting','Smithing','Mining','Herblore','Agility','Thieving','Slayer','Farming','Runecraft','Hunter','Construction'].map(k=>k+' 1').join('<br>');document.getElementById('npcCombat').textContent='Combat Level '+p.combatLevel;document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';document.getElementById('npcDisc').innerHTML=renderDiscovery(p);document.getElementById('npcThought').innerHTML=renderThoughts(p);document.getElementById('npcGoals').innerHTML=renderGoals(p);document.getElementById('npcRel').innerHTML=renderRel(p);document.getElementById('npcConv').innerHTML=renderConv(p);document.getElementById('npcFeel').innerHTML=renderFeelings(p);document.getElementById('npcBrain').innerHTML=renderBrain(p);document.getElementById('npcDeath').innerHTML=renderDeath(p);
+   document.getElementById('npcStatPts').innerHTML='STR '+p.str+'<br>DEX '+p.dex+'<br>LUCK '+p.luck+'<br>INT '+p.int+'<br>Stat Points: '+p.statPoints+' (5 per combat level)';document.getElementById('npcSkills').innerHTML='Gold: '+(p.gold||0)+'<br>'+['Attack','Strength','Defence','Hitpoints','Ranged','Prayer','Magic','Cooking','Woodcutting','Fletching','Fishing','Firemaking','Crafting','Smithing','Mining','Herblore','Agility','Thieving','Slayer','Farming','Runecraft','Hunter','Construction'].map(k=>{const sk=(p.skills||{})[k];return k+' '+(sk?sk.level:1)+(sk?' ('+sk.xp+' xp)':'')}).join('<br>');document.getElementById('npcCombat').textContent='Combat Level '+p.combatLevel;document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';document.getElementById('npcDisc').innerHTML=renderDiscovery(p);document.getElementById('npcThought').innerHTML=renderThoughts(p);document.getElementById('npcGoals').innerHTML=renderGoals(p);document.getElementById('npcRel').innerHTML=renderRel(p);document.getElementById('npcConv').innerHTML=renderConv(p);document.getElementById('npcFeel').innerHTML=renderFeelings(p);document.getElementById('npcBrain').innerHTML=renderBrain(p);document.getElementById('npcDeath').innerHTML=renderDeath(p);
  document.getElementById('npcCraft').innerHTML=renderCraft(p);
  document.getElementById('npcStudy').innerHTML=renderStudy(p);document.getElementById('npcInv').textContent=Object.keys(p.inventory).length?JSON.stringify(p.inventory):'Empty';
    document.getElementById('npcUi').style.display='block'}}
@@ -1163,7 +1189,7 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
         p.inventory['Wood axe']?'wood axe':'fists');
       if(target.hp<=0){
        p.speech=wolf?'I killed the wolf!':'Got the '+target.kind+'!';
-       p.memories.push('Killed a '+target.kind);
+       p.memories.push('Killed a '+target.kind);gainXp(p,'Attack',15);p.gold=(p.gold||0)+3;
        if(!wolf){p.inventory.Meat=(p.inventory.Meat||0)+2;p.food=10}
        chronicleEvent(p.name+' killed a '+target.kind)}}
      continue}}
@@ -1195,7 +1221,7 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
       p.inventory.Wheat=(p.inventory.Wheat||0)+2;
       p.inventory.Seeds=(p.inventory.Seeds||0)+1;
       p.thought='Wheat harvested. Seeds saved for the next planting.';
-      p.memories.push('Harvested wheat from our field');
+      p.memories.push('Harvested wheat from our field');gainXp(p,'Farming',12);
       if(!chronicle.some(e=>/wheat harvest/i.test(e.text)))
        chronicleEvent('First wheat harvest by '+p.name)}
      continue}
@@ -1204,7 +1230,7 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
      p.inventory.Bread=(p.inventory.Bread||0)+1;
      p.action='Baking bread from wheat';
      p.speech='Bread! Real food we grew ourselves.';
-     p.memories.push('Baked bread from harvested wheat');
+     p.memories.push('Baked bread from harvested wheat');gainXp(p,'Cooking',10);
      if(!chronicle.some(e=>/first bread/i.test(e.text)))
       chronicleEvent('First bread baked by '+p.name);continue}
     if(crops.length<12){
@@ -2336,6 +2362,13 @@ function wander(a,mins){
  const d=Math.hypot(a.tx-a.x,a.ty-a.y)||1;
  const sp=a.kind==='rabbit'?42:a.kind==='fox'?11:9;
  a.x+=(a.tx-a.x)/d*mins*sp;a.y+=(a.ty-a.y)/d*mins*sp}
+function gainXp(p,skill,amt){
+ p.skills=p.skills||{};const cur=p.skills[skill]||{xp:0,level:1};
+ cur.xp+=amt;
+ while(cur.xp>=cur.level*50){cur.xp-=cur.level*50;cur.level++;
+  p.speech='Level up! '+skill+' '+cur.level+'!';
+  p.memories.push('Reached '+skill+' level '+cur.level)}
+ p.skills[skill]=cur}
 function seasonOf(day){const m=Math.floor((((day-1)%360+360)%360)/30);
  // Jan-Feb winter, Mar-May spring, Jun-Aug summer, Sep-Nov autumn, Dec winter
  return m<=1||m===11?'Winter':m<=4?'Spring':m<=7?'Summer':'Autumn'}
@@ -2397,7 +2430,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=124;
+const MY_BUILD=125;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
