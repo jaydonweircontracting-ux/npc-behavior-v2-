@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0201</div>
+<div id="buildNumber">BUILD #0211</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0201</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0211</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -2435,6 +2435,16 @@ function birth(mother,father){
   child.traits[k]=Math.max(1,Math.min(10,Math.round(
    (mother.traits[k]+father.traits[k])/2+(Math.random()*4-2))));
  child.interests=[mother.interests[0],father.interests[0]];
+ // family resemblance: inherit parents' look with variation
+ if(mother.look&&father.look){
+  const pick=(a,b)=>Math.random()<0.5?a:b;
+  child.look={skin:pick(mother.look.skin,father.look.skin),
+   hair:pick(mother.look.hair,father.look.hair),
+   hairStyle:Math.floor(Math.random()*4),
+   shirt:pick(mother.look.shirt,father.look.shirt),
+   pants:pick(mother.look.pants,father.look.pants),
+   height:(mother.look.height+father.look.height)/2+(Math.random()*0.06-0.03),
+   build:(mother.look.build+father.look.build)/2+(Math.random()*0.1-0.05)}}
  mother.childIds.push(child.id);father.childIds.push(child.id);mother.lastBirth=totalGameMins;
  people.push(child);
  for(const parent of[mother,father]){
@@ -2774,7 +2784,7 @@ function clockLoop(now){updateClock(now);draw();if(hexView)drawHexView();request
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=201;
+const MY_BUILD=211;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
