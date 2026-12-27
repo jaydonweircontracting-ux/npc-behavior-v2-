@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0096</div>
+<div id="buildNumber">BUILD #0097</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0096</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0097</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -1473,7 +1473,7 @@ function mindTick(p,mins){
    b.body.comfort=Math.max(0,b.body.comfort-0.3)}
   const wet=weather.kind==='Rain'||weather.kind==='Thunderstorm';
   const snowing=weather.kind==='Snow'||weather.kind==='Snowstorm';
-  let warmDelta=(hut&&hut.stage>=3&&Math.hypot(hut.x-p.x,hut.y-p.y)<160)?0.8:nearFire2?0.9:weather.temp>=15?0.35:weather.temp>=5?0:
+  let warmDelta=p.inside?1.6:(hut&&hut.stage>=3&&Math.hypot(hut.x-p.x,hut.y-p.y)<160)?0.8:nearFire2?1.3:weather.temp>=15?0.35:weather.temp>=5?0:
    weather.temp>=-5?-0.35:-0.7;
   if(wet&&!nearFire2)warmDelta-=0.45;
   if(snowing&&!nearFire2)warmDelta-=0.4;
@@ -1832,7 +1832,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=96;
+const MY_BUILD=97;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
