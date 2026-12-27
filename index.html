@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0440</div>
+<div id="buildNumber">BUILD #0441</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0440</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0441</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3616,7 +3616,18 @@ function civTick(mins){if(typeof people==='undefined')return;
   chronicleEvent('Knowledge was lost as '+st.name+' declined');
   for(const p of people)if(!p.dead)p.memories.push(
    'We have forgotten things our grandparents knew')}}
-function diseaseTick(mins){civTick(mins);happinessTick(mins);jobTick(mins);ignoreTick(mins);feelingTick(mins);lodFamilyTick(mins);settlementTick(mins);haulTick(mins);if(typeof people!=='undefined')people.forEach(ensureTraits);
+function mindTick(mins){if(typeof people==='undefined')return;
+ for(const p of people){if(p.dead)continue;
+  if(!p.mind)p.mind={mood:0.5,loneliness:0,curiosity:Math.random(),
+   goal:'survive',belief:'',dream:'',theory:{}};
+  const near=people.some(q=>q!==p&&!q.dead&&Math.hypot(q.x-p.x,q.y-p.y)<200);
+  p.mind.loneliness=Math.max(0,Math.min(1,
+   p.mind.loneliness+(near?-mins/720:mins/1440)));
+  p.mind.mood=(p.happiness||0.5)*0.7+(1-p.mind.loneliness)*0.3;
+  p.mind.goal=p.food<4?'find food':p.water<4?'find water':
+   p.mind.loneliness>0.7?'find company':p.partner?'care for family':
+   p.job?'work as '+p.job:'explore'}}
+function diseaseTick(mins){civTick(mins);mindTick(mins);happinessTick(mins);jobTick(mins);ignoreTick(mins);feelingTick(mins);lodFamilyTick(mins);settlementTick(mins);haulTick(mins);if(typeof people!=='undefined')people.forEach(ensureTraits);
  // Plague system (video study): spreads by close contact, sick NPCs
  // weaken, recover with immunity or die; healthy avoid the visibly sick.
  if(typeof people==='undefined')return;
@@ -4089,7 +4100,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=440;
+const MY_BUILD=441;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
