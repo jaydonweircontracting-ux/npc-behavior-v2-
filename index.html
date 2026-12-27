@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0346</div>
+<div id="buildNumber">BUILD #0347</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0346</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0347</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3507,7 +3507,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=346;
+const MY_BUILD=347;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
@@ -3577,7 +3577,7 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);document.getElemen
   const n=window.__npc?window.__npc():{};
   const txt='BUILD report\nAlive: '+(n.people?n.people.filter(p=>!p.dead).length:'?')+
    '\nCampfires: '+JSON.stringify(n.campfires||[])+
-   '\nNPCs: '+(n.people?n.people.map(p=>p.name+' '+p.action+' food'+Math.round(p.food)+' water'+Math.round(p.water)).join('; '):'');
+   '\nNPCs: '+(n.people?n.people.map(p=>p.name+' age'+Math.round(p.age)+' pos'+Math.round(p.x)+','+Math.round(p.y)+' '+p.action+' thought:'+(p.thought||'')+' food'+Math.round(p.food)+' water'+Math.round(p.water)+' inv'+JSON.stringify(p.inventory)+' known'+Object.keys(p.known||{}).join(',')+' skills'+JSON.stringify(p.skills||{})+' mem:'+(p.memories||[]).slice(-2).join(' | ')).join('\n'):'')+'\nWeather:'+JSON.stringify(n.weather||{})+'\nHut:'+JSON.stringify(n.hut||null);
   out().value=txt;out().select();document.execCommand('copy');log('Report copied')};
  document.getElementById('devDiag').onclick=()=>{
   out().value=JSON.stringify(window.__diagnostics?window.__diagnostics():'no diagnostics',null,1)};
