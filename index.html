@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0094</div>
+<div id="buildNumber">BUILD #0095</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0094</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0095</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -775,8 +775,9 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
      p.speech=hut.stage>=3?'The hut is finished! We have a home.':
       'The '+names[hut.stage-1]+' is done. Next piece.';
      p.memories.push('Built the '+names[hut.stage-1]);
-     if(hut.stage>=3)people.forEach(q=>{if(!q.dead)
-      q.memories.push('Our wooden hut was finished. We have shelter now.')});
+     if(hut.stage>=3){beds=[]; // beds move inside / removed once hut done
+      people.forEach(q=>{if(!q.dead)
+       q.memories.push('Our wooden hut was finished. We have shelter now. Beds moved inside.')})}
      continue}
     const tr=trees.filter(t=>!t.sapling).sort((a,b)=>
      Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
@@ -802,7 +803,7 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
        p.learnXp=(p.learnXp||0)+2;refreshTabs(p)}
       else p.journal.push('Day '+gameDay+': Tried grass bedding, it fell apart. Will try again.')}
      continue}
-    if(p.recipes.bed&&(p.inventory.Wood||0)>=2&&
+    if(p.recipes.bed&&!(hut&&hut.stage>=2)&&(p.inventory.Wood||0)>=2&&
      !beds.some(bd=>bd.owner===p.name)){
      p.action='Making a small bed';
      p.thought='Making my bed from wood and grass. Sleeping will be better.';
@@ -1830,7 +1831,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=94;
+const MY_BUILD=95;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
