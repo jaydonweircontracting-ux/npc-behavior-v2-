@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0354</div>
+<div id="buildNumber">BUILD #0355</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0354</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0355</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -1983,10 +1983,10 @@ function npcTick(mins){runEvents();
       const pit=campfires[0]; // one communal fire pit, fixed place
       if(pit&&!pit.burning&&(p.inventory.Wood||0)>=1&&
        Math.hypot(pit.x-p.x,pit.y-p.y)>90){
-       p.action='Walking to the fire pit';
+       p.fireTask={type:'relight',x:pit.x,y:pit.y};p.action='Walking to the fire pit';
        walkTo(p,{x:pit.x-40,y:pit.y},mins);continue}
       if(pit&&!pit.burning&&(p.inventory.Wood||0)>=1){
-       p.action='Relighting the campfire';
+       p.fireTask=null;p.action='Relighting the campfire';
        p.thought='Our old fire pit is here. I will relight it instead of building a new one.';
        p.inventory.Wood--;if(!p.inventory.Wood)delete p.inventory.Wood;
        pit.burning=true;pit.until=totalGameMins+8*60;pit.by=p.name;gainXp(p,'Firemaking',6);
@@ -3507,7 +3507,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=354;
+const MY_BUILD=355;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
