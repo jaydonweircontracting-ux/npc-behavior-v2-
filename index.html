@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0413</div>
+<div id="buildNumber">BUILD #0414</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0413</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0414</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3416,7 +3416,7 @@ function happinessTick(mins){
  let sum=0,n=0;
  for(const p of people){if(p.dead||p.age<13)continue;
   const home=(typeof homeHutFor==='function')?homeHutFor(p):null;
-  const fulfil=((p.food||0)+(p.water||0)+(p.energy||0)+(p.warmth||5))/4/10*0.6
+  const fulfil=0.2+((p.food||0)+(p.water||0)+(p.energy||0)+(p.warmth||5))/4/10*0.45
    +(home&&home.stage>=3?0.25:0)+(p.partner?0.15:0);
   p.expect=(p.expect==null?0.4:p.expect+(fulfil-p.expect)*Math.min(1,mins/1440/30));
   p.happiness=Math.max(0,Math.min(1,fulfil-(p.expect-0.4)*0.5));
@@ -3886,7 +3886,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=413;
+const MY_BUILD=414;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
