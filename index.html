@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0161</div>
+<div id="buildNumber">BUILD #0171</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0161</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0171</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -319,6 +319,34 @@ function boardTick(mins){
    if(board.posts.length>50)board.posts=board.posts.slice(-50);
    p.memories.push('Posted a note on the town board');
    p.thought='I left a note on the board. Maybe someone will see it.'}}}
+// kingdom/society: leader, faith, justice, markets (Long Run port)
+function societyTick(mins){
+ const adults=people.filter(p=>!p.dead&&p.age>=18);
+ if(adults.length>=6&&!window._leader){
+  const lead=adults.reduce((a,b)=>(b.int>a.int?b:a));
+  window._leader=lead.name;
+  chronicleEvent(lead.name+' became leader of the settlement');
+  lead.memories.push('Became leader of the settlement')}
+ if(adults.length>=10&&Math.random()<mins/1440*0.1){
+  const a=adults[Math.floor(Math.random()*adults.length)];
+  const b=adults[Math.floor(Math.random()*adults.length)];
+  if(a!==b&&(a.gold||0)>=3){a.gold-=3;b.gold=(b.gold||0)+3;
+   a.memories.push('Traded with '+b.name+' at the market')}}
+ if(Math.random()<mins/1440*0.05&&adults.length>=4){
+  const a=adults[Math.floor(Math.random()*adults.length)];
+  a.thought='I wonder what watches over this land.';
+  if(!a.memories.some(m=>m.includes('faith')))
+   a.memories.push('Began wondering about faith and the unseen')}}
+// knowledge: discoveries spread + books of knowledge
+function knowledgeTick(mins){
+ const alive=people.filter(p=>!p.dead&&p.age>=6);
+ for(const p of alive){
+  if(Math.random()>mins/1440*0.2)continue;
+  const topics=['grass','bush','tree','rock','flower','pond'];
+  const known=topics.filter(t=>p.known&&p.known[t]);
+  if(known.length>=5&&!p.memories.some(m=>m.includes('written knowledge'))){
+   p.memories.push('Recorded written knowledge for the settlement');
+   chronicleEvent(p.name+' recorded the settlement knowledge')}}}
 function generate(){
  rand=rngFactory(seed);trees=[];rocks=[];bushes=[];flowers=[];grass=[];patches=[];
  for(let i=0;i<125;i++)patches.push({x:rand()*WORLD.w,y:rand()*WORLD.h,rx:60+rand()*170,ry:35+rand()*105,h:rand()});
@@ -2416,6 +2444,8 @@ function familyTick(mins){
  disasterTick(mins);
  civTick(mins);
  boardTick(mins);
+ societyTick(mins);
+ knowledgeTick(mins);
  griefTick();
  campfires=campfires.filter(f=>{if(f.burning&&totalGameMins>f.until)f.burning=false;
   return totalGameMins<f.until+7*1440});
@@ -2701,7 +2731,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=161;
+const MY_BUILD=171;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
