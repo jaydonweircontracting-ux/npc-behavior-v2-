@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0425</div>
+<div id="buildNumber">BUILD #0426</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0425</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0426</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3512,12 +3512,27 @@ function haulTick(mins){if(typeof people==='undefined')return;
    st.storage.Berries--;p.food=Math.min(10,p.food+4);
    st.foodConsumed=(st.foodConsumed||0)+1}}}
 function jobTick(mins){if(typeof people==='undefined')return;
- for(const p of people){if(p.dead||p.age<16||p.job)continue;
-  const t=p.traits8||{};
-  p.job=t.genius>=7?'Leader':t.courage>=7?'Miner':
-   t.piety>=7?'Farmer':t.cunning>=7?'Hauler':
-   t.ambition>=7?'Builder':t.charm>=7?'Gatherer':'Woodcutter';
-  p.memories.push('I took up work as a '+p.job)}}
+ // Mayor (settlement leader, or highest genius/charm adult) assigns jobs
+ // by settlement needs: food shortage->Farmers/Gatherers, wood low->
+ // Woodcutters, building sites->Builders, else balanced rotation.
+ const alive=people.filter(p=>!p.dead&&p.age>=16);
+ if(!alive.length)return;
+ const mayor=alive.slice().sort((a,b)=>
+  ((b.traits8?b.traits8.genius+b.traits8.charm:0)-
+   (a.traits8?a.traits8.genius+a.traits8.charm:0)))[0];
+ window.__mayor=mayor.name;
+ const foodLow=settlements.some(st=>(st.storage.Berries||0)<5);
+ const building=extraHuts.some(h=>h.stage<3);
+ const roles=foodLow?['Farmer','Gatherer','Woodcutter','Hauler','Builder','Miner']:
+  building?['Builder','Woodcutter','Farmer','Hauler','Gatherer','Miner']:
+  ['Woodcutter','Farmer','Gatherer','Miner','Hauler','Builder'];
+ let i=0;
+ for(const p of alive){if(p===mayor){if(p.job!=='Mayor'){
+   p.job='Mayor';p.memories.push('I was chosen Mayor. I assign the jobs.')}continue}
+  if(!p.job||Math.random()<mins/(1440*30)){
+   const job=roles[i++%roles.length];
+   if(p.job!==job){p.job=job;
+    p.memories.push(mayor.name+' the Mayor assigned me as '+job)}}}}
 function diseaseTick(mins){happinessTick(mins);jobTick(mins);lodFamilyTick(mins);settlementTick(mins);haulTick(mins);if(typeof people!=='undefined')people.forEach(ensureTraits);
  // Plague system (video study): spreads by close contact, sick NPCs
  // weaken, recover with immunity or die; healthy avoid the visibly sick.
@@ -3974,7 +3989,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=425;
+const MY_BUILD=426;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
