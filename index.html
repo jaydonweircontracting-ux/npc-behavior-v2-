@@ -140,7 +140,7 @@ function monologue(p){
  if((e.sadness||0)>=6)return 'I feel heavy inside today.';
  if((e.anger||0)>=6)return 'Everything is getting on my nerves.';
  if(p.pregnantUntil)return 'I keep thinking about the baby.';
- if((p.childIds||[]).length&&Math.random()<0.5)
+ if((p.childIds||[]).length&&Math.floor(totalGameMins/120)%2===0)
   return 'I hope my children are safe.';
  const t=p.thought||'';
  if(/^(Walking|Heading|Going|Collecting|Gathering|Bringing|Cupping|Seeking|Finding|Inspecting|Hitting|Planting|Resting|Sleeping|Talking|Eating|Drinking|Following|With |Lying|Being|Idea:|Collected|Picked|Drank|Ate)/.test(t))
