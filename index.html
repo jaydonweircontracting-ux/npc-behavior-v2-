@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0443</div>
+<div id="buildNumber">BUILD #0444</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0443</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0444</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -2627,11 +2627,20 @@ function buildPlan(a,b){
    'Hello. I\'m '+firstA+'. I haven\'t seen you around here before.',
    'Hi, I\'m '+a.name+'. What\'s your name?']));
   say(b,'I\'m '+b.name+'. '+(b.traits.kindness>=6?'Nice to meet you, '+firstA+'.':'Hello, '+firstA+'.'));
-  say(a,'Do you know where we are? I do not remember coming here.');
+  say(a,pickLine(a,ra,['Do you know where we are? I do not remember coming here.',
+   'This place... have you been here long? Everything feels new to me.',
+   'I keep looking for something familiar. Nothing. You?',
+   'Were you here when... I mean, do you remember arriving?',
+   'The trees, the cold — none of it feels like home yet. Does it to you?']));
   say(b,b.traits.confidence>=6?'No. I woke up here too. But we can figure it out.':
    peopleContextLine(a)+' I woke up here and I do not know why.');
-  say(a,'No one. Just you. I am still trying to understand this place.');
-  say(a,'Where have you come from, '+firstB+'?');
+  say(a,pickLine(a,ra,['I am still trying to understand this place.',
+   'At least I am not alone in it. That helps.',
+   'We will work it out. Food and water first, I think.',
+   'Strange, is it not? Waking up with no past.']));
+  say(a,pickLine(a,ra,['Where have you come from, '+firstB+'?',
+   'What is the last thing you remember, '+firstB+'?',
+   'Tell me about yourself, '+firstB+'. Anything you remember.']));
   say(b,(b.parentIds&&b.parentIds.length)?
    'I was born here. I have never been anywhere else. What about you?':
    'I honestly do not know. I do not remember anything before waking up here. What about you?');
@@ -4103,7 +4112,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=443;
+const MY_BUILD=444;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
