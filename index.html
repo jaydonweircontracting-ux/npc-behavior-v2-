@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0388</div>
+<div id="buildNumber">BUILD #0389</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0388</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0389</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -49,10 +49,13 @@ let selectedPerson=null;let followPerson=null;
 function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Energy',(p.brain&&p.brain.body?p.brain.body.energy:10),'#3ddc84'],['Light',(p.brain&&p.brain.body&&p.brain.body.light!==undefined?p.brain.body.light:10),'#ffd94d'],['Warmth',(p.brain&&p.brain.body&&p.brain.body.warmth!==undefined?p.brain.body.warmth:8),'#ff7a45'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+Math.max(0,Math.min(100,b[1]*10))+'%"></div></div>').join('')+'<br>'+(p.sleeping?'Sleeping':'Awake')+' · '+(p.action||'')}
 function drainNeeds(mins,forceStep){if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;let rem=mins,guard=0;const wasSkipping=skipping;if(mins>=1440||forceStep)skipping=true;
  while(rem>0&&guard++<300000){const step=Math.min(rem,forceStep||(mins>43200?60:mins>=1440?30:5));rem-=step;gameMinutes+=step;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}const d0=step/(12*60)*10;
-  people.forEach(p=>{if(p.dead)return;const rate=10/(12*60)*(p.age<3?0.15:p.age<13?0.4:1);['food','water'].forEach(k=>{const atZero=p[k]<=0?step:Math.max(0,step-p[k]/rate);p[k]=Math.max(0,p[k]-d0*(p.age<3?0.15:p.age<13?0.4:1));p.hp=Math.max(0,p.hp-atZero/(2*60)*10)});if(step>=30&&p.hp>0){ // LOD survival: within a 30-60min abstract step an NPC who knows a source can reach it
-   if(p.water<=2&&p.known&&p.known.pond)p.water=8;
+  people.forEach(p=>{if(p.dead)return;const rate=10/(12*60)*(p.age<3?0.15:p.age<13?0.4:1);['food','water'].forEach(k=>{const atZero=p[k]<=0?step:Math.max(0,step-p[k]/rate);p[k]=Math.max(0,p[k]-d0*(p.age<3?0.15:p.age<13?0.4:1));p.hp=Math.max(0,p.hp-atZero/(2*60)*10)});if(step>=30&&p.hp>0){ // LOD survival: source must be reachable in step; food depletes a real bush
+   const reach=step*20;
+   if(p.water<=2&&p.known&&p.known.pond&&Math.hypot(p.known.pond.x-p.x,p.known.pond.y-p.y)<=reach)p.water=8;
    if(p.food<=2&&p.inventory&&p.inventory.Berries>0){p.inventory.Berries--;if(!p.inventory.Berries)delete p.inventory.Berries;p.food=Math.min(10,p.food+4)}
-   else if(p.food<=2&&p.known&&p.known['berry bush'])p.food=Math.min(10,p.food+4)}
+   else if(p.food<=2&&p.known&&p.known['berry bush']&&Math.hypot(p.known['berry bush'].x-p.x,p.known['berry bush'].y-p.y)<=reach){
+    const bush=(typeof bushes!=='undefined'?bushes:[]).find(b=>b.berries>0&&Math.hypot(b.x-p.x,b.y-p.y)<=reach);
+    if(bush){bush.berries--;p.food=Math.min(10,p.food+4)}}}
   if(p.food>3&&p.water>3&&p.hp>0)p.hp=Math.min(10,p.hp+step/360);if(p.hp<=0)p.dead=true});
   if(typeof npcTick==='function')npcTick(step)}
  for(const p of people){
@@ -1720,7 +1723,9 @@ function waterCollision(p){
 const CELL=40,GW=Math.ceil(WORLD.w/CELL),GH=Math.ceil(WORLD.h/CELL);
 let blockedGrid=null,blockedSig='';
 function blockedAt(x,y){
- const sig=trees.length+'/'+rocks.length;
+ let sig=trees.length+'/'+rocks.length+'/';
+ for(let i=0;i<trees.length;i+=7)sig+=Math.round(trees[i].x)+','+Math.round(trees[i].y)+';';
+ for(let i=0;i<rocks.length;i+=7)sig+=Math.round(rocks[i].x)+','+Math.round(rocks[i].y)+';';
  if(!blockedGrid||sig!==blockedSig){blockedSig=sig;blockedGrid=new Uint8Array(GW*GH);
   for(let cy=0;cy<GH;cy++)for(let cx=0;cx<GW;cx++){
    const px=cx*CELL+20,py=cy*CELL+20;let b=0;
@@ -1789,7 +1794,7 @@ function findPath(sx,sy,tx,ty){
    const ng=gs.get(ck)+Math.hypot(dx,dy),nk=key(nx,ny);
    if(ng<(gs.get(nk)??1e9)){gs.set(nk,ng);came.set(nk,cur);
     push({cx:nx,cy:ny,f:ng+h(nx,ny)})}}}
- if(!found)return[{x:tx,y:ty}];
+ if(!found)return[]; // explicit no-path, never straight-line into obstacles
  const cells=[];let c=found;
  while(c){cells.push(c);c=came.get(key(c.cx,c.cy))}
  cells.reverse();
@@ -1816,7 +1821,9 @@ function walkTo(p,tp,mins){if(!tp||!isFinite(tp.x)||!isFinite(tp.y))return true;
  if(distT<30){p.path=null;return true}
  const targetMoved=!p.pathTarget||Math.hypot(tp.x-p.pathTarget.x,tp.y-p.pathTarget.y)>70;
  if(!p.path||!p.path.length||(targetMoved&&totalGameMins-(p.pathAt||0)>20)){
-  p.path=findPath(p.x,p.y,tp.x,tp.y);p.pathTarget={x:tp.x,y:tp.y};p.pathAt=totalGameMins}
+  if(p.pathBlockedUntil&&totalGameMins<p.pathBlockedUntil&&!targetMoved)return false;
+  p.path=findPath(p.x,p.y,tp.x,tp.y);p.pathTarget={x:tp.x,y:tp.y};p.pathAt=totalGameMins;
+  if(!p.path.length){p.pathBlockedUntil=totalGameMins+120;p.action='Cannot find a way there';return false}}
  if(p.lastPos&&totalGameMins-(p.lastPosAt||0)>=60){
   if(Math.hypot(p.x-p.lastPos.x,p.y-p.lastPos.y)<6){
    p.path=findPath(p.x,p.y,tp.x,tp.y);p.pathAt=totalGameMins}
@@ -2460,13 +2467,22 @@ function renderConv(p){ensureSocial(p);
 let convo=null,convos=[],convoCooldownUntil=0,group=null;
 let conversationLog=[]; // every completed conversation, for dialogue improvement
 window.__conversationLog=()=>conversationLog;
-window.__conversationAnalysis=()=>{const topics={},lines={},speakers={};let total=0;
+window.__conversationAnalysis=()=>{const topics={},lines={},speakers={};let total=0,interrupted=0;
+ const names=new Set();for(const c of conversationLog){names.add(c.a);names.add(c.b);
+  for(const n of[c.a,c.b])if(n)names.add(n.split(' ')[0])}
+ const norm=t=>{let x=' '+t+' ';for(const n of names)if(n)x=x.split(n).join('NAME');
+  return x.trim().replace(/\s+/g,' ')};
  for(const c of conversationLog){topics[c.topic]=(topics[c.topic]||0)+1;
+  if(c.interrupted)interrupted++;
   for(const l of c.lines){total++;speakers[l.speaker]=(speakers[l.speaker]||0)+1;
-   const key=l.text.replace(/[A-Z][a-z]+/g,'NAME');lines[key]=(lines[key]||0)+1}}
+   const key=norm(l.text);lines[key]=(lines[key]||0)+1}}
  const top=o=>Object.entries(o).sort((x,y)=>y[1]-x[1]).slice(0,10);
- return{conversations:conversationLog.length,totalLines:total,
+ const uniq=Object.keys(lines).length;
+ return{conversations:conversationLog.length,interrupted,totalLines:total,
   avgLines:conversationLog.length?Math.round(total/conversationLog.length*10)/10:0,
+  topicDiversity:Object.keys(topics).length,
+  uniqueLinePct:total?Math.round(uniq/total*100):0,
+  repeatedLinePct:total?Math.round((total-uniq)/total*100):0,
   topTopics:top(topics),mostRepeatedLines:top(lines),topSpeakers:top(speakers)}};
 function pickLine(p,rel,options){const fresh=options.filter(o=>!rel.usedLines.includes(o));
  const line=(fresh.length?fresh:options)[Math.floor(Math.random()*(fresh.length?fresh.length:options.length))];
@@ -3679,7 +3695,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=388;
+const MY_BUILD=389;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
