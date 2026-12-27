@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0261</div>
+<div id="buildNumber">BUILD #0262</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0261</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0262</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -50,6 +50,10 @@ function drainNeeds(mins){if(typeof people==='undefined'||(typeof menuOpen!=='un
  while(rem>0&&guard++<300000){const step=Math.min(rem,rem>50000?30:5);rem-=step;gameMinutes+=step;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}const d0=step/(12*60)*10;
   people.forEach(p=>{if(p.dead)return;const rate=10/(12*60)*(p.age<3?0.15:p.age<13?0.4:1);['food','water'].forEach(k=>{const atZero=p[k]<=0?step:Math.max(0,step-p[k]/rate);p[k]=Math.max(0,p[k]-d0*(p.age<3?0.15:p.age<13?0.4:1));p.hp=Math.max(0,p.hp-atZero/(2*60)*10)});if(p.hp<=0)p.dead=true});
   if(typeof npcTick==='function')npcTick(step)}
+ for(const p of people){
+  if(p.memories&&p.memories.length>200)p.memories=p.memories.slice(-200);
+  if(p.thoughts&&p.thoughts.length>100)p.thoughts=p.thoughts.slice(-100)}
+ if(chronicle.length>300)chronicle=chronicle.slice(-300);
  skipping=wasSkipping;if(mins>10000)saveGame();
  if(selectedPerson&&document.getElementById('npcUi').style.display==='block')renderStats(selectedPerson)}
 function updateClock(now){
@@ -72,11 +76,11 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
     dead:people.filter(p=>p.dead).length,
     known:people.reduce((n,p)=>n+Object.keys(p.known||{}).length,0),
     beds:beds.length,fires:campfires.length};
-   const chunk=()=>{const part=Math.min(259200,skipMins-done);
+   const chunk=()=>{const part=Math.min(43200,skipMins-done);
     drainNeeds(part);done+=part;
     button.textContent='Simulating '+Math.round(done/skipMins*100)+'%';
     updateClock(lastClockTick);draw();
-    if(done<skipMins)setTimeout(chunk,0);
+    if(done<skipMins)setTimeout(chunk,16);
     else{button.textContent=label;button.disabled=false;saveGame();
      const el=document.getElementById('liveMsg');
      el.textContent='Skip audit: population '+audit0.people+' → '+people.length+
@@ -3137,7 +3141,7 @@ function clockLoop(now){updateClock(now);draw();if(hexView)drawHexView();request
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=261;
+const MY_BUILD=262;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
