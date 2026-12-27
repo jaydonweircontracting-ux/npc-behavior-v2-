@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0110</div>
+<div id="buildNumber">BUILD #0111</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0110</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0111</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -914,13 +914,40 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
       'A '+target.kind+'. Meat would feed us.';
      if(Math.hypot(target.x-p.x,target.y-p.y)>42)
       walkTo(p,{x:target.x,y:target.y},mins);
-     else{target.hp-=(p.inventory['Stone axe']?3:1.5);
+     else{const dmg=p.inventory['Stone sword']?6:
+       p.inventory['Stone axe']?4:
+       p.inventory['Wood sword']?2.5:
+       p.inventory['Wood axe']?2:1;
+      target.hp-=dmg;
+      p.action=(wolf?'Fighting wolf with ':'Attacking '+target.kind+' with ')+
+       (p.inventory['Stone sword']?'stone sword':
+        p.inventory['Stone axe']?'stone axe':
+        p.inventory['Wood sword']?'wood sword':
+        p.inventory['Wood axe']?'wood axe':'fists');
       if(target.hp<=0){
        p.speech=wolf?'I killed the wolf!':'Got the '+target.kind+'!';
        p.memories.push('Killed a '+target.kind);
        if(!wolf){p.inventory.Meat=(p.inventory.Meat||0)+2;p.food=10}
        chronicleEvent(p.name+' killed a '+target.kind)}}
      continue}}
+   if(p.age>=13&&p.known.tree&&!p.inventory['Wood axe']&&
+    (p.inventory.Wood||0)>=2){
+    p.inventory.Wood-=2;p.inventory['Wood axe']=1;
+    p.action='Making a wood axe';
+    p.memories.push('Made a wood axe');continue}
+   if(p.age>=13&&p.known.tree&&!p.inventory['Wood sword']&&
+    (p.inventory.Wood||0)>=2){
+    p.inventory.Wood-=2;p.inventory['Wood sword']=1;
+    p.action='Making a wood sword';
+    p.memories.push('Made a wood sword');continue}
+   if(p.age>=13&&p.recipes&&p.recipes['stone axe']&&
+    !p.inventory['Stone sword']&&(p.inventory.Wood||0)>=1&&
+    (p.inventory.Stone||0)>=1){
+    p.inventory.Wood--;p.inventory.Stone--;
+    p.inventory['Stone sword']=1;
+    p.action='Making a stone sword';
+    p.speech='A stone sword. Much stronger than wood.';
+    p.memories.push('Made a stone sword');continue}
    if(p.age>=13&&p.known.grass&&hut&&hut.stage>=3&&(p.inventory.Bread||0)<8){
     const ripe=crops.find(c=>totalGameMins-c.plantedAt>=2*1440);
     if(ripe){
@@ -2086,7 +2113,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=110;
+const MY_BUILD=111;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
