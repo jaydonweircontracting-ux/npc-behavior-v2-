@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0397</div>
+<div id="buildNumber">BUILD #0398</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0397</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0398</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -45,7 +45,7 @@ let W=0,H=0,dpr=1,seed=73421,camera={x:1100,y:760,zoom:1},drag=null,globeRot=0,g
 const clockDate=document.getElementById('gameDate'),clockTime=document.getElementById('gameTime');
 const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
 let gameMinutes=8*60,gameDay=1,lastClockTick=performance.now();
-let selectedPerson=null;let followPerson=null;
+let selectedPerson=null;let followPerson=null;window.__selected=()=>selectedPerson;window.__select=p=>{selectedPerson=p;followPerson=p};
 function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Energy',(p.brain&&p.brain.body?p.brain.body.energy:10),'#3ddc84'],['Light',(p.brain&&p.brain.body&&p.brain.body.light!==undefined?p.brain.body.light:10),'#ffd94d'],['Warmth',(p.brain&&p.brain.body&&p.brain.body.warmth!==undefined?p.brain.body.warmth:8),'#ff7a45'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+Math.max(0,Math.min(100,b[1]*10))+'%"></div></div>').join('')+'<br>'+(p.sleeping?'Sleeping':'Awake')+' · '+(p.action||'')}
 function drainNeeds(mins,forceStep){if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;let rem=mins,guard=0;const wasSkipping=skipping;if(mins>=1440||forceStep)skipping=true;
  while(rem>0&&guard++<300000){const step=Math.min(rem,forceStep||(mins>43200?60:mins>=1440?30:5));rem-=step;gameMinutes+=step;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}const d0=step/(12*60)*10;
@@ -3716,7 +3716,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=397;
+const MY_BUILD=398;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
@@ -3766,22 +3766,64 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);document.getElemen
  '<button id=devConvo style="margin:4px;padding:10px">Download conversation log</button>'+
  '<button id=devConvoA style="margin:4px;padding:10px">Conversation analysis</button>'+
  '<textarea id=devOut style="width:100%;height:140px"></textarea>'+
+ '<h3>Submit a change for Muse</h3>'+
+ '<textarea id=devChange style="width:100%;height:80px" placeholder="Describe the change you want..."></textarea>'+
+ '<button id=devPublish style="margin:4px;padding:12px">Publish to queue</button>'+
+ '<button id=devQueueDl style="margin:4px;padding:12px">Download queue</button>'+
+ '<div id=devQueue></div>'+
+ '<h3>Recent updates</h3><div id=devUpdates style="max-height:220px;overflow:auto;border:1px solid #555;padding:8px"></div>'+
  '<p><button id=devClose>Close</button></p><div id=devLog></div>';
  document.body.appendChild(d);
  const bars=[['Teaching',95],['Skills',65],['Construction',75],['Save',80],['Parallel convos',70],['Year skip',85]];
  document.getElementById('devBars').innerHTML=bars.map(x=>x[0]+' '+x[1]+'% <div style="background:#333;height:10px"><div style="background:#4caf50;height:10px;width:'+x[1]+'%"></div></div>').join('');
  b.onclick=()=>d.style.display=d.style.display==='none'?'block':'none';
  document.getElementById('devClose').onclick=()=>d.style.display='none';
- const log=m=>document.getElementById('devLog').textContent=m;
+ const devRecord=JSON.parse(localStorage.getItem('npc-dev-record')||'[]');
+ const log=m=>{devRecord.push({at:new Date().toISOString(),build:window.__AG_BUILD||'',msg:m});
+  localStorage.setItem('npc-dev-record',JSON.stringify(devRecord.slice(-200)));
+  document.getElementById('devLog').textContent=m};
+ const queue=JSON.parse(localStorage.getItem('npc-dev-queue')||'[]');
+ const renderQueue=()=>{document.getElementById('devQueue').innerHTML=
+  queue.length?queue.map((q,i)=>'<p>#'+(i+1)+' ['+q.status+'] '+q.text.replace(/</g,'&lt;')+'</p>').join(''):'<p>Queue empty</p>'};
+ renderQueue();
+ document.getElementById('devPublish').onclick=()=>{
+  const t=document.getElementById('devChange').value.trim();if(!t){log('Type a change first');return}
+  const p=window.__selected?window.__selected():null;
+  queue.push({at:new Date().toISOString(),text:t,status:'QUEUED',
+   selected:p?p.name:null,build:document.title});
+  localStorage.setItem('npc-dev-queue',JSON.stringify(queue));
+  document.getElementById('devChange').value='';renderQueue();
+  log('Published to queue: '+t)};
+ document.getElementById('devQueueDl').onclick=()=>{
+  const blob=new Blob([JSON.stringify({queue,record:devRecord},null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='npc-dev-queue.json';a.click();log('Queue downloaded')};
+ const updates=['#0398 Dev panel fix + change queue + updates tab',
+  '#0397 LOD refill threshold (year survival still failing, investigating)',
+  '#0396 Year tests: 15-30s, alive 0-1/6 - survival regression found',
+  '#0395 Obstacle grid stamp: 3-day sim 6x faster, spike 156ms->6ms',
+  '#0394 Profiler sections + reset; groupTick bottleneck found',
+  '#0393 Profiler + faster big-skip slice',
+  '#0392 Obstacle revision hash once per path search',
+  '#0391 Coordination docs + shared task queue',
+  '#0390 GitHub coordination system doc',
+  '#0389 No-path safety + conversation analysis + truthful LOD',
+  '#0388 Proper A* pathfinding always on',
+  '#0387 Conversation log file + dialogue context exchange',
+  '#0386 Survival: 60-min steps, HP regen',
+  '#0385 Portrait + child inheritance',
+  '#0384 Character overhaul + time-skip freeze fix'];
+ document.getElementById('devUpdates').innerHTML=
+  updates.map(u=>'<p style="margin:4px 0">'+u+'</p>').join('');
  document.getElementById('devSayBtn').onclick=()=>{
   const t=document.getElementById('devSay').value.trim();if(!t)return;
-  const p=typeof selectedPerson!=='undefined'?selectedPerson:null;
-  if(p){p.speech=t;p.memories.push('A voice said: '+t)}
+  const p=window.__selected?window.__selected():null;
+  if(p){p.speech=t;p.speechUntil=Date.now()+6000;p.memories.push('A voice said: '+t)}else log('Select an NPC first (tap one), then Say')
   log('Said: '+t)};
  document.getElementById('devMsgBtn').onclick=()=>{
   const t=document.getElementById('devMsg').value.trim();if(!t)return;
-  const p=typeof selectedPerson!=='undefined'?selectedPerson:null;
-  if(p)p.memories.push('Help message left for me: '+t);
+  const p=window.__selected?window.__selected():null;
+  if(p)p.memories.push('Help message left for me: '+t);else log('Select an NPC first (tap one), then Leave')
   log('Message left: '+t)};
  const out=()=>document.getElementById('devOut');
  document.getElementById('devReport').onclick=()=>{
@@ -3801,7 +3843,7 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);document.getElemen
  document.getElementById('devLedger').onclick=()=>{
   out().value=JSON.stringify(window.__ledger?window.__ledger():'no ledger',null,1)};
  d.querySelectorAll('.devAct').forEach(btn=>btn.onclick=()=>{
-  const p=typeof selectedPerson!=='undefined'?selectedPerson:null;
+  const p=window.__selected?window.__selected():null;
   if(!p){log('Select an NPC first');return}
   const a=btn.dataset.a;p.action=a;p.thought='I will '+a.toLowerCase()+'.';
   if(a==='Eat berries')p.food=Math.min(10,p.food+3);
