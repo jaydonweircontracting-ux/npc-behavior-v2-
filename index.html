@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0375</div>
+<div id="buildNumber">BUILD #0376</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0375</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0376</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -807,7 +807,7 @@ function relationshipTick(mins){
     partner.memories.push('Split from '+p.name);
     p.speech='We are done, '+partner.name.split(' ')[0]+'.';
     chronicleEvent(p.name+' and '+partner.name+' split up')}}}}
-window.__completeFireTask=p=>{if(!p||!p.fireTask||!p.fireTask.ready)return false;const t=p.fireTask.type;if(t==='tend'&&(p.inventory.Wood||0)>=1){const f=campfires.find(f=>f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<=90);if(f){p.inventory.Wood--;f.until+=240;p.memories.push('Added wood to keep the campfire burning');ok=true}}if(t==='relight'&&(p.inventory.Wood||0)>=1){const f=campfires.find(f=>!f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<=90);if(f){p.inventory.Wood--;f.burning=true;f.until=totalGameMins+480;gainXp(p,'Firemaking',6);p.memories.push('Relit the campfire');ok=true}}if(t==='build'&&(p.inventory.Wood||0)>=3&&!campfires.length){p.inventory.Wood-=3;campfires.push({x:p.fireTask.x||p.x+40,y:p.fireTask.y||p.y,burning:true,until:totalGameMins+480,by:p.name});gainXp(p,'Firemaking',12);p.memories.push('Built a campfire');ok=true}let ok=false;p.fireTask=null;return{success:ok,type:t}};window.__advanceFireTask=(p,mins)=>{if(!p||!p.fireTask)return false;if(Math.hypot(p.fireTask.x-p.x,p.fireTask.y-p.y)<=90)return true;walkTo(p,{x:p.fireTask.x-40,y:p.fireTask.y},mins||30);return false};window.__ledger=function(){
+window.__completeFireTask=p=>{if(!p||!p.fireTask||!p.fireTask.ready)return false;let ok=false;const t=p.fireTask.type;if(t==='tend'&&(p.inventory.Wood||0)>=1){const f=campfires.find(f=>f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<=90);if(f){p.inventory.Wood--;f.until+=240;p.memories.push('Added wood to keep the campfire burning');ok=true}}if(t==='relight'&&(p.inventory.Wood||0)>=1){const f=campfires.find(f=>!f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<=90);if(f){p.inventory.Wood--;f.burning=true;f.until=totalGameMins+480;gainXp(p,'Firemaking',6);p.memories.push('Relit the campfire');ok=true}}if(t==='build'&&(p.inventory.Wood||0)>=3&&!campfires.length){p.inventory.Wood-=3;campfires.push({x:p.fireTask.x||p.x+40,y:p.fireTask.y||p.y,burning:true,until:totalGameMins+480,by:p.name});gainXp(p,'Firemaking',12);p.memories.push('Built a campfire');ok=true}p.fireTask=null;return{success:ok,type:t}};window.__advanceFireTask=(p,mins)=>{if(!p||!p.fireTask)return false;if(Math.hypot(p.fireTask.x-p.x,p.fireTask.y-p.y)<=90)return true;walkTo(p,{x:p.fireTask.x-40,y:p.fireTask.y},mins||30);return false};window.__ledger=function(){
  const alive=people.filter(p=>!p.dead);
  return{timestamp:totalGameMins,alive:alive.length,
   total:people.length,
@@ -3526,7 +3526,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=375;
+const MY_BUILD=376;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
