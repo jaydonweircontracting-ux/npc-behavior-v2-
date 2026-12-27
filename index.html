@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0344</div>
+<div id="buildNumber">BUILD #0345</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0344</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0345</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3507,7 +3507,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=344;
+const MY_BUILD=345;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
@@ -3535,6 +3535,46 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);document.getElemen
  if(!hidden){const b=document.createElement('button');b.id='showSkip';b.textContent='Show time';
   b.style.cssText='position:fixed;top:122px;left:14px;z-index:6';document.body.appendChild(b);
   b.onclick=()=>{el.style.display='grid';b.remove()}}};
+</script>
+<script>
+(function(){
+ const b=document.createElement('button');b.textContent='Dev';
+ b.style.cssText='position:fixed;bottom:14px;right:14px;z-index:20;padding:12px;border-radius:12px';
+ document.body.appendChild(b);
+ const d=document.createElement('div');
+ d.style.cssText='display:none;position:fixed;inset:8% 5%;z-index:21;background:#111e;color:#fff;padding:16px;border-radius:16px;overflow:auto;font-family:sans-serif';
+ d.innerHTML='<h2>Development Dashboard</h2><div id=devBars></div>'+
+ '<p>Take control: type words NPCs near selected can see/hear.</p>'+
+ '<input id=devSay style="width:70%;padding:10px" placeholder="Say something..."> <button id=devSayBtn>Say</button>'+
+ '<p>Leave help message for selected NPC:</p>'+
+ '<input id=devMsg style="width:70%;padding:10px" placeholder="Help message..."> <button id=devMsgBtn>Leave</button>'+
+ '<p>Selected NPC actions:</p>'+
+ ['Eat berries','Drink water','Sleep','Gather wood','Talk'].map(a=>'<button class=devAct data-a="'+a+'" style="margin:4px;padding:10px">'+a+'</button>').join('')+
+ '<p><button id=devClose>Close</button></p><div id=devLog></div>';
+ document.body.appendChild(d);
+ const bars=[['Teaching',95],['Skills',65],['Construction',75],['Save',80],['Parallel convos',70],['Year skip',85]];
+ document.getElementById('devBars').innerHTML=bars.map(x=>x[0]+' '+x[1]+'% <div style="background:#333;height:10px"><div style="background:#4caf50;height:10px;width:'+x[1]+'%"></div></div>').join('');
+ b.onclick=()=>d.style.display=d.style.display==='none'?'block':'none';
+ document.getElementById('devClose').onclick=()=>d.style.display='none';
+ const log=m=>document.getElementById('devLog').textContent=m;
+ document.getElementById('devSayBtn').onclick=()=>{
+  const t=document.getElementById('devSay').value.trim();if(!t)return;
+  const p=typeof selectedPerson!=='undefined'?selectedPerson:null;
+  if(p){p.speech=t;p.memories.push('A voice said: '+t)}
+  log('Said: '+t)};
+ document.getElementById('devMsgBtn').onclick=()=>{
+  const t=document.getElementById('devMsg').value.trim();if(!t)return;
+  const p=typeof selectedPerson!=='undefined'?selectedPerson:null;
+  if(p)p.memories.push('Help message left for me: '+t);
+  log('Message left: '+t)};
+ d.querySelectorAll('.devAct').forEach(btn=>btn.onclick=()=>{
+  const p=typeof selectedPerson!=='undefined'?selectedPerson:null;
+  if(!p){log('Select an NPC first');return}
+  const a=btn.dataset.a;p.action=a;p.thought='I will '+a.toLowerCase()+'.';
+  if(a==='Eat berries')p.food=Math.min(10,p.food+3);
+  if(a==='Drink water')p.water=Math.min(10,p.water+3);
+  log(p.name+': '+a)});
+})();
 </script>
 </body>
 </html>
