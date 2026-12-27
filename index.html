@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0405</div>
+<div id="buildNumber">BUILD #0406</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0405</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0406</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3366,7 +3366,27 @@ function griefTick(){
     q.speech=isParent?'No... not my baby. Not '+p.name.split(' ')[0]+'.':
      p.name.split(' ')[0]+'... please wake up.';
    q.witnessedDeath=true;refreshTabs(q)}}}
-function familyTick(mins){
+function diseaseTick(mins){
+ // Plague system (video study): spreads by close contact, sick NPCs
+ // weaken, recover with immunity or die; healthy avoid the visibly sick.
+ if(typeof people==='undefined')return;
+ for(const p of people){if(p.dead)continue;
+  if(p.sick){p.sick-=mins;
+   if(Math.random()<mins/1440*0.25)p.hp=Math.max(0,p.hp-0.5);
+   p.action='Sick - resting';p.thought='I feel awful. I need rest and water.';
+   if(p.sick<=0){p.sick=0;p.immune=true;
+    p.memories.push('I survived the sickness');
+    chronicleEvent(p.name+' recovered from the sickness')}}
+  else if(!p.immune&&Math.random()<mins/(1440*365)*0.5){
+   p.sick=3*1440;p.memories.push('I have fallen sick');
+   chronicleEvent(p.name+' fell sick')}}
+ const sick=people.filter(p=>!p.dead&&p.sick);
+ for(const p of people){if(p.dead||p.sick||p.immune)continue;
+  for(const q of sick)if(Math.hypot(p.x-q.x,p.y-q.y)<70&&
+   Math.random()<mins/1440*0.35){p.sick=3*1440;
+   p.memories.push('I caught the sickness from '+q.name);
+   chronicleEvent(p.name+' caught the sickness');break}}}
+function familyTick(mins){diseaseTick(mins);
  if(typeof people==='undefined')return;
  prof('weatherTick',()=>weatherTick());
  if(!skipping||totalGameMins%720<mins)prof('animalTick',()=>animalTick(mins));
@@ -3779,7 +3799,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=405;
+const MY_BUILD=406;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
