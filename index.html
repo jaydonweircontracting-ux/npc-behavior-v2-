@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0278</div>
+<div id="buildNumber">BUILD #0279</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0278</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0279</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -1101,7 +1101,11 @@ function draw(){
    ctx.beginPath();ctx.ellipse(p.x,p.y+12,30,13,0,0,7);ctx.stroke()}
   if(p.inside){ctx.font='600 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText(p.name+' (inside)'+(p.sleeping?' Zzz':''),hut?hut.x:p.x,(hut?hut.y:p.y)-92);continue}
   if(!p.dead){ctx.fillStyle='rgba(255,235,120,0.35)';ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.arc(p.x,p.y,90,p.face-0.5,p.face+0.5);ctx.closePath();ctx.fill()}
-  ellipse(p.x,p.y+10,13,5,'#244d32aa');
+  {const sunA=((gameMinutes/60-6)/12)*Math.PI;
+   const shLen=Math.max(4,26*Math.abs(Math.cos(sunA)));
+   const shX=p.x+Math.cos(sunA)*shLen*0.6;
+   ellipse(shX,p.y+11,15,5,'rgba(20,40,25,0.35)');
+   ellipse(p.x,p.y+10,11,4,'rgba(20,40,25,0.45)')}
   { // detailed individual human sprite
    if(!p.look){
     const nameHash=[...(p.name||'')].reduce((a,c)=>a+c.charCodeAt(0)*31,7);
@@ -3325,7 +3329,7 @@ function clockLoop(now){updateClock(now);draw();if(hexView)drawHexView();request
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=278;
+const MY_BUILD=279;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
