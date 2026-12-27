@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0114</div>
+<div id="buildNumber">BUILD #0115</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0114</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0115</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -87,7 +87,7 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
   draw();
  });
 });
-const WORLD={w:2200,h:1520};
+const WORLD={w:4400,h:3040};
 let trees=[],rocks=[],bushes=[],flowers=[],grass=[],patches=[],campfires=[],beds=[],stockpile={Wood:0,Berries:0,Bread:0,Wheat:0,Seeds:0},puddles=[],hut=null,extraHuts=[],chronicle=[],crops=[],animals=[],pond={x:1530,y:440,rx:245,ry:155};
 const MALE=['Thomas','James','John','Peter','David','Michael','Robert','William','Henry','George'];
 const FEMALE=['Eliza','Mary','Anna','Sarah','Emma','Laura','Kate','Nina','Clara','Rosa'];
@@ -355,7 +355,7 @@ function draw(){
    if(age>=2){ctx.fillStyle='#e8c14a';ctx.beginPath();
     ctx.ellipse(c.x+i*6,c.y+2-hgt,3,6,0,0,7);ctx.fill()}}}
  for(const a of animals){
-  const sc=(a.age!==undefined&&a.age<1)?0.55:1;
+  const sc=(a.age!==undefined&&a.age<1)?0.8:1.45;
   const col=a.kind==='wolf'?'#5a5a66':a.kind==='fox'?'#d97a2c':'#cfc8bc';
   const dark=a.kind==='wolf'?'#3f3f49':a.kind==='fox'?'#a85a1c':'#a39a8c';
   const bob=Math.sin(performance.now()/180+a.x)*1.2;
@@ -2082,12 +2082,12 @@ function renderDeath(p){
   (d.moments.length?d.moments.join('<br>'):'—')}
 function spawnAnimals(){
  if(animals.length)return;
- for(let i=0;i<6;i++)animals.push({kind:'rabbit',x:200+Math.random()*1800,
-  y:200+Math.random()*1100,hp:3,tx:0,ty:0});
- for(let i=0;i<3;i++)animals.push({kind:'fox',x:200+Math.random()*1800,
-  y:200+Math.random()*1100,hp:5,tx:0,ty:0});
- for(let i=0;i<2;i++)animals.push({kind:'wolf',x:200+Math.random()*1800,
-  y:200+Math.random()*1100,hp:12,tx:0,ty:0})}
+ for(let i=0;i<14;i++)animals.push({kind:'rabbit',x:200+Math.random()*4000,
+  y:200+Math.random()*2600,hp:3,tx:0,ty:0,food:8,water:8,age:2});
+ for(let i=0;i<7;i++)animals.push({kind:'fox',x:200+Math.random()*4000,
+  y:200+Math.random()*2600,hp:5,tx:0,ty:0,food:8,water:8,age:2});
+ for(let i=0;i<4;i++)animals.push({kind:'wolf',x:600+Math.random()*3400,
+  y:400+Math.random()*2200,hp:12,tx:0,ty:0,food:8,water:8,age:2})}
 function animalTick(mins){
  spawnAnimals();
  for(const a of animals){
@@ -2143,7 +2143,7 @@ function animalTick(mins){
    a.y=pond.y+(a.y-pond.y)/dd*pond.ry*1.08}}
  animals=animals.filter(a=>a.hp>0);
  // reproduction: fed adults of same kind nearby, capped
- const caps={rabbit:14,fox:7,wolf:5};
+ const caps={rabbit:28,fox:14,wolf:10};
  for(const kind of['rabbit','fox','wolf']){
   const list=animals.filter(a=>a.kind===kind);
   if(list.length>=2&&list.length<caps[kind]&&
@@ -2227,7 +2227,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=114;
+const MY_BUILD=115;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
