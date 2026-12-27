@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0077</div>
+<div id="buildNumber">BUILD #0078</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0077</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0078</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -252,7 +252,7 @@ canvas.addEventListener('pointerup',e=>{endPointer(e);
   const p=people.find(p=>Math.hypot(p.x-w.x,p.y-w.y)<40);
   if(p){selectedPerson=p;document.getElementById('npcName').textContent=p.name+' · '+p.gender+' · Age '+Math.floor(p.age)+' · '+lifeStage(p);
    document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+(b[1]*10)+'%"></div></div>').join('');
-   document.getElementById('npcStatPts').innerHTML='STR '+p.str+'<br>DEX '+p.dex+'<br>LUCK '+p.luck+'<br>INT '+p.int+'<br>Stat Points: '+p.statPoints+' (5 per combat level)';document.getElementById('npcSkills').innerHTML=['Attack','Strength','Defence','Hitpoints','Ranged','Prayer','Magic','Cooking','Woodcutting','Fletching','Fishing','Firemaking','Crafting','Smithing','Mining','Herblore','Agility','Thieving','Slayer','Farming','Runecraft','Hunter','Construction'].map(k=>k+' 1').join('<br>');document.getElementById('npcCombat').textContent='Combat Level '+p.combatLevel;document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';document.getElementById('npcDisc').innerHTML=renderDiscovery(p);document.getElementById('npcThought').textContent=p.thought||'—';document.getElementById('npcGoals').innerHTML=renderGoals(p);document.getElementById('npcRel').innerHTML=renderRel(p);document.getElementById('npcConv').innerHTML=renderConv(p);document.getElementById('npcFeel').innerHTML=renderFeelings(p);document.getElementById('npcBrain').innerHTML=renderBrain(p);document.getElementById('npcInv').textContent=Object.keys(p.inventory).length?JSON.stringify(p.inventory):'Empty';
+   document.getElementById('npcStatPts').innerHTML='STR '+p.str+'<br>DEX '+p.dex+'<br>LUCK '+p.luck+'<br>INT '+p.int+'<br>Stat Points: '+p.statPoints+' (5 per combat level)';document.getElementById('npcSkills').innerHTML=['Attack','Strength','Defence','Hitpoints','Ranged','Prayer','Magic','Cooking','Woodcutting','Fletching','Fishing','Firemaking','Crafting','Smithing','Mining','Herblore','Agility','Thieving','Slayer','Farming','Runecraft','Hunter','Construction'].map(k=>k+' 1').join('<br>');document.getElementById('npcCombat').textContent='Combat Level '+p.combatLevel;document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';document.getElementById('npcDisc').innerHTML=renderDiscovery(p);document.getElementById('npcThought').innerHTML=renderThoughts(p);document.getElementById('npcGoals').innerHTML=renderGoals(p);document.getElementById('npcRel').innerHTML=renderRel(p);document.getElementById('npcConv').innerHTML=renderConv(p);document.getElementById('npcFeel').innerHTML=renderFeelings(p);document.getElementById('npcBrain').innerHTML=renderBrain(p);document.getElementById('npcInv').textContent=Object.keys(p.inventory).length?JSON.stringify(p.inventory):'Empty';
    document.getElementById('npcUi').style.display='block'}}
  tapStart=null});
 const showTab=id=>['npcInfo','npcInv','npcMem','npcDisc','npcThought','npcFeel','npcBrain','npcRel','npcConv','npcGoals','npcPri','npcCraft','npcStudy','npcCombat','npcSkills','npcStatPts'].forEach(x=>document.getElementById(x).style.display=x===id?'block':'none');
@@ -381,7 +381,7 @@ function walkTo(p,tp,mins){
 function refreshTabs(p){if(skipping||selectedPerson!==p)return;
  document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';
  document.getElementById('npcDisc').innerHTML=renderDiscovery(p);
- document.getElementById('npcThought').textContent=p.thought||'—';
+ document.getElementById('npcThought').innerHTML=renderThoughts(p);
  document.getElementById('npcInv').textContent=Object.keys(p.inventory).length?Object.entries(p.inventory).map(e=>e[0]+' x'+e[1]).join(', '):'Empty';
  document.getElementById('npcGoals').innerHTML=renderGoals(p);
  document.getElementById('npcRel').innerHTML=renderRel(p);
@@ -403,7 +403,11 @@ function unlockIdeas(p){for(const d of IDEA_DEFS){
 function renderGoals(p){const locked=IDEA_DEFS.filter(d=>!p.ideas.find(i=>i.id===d.id));
  return (p.ideas.length?p.ideas.map(i=>'💡 '+i.name+' — '+i.desc).join('<br>'):'No ideas yet')+
  (locked.length?'<br><br>Not thought of yet: '+locked.map(d=>d.name).join(', '):'')}
-function learn(p,k,tp){p.known[k]={x:Math.round(tp.x),y:Math.round(tp.y),source:'discovered myself'};
+function learn(p,k,tp){
+ p.learnXp=(p.learnXp||0)+1;
+ if(p.learnXp>=8&&p.int<10){p.int++;p.learnXp=0;
+  p.memories.push('I am understanding this world better than I used to.')}
+ p.known[k]={x:Math.round(tp.x),y:Math.round(tp.y),source:'discovered myself'};
  const L=LEARN[k];
  p.discoveries.push(L[0]+': '+L[1]+' (at '+Math.round(tp.x)+', '+Math.round(tp.y)+')');
  p.memories.push('Inspected '+k+' and learned: '+L[1]);
@@ -1269,7 +1273,24 @@ function mindTick(p,mins){
  goals.sort((x,y)=>y.score-x.score);
  b.goals=goals.slice(0,5);
  b.currentGoal=goals.length?goals[0].goal:'Live another day';
+ {const mono=typeof monologue==='function'?monologue(p):'';
+  if(mono&&mono!==b.lastThought){
+   b.lastThought=mono;
+   if(!b.thoughtHistory)b.thoughtHistory=[];
+   const cat=/stomach|thirsty|dry|eyes open|feel well|hungry/i.test(mono)?'Survival':
+    /wonder|beyond|understand|figure/i.test(mono)?'Curiosity':
+    /miss|hurts|heavy|lonely|wish someone/i.test(mono)?'Emotional':
+    /dark|uneasy|trust/i.test(mono)?'Fear':
+    /baby|children|love/i.test(mono)?'Family':'Reflection';
+   b.thoughtHistory.push({day:gameDay,text:mono,cat});
+   if(b.thoughtHistory.length>120)b.thoughtHistory=b.thoughtHistory.slice(-100)}}
 }
+function renderThoughts(p){
+ const b=ensureMind(p),h=b.thoughtHistory||[];
+ return '<b>Now:</b> '+(monologue(p)||p.thought||'—')+
+  '<br><b>Intelligence:</b> INT '+p.int+' (grows from discoveries and experience)'+
+  '<br><br><b>Thought history</b> ('+h.length+')<br>'+
+  (h.length?[...h].reverse().slice(0,30).map(t=>'Day '+t.day+' ['+t.cat+'] '+t.text).join('<br>'):'No thoughts recorded yet')}
 function renderBrain(p){
  const b=ensureMind(p),e=b.emotions;
  const bar=(l,v,c)=>l+' '+Math.round(v*10)/10+'/10<div style="background:#333;height:8px"><div style="background:'+c+';height:8px;width:'+(v*10)+'%"></div></div>';
@@ -1499,7 +1520,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=77;
+const MY_BUILD=78;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
