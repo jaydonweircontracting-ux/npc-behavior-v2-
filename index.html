@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0068</div>
+<div id="buildNumber">BUILD #0069</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0068</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0069</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -124,6 +124,30 @@ function drawPond(){
  for(let i=0;i<5;i++){ctx.beginPath();ctx.ellipse(-35+i*25,-35+i*8,45+i*5,7,0,0,Math.PI*2);ctx.stroke()}
  ctx.restore();
 }
+function monologue(p){
+ if(p.sleeping)return '';
+ const b=p.brain,e=b&&b.emotions?b.emotions:{};
+ const hour=(typeof gameMinutes!=='undefined'?gameMinutes:480)/60;
+ if(b&&b.grief&&totalGameMins<b.grief.until)
+  return 'I miss '+b.grief.forName.split(' ')[0]+'. It still hurts.';
+ if(p.food<=3)return 'My stomach hurts. I need food soon.';
+ if(p.water<=3)return 'So thirsty. My mouth is dry.';
+ if(b&&b.body&&b.body.energy<=2.5)return 'I can barely keep my eyes open.';
+ if(p.hp<=4)return 'I do not feel well. I need to be careful.';
+ if((hour>=20||hour<5)&&(e.fear||0)>=5)return 'The dark makes me uneasy.';
+ if((e.loneliness||0)>=6)return 'I wish someone was here with me.';
+ if((e.joy||0)>=7)return 'I feel good today. Almost hopeful.';
+ if((e.sadness||0)>=6)return 'I feel heavy inside today.';
+ if((e.anger||0)>=6)return 'Everything is getting on my nerves.';
+ if(p.pregnantUntil)return 'I keep thinking about the baby.';
+ if((p.childIds||[]).length&&Math.random()<0.5)
+  return 'I hope my children are safe.';
+ const t=p.thought||'';
+ if(/^(Walking|Heading|Going|Collecting|Gathering|Bringing|Cupping|Seeking|Finding|Inspecting|Hitting|Planting|Resting|Sleeping|Talking|Eating|Drinking|Following|With |Lying|Being|Idea:|Collected|Picked|Drank|Ate)/.test(t))
+  return (e.curiosity||0)>=6?'I wonder what else is out there.':
+   p.partnerId?'At least I am not alone in this.':
+   'One day at a time. I will figure this place out.';
+ return t}
 function draw(){
  if(!W||!H)return;
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
@@ -159,9 +183,11 @@ function draw(){
     ctx.fillStyle='rgba(20,30,20,0.78)';ctx.beginPath();ctx.roundRect(p.x-w/2,ly-h,w,h,6);ctx.fill();
     ctx.strokeStyle=color;ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=color;
     lines.forEach((l,i)=>ctx.fillText(l,p.x,ly-h+15+i*14));ly-=h+4};
-   if(p.action){ctx.font='700 12px system-ui';ctx.lineWidth=3;ctx.strokeStyle='#17351f';
+   if(p._shownAction!==p.action){p._shownAction=p.action;p._actionAt=performance.now()}
+   if(p.action&&performance.now()-(p._actionAt||0)<3500){
+    ctx.font='700 12px system-ui';ctx.lineWidth=3;ctx.strokeStyle='#17351f';
     ctx.strokeText(p.action,p.x,ly);ctx.fillStyle='#3dff6e';ctx.fillText(p.action,p.x,ly);ly-=10}
-   box(p.thought,'#ffe14d');
+   box(monologue(p),'#ffe14d');
    box(p.speech,'#ffffff');}
  }
  // subtle world boundary
@@ -1341,7 +1367,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=68;
+const MY_BUILD=69;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
