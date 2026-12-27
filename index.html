@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0399</div>
+<div id="buildNumber">BUILD #0400</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0399</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0400</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -58,7 +58,7 @@ function drainNeeds(mins,forceStep){if(typeof people==='undefined'||(typeof menu
     p.food=Math.min(10,p.food+(fk==='Berries'?4:6))}
    else if(p.food<=3.5&&p.known&&p.known['berry bush']&&Math.hypot(p.known['berry bush'].x-p.x,p.known['berry bush'].y-p.y)<=reach){
     const bush=(typeof bushes!=='undefined'?bushes:[]).find(b=>b.berries>0&&Math.hypot(b.x-p.x,b.y-p.y)<=reach);
-    if(bush){bush.berries--;p.food=Math.min(10,p.food+4)}}}
+    if(bush){bush.berries=false;bush.regrowAt=totalGameMins+12*60;p.food=Math.min(10,p.food+4)}}}
   if(p.food>3&&p.water>3&&p.hp>0)p.hp=Math.min(10,p.hp+step/360);
   if(p.hp<=0&&!p.dead){p.dead=true;
    p.deathRecord={cause:p.food<=0&&p.water<=0?'Starvation and thirst':p.food<=0?'Starvation':p.water<=0?'Thirst':'HP 0 (warmth/other)',
@@ -118,6 +118,15 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
  });
 });
 const WORLD={w:4400,h:3040};
+// worn paths: repeated walking beats dirt tracks into the ground.
+// 32px cells, wear 0..10, decays daily, established paths walk faster.
+let pathWear={};
+function wearKey(x,y){return Math.floor(x/32)+','+Math.floor(y/32)}
+function depositWear(p){const k=wearKey(p.x,p.y);
+ if(p._wearCell===k)return;p._wearCell=k;
+ if(biomeAt(p.x,p.y)==='water')return;
+ pathWear[k]=Math.min(10,(pathWear[k]||0)+0.35)}
+function wearAt(x,y){return pathWear[wearKey(x,y)]||0}
 let board={x:1150,y:700,posts:[]};
 let trees=[],rocks=[],bushes=[],flowers=[],grass=[],patches=[],campfires=[],beds=[],stockpile={Wood:0,Berries:0,Bread:0,Wheat:0,Seeds:0,'Copper ore':0,'Tin ore':0,'Iron ore':0,Coal:0,Copper:0,Tin:0,Bronze:0,Iron:0,Charcoal:0},puddles=[],hut=null,extraHuts=[],chronicle=[],crops=[],animals=[],furnaces=[],minedOre={},pond={x:1530,y:440,rx:245,ry:155};
 const MALE=['Thomas','James','John','Peter','David','Michael','Robert','William','Henry','George'];
@@ -1118,6 +1127,12 @@ function draw(){
    ctx.moveTo(gx+16,gy+4);ctx.lineTo(gx+26,gy+18);ctx.lineTo(gx+6,gy+18);
    ctx.closePath();ctx.fill()}}
  drawRivers(vx0,vy0,vx1,vy1);
+ // worn dirt paths where NPCs actually walk
+ if(camera.zoom>0.12)for(let gy=Math.floor(vy0/32)*32;gy<vy1;gy+=32)
+ for(let gx=Math.floor(vx0/32)*32;gx<vx1;gx+=32){
+  const w=pathWear[(gx/32)+','+(gy/32)];if(!w||w<0.7)continue;
+  ctx.fillStyle='rgba(146,110,66,'+Math.min(0.55,0.12+w*0.05)+')';
+  ctx.beginPath();ctx.ellipse(gx+16,gy+16,17,13,0,0,7);ctx.fill()}
  // soft natural variation
  for(const p of patches){ellipse(p.x,p.y,p.rx,p.ry,p.h>.5?'#7db85d35':'#4d994b20')}
  // distant meadow bands and low rolling clearings
@@ -1855,7 +1870,8 @@ function walkTo(p,tp,mins){if(!tp||!isFinite(tp.x)||!isFinite(tp.y))return true;
   p.lastPos={x:p.x,y:p.y};p.lastPosAt=totalGameMins}
  if(!p.lastPos){p.lastPos={x:p.x,y:p.y};p.lastPosAt=totalGameMins}
  let step=45*mins*(typeof stageSpeed==='function'?stageSpeed(p):1)*
-  (encumbered(p)?0.45:carryWeight(p)>carryCapacity(p)*0.75?0.75:1);
+  (encumbered(p)?0.45:carryWeight(p)>carryCapacity(p)*0.75?0.75:1)*
+  (wearAt(p.x,p.y)>=3?1.15:1); // established dirt path, easier going
  // consume the whole step across as many waypoints as it covers,
  // so long abstract steps actually arrive instead of stopping at wp1
  while(step>0){
@@ -1868,7 +1884,7 @@ function walkTo(p,tp,mins){if(!tp||!isFinite(tp.x)||!isFinite(tp.y))return true;
   const move=Math.min(step,d);
   let rem=move;
   while(rem>0){const inc=Math.min(10,rem);rem-=inc;
-   p.x+=dx/d*inc;p.y+=dy/d*inc;obstacleCollision(p)}
+   p.x+=dx/d*inc;p.y+=dy/d*inc;obstacleCollision(p);depositWear(p)}
   step-=move;
   if(wp===tp)break}
  return Math.hypot(tp.x-p.x,tp.y-p.y)<30}
@@ -3611,7 +3627,11 @@ function seasonOf(day){const m=Math.floor((((day-1)%360+360)%360)/30);
  return m<=1||m===11?'Winter':m<=4?'Spring':m<=7?'Summer':'Autumn'}
 function weatherTick(){
  if(weather.day===gameDay)return;
+ const daysElapsed=Math.max(1,gameDay-(weather.day||gameDay));
  weather.day=gameDay;
+ // unused paths grow over (~2%/day, rain washes them faster)
+ const decay=Math.pow(weather.kind==='Rain'||weather.kind==='Thunderstorm'?0.94:0.98,daysElapsed);
+ for(const k in pathWear){pathWear[k]*=decay;if(pathWear[k]<0.35)delete pathWear[k]}
  const season=seasonOf(gameDay),r=simRandom('weather');
  const table={Spring:[['Clear',.4],['Cloudy',.25],['Rain',.25],['Thunderstorm',.1]],
   Summer:[['Clear',.55],['Cloudy',.15],['Rain',.1],['Thunderstorm',.1],['Heatwave',.1]],
@@ -3674,11 +3694,13 @@ function saveGame(){if(skipping)return;try{
  chronicle:chronicle.slice(-300),crops,animals,furnaces,minedOre,
  board:{...board,posts:(board.posts||[]).slice(-50)},
  trees,eventQueue,eventSeq,
+ pathWear:Object.fromEntries(Object.entries(pathWear)
+  .filter(e=>e[1]>=0.7).sort((a,b)=>b[1]-a[1]).slice(0,2000)),
  executedEvents:[...executedEvents].slice(-200),
  bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0}))},
  (k,v)=>{
   if(k==='relationships'||k==='path'||k==='pathTarget'||k==='pathAt'||
-     k==='_shownMono'||k==='_monoAt'||k==='lastPos'||k==='lastPosAt')
+     k==='_shownMono'||k==='_monoAt'||k==='lastPos'||k==='lastPosAt'||k==='_wearCell')
    return undefined;
   return typeof v==='number'&&Number.isFinite(v)?
    Math.round(v*1000)/1000:v}))}catch(e){}}
@@ -3708,6 +3730,9 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  if(s.eventSeq)eventSeq=s.eventSeq;
  if(Array.isArray(s.executedEvents))
   executedEvents=new Set(s.executedEvents);
+ if(s.pathWear&&typeof s.pathWear==='object'){pathWear={};
+  for(const k in s.pathWear){const v=+s.pathWear[k];
+   if(isFinite(v)&&v>=0.35)pathWear[k]=Math.min(10,v)}}
  for(const k of ['Copper ore','Tin ore','Iron ore','Coal','Copper','Tin','Bronze','Iron','Charcoal'])if(stockpile[k]===undefined)stockpile[k]=0;
  for(const bd of beds){const d=drySpot(bd.x,bd.y);bd.x=d.x;bd.y=d.y}
  // campfire pit stays exactly where it was built
@@ -3715,7 +3740,7 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  if(s.trees&&s.trees.length)trees=s.trees;
  if(s.bushes)s.bushes.forEach((sb,i)=>{if(bushes[i]){bushes[i].berries=sb.berries;bushes[i].regrowAt=sb.regrowAt}});
 }catch(e){}}
-generate();loadGame();resize();setInterval(saveGame,5000);window.saveGame=saveGame;window.walkTo=walkTo;window.findPath=findPath;window.__npc=()=>({people,convo,convos,totalGameMins,hut,weather,campfires,beds,stockpile,furnaces,chronicle});addEventListener('resize',resize);
+generate();loadGame();resize();setInterval(saveGame,5000);window.saveGame=saveGame;window.walkTo=walkTo;window.findPath=findPath;window.__npc=()=>({people,convo,convos,totalGameMins,hut,weather,campfires,beds,stockpile,furnaces,chronicle,pathWear});addEventListener('resize',resize);
 let fpsFrames=0,fpsAt=performance.now();window.__fps=0;
 function clockLoop(now){updateClock(now);
  fpsFrames++;if(now-fpsAt>1000){window.__fps=fpsFrames;
@@ -3724,7 +3749,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=399;
+const MY_BUILD=400;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
