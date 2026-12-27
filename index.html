@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0056</div>
+<div id="buildNumber">BUILD #0057</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0056</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0057</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -617,10 +617,17 @@ function buildPlan(a,b){
   say(a,'That\'s alright. Another time, then. How have you been sleeping out here?');
   say(b,'Well enough. The ground is softer than it looks.');
  }
- say(a,pickLine(a,ra,['I\'m glad we ran into each other, '+firstB+'.',
-  'This was nice. We should talk more often.',
-  'Take care, '+firstB+'. I\'ll see you soon.']));
- say(b,b.traits.kindness>=6?'Me too, '+firstA+'. See you soon.':'See you, '+firstA+'.');
+ if(outcome.group){
+  say(a,pickLine(a,ra,['Right then, let\'s go, '+firstB+'.',
+   'Come on then, '+firstB+'. This way.',
+   'Good. Let\'s head out together.']));
+  say(b,'Right behind you, '+firstA+'.');
+ }else{
+  say(a,pickLine(a,ra,['I\'m glad we ran into each other, '+firstB+'.',
+   'This was nice. We should talk more often.',
+   'Take care, '+firstB+'. I\'ll see you soon.']));
+  say(b,b.traits.kindness>=6?'Me too, '+firstA+'. See you soon.':'See you, '+firstA+'.');
+ }
  return{lines,topic,outcome,share}}
 function endConvo(interrupted){
  if(!convo)return;const{a,b,plan,record}=convo;
@@ -1084,7 +1091,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=56;
+const MY_BUILD=57;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
