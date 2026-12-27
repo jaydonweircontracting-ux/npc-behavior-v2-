@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0115</div>
+<div id="buildNumber">BUILD #0116</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0115</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0116</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -2102,7 +2102,7 @@ function animalTick(mins){
   const moveTo=(tx,ty,sp)=>{const d=Math.hypot(tx-a.x,ty-a.y)||1;
    a.x+=(tx-a.x)/d*mins*sp;a.y+=(ty-a.y)/d*mins*sp;return d};
   if(a.water<=4){ // drink at pond shore
-   moveTo(pond.x+pond.rx*1.15,pond.y,2);
+   moveTo(pond.x+pond.rx*1.15,pond.y,12);
    if(Math.hypot(a.x-(pond.x+pond.rx*1.15),a.y-pond.y)<60)a.water=10;
   }else if(a.kind==='wolf'){
    const pack=animals.filter(w=>w.kind==='wolf'&&w.hp>0);
@@ -2111,18 +2111,18 @@ function animalTick(mins){
    // group of people scares wolves off unless pack outnumbers + starving
    const bold=pack.length>=2&&near.length<=1&&a.food<=3;
    if(near.length>=2&&!bold){
-    moveTo(a.x+(a.x-prey.x),a.y+(a.y-prey.y),2.6);
+    moveTo(a.x+(a.x-prey.x),a.y+(a.y-prey.y),16);
    }else if(bold&&prey&&Math.hypot(prey.x-a.x,prey.y-a.y)<500){
     // coordinated: pack converges on lone NPC from different angles
     const idx=pack.indexOf(a),ang=idx*2.1;
-    const d=moveTo(prey.x+Math.cos(ang)*30,prey.y+Math.sin(ang)*30,2.3);
+    const d=moveTo(prey.x+Math.cos(ang)*30,prey.y+Math.sin(ang)*30,15);
     if(d<50){prey.hp=Math.max(0,prey.hp-mins/40);
      prey.thought='Wolves! They are surrounding me!';
      if(prey.hp<=0&&!prey.dead){prey.dead=true;recordDeath(prey);
       prey.deathRecord.cause='Killed by a wolf pack'}}
    }else if(animalPrey&&(a.food<=6||
      Math.hypot(animalPrey.x-a.x,animalPrey.y-a.y)<260)){
-    const d=moveTo(animalPrey.x,animalPrey.y,2.4);
+    const d=moveTo(animalPrey.x,animalPrey.y,16);
     if(d<36){animalPrey.hp-=mins/20;
      if(animalPrey.hp<=0){a.food=10;
       chronicleEvent('A wolf killed a '+animalPrey.kind)}}
@@ -2130,13 +2130,13 @@ function animalTick(mins){
   }else if(a.kind==='fox'&&a.food<=5){
    const rabbit=animals.filter(o=>o.kind==='rabbit'&&o.hp>0)
     .sort((x,y)=>Math.hypot(x.x-a.x,x.y-a.y)-Math.hypot(y.x-a.x,y.y-a.y))[0];
-   if(rabbit){const d=moveTo(rabbit.x,rabbit.y,2.5);
+   if(rabbit){const d=moveTo(rabbit.x,rabbit.y,16);
     if(d<32){rabbit.hp-=mins/20;if(rabbit.hp<=0)a.food=10}}
    else wander(a,mins);
   }else{
    if(a.kind==='rabbit'&&a.food<=6)a.food=Math.min(10,a.food+mins/300);
    if(prey&&Math.hypot(prey.x-a.x,prey.y-a.y)<120)
-    moveTo(a.x+(a.x-prey.x),a.y+(a.y-prey.y),2.6);
+    moveTo(a.x+(a.x-prey.x),a.y+(a.y-prey.y),16);
    else wander(a,mins)}
   const dd=Math.hypot((a.x-pond.x)/pond.rx,(a.y-pond.y)/pond.ry);
   if(dd<1.05){a.x=pond.x+(a.x-pond.x)/dd*pond.rx*1.08;
@@ -2164,7 +2164,7 @@ function wander(a,mins){
   a.tx=Math.max(60,Math.min(WORLD.w-60,a.x+(Math.random()*500-250)));
   a.ty=Math.max(60,Math.min(WORLD.h-60,a.y+(Math.random()*400-200)))}
  const d=Math.hypot(a.tx-a.x,a.ty-a.y)||1;
- const sp=a.kind==='rabbit'?2.2:a.kind==='fox'?1.7:1.3;
+ const sp=a.kind==='rabbit'?14:a.kind==='fox'?11:9;
  a.x+=(a.tx-a.x)/d*mins*sp;a.y+=(a.ty-a.y)/d*mins*sp}
 function seasonOf(day){const m=Math.floor((((day-1)%360+360)%360)/30);
  // Jan-Feb winter, Mar-May spring, Jun-Aug summer, Sep-Nov autumn, Dec winter
@@ -2227,7 +2227,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=115;
+const MY_BUILD=116;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
