@@ -30,3 +30,14 @@ Systems: 8 traits 0-10 (courage ambition cunning charm cruelty genius loyalty
 piety) trait-gated decisions, gifted rare, town food capacity/loyalty/tax/
 distance, rebellion clusters, inheritance realm merging, road/sea plague,
 famine overshoot, tech steel/printing/gunpowder/university/cannons.
+
+## CORRECTION full watch (cloud browser, entire video)
+Painterly isometric 2D, NOT flat pixel art. Map: watercolour terrain,
+soft territory washes, serif labels, wooden clock year plaque, stone
+chapter plaque, parchment event/character cards with trait bars.
+Town iso 2:1, two walls + roof planes, soft shadows. NPC close-up
+6-7 heads tall realistic-ish, layered clothing, role coding; town view
+1/6-1/8 house height. Half-timbered cream/dark timber, thatch/shingle ->
+stone ground floors, red tile/slate, chimneys, temple tower -> ashlar
+walls crenellations gatehouse paved streets granaries -> dense 2-storey
+capital, harbour masted ships. Organic radial layout market/palace.

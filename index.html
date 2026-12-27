@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0411</div>
+<div id="buildNumber">BUILD #0412</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0411</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0412</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3872,7 +3872,11 @@ generate();loadGame();resize();
  t.diseaseValid=people.every(q=>!q.sick||q.sick>0);
  t.alive=people.filter(q=>!q.dead).length;
  t.avgHappiness=window.__avgHappiness||0;
- t.pass=Object.values(t).every(v=>v!==false);return t};
+ t.hutLifecycle='NOT TESTED';t.familyHousing='NOT TESTED';
+ t.collision='NOT TESTED';t.immigrationPositive='NOT TESTED';
+ t.multiGeneration='NOT TESTED';
+ t.pass=Object.entries(t).every(([k,v])=>v!==false&&v!=='NOT TESTED')?'PASS':'INCOMPLETE';
+ return t};
 window.__npc=()=>({people,convo,convos,totalGameMins,hut,extraHuts,homeHutFor,weather,campfires,beds,stockpile,furnaces,chronicle,pathWear});addEventListener('resize',resize);
 let fpsFrames=0,fpsAt=performance.now();window.__fps=0;
 function clockLoop(now){updateClock(now);
@@ -3882,7 +3886,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=411;
+const MY_BUILD=412;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
