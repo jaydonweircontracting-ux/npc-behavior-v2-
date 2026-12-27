@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0271</div>
+<div id="buildNumber">BUILD #0272</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0271</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0272</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -44,7 +44,7 @@ let W=0,H=0,dpr=1,seed=73421,camera={x:1100,y:760,zoom:1},drag=null,globeRot=0,g
 const clockDate=document.getElementById('gameDate'),clockTime=document.getElementById('gameTime');
 const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
 let gameMinutes=8*60,gameDay=1,lastClockTick=performance.now();
-let selectedPerson=null;
+let selectedPerson=null;let followPerson=null;
 function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Energy',(p.brain&&p.brain.body?p.brain.body.energy:10),'#3ddc84'],['Light',(p.brain&&p.brain.body&&p.brain.body.light!==undefined?p.brain.body.light:10),'#ffd94d'],['Warmth',(p.brain&&p.brain.body&&p.brain.body.warmth!==undefined?p.brain.body.warmth:8),'#ff7a45'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+Math.max(0,Math.min(100,b[1]*10))+'%"></div></div>').join('')+'<br>'+(p.sleeping?'Sleeping':'Awake')+' · '+(p.action||'')}
 function drainNeeds(mins){if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;let rem=mins,guard=0;const wasSkipping=skipping;if(mins>10000)skipping=true;
  while(rem>0&&guard++<300000){const step=Math.min(rem,rem>50000?30:5);rem-=step;gameMinutes+=step;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}const d0=step/(12*60)*10;
@@ -1077,7 +1077,15 @@ function draw(){
  for(const it of items){if(it.kind==='tree')drawTree(it.o);else if(it.kind==='rock')drawRock(it.o);else{const b=it.o;ellipse(b.x,b.y+3,b.s*1.2,b.s*.55,'#285b35aa');ellipse(b.x,b.y,b.s,b.s*.72,'#397d42');ellipse(b.x-b.s*.5,b.y-2,b.s*.62,b.s*.58,'#478e49');if(b.berries){ctx.fillStyle='#d33';for(let i=0;i<6;i++){ctx.beginPath();ctx.arc(b.x-8+i*3.2,b.y-4+(i%2)*7,2.6,0,7);ctx.fill()}}}}
  for(const f of flowers){ellipse(f.x,f.y,2.1,2.1,f.c)}
  // characters
+ if(followPerson&&!followPerson.dead){
+  camera.x+=(followPerson.x-camera.x)*0.12;
+  camera.y+=(followPerson.y-camera.y)*0.12}
  for(const p of people){
+  if(p===followPerson&&!p.dead){
+   ctx.strokeStyle='#ffd91a';ctx.lineWidth=3;
+   ctx.beginPath();ctx.ellipse(p.x,p.y+12,26,11,0,0,7);ctx.stroke();
+   ctx.strokeStyle='rgba(255,217,26,0.5)';ctx.lineWidth=6;
+   ctx.beginPath();ctx.ellipse(p.x,p.y+12,30,13,0,0,7);ctx.stroke()}
   if(p.inside){ctx.font='600 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText(p.name+' (inside)'+(p.sleeping?' Zzz':''),hut?hut.x:p.x,(hut?hut.y:p.y)-92);continue}
   if(!p.dead){ctx.fillStyle='rgba(255,235,120,0.35)';ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.arc(p.x,p.y,90,p.face-0.5,p.face+0.5);ctx.closePath();ctx.fill()}
   ellipse(p.x,p.y+10,13,5,'#244d32aa');
@@ -1469,7 +1477,13 @@ canvas.addEventListener('pointerup',e=>{endPointer(e);
    document.getElementById('boardUi').style.display='block';
    tapStart=null;return}
   const p=people.find(p=>Math.hypot(p.x-w.x,p.y-w.y)<40);
-  if(p){selectedPerson=p;
+  if(!p){followPerson=null;selectedPerson=null;
+   document.getElementById('npcUi').style.display='none'}
+  if(p&&followPerson!==p){ // first tap: select, ring, follow
+   followPerson=p;selectedPerson=p;
+   document.getElementById('npcUi').style.display='none';
+   tapStart=null;return}
+  if(p){selectedPerson=p; // second tap: open UI
    {const pc=document.getElementById('portrait').getContext('2d');
     const L=p.look||{skin:'#e8b088',hair:'#4a3220',shirt:'#3a6ea8'};
     pc.clearRect(0,0,72,72);
@@ -3298,7 +3312,7 @@ function clockLoop(now){updateClock(now);draw();if(hexView)drawHexView();request
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=271;
+const MY_BUILD=272;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
