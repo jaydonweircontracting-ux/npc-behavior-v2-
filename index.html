@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0400</div>
+<div id="buildNumber">BUILD #0401</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0400</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0401</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3688,7 +3688,7 @@ function saveGame(){if(skipping)return;try{
    journal:(p.journal||[]).slice(-10)}});
  const prev=localStorage.getItem(SAVE_KEY);
  if(prev)localStorage.setItem(SAVE_KEY+'-backup',prev);
- localStorage.setItem(SAVE_KEY,JSON.stringify({schema:SAVE_SCHEMA,
+ localStorage.setItem(SAVE_KEY,JSON.stringify({schema:SAVE_SCHEMA,savedAt:Date.now(),
  people:savePeople,gameMinutes,gameDay,totalGameMins,convoCooldownUntil,conversationLog:conversationLog.slice(-300),
  weather,campfires,beds,stockpile,hut,extraHuts,
  chronicle:chronicle.slice(-300),crops,animals,furnaces,minedOre,
@@ -3740,7 +3740,33 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  if(s.trees&&s.trees.length)trees=s.trees;
  if(s.bushes)s.bushes.forEach((sb,i)=>{if(bushes[i]){bushes[i].berries=sb.berries;bushes[i].regrowAt=sb.regrowAt}});
 }catch(e){}}
-generate();loadGame();resize();setInterval(saveGame,5000);window.saveGame=saveGame;window.walkTo=walkTo;window.findPath=findPath;window.__npc=()=>({people,convo,convos,totalGameMins,hut,weather,campfires,beds,stockpile,furnaces,chronicle,pathWear});addEventListener('resize',resize);
+generate();loadGame();resize();
+// Offline progression: world kept living while closed. Elapsed real time
+// converts at clock rate 1.5 game-min/real-sec, simulated with the same
+// time-skip engine in responsive slices, capped at 30 game days.
+(function offlineProgress(){try{
+ const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
+ const s=JSON.parse(raw);if(!s.savedAt)return;
+ let mins=Math.floor((Date.now()-s.savedAt)/1000*1.5);
+ if(mins<60)return;
+ mins=Math.min(mins,30*1440);
+ const before={people:people.length,dead:people.filter(p=>p.dead).length,day:gameDay};
+ window.__skippingNow=true;let done=0;
+ const el=document.getElementById('liveMsg');
+ const slice=()=>{const t0=performance.now();
+  while(done<mins&&performance.now()-t0<40){
+   const part=Math.min(60,mins-done);drainNeeds(part,60);done+=part}
+  if(el)el.textContent='While you were away: simulating '+Math.round(done/mins*100)+'%';
+  draw();
+  if(done<mins){requestAnimationFrame(slice);return}
+  window.__skippingNow=false;saveGame();
+  const days=Math.floor(mins/1440),hrs=Math.floor(mins%1440/60);
+  if(el){el.textContent='While you were away ('+days+'d '+hrs+'h game time): population '+
+   before.people+' -> '+people.length+', deaths +'+
+   (people.filter(p=>p.dead).length-before.dead)+', now day '+gameDay;
+   el.style.background='#315b40'}};
+ requestAnimationFrame(slice);
+}catch(e){}})();setInterval(saveGame,5000);window.saveGame=saveGame;window.walkTo=walkTo;window.findPath=findPath;window.__npc=()=>({people,convo,convos,totalGameMins,hut,weather,campfires,beds,stockpile,furnaces,chronicle,pathWear});addEventListener('resize',resize);
 let fpsFrames=0,fpsAt=performance.now();window.__fps=0;
 function clockLoop(now){updateClock(now);
  fpsFrames++;if(now-fpsAt>1000){window.__fps=fpsFrames;
@@ -3749,7 +3775,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=400;
+const MY_BUILD=401;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
