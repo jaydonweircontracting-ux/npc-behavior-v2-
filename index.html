@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0332</div>
+<div id="buildNumber">BUILD #0333</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0332</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0333</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -1992,8 +1992,8 @@ function npcTick(mins){runEvents();
         const fs=drySpot(1100,820);
         campfires.push({x:fs.x,y:fs.y,burning:true,
          until:totalGameMins+8*60,by:p.name})}
-       else{campfires[0].burning=true;
-        campfires[0].until=totalGameMins+8*60}
+       else if(!campfires[0].burning){campfires[0].burning=true;
+        campfires[0].until=totalGameMins+8*60;gainXp(p,'Firemaking',-6)}
        p.speech='There. Fire. Now we can see, and it is warm.';
        gainXp(p,'Firemaking',12);p.memories.push('Built a campfire from 3 wood');refreshTabs(p);continue}}
      if(!p.known.fire&&p.known.tree&&(p.inventory.Wood||0)>=1&&
@@ -3500,7 +3500,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=332;
+const MY_BUILD=333;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
