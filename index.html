@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0260</div>
+<div id="buildNumber">BUILD #0261</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0260</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0261</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -564,6 +564,7 @@ function industryAct(p,mins){
 const CLOTHING={'Fur coat':{slot:'body',warmth:3},
  'Wool shirt':{slot:'body',warmth:1},
  'Leather boots':{slot:'feet',warmth:1},
+ 'Fur shoes':{slot:'feet',warmth:2},
  'Fur hat':{slot:'head',warmth:1},
  'Wool pants':{slot:'legs',warmth:1}};
 function clothingWarmth(p){
@@ -605,6 +606,12 @@ function clothingTick(mins){
  for(const p of people){
   if(p.dead||p.age<6)continue;
   if(!p.equipped)p.equipped={};
+  if(!p.equipped.feet&&(weather.kind==='Snow'||
+   weather.kind==='Snowstorm'||seasonOf(gameDay)==='Winter')&&
+   Math.random()<mins/1440*0.5){
+   p.inventory['Fur shoes']=(p.inventory['Fur shoes']||0)+1;
+   p.memories.push('Crafted fur shoes so my feet stay warm');
+   p.thought='Fur shoes. No more numb feet in the snow.'}
   if(seasonOf(gameDay)==='Winter'&&!p.equipped.body&&
    Math.random()<mins/1440*0.3){
    p.inventory['Fur coat']=(p.inventory['Fur coat']||0)+1;
@@ -745,8 +752,12 @@ function monologue(p){
   return pick(['I am getting soaked out here.','The rain is cold on my skin.',
    'I wish we had shelter from this rain.']);
  if(weather.kind==='Snow'||weather.kind==='Snowstorm')
-  return pick(['Snow is falling on me. It is so cold.',
-   'My feet are numb in this snow.','We need the fire going in this weather.']);
+  return pick(p.equipped&&p.equipped.feet?
+   ['Snow is falling on me. At least my feet are warm in my shoes.',
+    'We need the fire going in this weather.']:
+   ['Snow is falling on me. It is so cold.',
+    'My feet are numb in this snow. I need shoes.',
+    'We need the fire going in this weather.']);
  if(p.hp<=4)return 'I do not feel well. I need to be careful.';
  if((hour>=20||hour<5)&&(e.fear||0)>=5)return 'The dark makes me uneasy.';
  if((e.loneliness||0)>=6)return 'I wish someone was here with me.';
@@ -3126,7 +3137,7 @@ function clockLoop(now){updateClock(now);draw();if(hexView)drawHexView();request
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=260;
+const MY_BUILD=261;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
