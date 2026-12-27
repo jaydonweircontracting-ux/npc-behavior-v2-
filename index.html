@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0313</div>
+<div id="buildNumber">BUILD #0314</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0313</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0314</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -2342,7 +2342,7 @@ function renderConv(p){ensureSocial(p);
  if(!p.conversations.length)return 'No conversation';
  return p.conversations.slice(-6).map(c=>'<b>With '+c.with+'</b> — '+c.topic+' (Day '+(c.day||'?')+')<br>'+
   c.lines.map(l=>l.speaker+': '+l.text).join('<br>')).join('<br><br>')}
-let convo=null,convoCooldownUntil=0,group=null;
+let convo=null,convos=[],convoCooldownUntil=0,group=null;
 function pickLine(p,rel,options){const fresh=options.filter(o=>!rel.usedLines.includes(o));
  const line=(fresh.length?fresh:options)[Math.floor(Math.random()*(fresh.length?fresh.length:options.length))];
  rel.usedLines.push(line);if(rel.usedLines.length>40)rel.usedLines.shift();return line}
@@ -2670,6 +2670,19 @@ function groupTick(mins){
  else if(act==='explore'){endGroup('Explored somewhere new')}
  else endGroup('Rested')}
 function socialTick(mins){
+ // parallel conversations: advance each, start new up to 3
+ const busy=new Set();
+ for(const c of convos){busy.add(c.a);busy.add(c.b)}
+ for(let i=convos.length-1;i>=0;i--){
+  convo=convos[i];socialTickOne(mins);
+  if(!convo)convos.splice(i,1)}
+ convo=convos[0]||null;
+ if(convos.length<3&&!(skipping&&totalGameMins%1440>=mins)){
+  const before=convo;convo=null;socialTickOne(mins);
+  if(convo&&!convos.includes(convo)&&
+   !busy.has(convo.a)&&!busy.has(convo.b))convos.push(convo);
+  convo=convos[0]||null}}
+function socialTickOne(mins){
  if(typeof people==='undefined'||people.length<2)return;
  if(skipping&&!convo&&totalGameMins%1440>=mins)return; // skips: active convo advances, new ones start once/day
  people.forEach(ensureSocial);
@@ -3452,7 +3465,7 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  if(s.trees&&s.trees.length)trees=s.trees;
  if(s.bushes)s.bushes.forEach((sb,i)=>{if(bushes[i]){bushes[i].berries=sb.berries;bushes[i].regrowAt=sb.regrowAt}});
 }catch(e){}}
-generate();loadGame();resize();setInterval(saveGame,5000);window.saveGame=saveGame;window.walkTo=walkTo;window.findPath=findPath;window.__npc=()=>({people,convo,totalGameMins,hut,weather,campfires,beds,stockpile,furnaces,chronicle});addEventListener('resize',resize);
+generate();loadGame();resize();setInterval(saveGame,5000);window.saveGame=saveGame;window.walkTo=walkTo;window.findPath=findPath;window.__npc=()=>({people,convo,convos,totalGameMins,hut,weather,campfires,beds,stockpile,furnaces,chronicle});addEventListener('resize',resize);
 let fpsFrames=0,fpsAt=performance.now();window.__fps=0;
 function clockLoop(now){updateClock(now);
  fpsFrames++;if(now-fpsAt>1000){window.__fps=fpsFrames;
@@ -3461,7 +3474,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=313;
+const MY_BUILD=314;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}

@@ -1,2 +1,3 @@
 # TEST_EVIDENCE
 Day skip 898ms 6/6 0 errors save 90246. Memory prune 203->83 important kept. Ledger day activity recorded.
+BUILD #0314 parallel conversations: 3 simultaneous verified headless (Mary+Kate, Peter+Clara, Michael+George), 0 errors, 6/6 alive.
