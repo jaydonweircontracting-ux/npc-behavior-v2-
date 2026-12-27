@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0231</div>
+<div id="buildNumber">BUILD #0241</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0231</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0241</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -89,7 +89,7 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
 });
 const WORLD={w:4400,h:3040};
 let board={x:1150,y:700,posts:[]};
-let trees=[],rocks=[],bushes=[],flowers=[],grass=[],patches=[],campfires=[],beds=[],stockpile={Wood:0,Berries:0,Bread:0,Wheat:0,Seeds:0},puddles=[],hut=null,extraHuts=[],chronicle=[],crops=[],animals=[],pond={x:1530,y:440,rx:245,ry:155};
+let trees=[],rocks=[],bushes=[],flowers=[],grass=[],patches=[],campfires=[],beds=[],stockpile={Wood:0,Berries:0,Bread:0,Wheat:0,Seeds:0,'Copper ore':0,'Tin ore':0,'Iron ore':0,Coal:0,Copper:0,Tin:0,Bronze:0,Iron:0,Charcoal:0},puddles=[],hut=null,extraHuts=[],chronicle=[],crops=[],animals=[],furnaces=[],minedOre={},pond={x:1530,y:440,rx:245,ry:155};
 const MALE=['Thomas','James','John','Peter','David','Michael','Robert','William','Henry','George'];
 const FEMALE=['Eliza','Mary','Anna','Sarah','Emma','Laura','Kate','Nina','Clara','Rosa'];
 const LAST=['Stone','River','Wolf','Oak','Fern','Clay','Hawk','Bear','Elm','Fox','Ash','Brook','Field','Hill','Lake','Marsh','North','Pine','Reed','Vale'];
@@ -387,6 +387,169 @@ function affectionTick(mins){
   if(Math.hypot(p.x-q.x,p.y-q.y)<70&&Math.random()<mins/1440*0.4){
    p.thought='Being close to '+q.name+' feels right.';
    p.mood=Math.min(10,p.mood+0.3);q.mood=Math.min(10,q.mood+0.3);p.hugUntil=totalGameMins+30;q.hugUntil=totalGameMins+30}}}
+
+// ===== The Long Run industry, ported (src/industry.ts) =====
+// Furnaces and the site metal store: ore in, fuel in, game-hours
+// of heat, ingot out. Recipes/fuel exactly as Long Run: copper
+// and tin 6h, bronze (copper+tin) 8h, iron 10h and needs a HOT
+// fire (charcoal/coal, 3 fuel units each; wood is 1 and cold),
+// charcoal from a 2-wood charge in 2h. NPCs mine the ore
+// deposits, carry ore home, load the furnace and smith tools.
+const SMELT_RECIPES={
+ copper:{ore:{'Copper ore':1},hours:6,output:'Copper',needsHot:false},
+ tin:{ore:{'Tin ore':1},hours:6,output:'Tin',needsHot:false},
+ bronze:{ore:{'Copper ore':1,'Tin ore':1},hours:8,output:'Bronze',needsHot:false},
+ iron:{ore:{'Iron ore':1},hours:10,output:'Iron',needsHot:true},
+ charcoal:{ore:{},chargeWood:2,hours:2,output:'Charcoal',needsHot:false}};
+const ORE_NAMES={copper:'Copper ore',tin:'Tin ore',iron:'Iron ore',coal:'Coal'};
+const oreTileCache={};
+function nearestOreTile(kind,cx,cy){
+ const hit=oreTileCache[kind];
+ if(hit&&(minedOre[hit.x+','+hit.y]||0)<3)return hit;
+ for(let r=0;r<=90;r++)
+  for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+   if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
+   const x=Math.round(cx)+dx,y=Math.round(cy)+dy;
+   if((minedOre[x+','+y]||0)>=3)continue;
+   if(oreAtTile(x,y)===kind){oreTileCache[kind]={x,y};return oreTileCache[kind]}}
+ return null}
+function furnaceTick(mins){
+ for(const f of furnaces){
+  if(!f.job)continue;
+  f.job.left-=mins;
+  if(f.job.left>0)continue;
+  const out=SMELT_RECIPES[f.job.kind].output,by=f.job.by;
+  stockpile[out]=(stockpile[out]||0)+1;
+  f.job=null;
+  const loader=people.find(q=>q.name===by&&!q.dead);
+  if(loader){loader.memories.push('Smelted '+out.toLowerCase()+' in the furnace');
+   loader.speech=out+'! The furnace worked.';
+   gainXp(loader,'Smithing',15)}
+  if(!chronicle.some(e=>e.text.indexOf('First '+out.toLowerCase()+' smelted')===0))
+   chronicleEvent('First '+out.toLowerCase()+' smelted by '+by)}}
+function pickSmelt(){
+ const st=stockpile;
+ const hot=(st.Charcoal||0)*3+(st.Coal||0)*3;
+ if((st['Copper ore']||0)>=1&&(st['Tin ore']||0)>=1)return'bronze';
+ if((st['Iron ore']||0)>=1&&hot>=SMELT_RECIPES.iron.hours)return'iron';
+ if((st['Copper ore']||0)>=1)return'copper';
+ if((st['Tin ore']||0)>=1)return'tin';
+ if((st['Iron ore']||0)>=1&&(st.Charcoal||0)<4)return'charcoal';
+ return null}
+function chopWoodFor(p,mins,why){
+ const tr=trees.filter(t=>!t.sapling).sort((a,b)=>
+  Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+ if(!tr)return false;
+ p.action='Chopping wood '+why;
+ if(walkTo(p,{x:tr.x-35,y:tr.y},mins)){
+  trees=trees.filter(t=>t!==tr);blockedGrid=null;
+  const yld=p.inventory['Iron axe']||p.inventory['Bronze axe']?8:5;
+  p.inventory.Wood=(p.inventory.Wood||0)+yld;gainXp(p,'Woodcutting',10)}
+ return true}
+function industryAct(p,mins){
+ if(p.age<13||!hut||hut.stage<3||!p.inventory['Stone axe'])return false;
+ if(p.food<=3.5||p.water<=3.5)return false; // survival first
+ const inv=p.inventory,st=stockpile,f=furnaces[0];
+ const oreKeys=['Copper ore','Tin ore','Iron ore','Coal'];
+ const carried=oreKeys.filter(k=>(inv[k]||0)>0);
+ if(carried.length&&f){
+  if(Math.hypot(p.x-f.x,p.y-f.y)>70){
+   p.action='Carrying ore back to the furnace';
+   p.thought='Heavy, but this coloured rock might become something stronger than stone.';
+   walkTo(p,{x:f.x-50,y:f.y+30},mins);return true}
+  for(const k of carried){st[k]=(st[k]||0)+inv[k];delete inv[k]}
+  p.action='Depositing ore at the furnace';
+  p.thought='Ore stored by the furnace, ready to smelt.';return true}
+ if(!f){ // build the first furnace from 6 stone
+  if((inv.Stone||0)<6){
+   const rk=rocks.slice().sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+   if(!rk)return false;
+   p.action='Gathering stone for a furnace';
+   p.thought='The coloured rock in the ground might melt in a very hot fire. I need a stone furnace.';
+   if(walkTo(p,{x:rk.x-40,y:rk.y},mins)||Math.hypot(p.x-rk.x,p.y-rk.y)<70)
+    inv.Stone=(inv.Stone||0)+2;
+   return true}
+  const spot=drySpot(hut.x+190,hut.y+110);
+  if(Math.hypot(p.x-spot.x,p.y-spot.y)>70){
+   p.action='Walking to the furnace site';walkTo(p,spot,mins);return true}
+  p.action='Building a stone furnace';
+  p.thought='Stone walls to hold the heat in. Then we see if rock can melt.';
+  p.furnaceProgress=(p.furnaceProgress||0)+mins;
+  if(p.furnaceProgress>=480){p.furnaceProgress=0;
+   inv.Stone-=6;if(!inv.Stone)delete inv.Stone;
+   furnaces.push({x:spot.x,y:spot.y,job:null,by:p.name});
+   p.speech='The furnace is built. Now we need ore.';
+   p.memories.push('Built the first stone furnace');
+   chronicleEvent('First furnace built by '+p.name+' at '+placeName(spot.x,spot.y))}
+  return true}
+ // smith metal tools when ingots are ready (2 ingots + 1 wood)
+ const metal=(st.Bronze||0)>=2?'Bronze':(st.Iron||0)>=2?'Iron':null;
+ if(metal&&(!inv[metal+' axe']||!inv[metal+' sword'])){
+  if((inv.Wood||0)<1)return chopWoodFor(p,mins,'for a tool handle');
+  const tool=!inv[metal+' axe']?metal+' axe':metal+' sword';
+  st[metal]-=2;inv.Wood--;if(!inv.Wood)delete inv.Wood;
+  inv[tool]=1;p.action='Smithing a '+tool.toLowerCase();
+  p.speech='A '+tool.toLowerCase()+'! Stronger than stone.';
+  p.memories.push('Smithed a '+tool.toLowerCase());gainXp(p,'Smithing',20);
+  if(!chronicle.some(e=>/first metal tool/i.test(e.text)))
+   chronicleEvent('First metal tool: '+p.name+' smithed a '+tool.toLowerCase());
+  return true}
+ // load the furnace when it is idle
+ if(!f.job){
+  const kind=pickSmelt();
+  if(kind){
+   const r=SMELT_RECIPES[kind];
+   if(r.needsHot){
+    if(Math.hypot(p.x-f.x,p.y-f.y)>70){
+     p.action='Walking to load the furnace';walkTo(p,{x:f.x-50,y:f.y+30},mins);return true}
+    let need=r.hours;
+    while(need>0&&(st.Charcoal||0)>0){st.Charcoal--;need-=3}
+    while(need>0&&(st.Coal||0)>0){st.Coal--;need-=3}
+   }else{
+    const woodNeed=r.hours+(r.chargeWood||0);
+    if((inv.Wood||0)+(st.Wood||0)<woodNeed)
+     return chopWoodFor(p,mins,'to fuel the furnace');
+    if(Math.hypot(p.x-f.x,p.y-f.y)>70){
+     p.action='Walking to load the furnace';walkTo(p,{x:f.x-50,y:f.y+30},mins);return true}
+    let need=woodNeed;
+    const fromInv=Math.min(inv.Wood||0,need);
+    inv.Wood-=fromInv;need-=fromInv;st.Wood-=need;
+    if(!inv.Wood)delete inv.Wood}
+   for(const k in r.ore)st[k]-=r.ore[k];
+   f.job={kind,left:r.hours*60,total:r.hours*60,by:p.name};
+   p.action='Loading the furnace with '+kind;
+   p.thought='Ore and fuel in. Now the fire does the work for hours.';
+   p.memories.push('Loaded the furnace to smelt '+kind);
+   return true}}
+ // mine more ore while we still lack a metal axe
+ const oreTotal=oreKeys.reduce((n,k)=>n+(st[k]||0),0);
+ if(!inv['Bronze axe']&&!inv['Iron axe']&&oreTotal<6&&!carried.length){
+  let kind=(st['Copper ore']||0)<=(st['Tin ore']||0)?'copper':'tin';
+  if((st['Copper ore']||0)>=2&&(st['Tin ore']||0)>=2)
+   kind=(st['Iron ore']||0)>=1&&(st.Charcoal||0)+(st.Coal||0)<4?'coal':'iron';
+  const tile=nearestOreTile(kind,hut.x/32,hut.y/32);
+  if(tile){
+   const tx=tile.x*32+16,ty=tile.y*32+16;
+   if(Math.hypot(p.x-tx,p.y-ty)>55){
+    p.action='Walking to the '+kind+' deposit';
+    p.thought='There is '+kind+' in the rock out that way. I remember the colour.';
+    walkTo(p,{x:tx,y:ty},mins);return true}
+   p.action='Mining '+kind+' ore';
+   p.thought='Chipping the '+kind+' out of the rock with my stone axe.';
+   p.mineProgress=(p.mineProgress||0)+mins;
+   if(p.mineProgress>=120){p.mineProgress=0;
+    const key=tile.x+','+tile.y;
+    minedOre[key]=(minedOre[key]||0)+1;
+    if(minedOre[key]>=3)delete oreTileCache[kind];
+    inv[ORE_NAMES[kind]]=(inv[ORE_NAMES[kind]]||0)+1;
+    if(!p.known.ore){p.known.ore={x:tx,y:ty,source:'discovered myself'};
+     p.discoveries.push('Ore: coloured rock can be mined and melted in a hot fire');
+     p.speech='This rock has '+kind+' in it!'}
+    p.memories.push('Mined '+kind+' ore');gainXp(p,'Mining',15);
+    if(!chronicle.some(e=>/first ore mined/i.test(e.text)))
+     chronicleEvent('First ore mined by '+p.name+' ('+kind+') at '+placeName(tx,ty))}
+   return true}}
+ return false}
 function generate(){
  rand=rngFactory(seed);trees=[];rocks=[];bushes=[];flowers=[];grass=[];patches=[];
  for(let i=0;i<125;i++)patches.push({x:rand()*WORLD.w,y:rand()*WORLD.h,rx:60+rand()*170,ry:35+rand()*105,h:rand()});
@@ -866,6 +1029,26 @@ function draw(){
    ctx.moveTo(hx-12,hy+18);ctx.lineTo(hx-12,hy-16);
    ctx.quadraticCurveTo(hx,hy-28,hx+12,hy-16);ctx.lineTo(hx+12,hy+18);
    ctx.closePath();ctx.fill()}}
+ for(const f of furnaces){
+  ellipse(f.x,f.y+16,34,9,'#244d32aa');
+  ctx.fillStyle='#6e6a63';ctx.beginPath();
+  ctx.moveTo(f.x-26,f.y+14);ctx.quadraticCurveTo(f.x-24,f.y-26,f.x-8,f.y-34);
+  ctx.lineTo(f.x+8,f.y-34);ctx.quadraticCurveTo(f.x+24,f.y-26,f.x+26,f.y+14);
+  ctx.closePath();ctx.fill();ctx.strokeStyle='#4c4842';ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle='#5a564f';ctx.fillRect(f.x+8,f.y-52,10,22);
+  const lit=!!f.job;
+  ctx.fillStyle=lit?'#ff9a3c':'#2e2a26';ctx.beginPath();
+  ctx.moveTo(f.x-10,f.y+14);ctx.quadraticCurveTo(f.x-10,f.y-8,f.x,f.y-12);
+  ctx.quadraticCurveTo(f.x+10,f.y-8,f.x+10,f.y+14);ctx.closePath();ctx.fill();
+  if(lit){const fl=Math.sin(performance.now()/90)*3;
+   ctx.fillStyle='#ffd94d';ctx.beginPath();
+   ctx.moveTo(f.x-5,f.y+12);ctx.quadraticCurveTo(f.x,f.y-16-fl,f.x+5,f.y+12);
+   ctx.closePath();ctx.fill();
+   for(let i=0;i<3;i++){const t=((performance.now()/1100)+i*0.33)%1;
+    ctx.fillStyle='rgba(90,90,95,'+(0.4*(1-t))+')';ctx.beginPath();
+    ctx.arc(f.x+13+t*12,f.y-56-t*30,4+t*7,0,7);ctx.fill()}}
+  ctx.font='600 11px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff';
+  ctx.fillText(lit?'Furnace: smelting '+f.job.kind+' ('+Math.ceil(f.job.left/60)+'h left)':'Furnace',f.x,f.y-60)}
  for(const c of crops){
   const age=(totalGameMins-c.plantedAt)/1440;
   ctx.fillStyle='#6e5233';ctx.beginPath();
@@ -1531,13 +1714,13 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
       'A '+target.kind+'. Meat would feed us.';
      if(Math.hypot(target.x-p.x,target.y-p.y)>42)
       walkTo(p,{x:target.x,y:target.y},mins);
-     else{const dmg=p.inventory['Iron sword']?10:p.inventory['Stone sword']?6:
+     else{const dmg=p.inventory['Iron sword']?10:p.inventory['Bronze sword']?8:p.inventory['Stone sword']?6:
        p.inventory['Stone axe']?4:
        p.inventory['Wood sword']?2.5:
        p.inventory['Wood axe']?2:1;
       target.hp-=dmg;
       p.action=(wolf?'Fighting wolf with ':'Attacking '+target.kind+' with ')+
-       (p.inventory['Stone sword']?'stone sword':
+       (p.inventory['Iron sword']?'iron sword':p.inventory['Bronze sword']?'bronze sword':p.inventory['Stone sword']?'stone sword':
         p.inventory['Stone axe']?'stone axe':
         p.inventory['Wood sword']?'wood sword':
         p.inventory['Wood axe']?'wood axe':'fists');
@@ -1602,6 +1785,7 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
      p.thought='Grass heads hold seeds. I can plant these.';
      p.inventory.Seeds=(p.inventory.Seeds||0)+2;
      p.memories.push('Gathered seeds from grass');continue}}
+   if(industryAct(p,mins))continue;
    if(p.age>=13&&p.known.grass){
     p.recipes=p.recipes||{};p.journal=p.journal||[];
     if(!p.recipes.bed&&p.traits.curiosity>=4){
@@ -2511,6 +2695,7 @@ function familyTick(mins){
  weatherTick();
  animalTick(mins);
  disasterTick(mins);
+ furnaceTick(mins);
  civTick(mins);
  boardTick(mins);
  societyTick(mins);
@@ -2776,7 +2961,7 @@ const SAVE_KEY='npc-behavior-v2-save';
 let skipping=false;
 function saveGame(){if(skipping)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify({
  people,gameMinutes,gameDay,totalGameMins,convoCooldownUntil,
- weather,campfires,beds,stockpile,hut,extraHuts,chronicle,crops,animals,board,trees,bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0}))}))}catch(e){}}
+ weather,campfires,beds,stockpile,hut,extraHuts,chronicle,crops,animals,furnaces,minedOre,board,trees,bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0}))}))}catch(e){}}
 function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  const s=JSON.parse(raw);if(!s.people||s.people.length<2)return;
  people=s.people;people.forEach(ensureSocial);
@@ -2792,18 +2977,21 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  if(s.chronicle)chronicle=s.chronicle;
  if(s.crops)crops=s.crops;
  if(s.animals)animals=s.animals;
+ if(s.furnaces)furnaces=s.furnaces;
+ if(s.minedOre)minedOre=s.minedOre;
+ for(const k of ['Copper ore','Tin ore','Iron ore','Coal','Copper','Tin','Bronze','Iron','Charcoal'])if(stockpile[k]===undefined)stockpile[k]=0;
  for(const bd of beds){const d=drySpot(bd.x,bd.y);bd.x=d.x;bd.y=d.y}
  for(const f of campfires){const d=drySpot(f.x,f.y);f.x=d.x;f.y=d.y}
  if(hut){const d=drySpot(hut.x,hut.y);hut.x=d.x;hut.y=d.y}
  if(s.trees&&s.trees.length)trees=s.trees;
  if(s.bushes)s.bushes.forEach((sb,i)=>{if(bushes[i]){bushes[i].berries=sb.berries;bushes[i].regrowAt=sb.regrowAt}});
 }catch(e){}}
-generate();loadGame();resize();setInterval(saveGame,5000);window.saveGame=saveGame;window.walkTo=walkTo;window.findPath=findPath;window.__npc=()=>({people,convo,totalGameMins,hut,weather,campfires,beds,stockpile});addEventListener('resize',resize);
+generate();loadGame();resize();setInterval(saveGame,5000);window.saveGame=saveGame;window.walkTo=walkTo;window.findPath=findPath;window.__npc=()=>({people,convo,totalGameMins,hut,weather,campfires,beds,stockpile,furnaces,chronicle});addEventListener('resize',resize);
 function clockLoop(now){updateClock(now);draw();if(hexView)drawHexView();requestAnimationFrame(clockLoop)}
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=231;
+const MY_BUILD=241;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
