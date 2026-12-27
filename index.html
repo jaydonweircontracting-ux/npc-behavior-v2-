@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0073</div>
+<div id="buildNumber">BUILD #0074</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0073</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0074</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -147,7 +147,10 @@ function monologue(p){
  if((e.joy||0)>=7)return 'I feel good today. Almost hopeful.';
  if((e.sadness||0)>=6)return 'I feel heavy inside today.';
  if((e.anger||0)>=6)return 'Everything is getting on my nerves.';
- if(p.pregnantUntil)return 'I keep thinking about the baby.';
+ if(p.pregnantUntil){const mo=Math.floor((totalGameMins-(p.pregnantSince||totalGameMins))/(30*1440))+1;
+  return mo<=3?'I feel nauseous and tired. The pregnancy is new.':
+   mo<=6?'My belly is growing. I can feel the baby move.':
+   'I am so tired and heavy. The baby will come soon.'}
  if((p.childIds||[]).length&&Math.floor(totalGameMins/120)%2===0)
   return 'I hope my children are safe.';
  const t=p.thought||'';
@@ -181,6 +184,8 @@ function draw(){
   ellipse(p.x,p.y+10,13,5,'#244d32aa');
   const pr=p.age<3?5:p.age<6?7:p.age<13?8:p.age<18?9:10;ellipse(p.x,p.y,pr,pr,p.dead?'#888':p.color,'#f5fff0');
   ellipse(p.x-3,p.y-4,3,3,'#ffffffaa');
+  if(p.pregnantUntil){const mo=(totalGameMins-(p.pregnantSince||totalGameMins))/(30*1440);
+   if(mo>3)ellipse(p.x,p.y+4,4+mo*0.7,4+mo*0.7,'#f2a7c3','#f5fff0')}
   ctx.font='600 13px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#315c38';ctx.strokeText(p.name,p.x,p.y-18);ctx.fillStyle='#fff';ctx.fillText(p.name+(p.sleeping?'  Zzz':''),p.x,p.y-18);
   if(!p.dead){let ly=p.y-34;
    const wrap=t=>{const words=String(t).split(' '),lines=[];let cur='';
@@ -1388,16 +1393,28 @@ function familyTick(mins){
    const partner=personById(p.partnerId);
    if(partner&&!partner.dead){
     if(p.pregnantUntil&&totalGameMins>=p.pregnantUntil){
-     p.pregnantUntil=0;birth(p,partner)}
+     p.pregnantUntil=0;
+     p.speech='The baby is coming! It is time!';
+     partner.speech='I am here. Breathe. Our child is almost here.';
+     p.memories.push('Went into labour');
+     const n=p.babyCount||1;p.babyCount=1;
+     for(let i=0;i<n;i++)birth(p,partner);
+     if(n>1){p.speech=n===2?'Twins! We have twins!':'Triplets! Three babies!';
+      p.memories.push('Gave birth to '+(n===2?'twins':'triplets'));
+      partner.memories.push('We had '+(n===2?'twins':'triplets')+'!')}}
     else if(!p.pregnantUntil&&(p.childIds||[]).length<4&&
      totalGameMins-(p.lastBirth||0)>YEAR_DAYS*1440*2&&
      Math.random()<mins/1440*0.06*
       (ensureMind(p).hormones.familyDesire/6)*
       (ensureMind(partner).hormones.familyDesire/6)*
       (ensureMind(p).hormones.libido/6)){
-     p.pregnantUntil=totalGameMins+YEAR_DAYS*1440*0.75;
+     p.pregnantUntil=totalGameMins+270*1440; // 9 months of 30 days
+     p.pregnantSince=totalGameMins;
+     const roll=Math.random();
+     p.babyCount=roll<0.02?3:roll<0.14?2:1;
      p.thought='I think we are going to have a baby.';
-     p.memories.push('Became pregnant with '+partner.name+'\'s child');
+     p.memories.push('Became pregnant with '+partner.name+'\'s child. '+
+      'The baby is expected in about 9 months.');
      partner.memories.push(p.name+' is pregnant with our child')}}}
   // babies cannot move themselves: parents pick them up and place them down
   if(p.age<3){
@@ -1464,7 +1481,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=73;
+const MY_BUILD=74;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
