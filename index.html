@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0366</div>
+<div id="buildNumber">BUILD #0367</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0366</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0367</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3462,11 +3462,34 @@ function saveGame(){if(skipping)return;try{
    const r=p.rels[k];
    if(r.usedLines&&r.usedLines.length>40)r.usedLines=r.usedLines.slice(-40);
    if(r.facts&&r.facts.length>20)r.facts=r.facts.slice(-20)}}
+ // save prune: never serialize the duplicate relationships alias
+ // (same object as rels, doubled that section), transient path/
+ // display/stuck-detection fields (recomputed on load), or full
+ // detail for the dead (identity, family and death record stay).
+ const savePeople=people.map(p=>{
+  if(!p.dead)return p;
+  const rels={};for(const k in(p.rels||{})){
+   const r=p.rels[k];rels[k]={...r,usedLines:[],facts:(r.facts||[]).slice(-5)}}
+  return{...p,rels,memories:(p.memories||[]).slice(-20),
+   thoughts:(p.thoughts||[]).slice(-10),
+   conversations:(p.conversations||[]).slice(-2),
+   journal:(p.journal||[]).slice(-10)}});
  const prev=localStorage.getItem(SAVE_KEY);
  if(prev)localStorage.setItem(SAVE_KEY+'-backup',prev);
  localStorage.setItem(SAVE_KEY,JSON.stringify({schema:SAVE_SCHEMA,
- people,gameMinutes,gameDay,totalGameMins,convoCooldownUntil,
- weather,campfires,beds,stockpile,hut,extraHuts,chronicle,crops,animals,furnaces,minedOre,board,trees,eventQueue,eventSeq,executedEvents:[...executedEvents],bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0}))}))}catch(e){}}
+ people:savePeople,gameMinutes,gameDay,totalGameMins,convoCooldownUntil,
+ weather,campfires,beds,stockpile,hut,extraHuts,
+ chronicle:chronicle.slice(-300),crops,animals,furnaces,minedOre,
+ board:{...board,posts:(board.posts||[]).slice(-50)},
+ trees,eventQueue,eventSeq,
+ executedEvents:[...executedEvents].slice(-200),
+ bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0}))},
+ (k,v)=>{
+  if(k==='relationships'||k==='path'||k==='pathTarget'||k==='pathAt'||
+     k==='_shownMono'||k==='_monoAt'||k==='lastPos'||k==='lastPosAt')
+   return undefined;
+  return typeof v==='number'&&Number.isFinite(v)?
+   Math.round(v*1000)/1000:v}))}catch(e){}}
 function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  let s;try{s=JSON.parse(raw)}catch(e){
   const bak=localStorage.getItem(SAVE_KEY+'-backup');
@@ -3509,7 +3532,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=366;
+const MY_BUILD=367;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
