@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0126</div>
+<div id="buildNumber">BUILD #0127</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0126</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0127</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -427,7 +427,25 @@ function draw(){
    const b=biomeAt(gx+45,gy+45);
    if(b==='water')continue;
    const ox=gx+r1*DC,oy=gy+r2*DC;
-   if(b==='forest'&&r3<0.75)drawTree({x:ox,y:oy,s:0.7+r1*0.7});
+   const lb=lrBiomeAt(ox/32,oy/32);
+   if((lb==='tundra'||lb==='snow'||lb==='mountain')&&r3<0.4){
+    ctx.fillStyle='#2a5c3a';ctx.beginPath();
+    ctx.moveTo(ox,oy-52);ctx.lineTo(ox+16,oy-14);ctx.lineTo(ox+8,oy-14);
+    ctx.lineTo(ox+20,oy+8);ctx.lineTo(ox-20,oy+8);ctx.lineTo(ox-8,oy-14);
+    ctx.lineTo(ox-16,oy-14);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#6b4a2e';ctx.fillRect(ox-3,oy+8,6,10)}
+   else if(lb==='beach'&&r3<0.35){
+    ctx.strokeStyle='#7a5a36';ctx.lineWidth=5;ctx.beginPath();
+    ctx.moveTo(ox,oy+14);ctx.quadraticCurveTo(ox+6,oy-16,ox+14,oy-38);ctx.stroke();
+    ctx.strokeStyle='#3f9a4e';ctx.lineWidth=4;
+    for(let i=0;i<6;i++){const a=i/6*6.28;ctx.beginPath();
+     ctx.moveTo(ox+14,oy-38);
+     ctx.quadraticCurveTo(ox+14+Math.cos(a)*22,oy-48+Math.sin(a)*8,
+      ox+14+Math.cos(a)*34,oy-34+Math.sin(a)*14);ctx.stroke()}}
+   else if(b==='forest'&&r3<0.75){drawTree({x:ox,y:oy,s:0.7+r1*0.7});
+    if(r2<0.17){ctx.fillStyle=r2<0.06?'#d6455a':r2<0.11?'#c9d66a':'#e88ab0';
+     for(let i=0;i<6;i++){ctx.beginPath();
+      ctx.arc(ox-12+(i*17)%24,oy-34+(i*11)%20,3,0,7);ctx.fill()}}}
    else if(b==='grass'&&r3<0.22)drawTree({x:ox,y:oy,s:0.6+r1*0.6});
    else if((b==='hills'||b==='mountain')&&r3<0.5)
     drawRock({x:ox,y:oy,s:10+r1*18});
@@ -2488,7 +2506,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=126;
+const MY_BUILD=127;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
