@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0436</div>
+<div id="buildNumber">BUILD #0437</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0436</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0437</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3593,7 +3593,16 @@ function feelingTick(mins){if(typeof people==='undefined')return;
    if(near&&Math.random()<0.3)p.speech=th}}}
 window.__era=()=>{const y=Math.floor(totalGameMins/(1440*360));
  return y<3?'Stone Age':y<10?'Medieval':y<30?'Castle Age':'Imperial Age'};
-function diseaseTick(mins){happinessTick(mins);jobTick(mins);ignoreTick(mins);feelingTick(mins);lodFamilyTick(mins);settlementTick(mins);haulTick(mins);if(typeof people!=='undefined')people.forEach(ensureTraits);
+function civTick(mins){if(typeof people==='undefined')return;
+ const alive=people.filter(p=>!p.dead).length;
+ window.__civLevel=alive>=40?'Kingdom':alive>=20?'Town':
+  alive>=10?'Village':'Camp';
+ if(alive<6&&settlements.length&&Math.random()<mins/(1440*180)){
+  const st=settlements[0];
+  chronicleEvent('Knowledge was lost as '+st.name+' declined');
+  for(const p of people)if(!p.dead)p.memories.push(
+   'We have forgotten things our grandparents knew')}}
+function diseaseTick(mins){civTick(mins);happinessTick(mins);jobTick(mins);ignoreTick(mins);feelingTick(mins);lodFamilyTick(mins);settlementTick(mins);haulTick(mins);if(typeof people!=='undefined')people.forEach(ensureTraits);
  // Plague system (video study): spreads by close contact, sick NPCs
  // weaken, recover with immunity or die; healthy avoid the visibly sick.
  if(typeof people==='undefined')return;
@@ -4066,7 +4075,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=436;
+const MY_BUILD=437;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
