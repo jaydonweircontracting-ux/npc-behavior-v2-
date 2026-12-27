@@ -1,0 +1,20 @@
+# Video study: I Gave 100 People an Empty Island for 3,000 Years (Part 2)
+The Long Run, 24:55. Narrative sim, no visible game UI; systems inferred.
+Chapters: Plague / War for Plains / Empire / Age of Trade / Great Divide /
+Flood / Great Fire / Drought / War of Two Rivers / Age of Guilds / Year 3000.
+Key systems to replicate (own implementation, not copied assets):
+- Disease via contact/trade routes, quarantine/port closure, succession+traits
+- Resource wars (grain land), conquest, occupation resentment, legitimacy
+- Empire admin strain, tribute/vassalage, rival trade powers
+- Trade specialization, ports/routes, migration to opportunity, trade-borne disease
+- Culture/religion blocs, separatism, identity inheritance
+- Flood/fire/drought disasters: density+material fire spread, food stores,
+  refugees, rebuild vs relocate, rationing, legitimacy loss
+- River chokepoints, blockade, peace terms, revanchism
+- Guilds: apprenticeship, skill inheritance, interest-group politics
+- Legacy: gravestones for fallen settlements, historical memory, year plaque,
+  political map colours/banners, trait cards, route lines, event overlays
+Already in game: population/family, needs, hut/settlements, farming, trade-ish
+board, disasters, chronicle, year skips, offline progression.
+Gaps: disease/quarantine, factions/territory, war, guilds, culture blocs,
+settlement specialization, memorials, political map mode.
