@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0117</div>
+<div id="buildNumber">BUILD #0118</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0117</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0118</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -379,7 +379,7 @@ function draw(){
    if(age>=2){ctx.fillStyle='#e8c14a';ctx.beginPath();
     ctx.ellipse(c.x+i*6,c.y+2-hgt,3,6,0,0,7);ctx.fill()}}}
  for(const a of animals){
-  const sc=(a.age!==undefined&&a.age<1)?0.8:1.45;
+  const sc=a.kind==='rabbit'?((a.age!==undefined&&a.age<1)?0.45:0.8):((a.age!==undefined&&a.age<1)?0.8:1.45);
   const col=a.kind==='wolf'?'#5a5a66':a.kind==='fox'?'#d97a2c':'#cfc8bc';
   const dark=a.kind==='wolf'?'#3f3f49':a.kind==='fox'?'#a85a1c':'#a39a8c';
   const bob=Math.sin(performance.now()/180+a.x)*1.2;
@@ -2188,7 +2188,7 @@ function wander(a,mins){
   a.tx=Math.max(60,Math.min(WORLD.w-60,a.x+(Math.random()*500-250)));
   a.ty=Math.max(60,Math.min(WORLD.h-60,a.y+(Math.random()*400-200)))}
  const d=Math.hypot(a.tx-a.x,a.ty-a.y)||1;
- const sp=a.kind==='rabbit'?14:a.kind==='fox'?11:9;
+ const sp=a.kind==='rabbit'?42:a.kind==='fox'?11:9;
  a.x+=(a.tx-a.x)/d*mins*sp;a.y+=(a.ty-a.y)/d*mins*sp}
 function seasonOf(day){const m=Math.floor((((day-1)%360+360)%360)/30);
  // Jan-Feb winter, Mar-May spring, Jun-Aug summer, Sep-Nov autumn, Dec winter
@@ -2251,7 +2251,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=117;
+const MY_BUILD=118;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
