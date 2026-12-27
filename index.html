@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0120</div>
+<div id="buildNumber">BUILD #0121</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0120</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0121</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -243,7 +243,7 @@ function draw(){
    if(pz<0)continue;
    const wx=(lon+180)*22,wy=(90-lat)*22;
    const b=biomeAt(wx,wy);
-   ctx.fillStyle=b==='water'?'#2e6ea8':b==='sand'?'#d9c27a':
+   ctx.fillStyle=b==='water'?'#4d9d9a':b==='sand'?'#d9c27a':
     b==='mountain'?'#cfd6dc':b==='hills'?'#6f9a52':
     b==='dry'?'#b8a95e':b==='forest'?'#2f6b2e':'#5da24e';
    const shade=0.45+0.55*pz;
@@ -266,7 +266,7 @@ function draw(){
  for(let gy=Math.floor(vy0/CELL)*CELL;gy<vy1;gy+=CELL)
  for(let gx=Math.floor(vx0/CELL)*CELL;gx<vx1;gx+=CELL){
   const b=biomeAt(gx+CELL/2,gy+CELL/2);
-  ctx.fillStyle=b==='water'?'#2e6ea8':b==='sand'?'#d9c27a':
+  ctx.fillStyle=b==='water'?'#4d9d9a':b==='sand'?'#d9c27a':
    b==='mountain'?'#8d9299':b==='hills'?'#6f9a52':
    b==='dry'?'#b8a95e':b==='forest'?'#3e7d3c':'#70ad55';
   ctx.fillRect(gx,gy,CELL+1,CELL+1);
@@ -2312,7 +2312,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=120;
+const MY_BUILD=121;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
