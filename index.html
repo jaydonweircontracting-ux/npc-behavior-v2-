@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0387</div>
+<div id="buildNumber">BUILD #0388</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0387</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0388</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -1718,9 +1718,10 @@ function waterCollision(p){
  if(d<1.03){if(d===0){p.x=pond.x-pond.rx*1.03;p.y=pond.y}else{p.x=pond.x+dx/d*pond.rx*1.03;p.y=pond.y+dy/d*pond.ry*1.03}}}
 // ---------- A* pathfinding around water, trees and rocks ----------
 const CELL=40,GW=Math.ceil(WORLD.w/CELL),GH=Math.ceil(WORLD.h/CELL);
-let blockedGrid=null;
+let blockedGrid=null,blockedSig='';
 function blockedAt(x,y){
- if(!blockedGrid){blockedGrid=new Uint8Array(GW*GH);
+ const sig=trees.length+'/'+rocks.length;
+ if(!blockedGrid||sig!==blockedSig){blockedSig=sig;blockedGrid=new Uint8Array(GW*GH);
   for(let cy=0;cy<GH;cy++)for(let cx=0;cx<GW;cx++){
    const px=cx*CELL+20,py=cy*CELL+20;let b=0;
    if(Math.hypot((px-pond.x)/pond.rx,(py-pond.y)/pond.ry)<1.12)b=1;
@@ -1735,42 +1736,73 @@ function lineClear(x1,y1,x2,y2){
  const d=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(d/20));
  for(let i=1;i<n;i++)if(blockedAt(x1+(x2-x1)*i/n,y1+(y2-y1)*i/n))return false;
  return true}
+const pathCache=new Map();
+function nearestFreeCell(cx,cy){
+ if(!blockedAt(cx*CELL+20,cy*CELL+20))return{cx,cy};
+ for(let r=1;r<12;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+  if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
+  const nx=cx+dx,ny=cy+dy;
+  if(nx<0||ny<0||nx>=GW||ny>=GH)continue;
+  if(!blockedAt(nx*CELL+20,ny*CELL+20))return{cx:nx,cy:ny}}
+ return{cx,cy}}
 function findPath(sx,sy,tx,ty){
- if(typeof skipping!=='undefined'&&skipping)return[{x:tx,y:ty}];
+ // Proper A* at all times, including during time skips (the old code
+ // returned a straight line while skipping, so NPCs walked into the
+ // pond/trees, got pushed out by collision and never completed tasks).
  if(lineClear(sx,sy,tx,ty))return[{x:tx,y:ty}];
- const start={cx:Math.min(GW-1,Math.max(0,Math.floor(sx/CELL))),
-  cy:Math.min(GH-1,Math.max(0,Math.floor(sy/CELL)))};
- const goal={cx:Math.min(GW-1,Math.max(0,Math.floor(tx/CELL))),
-  cy:Math.min(GH-1,Math.max(0,Math.floor(ty/CELL)))};
- const key=(x,y)=>y*GW+x,open=[start],came=new Map(),gs=new Map([[key(start.cx,start.cy),0]]);
+ const start=nearestFreeCell(
+  Math.min(GW-1,Math.max(0,Math.floor(sx/CELL))),
+  Math.min(GH-1,Math.max(0,Math.floor(sy/CELL))));
+ const goal=nearestFreeCell(
+  Math.min(GW-1,Math.max(0,Math.floor(tx/CELL))),
+  Math.min(GH-1,Math.max(0,Math.floor(ty/CELL))));
+ const cacheKey=start.cx+','+start.cy+'>'+goal.cx+','+goal.cy+'@'+blockedSig;
+ const cached=pathCache.get(cacheKey);
+ if(cached)return cached.map(p=>({x:p.x,y:p.y}));
+ const key=(x,y)=>y*GW+x;
+ const gs=new Map([[key(start.cx,start.cy),0]]),came=new Map(),closed=new Set();
  const h=(x,y)=>Math.hypot(x-goal.cx,y-goal.cy);
+ // binary heap open list
+ const heap=[{cx:start.cx,cy:start.cy,f:h(start.cx,start.cy)}];
+ const push=n=>{heap.push(n);let i=heap.length-1;
+  while(i>0){const par=(i-1)>>1;if(heap[par].f<=heap[i].f)break;
+   [heap[par],heap[i]]=[heap[i],heap[par]];i=par}};
+ const pop=()=>{const top=heap[0],last=heap.pop();
+  if(heap.length){heap[0]=last;let i=0;
+   for(;;){let l=2*i+1,r=l+1,m=i;
+    if(l<heap.length&&heap[l].f<heap[m].f)m=l;
+    if(r<heap.length&&heap[r].f<heap[m].f)m=r;
+    if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m}}
+  return top};
  let found=null,guard=0;
- while(open.length&&guard++<6000){
-  let bi=0;for(let i=1;i<open.length;i++)
-   if(gs.get(key(open[i].cx,open[i].cy))+h(open[i].cx,open[i].cy)<
-      gs.get(key(open[bi].cx,open[bi].cy))+h(open[bi].cx,open[bi].cy))bi=i;
-  const cur=open.splice(bi,1)[0];
+ while(heap.length&&guard++<20000){
+  const cur=pop(),ck=key(cur.cx,cur.cy);
+  if(closed.has(ck))continue;closed.add(ck);
   if(cur.cx===goal.cx&&cur.cy===goal.cy){found=cur;break}
   for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
    const nx=cur.cx+dx,ny=cur.cy+dy;
    if(nx<0||ny<0||nx>=GW||ny>=GH)continue;
-   const isGoal=nx===goal.cx&&ny===goal.cy;
-   if(!isGoal&&blockedAt(nx*CELL+20,ny*CELL+20))continue;
-   const ng=gs.get(key(cur.cx,cur.cy))+Math.hypot(dx,dy);
-   if(ng<(gs.get(key(nx,ny))??1e9)){gs.set(key(nx,ny),ng);
-    came.set(key(nx,ny),cur);open.push({cx:nx,cy:ny})}}}
+   if(blockedAt(nx*CELL+20,ny*CELL+20))continue;
+   // no corner cutting through blocked orthogonal neighbours
+   if(dx&&dy&&(blockedAt((cur.cx+dx)*CELL+20,cur.cy*CELL+20)||
+               blockedAt(cur.cx*CELL+20,(cur.cy+dy)*CELL+20)))continue;
+   const ng=gs.get(ck)+Math.hypot(dx,dy),nk=key(nx,ny);
+   if(ng<(gs.get(nk)??1e9)){gs.set(nk,ng);came.set(nk,cur);
+    push({cx:nx,cy:ny,f:ng+h(nx,ny)})}}}
  if(!found)return[{x:tx,y:ty}];
  const cells=[];let c=found;
  while(c){cells.push(c);c=came.get(key(c.cx,c.cy))}
  cells.reverse();
- let pts=cells.slice(1).map(c=>({x:c.cx*CELL+20,y:c.cy*CELL+20}))
-  .filter(pt=>!blockedAt(pt.x,pt.y));
- pts.push({x:tx,y:ty});
- // smooth: skip waypoints with a clear line
+ let pts=cells.slice(1).map(c=>({x:c.cx*CELL+20,y:c.cy*CELL+20}));
+ // final approach point: exact target if reachable, else goal cell centre
+ pts.push(lineClear(pts.length?pts[pts.length-1].x:sx,pts.length?pts[pts.length-1].y:sy,tx,ty)
+  ?{x:tx,y:ty}:{x:goal.cx*CELL+20,y:goal.cy*CELL+20});
  const smooth=[];let from={x:sx,y:sy};
  for(let i=0;i<pts.length;i++){
   if(i===pts.length-1||!lineClear(from.x,from.y,pts[i+1].x,pts[i+1].y)){
    smooth.push(pts[i]);from=pts[i]}}
+ if(pathCache.size>400)pathCache.clear();
+ pathCache.set(cacheKey,smooth.map(p=>({x:p.x,y:p.y})));
  return smooth}
 function obstacleCollision(p){
  waterCollision(p);
@@ -1787,20 +1819,26 @@ function walkTo(p,tp,mins){if(!tp||!isFinite(tp.x)||!isFinite(tp.y))return true;
   p.path=findPath(p.x,p.y,tp.x,tp.y);p.pathTarget={x:tp.x,y:tp.y};p.pathAt=totalGameMins}
  if(p.lastPos&&totalGameMins-(p.lastPosAt||0)>=60){
   if(Math.hypot(p.x-p.lastPos.x,p.y-p.lastPos.y)<6){
-   p.path=findPath(p.x,p.y,tp.x,tp.y);p.pathAt=totalGameMins;
-   const a=Math.atan2(p.y-pond.y,p.x-pond.x);
-   p.x+=Math.cos(a)*50;p.y+=Math.sin(a)*50;obstacleCollision(p)}
+   p.path=findPath(p.x,p.y,tp.x,tp.y);p.pathAt=totalGameMins}
   p.lastPos={x:p.x,y:p.y};p.lastPosAt=totalGameMins}
  if(!p.lastPos){p.lastPos={x:p.x,y:p.y};p.lastPosAt=totalGameMins}
- let wp=p.path[0];
- while(wp&&Math.hypot(wp.x-p.x,wp.y-p.y)<20){p.path.shift();wp=p.path[0]}
- if(!wp)wp=tp;
- const dx=wp.x-p.x,dy=wp.y-p.y,d=Math.hypot(dx,dy)||1;
- p.face=Math.atan2(dy,dx);
- let step=Math.min(d,45*mins*(typeof stageSpeed==='function'?stageSpeed(p):1)*
-  (encumbered(p)?0.45:carryWeight(p)>carryCapacity(p)*0.75?0.75:1));
- while(step>0){const inc=Math.min(10,step);step-=inc;
-  p.x+=dx/d*inc;p.y+=dy/d*inc;obstacleCollision(p)}
+ let step=45*mins*(typeof stageSpeed==='function'?stageSpeed(p):1)*
+  (encumbered(p)?0.45:carryWeight(p)>carryCapacity(p)*0.75?0.75:1);
+ // consume the whole step across as many waypoints as it covers,
+ // so long abstract steps actually arrive instead of stopping at wp1
+ while(step>0){
+  let wp=p.path&&p.path[0];
+  while(wp&&Math.hypot(wp.x-p.x,wp.y-p.y)<12){p.path.shift();wp=p.path[0]}
+  if(!wp)wp=tp;
+  const dx=wp.x-p.x,dy=wp.y-p.y,d=Math.hypot(dx,dy);
+  if(d<1)break;
+  p.face=Math.atan2(dy,dx);
+  const move=Math.min(step,d);
+  let rem=move;
+  while(rem>0){const inc=Math.min(10,rem);rem-=inc;
+   p.x+=dx/d*inc;p.y+=dy/d*inc;obstacleCollision(p)}
+  step-=move;
+  if(wp===tp)break}
  return Math.hypot(tp.x-p.x,tp.y-p.y)<30}
 function refreshTabs(p){if(skipping||selectedPerson!==p)return;
  document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';
@@ -3641,7 +3679,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=387;
+const MY_BUILD=388;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
