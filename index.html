@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0060</div>
+<div id="buildNumber">BUILD #0061</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0060</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0061</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -521,8 +521,20 @@ function buildPlan(a,b){
   say(b,b.background+'. What about you?');
   say(a,a.background+'. Right now I\'m learning this place — what grows here, where the water is.');
  }else{
-  say(a,pickLine(a,ra,['Hi '+firstB+', good to see you again.',
-   'Hello '+firstB+'. How have you been?',
+  const bond=relScore(ra),cold=ra.tension>=6,parents=(a.childIds||[]).some(id=>(b.childIds||[]).includes(id));
+  if(cold)say(a,pickLine(a,ra,[firstB+'.','Oh. It is you, '+firstB+'.',
+   'What do you want, '+firstB+'?']));
+  else if(a.partnerId===b.id&&parents)say(a,pickLine(a,ra,[
+   'There you are, '+firstB+'. How is our little one?',
+   'Hi love. I was just thinking about our family.',
+   firstB+', come here. I missed you.']));
+  else if(bond>=8)say(a,pickLine(a,ra,[
+   firstB+'! There is my favourite person.',
+   'Hi '+firstB+'. I always feel better when you are around.']));
+  else if(bond>=5)say(a,pickLine(a,ra,['Hi '+firstB+', good to see you again.',
+   'Hello '+firstB+'. How have you been?']));
+  else say(a,pickLine(a,ra,['Hi '+firstB+'.',
+   'Hello '+firstB+'. How are things?',
    firstB+'! I was wondering how you were getting on.']));
   say(b,ra.lastTopic?'Hi '+firstA+'. Last time we talked about '+ra.lastTopic+'.':
    'Hi '+firstA+'. I\'m doing alright.');
@@ -691,7 +703,9 @@ function buildPlan(a,b){
   say(a,pickLine(a,ra,['I\'m glad we ran into each other, '+firstB+'.',
    'This was nice. We should talk more often.',
    'Take care, '+firstB+'. I\'ll see you soon.']));
-  say(b,b.traits.kindness>=6?'Me too, '+firstA+'. See you soon.':'See you, '+firstA+'.');
+  say(b,ra.tension>=6?'Whatever, '+firstA+'.':
+   a.partnerId===b.id?'Love you, '+firstA+'. See you at our spot.':
+   b.traits.kindness>=6?'Me too, '+firstA+'. See you soon.':'See you, '+firstA+'.');
  }
  return{lines,topic,outcome,share}}
 function endConvo(interrupted){
@@ -702,6 +716,11 @@ function endConvo(interrupted){
   r.met=true;r.conversations++;r.lastTopic=plan.topic;r.lastTalk=totalGameMins;
   r.familiarity+=2;r.friendship+=plan.outcome.friend;r.trust+=plan.outcome.trust;
   r.tension=Math.max(0,r.tension+plan.outcome.tension-(plan.outcome.friend>=3?1:0));
+  if(plan.outcome.tension>=2&&r.tension>=6)
+   p.memories.push('Things feel strained with '+other.name+' lately.');
+  if(plan.outcome.friend>=3&&r.tension===0&&r.friendship>=30&&!r.bondMilestone){
+   r.bondMilestone=true;
+   p.memories.push(other.name+' is one of the most important people in my life.')}
   const fact=other.name.split(' ')[0]+' likes '+other.interests.join(' and ');
   if(!r.facts.includes(fact))r.facts.push(fact);
   p.mood=Math.max(-10,Math.min(10,p.mood+(plan.outcome.friend>=3?2:1)-plan.outcome.tension));
@@ -1164,7 +1183,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=60;
+const MY_BUILD=61;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
