@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0079</div>
+<div id="buildNumber">BUILD #0080</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0079</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0080</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -426,7 +426,9 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
    if(!p.sleeping&&wantsSleep&&!(convo&&(p===convo.a||p===convo.b))){
     if(!p.sleepSpot){
      const fam=people.find(q=>q!==p&&!q.dead&&(q.id===p.partnerId||(p.parentIds||[]).includes(q.id)));
-     let spot=fam?{x:fam.x+35,y:fam.y+25}:{x:p.x,y:p.y};
+     const fire=campfires.find(f=>f.burning);
+     let spot=fire?{x:fire.x+55,y:fire.y+35}:
+      fam?{x:fam.x+35,y:fam.y+25}:{x:p.x,y:p.y};
      if(Math.hypot((spot.x-pond.x)/pond.rx,(spot.y-pond.y)/pond.ry)<1.3)
       spot={x:pond.x-pond.rx-90,y:pond.y+60};
      p.sleepSpot=spot;
@@ -541,6 +543,14 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
    {const hour=gameMinutes/60,dark=hour>=18||hour<6;
     const b=ensureMind(p);
     const nearFire=campfires.find(f=>f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<400);
+    if(dark&&p.age>=13&&nearFire&&nearFire.until-totalGameMins<150&&
+     (p.inventory.Wood||0)>=1&&p.known.fire){
+     p.action='Tending the fire';
+     p.thought='The fire is dying down. I will add wood to keep it going through the night.';
+     p.inventory.Wood--;if(!p.inventory.Wood)delete p.inventory.Wood;
+     nearFire.until+=4*60;
+     p.speech='There. That should keep the fire going.';
+     p.memories.push('Added wood to keep the campfire burning');continue}
     if(dark&&p.age>=13&&b.body.light<=6&&!nearFire){
      if(p.known.fire&&(p.inventory.Wood||0)>=3){
       p.action='Building a campfire';
@@ -1520,7 +1530,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=79;
+const MY_BUILD=80;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
