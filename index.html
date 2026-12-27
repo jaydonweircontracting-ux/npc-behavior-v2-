@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0392</div>
+<div id="buildNumber">BUILD #0393</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0392</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0393</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -92,7 +92,7 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
   btns.forEach(b=>b.disabled=true);
   const slice=()=>{
    const t0=performance.now();
-   while(done<skipMins&&performance.now()-t0<12){
+   while(done<skipMins&&performance.now()-t0<(skipMins>10000?40:12)){
     const part=Math.min(stepSize,skipMins-done);
     drainNeeds(part,stepSize);done+=part}
    button.textContent='Simulating '+Math.round(done/skipMins*100)+'%';
@@ -1897,6 +1897,10 @@ function learn(p,k,tp){
  p.discoveries.push(L[0]+': '+L[1]+' (at '+Math.round(tp.x)+', '+Math.round(tp.y)+')');
  p.memories.push('Inspected '+k+' and learned: '+L[1]);
  p.thought=L[2];refreshTabs(p);unlockIdeas(p)}
+const __prof={};window.__profile=()=>__prof;
+function prof(name,fn){const t=performance.now();const r=fn();
+ const e=__prof[name]||(__prof[name]={ms:0,calls:0,max:0});
+ const d=performance.now()-t;e.ms+=d;e.calls++;if(d>e.max)e.max=d;return r}
 function npcTick(mins){runEvents();
  // separation: nobody stands on each other
  for(let i=0;i<people.length;i++)for(let j=i+1;j<people.length;j++){
@@ -1906,7 +1910,7 @@ function npcTick(mins){runEvents();
   if(d>0&&d<26){const push=(26-d)/2;
    a.x-=dx/d*push;a.y-=dy/d*push;
    b.x+=dx/d*push;b.y+=dy/d*push}}if(typeof people!=='undefined')people.forEach(p=>{ensurePerson(p);if(p.hp<=0)p.dead=true});if(typeof people==='undefined'||typeof trees==='undefined')return;
- totalGameMins+=mins;familyTick(mins);
+ totalGameMins+=mins;prof('familyTick',()=>familyTick(mins));
  if(!skipping||convo||group||totalGameMins%1440<mins){socialTick(mins);groupTick(mins)}people.forEach(waterCollision);
  for(const b of bushes)if(!b.berries&&b.regrowAt&&totalGameMins>=b.regrowAt){b.berries=true;b.regrowAt=0}
  for(const p of people){
@@ -1918,7 +1922,7 @@ function npcTick(mins){runEvents();
     'Day '+gameDay+': '+p.action+
     (p.thought?' — "'+p.thought+'"':''));
    if(p.lastMoments.length>12)p.lastMoments=p.lastMoments.slice(-12)}
-  brainTick(p,mins);
+  prof('brainTick',()=>brainTick(p,mins));
   if(p.gender==='Female'&&p.age>=18){
    const baby=(p.childIds||[]).map(personById)
     .find(c=>c&&!c.dead&&c.age<6&&(c.food<=7||c.water<=7));
@@ -3330,16 +3334,16 @@ function griefTick(){
    q.witnessedDeath=true;refreshTabs(q)}}}
 function familyTick(mins){
  if(typeof people==='undefined')return;
- weatherTick();
- if(!skipping||totalGameMins%720<mins)animalTick(mins);
+ prof('weatherTick',()=>weatherTick());
+ if(!skipping||totalGameMins%720<mins)prof('animalTick',()=>animalTick(mins));
  disasterTick(mins);
  furnaceTick(mins);
- civTick(mins);
+ prof('civTick',()=>civTick(mins));
  if(!skipping||totalGameMins%1440<mins){
   boardTick(mins);societyTick(mins);knowledgeTick(mins);
   deepTimeTick(mins);affectionTick(mins);clothingTick(mins);
   backpackTick(mins);relationshipTick(mins);bathroomTick(mins)}
- farmTick(mins);
+ prof('farmTick',()=>farmTick(mins));
  griefTick();
  campfires=campfires.filter(f=>{if(f.burning&&totalGameMins>f.until)f.burning=false;
   return totalGameMins<f.until+7*1440});
@@ -3702,7 +3706,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=392;
+const MY_BUILD=393;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
