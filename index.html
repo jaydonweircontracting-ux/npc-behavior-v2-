@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0082</div>
+<div id="buildNumber">BUILD #0083</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0082</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0083</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -57,7 +57,8 @@ function updateClock(now){
  const hours=Math.floor(gameMinutes/60),minutes=Math.floor(gameMinutes%60);
  const period=hours<5?'Night':hours<7?'Dawn':hours<12?'Morning':hours<17?'Afternoon':hours<20?'Dusk':'Night';
  clockDate.textContent=months[monthIndex]+' '+dayOfMonth+' · Year '+year;
- clockTime.textContent=String(hours).padStart(2,'0')+':'+String(minutes).padStart(2,'0')+' · '+period;
+ clockTime.textContent=String(hours).padStart(2,'0')+':'+String(minutes).padStart(2,'0')+' · '+period+
+  ' · '+seasonOf(gameDay)+' · '+weather.kind+' '+weather.temp+'°C';
 }
 document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
  button.addEventListener('click',()=>{
@@ -237,6 +238,20 @@ function draw(){
  // subtle world boundary
  ctx.strokeStyle='#d5e8b244';ctx.lineWidth=8;ctx.strokeRect(0,0,WORLD.w,WORLD.h);
  ctx.restore();
+ if(weather.snow>0){ctx.fillStyle='rgba(240,246,255,'+Math.min(0.75,weather.snow*0.09)+')';
+  ctx.fillRect(0,0,canvas.width,canvas.height)}
+ if(weather.kind==='Rain'||weather.kind==='Thunderstorm'){
+  ctx.strokeStyle='rgba(160,190,255,0.5)';ctx.lineWidth=1;ctx.beginPath();
+  for(let i=0;i<90;i++){const x=(i*97+performance.now()/6)%canvas.width,
+   y=(i*61+performance.now()/3)%canvas.height;
+   ctx.moveTo(x,y);ctx.lineTo(x-3,y+12)}ctx.stroke()}
+ if(weather.kind==='Snow'||weather.kind==='Snowstorm'){
+  ctx.fillStyle='rgba(255,255,255,0.85)';
+  for(let i=0;i<110;i++){const x=(i*89+Math.sin(performance.now()/900+i)*20+canvas.width)%canvas.width,
+   y=(i*53+performance.now()/14)%canvas.height;
+   ctx.beginPath();ctx.arc(x,y,2,0,7);ctx.fill()}}
+ if(weather.kind==='Fog'){ctx.fillStyle='rgba(210,220,215,0.35)';
+  ctx.fillRect(0,0,canvas.width,canvas.height)}
  // Day/night: sunset tint, then real darkness with stars and moon.
  const hour=gameMinutes/60;
  let darkness=0;
@@ -1272,7 +1287,11 @@ function mindTick(p,mins){
   const nearFire=campfires.some(f=>f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<260);
   b.body.light=Math.max(0,Math.min(10,b.body.light+
    (!dark?0.8:nearFire?0.7:-0.45)));
-  if(dark&&b.body.light<=2)b.emotions.fear=Math.min(10,b.emotions.fear+0.3)}
+  if(dark&&b.body.light<=2)b.emotions.fear=Math.min(10,b.emotions.fear+0.3);
+  const nearFire2=campfires.some(f=>f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<260);
+  b.body.temperature=Math.max(0,Math.min(10,5+weather.temp/4+(nearFire2?3:0)));
+  if(weather.temp<0&&!nearFire2){b.body.energy=Math.max(0,b.body.energy-0.15);
+   b.body.comfort=Math.max(0,b.body.comfort-0.3)}}
  b.body.stress=Math.max(0,Math.min(10,e.fear*0.6+(p.food<=3?2:0)+(p.water<=3?2:0)+(b.body.energy<=3?2:0)));
  b.body.comfort=Math.max(0,Math.min(10,6-(night?2:0)-(p.food<=3?2:0)+(p.partnerId?1:0)));
  b.body.temperature=night?3:6;
@@ -1475,6 +1494,7 @@ function griefTick(){
    q.witnessedDeath=true;refreshTabs(q)}}}
 function familyTick(mins){
  if(typeof people==='undefined')return;
+ weatherTick();
  griefTick();
  campfires=campfires.filter(f=>{if(f.burning&&totalGameMins>f.until)f.burning=false;
   return totalGameMins<f.until+7*1440});
@@ -1564,16 +1584,42 @@ function familyTick(mins){
  }
 }
 // ---------- save / load ----------
+let weather={kind:'Clear',temp:16,snow:0,wind:2,day:-1};
+function seasonOf(day){const d=((day-1)%360+360)%360;
+ return d<90?'Spring':d<180?'Summer':d<270?'Autumn':'Winter'}
+function weatherTick(){
+ if(weather.day===gameDay)return;
+ weather.day=gameDay;
+ const season=seasonOf(gameDay),r=Math.random();
+ const table={Spring:[['Clear',.4],['Cloudy',.25],['Rain',.25],['Thunderstorm',.1]],
+  Summer:[['Clear',.55],['Cloudy',.15],['Rain',.1],['Thunderstorm',.1],['Heatwave',.1]],
+  Autumn:[['Clear',.3],['Cloudy',.3],['Rain',.25],['Fog',.15]],
+  Winter:[['Clear',.25],['Cloudy',.25],['Snow',.35],['Snowstorm',.15]]}[season];
+ let acc=0;for(const[k,p]of table){acc+=p;if(r<=acc){weather.kind=k;break}}
+ const base={Spring:12,Summer:24,Autumn:10,Winter:-6}[season];
+ weather.temp=Math.round(base+(Math.random()*8-4)-
+  (weather.kind==='Snowstorm'?6:weather.kind==='Heatwave'?8:0));
+ weather.wind=Math.round(1+Math.random()*(weather.kind.includes('storm')?9:4));
+ if(weather.kind==='Snow'||weather.kind==='Snowstorm')
+  weather.snow=Math.min(10,weather.snow+(weather.kind==='Snowstorm'?2.5:1.2));
+ else if(weather.temp>2)weather.snow=Math.max(0,weather.snow-1.5);
+ if(weather.kind==='Snowstorm'||weather.kind==='Thunderstorm')
+  for(const p of people)if(!p.dead&&p.age>=6){
+   p.memories.push('A '+weather.kind.toLowerCase()+' hit on day '+gameDay+
+    '. It was frightening.');
+   const b=ensureMind(p);b.emotions.fear=Math.min(10,b.emotions.fear+2)}
+}
 const SAVE_KEY='npc-behavior-v2-save';
 let skipping=false;
 function saveGame(){if(skipping)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify({
  people,gameMinutes,gameDay,totalGameMins,convoCooldownUntil,
- campfires,beds,trees,bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0}))}))}catch(e){}}
+ weather,campfires,beds,trees,bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0}))}))}catch(e){}}
 function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  const s=JSON.parse(raw);if(!s.people||s.people.length<2)return;
  people=s.people;people.forEach(ensureSocial);
  gameMinutes=s.gameMinutes;gameDay=s.gameDay;totalGameMins=s.totalGameMins||0;
  convoCooldownUntil=s.convoCooldownUntil||0;
+ if(s.weather)weather=s.weather;
  if(s.campfires)campfires=s.campfires;
  if(s.beds)beds=s.beds;
  if(s.trees&&s.trees.length)trees=s.trees;
@@ -1584,7 +1630,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=82;
+const MY_BUILD=83;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
