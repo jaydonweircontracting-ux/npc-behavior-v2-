@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0424</div>
+<div id="buildNumber">BUILD #0425</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0424</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0425</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3974,7 +3974,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=424;
+const MY_BUILD=425;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
@@ -4041,8 +4041,22 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);document.getElemen
   localStorage.setItem('npc-dev-record',JSON.stringify(devRecord.slice(-200)));
   document.getElementById('devLog').textContent=m};
  const queue=JSON.parse(localStorage.getItem('npc-dev-queue')||'[]');
- const renderQueue=()=>{document.getElementById('devQueue').innerHTML=
-  queue.length?queue.map((q,i)=>'<p><span style="color:#2ecc71">\u25cf</span> #'+(i+1)+' ['+q.status+' - recorded] '+q.text.replace(/</g,'&lt;')+'</p>').join(''):'<p>Queue empty</p>'};
+ const renderQueue=()=>{const cat=(title,st,col)=>{
+   const items=queue.map((q,i)=>[q,i]).filter(([q])=>(q.status||'QUEUED')===st);
+   return '<h4>'+title+' ('+items.length+')</h4>'+(items.length?
+    items.map(([q,i])=>'<p><span style="color:'+col+'">\u25cf</span> #'+(i+1)+' '+q.text.replace(/</g,'&lt;')+
+     (st!=='COMPLETED'?' <button data-qdone="'+i+'">Mark completed</button>':'')+
+     (st==='QUEUED'?' <button data-qrecv="'+i+'">Mark received</button>':'')+'</p>').join('')
+    :'<p>None</p>')};
+  document.getElementById('devQueue').innerHTML=
+   cat('Pending','QUEUED','#f1c40f')+cat('Received','RECEIVED','#2ecc71')+
+   cat('Completed','COMPLETED','#3498db');
+  document.querySelectorAll('[data-qdone]').forEach(b=>b.onclick=()=>{
+   queue[+b.dataset.qdone].status='COMPLETED';
+   localStorage.setItem('npc-dev-queue',JSON.stringify(queue));renderQueue()});
+  document.querySelectorAll('[data-qrecv]').forEach(b=>b.onclick=()=>{
+   queue[+b.dataset.qrecv].status='RECEIVED';
+   localStorage.setItem('npc-dev-queue',JSON.stringify(queue));renderQueue()})};
  renderQueue();
  document.getElementById('devPublish').onclick=()=>{
   const t=document.getElementById('devChange').value.trim();if(!t){log('Type a change first');return}
