@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0430</div>
+<div id="buildNumber">BUILD #0431</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0430</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0431</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3543,7 +3543,27 @@ function ignoreTick(mins){if(typeof people==='undefined'||mins<30)return;
     const r=typeof relOf==='function'?relOf(near,p):null;
     if(r)r.tension=(r.tension||0)+2;
     near.memories.push(p.name+' ignored me')}}}}
-function diseaseTick(mins){happinessTick(mins);jobTick(mins);ignoreTick(mins);lodFamilyTick(mins);settlementTick(mins);haulTick(mins);if(typeof people!=='undefined')people.forEach(ensureTraits);
+function feelingTick(mins){if(typeof people==='undefined')return;
+ for(const p of people){if(p.dead||p.age<6)continue;
+  if(Math.random()>mins/240)continue;
+  const near=people.find(q=>q!==p&&!q.dead&&Math.hypot(q.x-p.x,q.y-p.y)<200);
+  let th=null;
+  if(p.sick)th='I feel awful. I hope this sickness passes.';
+  else if(p.warmth>7&&weather.temp<0)th='I am so glad to be warm now.';
+  else if(p.warmth<3)th='I am freezing. I need a fire.';
+  else if(p.food<3)th='I feel weak with hunger.';
+  else if(p.food>8)th='I feel full and content.';
+  else if(p.happiness>0.7)th='Life here is good. I feel happy.';
+  else if(p.happiness<0.3)th='I feel sad. Things are hard here.';
+  else if(near&&p.partner===near.name)th='I am glad '+near.name.split(' ')[0]+' is near.';
+  else if(near&&typeof relOf==='function'&&(relOf(p,near).tension||0)>5)
+   th=near.name.split(' ')[0]+' made me angry. I have not forgotten.';
+  else if(near)th='I wonder what '+near.name.split(' ')[0]+' is thinking.';
+  else if(weather.kind==='Snowstorm')th='This storm is brutal.';
+  else if(settlements.length)th='Our settlement is growing. I feel proud.';
+  if(th){p.thought=th;
+   if(near&&Math.random()<0.3)p.speech=th}}}
+function diseaseTick(mins){happinessTick(mins);jobTick(mins);ignoreTick(mins);feelingTick(mins);lodFamilyTick(mins);settlementTick(mins);haulTick(mins);if(typeof people!=='undefined')people.forEach(ensureTraits);
  // Plague system (video study): spreads by close contact, sick NPCs
  // weaken, recover with immunity or die; healthy avoid the visibly sick.
  if(typeof people==='undefined')return;
@@ -3999,7 +4019,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=430;
+const MY_BUILD=431;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
