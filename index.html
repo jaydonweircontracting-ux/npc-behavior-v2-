@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0445</div>
+<div id="buildNumber">BUILD #0446</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0445</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0446</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -2767,7 +2767,7 @@ function buildPlan(a,b){
   outcome={friend:2,trust:2,tension:0};
  }else if(ra.conversations%4===0){
   const interest=sharedInterest||a.interests.find(i=>canTalk(a,i))||'nature';topic=interest;
-  say(a,pickLine(a,ra,['I keep thinking about '+interest+'. It\'s one of my favourite things.',
+  say(a,Math.random()<0.5?genLine(a,ra):pickLine(a,ra,['I keep thinking about '+interest+'. It\'s one of my favourite things.',
    'You know what I enjoy? '+interest[0].toUpperCase()+interest.slice(1)+'.',
    'I was just thinking about '+interest+' again.']));
   if(b.interests.includes(interest)){say(b,'Mine too. We have that in common, '+firstA+'.');
@@ -4121,7 +4121,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=445;
+const MY_BUILD=446;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
