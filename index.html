@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0298</div>
+<div id="buildNumber">BUILD #0299</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0298</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0299</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -845,6 +845,7 @@ function ensurePerson(p){
  if(p.water===undefined)p.water=10;
  if(!p.traits)p.traits={sociability:5,kindness:5,curiosity:5,
   confidence:5,patience:5};
+ if(!p.opinions)p.opinions={berries:0,pond:0,trees:0,exploring:0};
  if(!p.interests||!p.interests.length)
   p.interests=['nature','people'];
  ensureMind(p);
@@ -3382,7 +3383,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=298;
+const MY_BUILD=299;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
