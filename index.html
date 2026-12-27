@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0064</div>
+<div id="buildNumber">BUILD #0065</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0064</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0065</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -554,11 +554,23 @@ function buildPlan(a,b){
    'Hi '+firstA+'. I\'m doing alright.');
  }
  // choose a real topic from their lives
+ const griefA=a.brain&&a.brain.grief&&totalGameMins<a.brain.grief.until?a.brain.grief:null;
+ const griefB=b.brain&&b.brain.grief&&totalGameMins<b.brain.grief.until?b.brain.grief:null;
+ if(griefA&&griefB&&griefA.forName===griefB.forName){
+  topic='grieving '+griefA.forName.split(' ')[0];
+  say(a,'I keep expecting to see '+griefA.forName.split(' ')[0]+'. Then I remember.');
+  say(b,'Me too, '+firstA+'. Our child should still be here with us.');
+  say(a,'I do not know how to carry this.');
+  say(b,'We carry it together. We will never forget '+
+   griefA.forName.split(' ')[0]+'.');
+  outcome={friend:3,trust:3,tension:0};
+ }
  const pregnant=a.pregnantUntil?a:b.pregnantUntil?b:null;
  const sharedKids=(a.childIds||[]).filter(id=>(b.childIds||[]).includes(id))
   .map(personById).filter(Boolean);
  const youngest=sharedKids.sort((x,y)=>x.age-y.age)[0];
- if(pregnant&&a.partnerId===b.id){
+ if(topic!=='getting to know each other'){}
+ else if(pregnant&&a.partnerId===b.id){
   topic='the baby coming';
   const mother=pregnant,father=mother===a?b:a;
   const v=ra.conversations%3;
@@ -1139,8 +1151,34 @@ function birth(mother,father){
  const rf=relOf(child,father);rf.met=true;rf.familiarity=10;rf.friendship=20;rf.trust=20;
  child.memories.push('Born to '+mother.name+' and '+father.name);
  saveGame();return child}
+function griefTick(){
+ for(const p of people){
+  if(!p.dead||p.deathHandled)continue;
+  p.deathHandled=true;
+  for(const q of people){
+   if(q===p||q.dead)continue;
+   const isParent=(q.childIds||[]).includes(p.id);
+   const isPartner=q.partnerId===p.id;
+   const isChild=(q.parentIds||[]).includes(p.id);
+   const isSibling=(q.parentIds||[]).some(id=>(p.parentIds||[]).includes(id));
+   if(!isParent&&!isPartner&&!isChild&&!isSibling)continue;
+   const b=ensureMind(q);
+   q.mood=Math.max(-10,q.mood-(isParent?9:isPartner?8:6));
+   b.emotions.sadness=10;b.emotions.joy=0;
+   b.grief={forName:p.name,until:totalGameMins+30*1440,
+    relation:isParent?'child':isPartner?'partner':isChild?'parent':'sibling'};
+   q.memories.push(isParent?
+    'My child '+p.name+' died at '+Math.floor(p.age)+'. I will carry this forever.':
+    p.name+' died. I miss them every day.');
+   q.thought=isParent?'My child is gone. '+p.name.split(' ')[0]+
+    ' should still be here.':'I miss '+p.name.split(' ')[0]+'.';
+   if(Math.hypot(q.x-p.x,q.y-p.y)<300)
+    q.speech=isParent?'No... not my baby. Not '+p.name.split(' ')[0]+'.':
+     p.name.split(' ')[0]+'... please wake up.';
+   refreshTabs(q)}}}
 function familyTick(mins){
  if(typeof people==='undefined')return;
+ griefTick();
  for(const p of[...people]){
   if(p.dead)continue;
   ensureSocial(p);
@@ -1203,7 +1241,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=64;
+const MY_BUILD=65;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
