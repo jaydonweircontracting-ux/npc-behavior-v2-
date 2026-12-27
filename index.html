@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0396</div>
+<div id="buildNumber">BUILD #0397</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0396</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0397</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -51,9 +51,9 @@ function drainNeeds(mins,forceStep){if(typeof people==='undefined'||(typeof menu
  while(rem>0&&guard++<300000){const step=Math.min(rem,forceStep||(mins>43200?60:mins>=1440?30:5));rem-=step;gameMinutes+=step;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}const d0=step/(12*60)*10;
   people.forEach(p=>{if(p.dead)return;const rate=10/(12*60)*(p.age<3?0.15:p.age<13?0.4:1);['food','water'].forEach(k=>{const atZero=p[k]<=0?step:Math.max(0,step-p[k]/rate);p[k]=Math.max(0,p[k]-d0*(p.age<3?0.15:p.age<13?0.4:1));p.hp=Math.max(0,p.hp-atZero/(2*60)*10)});if(step>=30&&p.hp>0){ // LOD survival: source must be reachable in step; food depletes a real bush
    const reach=step*20;
-   if(p.water<=2&&p.known&&p.known.pond&&Math.hypot(p.known.pond.x-p.x,p.known.pond.y-p.y)<=reach)p.water=8;
-   if(p.food<=2&&p.inventory&&p.inventory.Berries>0){p.inventory.Berries--;if(!p.inventory.Berries)delete p.inventory.Berries;p.food=Math.min(10,p.food+4)}
-   else if(p.food<=2&&p.known&&p.known['berry bush']&&Math.hypot(p.known['berry bush'].x-p.x,p.known['berry bush'].y-p.y)<=reach){
+   if(p.water<=3.5&&p.known&&p.known.pond&&Math.hypot(p.known.pond.x-p.x,p.known.pond.y-p.y)<=reach)p.water=8;
+   if(p.food<=3.5&&p.inventory&&p.inventory.Berries>0){p.inventory.Berries--;if(!p.inventory.Berries)delete p.inventory.Berries;p.food=Math.min(10,p.food+4)}
+   else if(p.food<=3.5&&p.known&&p.known['berry bush']&&Math.hypot(p.known['berry bush'].x-p.x,p.known['berry bush'].y-p.y)<=reach){
     const bush=(typeof bushes!=='undefined'?bushes:[]).find(b=>b.berries>0&&Math.hypot(b.x-p.x,b.y-p.y)<=reach);
     if(bush){bush.berries--;p.food=Math.min(10,p.food+4)}}}
   if(p.food>3&&p.water>3&&p.hp>0)p.hp=Math.min(10,p.hp+step/360);if(p.hp<=0)p.dead=true});
@@ -3716,7 +3716,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=396;
+const MY_BUILD=397;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
