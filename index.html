@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0299</div>
+<div id="buildNumber">BUILD #0300</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0299</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0300</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -852,13 +852,17 @@ function ensurePerson(p){
  return p}
 window.ensurePerson=ensurePerson;
 // event scheduler: fixed-time future events, deterministic order
-let eventQueue=[];
+let eventQueue=[];let eventSeq=0;let executedEvents=new Set();
 function scheduleEvent(atMins,kind,data){
- eventQueue.push({at:atMins,kind,data});
+ eventQueue.push({id:'ev'+(++eventSeq),at:atMins,kind,data,
+  status:'pending'});
  eventQueue.sort((a,b)=>a.at-b.at)}
 function runEvents(){
  while(eventQueue.length&&eventQueue[0].at<=totalGameMins){
   const e=eventQueue.shift();
+  if(e.id&&executedEvents.has(e.id))continue;
+  if(e.id)executedEvents.add(e.id);
+  e.status='done';
   if(e.kind==='chronicle')chronicleEvent(e.data);
   if(e.kind==='memory'){const p=personById(e.data.id);
    if(p)p.memories.push(e.data.text)}}}
@@ -3345,7 +3349,7 @@ function saveGame(){if(skipping)return;try{
  if(prev)localStorage.setItem(SAVE_KEY+'-backup',prev);
  localStorage.setItem(SAVE_KEY,JSON.stringify({schema:SAVE_SCHEMA,
  people,gameMinutes,gameDay,totalGameMins,convoCooldownUntil,
- weather,campfires,beds,stockpile,hut,extraHuts,chronicle,crops,animals,furnaces,minedOre,board,trees,bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0}))}))}catch(e){}}
+ weather,campfires,beds,stockpile,hut,extraHuts,chronicle,crops,animals,furnaces,minedOre,board,trees,eventQueue,eventSeq,executedEvents:[...executedEvents],bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0}))}))}catch(e){}}
 function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  let s;try{s=JSON.parse(raw)}catch(e){
   const bak=localStorage.getItem(SAVE_KEY+'-backup');
@@ -3367,6 +3371,11 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  if(s.animals)animals=s.animals;
  if(s.furnaces)furnaces=s.furnaces;
  if(s.minedOre)minedOre=s.minedOre;
+ if(Array.isArray(s.eventQueue))eventQueue=s.eventQueue
+  .filter(e=>e&&e.status!=='done');
+ if(s.eventSeq)eventSeq=s.eventSeq;
+ if(Array.isArray(s.executedEvents))
+  executedEvents=new Set(s.executedEvents);
  for(const k of ['Copper ore','Tin ore','Iron ore','Coal','Copper','Tin','Bronze','Iron','Charcoal'])if(stockpile[k]===undefined)stockpile[k]=0;
  for(const bd of beds){const d=drySpot(bd.x,bd.y);bd.x=d.x;bd.y=d.y}
  for(const f of campfires){const d=drySpot(f.x,f.y);f.x=d.x;f.y=d.y}
@@ -3383,7 +3392,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=299;
+const MY_BUILD=300;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
