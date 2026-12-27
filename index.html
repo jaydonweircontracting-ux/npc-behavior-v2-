@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0249</div>
+<div id="buildNumber">BUILD #0250</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0249</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0250</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -638,6 +638,24 @@ function spatialHash(items,cell){
     if(bucket)for(const it of bucket)
      if(Math.hypot(it.x-x,it.y-y)<=r)out.push(it)}
   return out}}}
+// utility AI: score actions, pick highest (deterministic tie-break)
+function utilityPick(p,options){
+ let best=null,bestScore=-1;
+ for(const o of options){
+  const score=o.score(p);
+  if(score>bestScore){bestScore=score;best=o}}
+ return best}
+// benchmark harness (window.__bench)
+window.__bench=function(){
+ const t0=performance.now();
+ for(let i=0;i<2000;i++)lrBiomeAt(i%200,i%150);
+ const biomeMs=performance.now()-t0;
+ const hash=spatialHash(animals,200);
+ const t1=performance.now();
+ for(let i=0;i<2000;i++)hash.near(1000,800,300);
+ return{biome2000ms:Math.round(biomeMs),
+  spatial2000ms:Math.round(performance.now()-t1),
+  people:people.length,animals:animals.length}};
 function generate(){
  rand=rngFactory(seed);trees=[];rocks=[];bushes=[];flowers=[];grass=[];patches=[];
  for(let i=0;i<125;i++)patches.push({x:rand()*WORLD.w,y:rand()*WORLD.h,rx:60+rand()*170,ry:35+rand()*105,h:rand()});
@@ -3108,7 +3126,7 @@ function clockLoop(now){updateClock(now);draw();if(hexView)drawHexView();request
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=249;
+const MY_BUILD=250;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
