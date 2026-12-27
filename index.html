@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0248</div>
+<div id="buildNumber">BUILD #0249</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0248</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0249</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -1247,6 +1247,14 @@ function draw(){
  if((hour>=16&&hour<19)||(hour>=5&&hour<8)){
   const strength=hour<8?Math.max(0,(8-hour)/3):Math.max(0,(hour-16)/3);
   ctx.fillStyle='rgba(255,140,60,'+(strength*.18)+')';ctx.fillRect(0,0,W,H)}
+ // atmospheric fog + ACES-style grade vignette
+ if(weather.kind==='Fog'||weather.kind==='Rain'){
+  ctx.fillStyle='rgba(200,215,225,0.16)';ctx.fillRect(0,0,W,H)}
+ {const vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.45,
+   W/2,H/2,Math.max(W,H)*0.75);
+  vg.addColorStop(0,'rgba(0,0,0,0)');
+  vg.addColorStop(1,'rgba(10,14,24,0.22)');
+  ctx.fillStyle=vg;ctx.fillRect(0,0,W,H)}
  if(darkness>0){
   ctx.fillStyle='rgba(4,8,28,'+darkness+')';ctx.fillRect(0,0,W,H);
   for(const f of campfires)if(f.burning){
@@ -3100,7 +3108,7 @@ function clockLoop(now){updateClock(now);draw();if(hexView)drawHexView();request
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=248;
+const MY_BUILD=249;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
