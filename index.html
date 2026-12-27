@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0061</div>
+<div id="buildNumber">BUILD #0062</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0061</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0062</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -61,7 +61,17 @@ function updateClock(now){
 }
 document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
  button.addEventListener('click',()=>{
-  const skipMins=Number(button.dataset.mins);drainNeeds(skipMins);while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}
+  const skipMins=Number(button.dataset.mins);
+  if(skipMins>50000){ // chunk big skips so the phone browser does not kill the page
+   const label=button.textContent;let done=0;button.disabled=true;
+   const chunk=()=>{const part=Math.min(259200,skipMins-done);
+    drainNeeds(part);done+=part;
+    button.textContent='Simulating '+Math.round(done/skipMins*100)+'%';
+    updateClock(lastClockTick);draw();
+    if(done<skipMins)setTimeout(chunk,0);
+    else{button.textContent=label;button.disabled=false;saveGame()}};
+   chunk();return}
+  drainNeeds(skipMins);while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}
   updateClock(lastClockTick);
   draw();
  });
@@ -340,7 +350,7 @@ function learn(p,k,tp){p.known[k]={x:Math.round(tp.x),y:Math.round(tp.y),source:
  p.discoveries.push(L[0]+': '+L[1]+' (at '+Math.round(tp.x)+', '+Math.round(tp.y)+')');
  p.memories.push('Inspected '+k+' and learned: '+L[1]);
  p.thought=L[2];refreshTabs(p);unlockIdeas(p)}
-function npcTick(mins){if(typeof people==='undefined'||typeof trees==='undefined')return;
+function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp<=0)p.dead=true});if(typeof people==='undefined'||typeof trees==='undefined')return;
  totalGameMins+=mins;familyTick(mins);socialTick(mins);groupTick(mins);people.forEach(waterCollision);
  for(const b of bushes)if(!b.berries&&b.regrowAt&&totalGameMins>=b.regrowAt){b.berries=true;b.regrowAt=0}
  for(const p of people){if(p.dead)continue;brainTick(p,mins);
@@ -908,8 +918,10 @@ function internalThought(p){
  return null}
 function brainTick(p,mins){
  const b=ensureMind(p);
- if(totalGameMins-b.lastBrain<30)return;
+ if(totalGameMins-b.lastBrain<(skipping?240:30))return;
  b.lastBrain=totalGameMins;
+ if(p.memories.length>220)p.memories=p.memories.slice(-200);
+ if(p.conversations.length>20)p.conversations=p.conversations.slice(-20);
  const e=b.emotions,t=p.traits;
  const hour=(typeof gameMinutes!=='undefined'?gameMinutes:480)/60;
  const night=hour>=20||hour<5;
@@ -1183,7 +1195,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=61;
+const MY_BUILD=62;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
