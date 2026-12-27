@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0390</div>
+<div id="buildNumber">BUILD #0391</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0390</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0391</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -1724,8 +1724,8 @@ const CELL=40,GW=Math.ceil(WORLD.w/CELL),GH=Math.ceil(WORLD.h/CELL);
 let blockedGrid=null,blockedSig='';
 function blockedAt(x,y){
  let sig=trees.length+'/'+rocks.length+'/';
- for(let i=0;i<trees.length;i+=7)sig+=Math.round(trees[i].x)+','+Math.round(trees[i].y)+';';
- for(let i=0;i<rocks.length;i+=7)sig+=Math.round(rocks[i].x)+','+Math.round(rocks[i].y)+';';
+ for(let i=0;i<trees.length;i++)sig+=Math.round(trees[i].x)+','+Math.round(trees[i].y)+';';
+ for(let i=0;i<rocks.length;i++)sig+=Math.round(rocks[i].x)+','+Math.round(rocks[i].y)+';';
  if(!blockedGrid||sig!==blockedSig){blockedSig=sig;blockedGrid=new Uint8Array(GW*GH);
   for(let cy=0;cy<GH;cy++)for(let cx=0;cx<GW;cx++){
    const px=cx*CELL+20,py=cy*CELL+20;let b=0;
@@ -3695,7 +3695,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=390;
+const MY_BUILD=391;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
