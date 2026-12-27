@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0127</div>
+<div id="buildNumber">BUILD #0137</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0127</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0137</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -226,6 +226,32 @@ function drawRivers(vx0,vy0,vx1,vy1){
   for(const k of sys.lakes){
    const[x,y]=k.split(',').map(Number);
    ctx.beginPath();ctx.ellipse(x*32+16,y*32+16,44,30,0,0,7);ctx.fill()}}}
+function oreAtTile(x,y){
+ if(elevationAt(x,y)<SEA_LEVEL)return null;
+ const vein=(sd,ox,oy)=>fbm(x*0.045+ox,y*0.045+oy,seed^sd,2);
+ if(vein(0x601d,3,7)>0.78)return'gold';
+ if(vein(0x51de,9,2)>0.76)return'silver';
+ if(vein(0xc09e,5,11)>0.72)return'copper';
+ if(vein(0x1207,13,4)>0.72)return'iron';
+ if(vein(0x7117,7,15)>0.74)return'tin';
+ if(vein(0xc0a1,17,9)>0.70)return'coal';
+ return null}
+// disasters: rare events with chronicle + effects
+let disaster=null;
+function disasterTick(mins){
+ if(disaster){disaster.left-=mins;
+  if(disaster.left<=0){chronicleEvent(disaster.kind+' ended');disaster=null}
+  return}
+ if(Math.random()<mins/1440*0.02){
+  const kind=['Wildfire','Flood','Earthquake','Drought','Blizzard']
+   [Math.floor(Math.random()*5)];
+  disaster={kind,left:1440};
+  chronicleEvent(kind+' struck the land!');
+  for(const p of people)if(!p.dead){
+   p.thought='A '+kind.toLowerCase()+'! We must survive this.';
+   p.memories.push('Survived a '+kind.toLowerCase())}
+  if(kind==='Wildfire')crops=[];
+  if(kind==='Drought')for(const c of crops)c.plantedAt+=1440}}
 function generate(){
  rand=rngFactory(seed);trees=[];rocks=[];bushes=[];flowers=[];grass=[];patches=[];
  for(let i=0;i<125;i++)patches.push({x:rand()*WORLD.w,y:rand()*WORLD.h,rx:60+rand()*170,ry:35+rand()*105,h:rand()});
@@ -460,6 +486,11 @@ function draw(){
     ctx.fillStyle=['#f4df8a','#f5f1e7','#e9a6bd'][Math.floor(r2*3)];
     for(let i=0;i<4;i++){ctx.beginPath();
      ctx.arc(ox-18+i*9,oy+24+((i*13)%8),2.2,0,7);ctx.fill()}}
+   const ore=oreAtTile(Math.floor(ox/32),Math.floor(oy/32));
+   if(ore){ctx.fillStyle=ore==='gold'?'#ffd94d':ore==='silver'?'#e8ecf2':
+    ore==='copper'?'#d97a4c':ore==='iron'?'#b8a89a':ore==='tin'?'#cfd6dc':'#333';
+    for(let i=0;i<4;i++){ctx.beginPath();
+     ctx.arc(ox-8+i*6,oy+18+(i%2)*5,2.6,0,7);ctx.fill()}}
    // grass tufts
    ctx.strokeStyle='rgba(47,110,47,0.55)';ctx.lineWidth=1.6;
    ctx.beginPath();
@@ -2222,6 +2253,7 @@ function familyTick(mins){
  if(typeof people==='undefined')return;
  weatherTick();
  animalTick(mins);
+ disasterTick(mins);
  griefTick();
  campfires=campfires.filter(f=>{if(f.burning&&totalGameMins>f.until)f.burning=false;
   return totalGameMins<f.until+7*1440});
@@ -2506,7 +2538,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=127;
+const MY_BUILD=137;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
