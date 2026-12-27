@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0090</div>
+<div id="buildNumber">BUILD #0091</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0090</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0091</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -218,6 +218,7 @@ function draw(){
  for(const f of flowers){ellipse(f.x,f.y,2.1,2.1,f.c)}
  // characters
  for(const p of people){
+  if(p.inside){ctx.font='600 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText(p.name+' (inside)'+(p.sleeping?' Zzz':''),hut?hut.x:p.x,(hut?hut.y:p.y)-92);continue}
   if(!p.dead){ctx.fillStyle='rgba(255,235,120,0.35)';ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.arc(p.x,p.y,90,p.face-0.5,p.face+0.5);ctx.closePath();ctx.fill()}
   ellipse(p.x,p.y+10,13,5,'#244d32aa');
   const pr=p.age<3?5:p.age<6?7:p.age<13?8:p.age<18?9:10;ellipse(p.x,p.y,pr,pr,p.dead?'#888':p.color,'#f5fff0');
@@ -532,13 +533,15 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
      if(p.partnerId)p.speech='I am getting tired. I think I should rest.'}
     p.action='Finding somewhere to sleep';
     if(walkTo(p,p.sleepSpot,mins)){p.sleeping=true;p.sleepStart=totalGameMins;
+     if(hut&&hut.stage>=3&&Math.hypot(p.x-hut.x,p.y-hut.y)<120){
+      p.inside=true;p.action='Inside the hut, sleeping'}
      p.action='Sleeping';p.speech='';p.thought='Sleeping.'}
     continue}
    if(p.sleeping){
     p.action='Sleeping';p.speech='';
     const morning=hour>=6&&hour<12;
     if(b.body.energy>=9.5||(morning&&b.body.energy>=7)||p.food<=2||p.water<=2){
-     p.sleeping=false;p.sleepSpot=null;
+     p.sleeping=false;p.sleepSpot=null;if(p.inside){p.inside=false;p.x=hut?hut.x:p.x;p.y=hut?hut.y+55:p.y;p.action='Coming out of the hut'}
      b.lastSleepHours=Math.round((totalGameMins-(p.sleepStart||totalGameMins))/60*10)/10;
      dream(p)}
     else continue}}
@@ -735,9 +738,14 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
      p.thought='We need shelter from rain and snow. I will build a hut here, piece by piece.';
      p.memories.push('Started building a wooden hut at camp')}
     if((p.inventory.Wood||0)>=costs[hut.stage]){
+     p.action='Building the '+names[hut.stage];
+     p.thought='Working on the '+names[hut.stage]+'. This takes days of work.';
+     if(Math.hypot(p.x-hut.x,p.y-hut.y)>70){walkTo(p,{x:hut.x-60,y:hut.y+30},mins);continue}
+     hut.progress=(hut.progress||0)+mins;
+     if(hut.progress<1500)continue;
+     hut.progress=0;
      p.inventory.Wood-=costs[hut.stage];
      if(!p.inventory.Wood)delete p.inventory.Wood;
-     p.action='Building the '+names[hut.stage];
      hut.stage++;
      p.speech=hut.stage>=3?'The hut is finished! We have a home.':
       'The '+names[hut.stage-1]+' is done. Next piece.';
@@ -1790,7 +1798,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=90;
+const MY_BUILD=91;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
