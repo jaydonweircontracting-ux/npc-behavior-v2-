@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0270</div>
+<div id="buildNumber">BUILD #0271</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0270</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0271</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -1082,14 +1082,17 @@ function draw(){
   if(!p.dead){ctx.fillStyle='rgba(255,235,120,0.35)';ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.arc(p.x,p.y,90,p.face-0.5,p.face+0.5);ctx.closePath();ctx.fill()}
   ellipse(p.x,p.y+10,13,5,'#244d32aa');
   { // detailed individual human sprite
-   if(!p.look){const h=hash2(p.id||0,(p.name||'').length*7,seed^0x100);
-    const skins=['#f2c9a0','#e8b088','#c98a5e','#9a6238','#6e4526'];
-    const hairs=['#2a1c10','#4a3220','#6e4520','#a87a3a','#c9b458','#8a8a8a','#b04a2a'];
-    const clothes=['#3a6ea8','#a83a4a','#3a8a5a','#8a6ea8','#c9862c','#4a7a8a','#7a4a3a','#5a8a3a'];
-    p.look={skin:skins[Math.floor(h*5)%5],
-     hair:hairs[Math.floor(h*97)%7],hairStyle:Math.floor(h*31)%4,
-     shirt:clothes[Math.floor(h*57)%8],
-     pants:clothes[Math.floor(h*73)%8],
+   if(!p.look){
+    const nameHash=[...(p.name||'')].reduce((a,c)=>a+c.charCodeAt(0)*31,7);
+    const h=hash2(nameHash,p.id||0,seed^0x100);
+    const skins=['#f6d7b8','#f2c9a0','#e8b088','#d99a68','#c98a5e','#b07a4a','#9a6238','#7d4f2c','#6e4526','#54341e'];
+    const hairs=['#14100c','#2a1c10','#4a3220','#6e4520','#8a5a2a','#a87a3a','#c9b458','#e0d090','#8a8a8a','#d8d8d8','#b04a2a','#7a2a1a'];
+    const clothes=['#3a6ea8','#a83a4a','#3a8a5a','#8a6ea8','#c9862c','#4a7a8a','#7a4a3a','#5a8a3a','#b85c8a','#2a8a8a','#c9b458','#5a4a8a','#8a3a2a','#2a5a3a','#d97a3a','#4a4a5a'];
+    let shirtI=Math.floor(h*57)%16,pantsI=Math.floor(h*73)%16;
+    if(pantsI===shirtI)pantsI=(pantsI+5)%16;
+    p.look={skin:skins[Math.floor(h*10)%10],
+     hair:hairs[Math.floor(h*97)%12],hairStyle:Math.floor(h*31)%4,
+     shirt:clothes[shirtI],pants:clothes[pantsI],
      height:0.92+(h*13%1)*0.16,build:0.85+(h*29%1)*0.35}}
    const L=p.look;
    const ageSc=p.age<3?0.42:p.age<6?0.58:p.age<13?0.74:p.age<18?0.9:1;
@@ -3295,7 +3298,7 @@ function clockLoop(now){updateClock(now);draw();if(hexView)drawHexView();request
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=270;
+const MY_BUILD=271;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
