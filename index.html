@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0301</div>
+<div id="buildNumber">BUILD #0302</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0301</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0302</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -2639,10 +2639,29 @@ function socialTick(mins){
  people.forEach(ensureSocial);
  let a,b;
  if(convo){a=convo.a;b=convo.b}
- else{const adults=people.filter(p=>!p.dead&&p.age>=13);
-  outer:for(let i=0;i<adults.length;i++)for(let j=i+1;j<adults.length;j++)
-   if(Math.hypot(adults[i].x-adults[j].x,adults[i].y-adults[j].y)<140){a=adults[i];b=adults[j];break outer}
-  if(!a)return}
+ else{const adults=people.filter(p=>!p.dead&&p.age>=13&&
+   p.food>6&&p.water>6);
+  // every pair eligible, scored by sociability, loneliness, unmet
+  const pairs=[];
+  for(let i=0;i<adults.length;i++)for(let j=i+1;j<adults.length;j++){
+   const d=Math.hypot(adults[i].x-adults[j].x,adults[i].y-adults[j].y);
+   if(d<220){
+    const unmet=!relOf(adults[i],adults[j]).met?4:0;
+    const score=adults[i].traits.sociability+
+     adults[j].traits.sociability+unmet+Math.random()*6-d/60;
+    pairs.push({a:adults[i],b:adults[j],score})}}
+  pairs.sort((x,y)=>y.score-x.score);
+  if(pairs.length){a=pairs[0].a;b=pairs[0].b}
+  else{
+   // loneliest seeks company: walk toward nearest adult
+   const seeker=adults.sort((x,y)=>
+    (y.traits.sociability-x.traits.sociability))[0];
+   if(seeker&&adults.length>1){
+    const near=adults.filter(p=>p!==seeker).sort((x,y)=>
+     Math.hypot(x.x-seeker.x,x.y-seeker.y)-
+     Math.hypot(y.x-seeker.x,y.y-seeker.y))[0];
+    if(near)walkTo(seeker,{x:near.x,y:near.y},mins)}
+   return}}
  if(convo){
   const urgent=[a,b].find(p=>!p.dead&&(p.food<=2||p.water<=2));
   if(urgent&&convo.idx>1&&!convo.interrupting){
@@ -2678,7 +2697,7 @@ function socialTick(mins){
  if(totalGameMins<convoCooldownUntil)return;
  {const h=gameMinutes/60;if(h>=22||h<5)return}
  if(a.food<=6||a.water<=6||b.food<=6||b.water<=6)return;
- if(Math.hypot(b.x-a.x,b.y-a.y)>140)return;
+ if(Math.hypot(b.x-a.x,b.y-a.y)>220)return;
  const initiator=a.traits.sociability>=b.traits.sociability?a:b;
  const other=initiator===a?b:a;
  convo={a:initiator,b:other,initiator,plan:buildPlan(initiator,other),idx:0,timer:0,record:[],interrupting:false};
@@ -3392,7 +3411,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=301;
+const MY_BUILD=302;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
