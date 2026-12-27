@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0150</div>
+<div id="buildNumber">BUILD #0160</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0150</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0160</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -270,6 +270,28 @@ function rollTrait(){
  const r=Math.random();
  return r<0.05?'Giant':r<0.10?'Fast':r<0.15?'Tough':
   r<0.20?'Genius':r<0.24?'Lucky':null}
+// Long Run civilization layer: tech ladder, industry, kingdom
+const TECH=['Fire','Stone tools','Farming','Pottery','Bronze','Iron',
+ 'Writing','Currency','Masonry','Sailing','Engineering','Medicine'];
+function civTick(mins){
+ const alive=people.filter(p=>!p.dead).length;
+ const stage=alive>=40?'Town':alive>=15?'Village':
+  alive>=6?'Homesteads':alive>=3?'Homestead':'Camp';
+ const techIdx=Math.min(TECH.length-1,
+  Math.floor(Math.log2(Math.max(1,alive)))+
+  (hut&&hut.stage>=3?2:0)+(crops.length?1:0));
+ if(window._civStage!==stage){window._civStage=stage;
+  chronicleEvent('Settlement became a '+stage)}
+ if(window._tech!==techIdx){window._tech=techIdx;
+  chronicleEvent('Technology reached: '+TECH[techIdx])}
+ // industry: smelt ore near campfire
+ for(const p of people){
+  if(p.dead||p.age<13)continue;
+  if((p.inventory.Iron||0)>=2&&(p.inventory.Coal||0)>=1){
+   p.inventory.Iron-=2;p.inventory.Coal--;
+   p.inventory['Iron sword']=1;
+   p.speech='An iron sword! Stronger than stone.';
+   p.memories.push('Smelted an iron sword');gainXp(p,'Smithing',20)}}}
 function generate(){
  rand=rngFactory(seed);trees=[];rocks=[];bushes=[];flowers=[];grass=[];patches=[];
  for(let i=0;i<125;i++)patches.push({x:rand()*WORLD.w,y:rand()*WORLD.h,rx:60+rand()*170,ry:35+rand()*105,h:rand()});
@@ -1375,7 +1397,7 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
       'A '+target.kind+'. Meat would feed us.';
      if(Math.hypot(target.x-p.x,target.y-p.y)>42)
       walkTo(p,{x:target.x,y:target.y},mins);
-     else{const dmg=p.inventory['Stone sword']?6:
+     else{const dmg=p.inventory['Iron sword']?10:p.inventory['Stone sword']?6:
        p.inventory['Stone axe']?4:
        p.inventory['Wood sword']?2.5:
        p.inventory['Wood axe']?2:1;
@@ -2345,6 +2367,7 @@ function familyTick(mins){
  weatherTick();
  animalTick(mins);
  disasterTick(mins);
+ civTick(mins);
  griefTick();
  campfires=campfires.filter(f=>{if(f.burning&&totalGameMins>f.until)f.burning=false;
   return totalGameMins<f.until+7*1440});
@@ -2629,7 +2652,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=150;
+const MY_BUILD=160;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
