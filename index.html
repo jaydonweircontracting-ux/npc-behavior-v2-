@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0111</div>
+<div id="buildNumber">BUILD #0112</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0111</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0112</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -2025,33 +2025,80 @@ function animalTick(mins){
  spawnAnimals();
  for(const a of animals){
   if(a.hp<=0)continue;
-  const prey=people.filter(p=>!p.dead)
-   .sort((x,y)=>Math.hypot(x.x-a.x,x.y-a.y)-Math.hypot(y.x-a.x,y.y-a.y))[0];
-  if(a.kind==='wolf'&&prey&&Math.hypot(prey.x-a.x,prey.y-a.y)<420){
-   const d=Math.hypot(prey.x-a.x,prey.y-a.y)||1;
-   a.x+=(prey.x-a.x)/d*mins*2.2;a.y+=(prey.y-a.y)/d*mins*2.2;
-   if(d<34){prey.hp=Math.max(0,prey.hp-mins/30);
-    prey.thought='A wolf is attacking me!';
-    if(prey.hp<=0&&!prey.dead){prey.dead=true;recordDeath(prey);
-     prey.deathRecord.cause='Killed by a wolf'}}
+  a.food=a.food??8;a.water=a.water??8;a.age=(a.age||1)+mins/518400;
+  a.food-=mins/1440*0.8;a.water-=mins/1440*1;
+  if(a.food<=0||a.water<=0)a.hp-=mins/720;
+  const near=people.filter(p=>!p.dead&&
+   Math.hypot(p.x-a.x,p.y-a.y)<300);
+  const prey=near.sort((x,y)=>
+   Math.hypot(x.x-a.x,x.y-a.y)-Math.hypot(y.x-a.x,y.y-a.y))[0];
+  const moveTo=(tx,ty,sp)=>{const d=Math.hypot(tx-a.x,ty-a.y)||1;
+   a.x+=(tx-a.x)/d*mins*sp;a.y+=(ty-a.y)/d*mins*sp;return d};
+  if(a.water<=4){ // drink at pond shore
+   moveTo(pond.x+pond.rx*1.15,pond.y,2);
+   if(Math.hypot(a.x-(pond.x+pond.rx*1.15),a.y-pond.y)<60)a.water=10;
+  }else if(a.kind==='wolf'){
+   const pack=animals.filter(w=>w.kind==='wolf'&&w.hp>0);
+   const animalPrey=animals.filter(o=>o!==a&&o.kind!=='wolf'&&o.hp>0)
+    .sort((x,y)=>Math.hypot(x.x-a.x,x.y-a.y)-Math.hypot(y.x-a.x,y.y-a.y))[0];
+   // group of people scares wolves off unless pack outnumbers + starving
+   const bold=pack.length>=2&&near.length<=1&&a.food<=3;
+   if(near.length>=2&&!bold){
+    moveTo(a.x+(a.x-prey.x),a.y+(a.y-prey.y),2.6);
+   }else if(bold&&prey&&Math.hypot(prey.x-a.x,prey.y-a.y)<500){
+    // coordinated: pack converges on lone NPC from different angles
+    const idx=pack.indexOf(a),ang=idx*2.1;
+    const d=moveTo(prey.x+Math.cos(ang)*30,prey.y+Math.sin(ang)*30,2.3);
+    if(d<50){prey.hp=Math.max(0,prey.hp-mins/40);
+     prey.thought='Wolves! They are surrounding me!';
+     if(prey.hp<=0&&!prey.dead){prey.dead=true;recordDeath(prey);
+      prey.deathRecord.cause='Killed by a wolf pack'}}
+   }else if(animalPrey&&(a.food<=6||
+     Math.hypot(animalPrey.x-a.x,animalPrey.y-a.y)<260)){
+    const d=moveTo(animalPrey.x,animalPrey.y,2.4);
+    if(d<36){animalPrey.hp-=mins/20;
+     if(animalPrey.hp<=0){a.food=10;
+      chronicleEvent('A wolf killed a '+animalPrey.kind)}}
+   }else wander(a,mins);
+  }else if(a.kind==='fox'&&a.food<=5){
+   const rabbit=animals.filter(o=>o.kind==='rabbit'&&o.hp>0)
+    .sort((x,y)=>Math.hypot(x.x-a.x,x.y-a.y)-Math.hypot(y.x-a.x,y.y-a.y))[0];
+   if(rabbit){const d=moveTo(rabbit.x,rabbit.y,2.5);
+    if(d<32){rabbit.hp-=mins/20;if(rabbit.hp<=0)a.food=10}}
+   else wander(a,mins);
   }else{
-   if(!a.tx||Math.hypot(a.tx-a.x,a.ty-a.y)<30){
-    a.tx=Math.max(60,Math.min(WORLD.w-60,a.x+(Math.random()*500-250)));
-    a.ty=Math.max(60,Math.min(WORLD.h-60,a.y+(Math.random()*400-200)))}
-   const d=Math.hypot(a.tx-a.x,a.ty-a.y)||1;
-   const sp=a.kind==='rabbit'?2.4:a.kind==='fox'?1.8:1.4;
-   a.x+=(a.tx-a.x)/d*mins*sp;a.y+=(a.ty-a.y)/d*mins*sp;
-   if(a.kind!=='wolf'&&prey&&Math.hypot(prey.x-a.x,prey.y-a.y)<110){
-    a.x+=(a.x-prey.x)/d*mins*2;a.y+=(a.y-prey.y)/d*mins*2}}
+   if(a.kind==='rabbit'&&a.food<=6)a.food=Math.min(10,a.food+mins/300);
+   if(prey&&Math.hypot(prey.x-a.x,prey.y-a.y)<120)
+    moveTo(a.x+(a.x-prey.x),a.y+(a.y-prey.y),2.6);
+   else wander(a,mins)}
   const dd=Math.hypot((a.x-pond.x)/pond.rx,(a.y-pond.y)/pond.ry);
   if(dd<1.05){a.x=pond.x+(a.x-pond.x)/dd*pond.rx*1.08;
    a.y=pond.y+(a.y-pond.y)/dd*pond.ry*1.08}}
  animals=animals.filter(a=>a.hp>0);
- // respawn slowly
- if(Math.random()<mins/1440*0.5&&animals.length<11)
-  animals.push({kind:Math.random()<0.6?'rabbit':Math.random()<0.7?'fox':'wolf',
-   x:100+Math.random()*2000,y:100+Math.random()*1300,
-   hp:3,tx:0,ty:0})}
+ // reproduction: fed adults of same kind nearby, capped
+ const caps={rabbit:14,fox:7,wolf:5};
+ for(const kind of['rabbit','fox','wolf']){
+  const list=animals.filter(a=>a.kind===kind);
+  if(list.length>=2&&list.length<caps[kind]&&
+   Math.random()<mins/1440*(kind==='rabbit'?0.25:0.08)){
+   const mom=list.find(a=>a.food>5&&a.water>5&&(a.age||1)>=1);
+   if(mom){animals.push({kind,x:mom.x+20,y:mom.y+14,
+    hp:kind==='wolf'?12:kind==='fox'?5:3,tx:0,ty:0,
+    food:8,water:8,age:0});
+    chronicleEvent('A baby '+kind+' was born')}}}
+ // last-resort immigration so species never fully die out
+ for(const kind of['rabbit','fox','wolf']){
+  if(!animals.some(a=>a.kind===kind)&&Math.random()<mins/1440*0.2){
+   animals.push({kind,x:100+Math.random()*2000,y:100+Math.random()*1300,
+    hp:kind==='wolf'?12:kind==='fox'?5:3,tx:0,ty:0,food:8,water:8,age:2});
+   chronicleEvent('A wild '+kind+' wandered into the area')}}}
+function wander(a,mins){
+ if(!a.tx||Math.hypot(a.tx-a.x,a.ty-a.y)<30){
+  a.tx=Math.max(60,Math.min(WORLD.w-60,a.x+(Math.random()*500-250)));
+  a.ty=Math.max(60,Math.min(WORLD.h-60,a.y+(Math.random()*400-200)))}
+ const d=Math.hypot(a.tx-a.x,a.ty-a.y)||1;
+ const sp=a.kind==='rabbit'?2.2:a.kind==='fox'?1.7:1.3;
+ a.x+=(a.tx-a.x)/d*mins*sp;a.y+=(a.ty-a.y)/d*mins*sp}
 function seasonOf(day){const m=Math.floor((((day-1)%360+360)%360)/30);
  // Jan-Feb winter, Mar-May spring, Jun-Aug summer, Sep-Nov autumn, Dec winter
  return m<=1||m===11?'Winter':m<=4?'Spring':m<=7?'Summer':'Autumn'}
@@ -2113,7 +2160,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=111;
+const MY_BUILD=112;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
