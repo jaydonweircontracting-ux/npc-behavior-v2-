@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0269</div>
+<div id="buildNumber">BUILD #0270</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0269</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0270</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -727,6 +727,85 @@ function backpackTick(mins){
     p.thought='Too heavy. Dropping some '+heavy[0].toLowerCase()+
      ' at the stockpile.';
     p.memories.push('Dropped excess '+heavy[0]+' to stay underweight')}}}}
+// perception: sight cone + hearing radius, who is actually around
+function perceive(p){
+ const seen=[],heard=[];
+ for(const q of people){
+  if(q===p||q.dead)continue;
+  const d=Math.hypot(q.x-p.x,q.y-p.y);
+  if(d<180)heard.push(q);
+  if(d<340){
+   let da=Math.atan2(q.y-p.y,q.x-p.x)-p.face;
+   while(da>Math.PI)da-=2*Math.PI;
+   while(da<-Math.PI)da+=2*Math.PI;
+   if(Math.abs(da)<0.9||d<90)seen.push(q)}}
+ return{seen,heard,
+  around:[...new Set([...seen,...heard])]}}
+function peopleContextLine(p){
+ const alive=people.filter(q=>!q.dead);
+ const {around}=perceive(p);
+ const known=alive.filter(q=>q!==p&&
+  p.relationships&&p.relationships[q.id]&&
+  p.relationships[q.id].met);
+ if(alive.length<=2)return 'It is just the two of us out here.';
+ if(around.length>=2)
+  return 'There are '+around.length+' people around us right now.';
+ if(known.length>=2)
+  return 'We are '+alive.length+' people here now. '+
+   'It is starting to feel like a real place.';
+ return 'There are others here. I have met '+known.length+
+  ' of them so far.'}
+window.perceive=perceive;
+function relationshipTick(mins){
+ for(const p of people){
+  if(p.dead||p.age<16)continue;
+  const {around}=perceive(p);
+  for(const q of around){
+   if(q.age<16)continue;
+   const r=p.relationships&&p.relationships[q.id];
+   if(!r)continue;
+   // fighting: high tension + anger can turn violent, can kill
+   if((r.tension||0)>=8&&Math.random()<mins/1440*0.3){
+    const dmg=(p.inventory['Iron sword']?10:p.inventory['Bronze sword']?8:
+     p.inventory['Stone sword']?6:p.inventory['Stone axe']?4:
+     p.inventory['Wood sword']?2.5:1)*(0.5+Math.random());
+    q.hp=Math.max(0,q.hp-dmg);
+    p.speech='Stay away from me, '+q.name.split(' ')[0]+'!';
+    q.speech='You hit me?!';
+    p.memories.push('Fought '+q.name);
+    q.memories.push(p.name+' attacked me');
+    r.tension=Math.max(0,r.tension-3);
+    if(q.hp<=0){q.dead=true;recordDeath(q);
+     p.memories.push('I killed '+q.name);
+     chronicleEvent(p.name+' killed '+q.name+' in a fight')}
+    continue}
+   // cheating: partnered but attracted, secret affair
+   if(p.partnerId&&q.id!==p.partnerId&&!areKin(p,q)&&
+    (r.attraction||0)>=7&&Math.random()<mins/1440*0.05){
+    p.affairId=q.id;
+    p.memories.push('Secretly seeing '+q.name);
+    const partner=personById(p.partnerId);
+    if(partner&&perceive(partner).around.includes(p)&&
+     Math.random()<0.5){
+     partner.speech='What is going on between you two?!';
+     partner.memories.push('Caught '+p.name+' cheating with '+q.name);
+     const pr=partner.relationships[p.id];
+     if(pr)pr.tension=10;
+     if(Math.random()<0.6){
+      partner.partnerId=null;p.partnerId=null;p.affairId=null;
+      partner.memories.push('Left '+p.name+' after the cheating');
+      p.memories.push(partner.name+' left me');
+      chronicleEvent(partner.name+' left '+p.name+' after cheating')}}}}
+  // divorce: partner tension maxed, they split
+  if(p.partnerId){
+   const partner=personById(p.partnerId);
+   const r=partner&&p.relationships&&p.relationships[partner.id];
+   if(partner&&r&&(r.tension||0)>=10&&Math.random()<mins/1440*0.2){
+    p.partnerId=null;partner.partnerId=null;
+    p.memories.push('Split from '+partner.name);
+    partner.memories.push('Split from '+p.name);
+    p.speech='We are done, '+partner.name.split(' ')[0]+'.';
+    chronicleEvent(p.name+' and '+partner.name+' split up')}}}}
 function generate(){
  rand=rngFactory(seed);trees=[];rocks=[];bushes=[];flowers=[];grass=[];patches=[];
  for(let i=0;i<125;i++)patches.push({x:rand()*WORLD.w,y:rand()*WORLD.h,rx:60+rand()*170,ry:35+rand()*105,h:rand()});
@@ -2151,7 +2230,7 @@ function buildPlan(a,b){
   say(b,'I\'m '+b.name+'. '+(b.traits.kindness>=6?'Nice to meet you, '+firstA+'.':'Hello, '+firstA+'.'));
   say(a,'Do you know where we are? I do not remember coming here.');
   say(b,b.traits.confidence>=6?'No. I woke up here too. But we can figure it out.':
-   'No... I woke up here and I do not know why. Have you seen anyone else?');
+   peopleContextLine(a)+' I woke up here and I do not know why.');
   say(a,'No one. Just you. I am still trying to understand this place.');
   say(a,'Where have you come from, '+firstB+'?');
   say(b,(b.parentIds&&b.parentIds.length)?
@@ -2906,6 +2985,7 @@ function familyTick(mins){
  affectionTick(mins);
  clothingTick(mins);
  backpackTick(mins);
+ relationshipTick(mins);
  griefTick();
  campfires=campfires.filter(f=>{if(f.burning&&totalGameMins>f.until)f.burning=false;
   return totalGameMins<f.until+7*1440});
@@ -3215,7 +3295,7 @@ function clockLoop(now){updateClock(now);draw();if(hexView)drawHexView();request
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=269;
+const MY_BUILD=270;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
