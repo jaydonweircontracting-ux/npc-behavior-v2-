@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0264</div>
+<div id="buildNumber">BUILD #0265</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0264</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0265</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -2864,7 +2864,7 @@ function familyTick(mins){
     q.mood=Math.max(-10,q.mood-5);refreshTabs(q)}
    continue}
   // pregnancy and birth
-  if(p.gender==='Female'&&p.partnerId&&p.age>=18&&p.age<=45&&
+  if(p.gender==='Female'&&p.partnerId&&p.age>=19&&p.age<=45&&
    !areKin(p,personById(p.partnerId))){
    const partner=personById(p.partnerId);
    if(partner&&!partner.dead){
@@ -3157,7 +3157,7 @@ function clockLoop(now){updateClock(now);draw();if(hexView)drawHexView();request
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=264;
+const MY_BUILD=265;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
