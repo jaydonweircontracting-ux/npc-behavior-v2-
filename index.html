@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0057</div>
+<div id="buildNumber">BUILD #0058</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0057</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0058</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -436,6 +436,9 @@ function ensureSocial(p){
    trees:Math.floor(Math.random()*11)-5,exploring:Math.floor(Math.random()*11)-5};
   p.mood=0;p.rels={};p.conversations=[];p.speech=''}
  return p}
+function knownAs(p,other){
+ return p.rels&&p.rels[other.name]&&p.rels[other.name].met?
+  other.name.split(' ')[0]:'a stranger'}
 function relOf(p,other){ensureSocial(p);
  if(!p.rels[other.name])p.rels[other.name]={met:false,familiarity:0,trust:0,friendship:0,
   tension:0,conversations:0,lastTopic:'',lastTalk:-9999,facts:[],usedLines:[]};
@@ -704,8 +707,8 @@ function groupTick(mins){
  if(group.phase==='travel'){
   const dLead=Math.hypot(target.x-a.x,target.y-a.y);
   const dFollow=Math.hypot(a.x-b.x,a.y-b.y);
-  b.action='Walking with '+a.name.split(' ')[0];
-  if(dFollow>90){a.action='Waiting for '+b.name.split(' ')[0]}
+  b.action='Walking with '+knownAs(b,a);
+  if(dFollow>90){a.action='Waiting for '+knownAs(a,b)}
   else{a.action='Walking to '+label+' together';
    if(dLead>25)walkTo(a,target,mins)}
   if(dFollow>35)walkTo(b,{x:a.x+30,y:a.y+20},mins);
@@ -746,20 +749,20 @@ function socialTick(mins){
   a.face=Math.atan2(b.y-a.y,b.x-a.x);b.face=Math.atan2(a.y-b.y,a.x-b.x);
   if(d>50){ // approach first: no talking while walking
    const init=convo.initiator,other=init===a?b:a;
-   init.action='Walking to '+other.name.split(' ')[0];
-   other.action='Waiting for '+init.name.split(' ')[0];
+   init.action='Walking to '+knownAs(init,other);
+   other.action=knownAs(other,init)==='a stranger'?'A stranger is approaching':'Waiting for '+knownAs(other,init);
    const step=Math.min(d-45,14*mins);
    init.x+=(other.x-init.x)/d*step;init.y+=(other.y-init.y)/d*step;waterCollision(init);
    return}
   // stopped, facing each other, then talk
-  a.action='Talking with '+b.name.split(' ')[0];
-  b.action='Talking with '+a.name.split(' ')[0];
+  a.action='Talking with '+knownAs(a,b);
+  b.action='Talking with '+knownAs(b,a);
   convo.timer-=mins;
   while(convo.timer<=0){
    if(convo.idx>=convo.plan.lines.length){endConvo(convo.interrupting);return}
    const line=convo.plan.lines[convo.idx++];
    a.speech=line.who===a?line.text:'';b.speech=line.who===b?line.text:'';
-   line.who.thought='Talking with '+(line.who===a?b:a).name.split(' ')[0]+' about '+convo.plan.topic+'.';
+   line.who.thought='Talking with '+knownAs(line.who,line.who===a?b:a)+' about '+convo.plan.topic+'.';
    convo.record.push({speaker:line.who.name.split(' ')[0],text:line.text});
    convo.timer+=12}
   return}
@@ -1091,7 +1094,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=57;
+const MY_BUILD=58;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
