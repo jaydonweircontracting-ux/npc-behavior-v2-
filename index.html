@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0067</div>
+<div id="buildNumber">BUILD #0068</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0067</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0068</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -336,6 +336,7 @@ function renderDiscovery(p){
 const IDEA_DEFS=[
  {id:'store-food',name:'Store extra berries',desc:'Pick more berries than I need now and keep them for later',when:p=>!!p.known['berry bush']},
  {id:'near-water',name:'Stay near water',desc:'Keep the pond close so drinking is never far',when:p=>!!p.known['pond']},
+ {id:'harvest-wood',name:'Harvest wood',desc:'Hit a tree until it falls and collect the wood',when:p=>!!p.known['tree']},
  {id:'stone-tools',name:'Stone tools',desc:'A sharp rock and a stick could make a tool',when:p=>!!p.known['tree']&&!!p.known['rock']},
  {id:'settle',name:'Settle near food and water',desc:'Find a spot between berry bushes and the pond and stay there',when:p=>INSPECT_ORDER.every(k=>p.known[k])}];
 function unlockIdeas(p){for(const d of IDEA_DEFS){
@@ -466,6 +467,35 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
   (p.water<=7&&!p.known['pond'])?'pond':INSPECT_ORDER.find(k=>!p.known[k]);
   if(!next){
    // act on ideas instead of sitting there
+   if(p.ideas.find(i=>i.id==='harvest-wood')&&p.age>=13){
+    if((p.inventory.Sapling||0)>0){
+     p.action='Planting a sapling';
+     p.thought='Planting this sapling so new trees grow and we do not run out.';
+     p.inventory.Sapling--;if(!p.inventory.Sapling)delete p.inventory.Sapling;
+     trees.push({x:p.x+40,y:p.y+30,s:0.18,h:Math.random(),sapling:true});
+     blockedGrid=null;
+     p.memories.push('Planted a sapling');refreshTabs(p);continue}
+    if((p.inventory.Wood||0)<6){
+     const n=nearestObj(p,'tree');
+     if(n&&!n.t.sapling){
+      if(!walkTo(p,n.tp,mins)){p.action='Walking to a tree to harvest wood';
+       p.thought='Heading to a tree. Wood could be useful.';p.chopTimer=0;continue}
+      p.action='Hitting the tree';p.face=Math.atan2(n.t.y-p.y,n.t.x-p.x);
+      p.chopTimer=(p.chopTimer||0)+mins;
+      p.thought='Hitting the tree... it is starting to give.';
+      if(p.chopTimer>=12){p.chopTimer=0;
+       trees=trees.filter(t=>t!==n.t);blockedGrid=null;
+       p.inventory.Wood=(p.inventory.Wood||0)+3;
+       const dropped=Math.random()<0.4;
+       if(dropped)p.inventory.Sapling=(p.inventory.Sapling||0)+1;
+       p.action='Collected 3 wood';
+       p.speech=dropped?'The tree fell. Got 3 wood, and a sapling dropped!':
+        'The tree fell. Got 3 wood.';
+       p.thought='Wood from the tree. '+(dropped?'And a sapling to plant.':'');
+       p.memories.push('Chopped a tree and collected 3 wood'+
+        (dropped?', and a sapling dropped':''));
+       refreshTabs(p)}
+      continue}}}
    if(p.ideas.find(i=>i.id==='store-food')&&(p.inventory.Berries||0)<((p.childIds||[]).length?10:6)){
     const n=nearestObj(p,'berry bush');
     if(n){p.action='Collecting extra berries';p.thought='Storing extra berries for later.';
@@ -1223,6 +1253,8 @@ function griefTick(){
 function familyTick(mins){
  if(typeof people==='undefined')return;
  griefTick();
+ for(const t of trees)if(t.sapling){t.s+=mins/(30*1440)*0.5;
+  if(t.s>=0.68){t.sapling=false;blockedGrid=null}}
  for(const p of[...people]){
   if(p.dead)continue;
   ensureSocial(p);
@@ -1295,12 +1327,13 @@ const SAVE_KEY='npc-behavior-v2-save';
 let skipping=false;
 function saveGame(){if(skipping)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify({
  people,gameMinutes,gameDay,totalGameMins,convoCooldownUntil,
- bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0}))}))}catch(e){}}
+ trees,bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0}))}))}catch(e){}}
 function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  const s=JSON.parse(raw);if(!s.people||s.people.length<2)return;
  people=s.people;people.forEach(ensureSocial);
  gameMinutes=s.gameMinutes;gameDay=s.gameDay;totalGameMins=s.totalGameMins||0;
  convoCooldownUntil=s.convoCooldownUntil||0;
+ if(s.trees&&s.trees.length)trees=s.trees;
  if(s.bushes)s.bushes.forEach((sb,i)=>{if(bushes[i]){bushes[i].berries=sb.berries;bushes[i].regrowAt=sb.regrowAt}});
 }catch(e){}}
 generate();loadGame();resize();setInterval(saveGame,5000);window.saveGame=saveGame;window.walkTo=walkTo;window.findPath=findPath;window.__npc=()=>({people,convo,totalGameMins});addEventListener('resize',resize);
@@ -1308,7 +1341,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=67;
+const MY_BUILD=68;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
