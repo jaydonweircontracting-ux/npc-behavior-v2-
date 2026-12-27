@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0058</div>
+<div id="buildNumber">BUILD #0059</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0058</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0059</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -42,16 +42,16 @@ const clockDate=document.getElementById('gameDate'),clockTime=document.getElemen
 const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
 let gameMinutes=8*60,gameDay=1,lastClockTick=performance.now();
 let selectedPerson=null;
-function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+Math.max(0,Math.min(100,b[1]*10))+'%"></div></div>').join('')}
+function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Energy',(p.brain&&p.brain.body?p.brain.body.energy:10),'#3ddc84'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+Math.max(0,Math.min(100,b[1]*10))+'%"></div></div>').join('')+'<br>'+(p.sleeping?'Sleeping':'Awake')+' · '+(p.action||'')}
 function drainNeeds(mins){if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;let rem=mins,guard=0;const wasSkipping=skipping;if(mins>10000)skipping=true;
- while(rem>0&&guard++<300000){const step=Math.min(rem,rem>1000000?30:rem>50000?15:5);rem-=step;const d0=step/(12*60)*10;
+ while(rem>0&&guard++<300000){const step=Math.min(rem,rem>1000000?30:rem>50000?15:5);rem-=step;gameMinutes+=step;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}const d0=step/(12*60)*10;
   people.forEach(p=>{if(p.dead)return;const rate=10/(12*60)*(p.age<13?0.4:1);['food','water'].forEach(k=>{const atZero=p[k]<=0?step:Math.max(0,step-p[k]/rate);p[k]=Math.max(0,p[k]-d0*(p.age<13?0.4:1));p.hp=Math.max(0,p.hp-atZero/(2*60)*10)});if(p.hp<=0)p.dead=true});
   if(typeof npcTick==='function')npcTick(step)}
  skipping=wasSkipping;if(mins>10000)saveGame();
  if(selectedPerson&&document.getElementById('npcUi').style.display==='block')renderStats(selectedPerson)}
 function updateClock(now){
  const elapsed=Math.max(0,Math.min(1000,now-lastClockTick));lastClockTick=now;
- const mins=elapsed/1000*5;gameMinutes+=mins;drainNeeds(mins);
+ const mins=elapsed/1000*5;drainNeeds(mins);
  while(gameMinutes>=1440){gameMinutes-=1440;gameDay++;}
  const totalDays=gameDay,monthIndex=Math.floor((totalDays-1)/30)%12,dayOfMonth=((totalDays-1)%30)+1,year=Math.floor((totalDays-1)/360)+1;
  const hours=Math.floor(gameMinutes/60),minutes=Math.floor(gameMinutes%60);
@@ -61,7 +61,7 @@ function updateClock(now){
 }
 document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
  button.addEventListener('click',()=>{
-  const skipMins=Number(button.dataset.mins);gameMinutes+=skipMins;drainNeeds(skipMins);while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}
+  const skipMins=Number(button.dataset.mins);drainNeeds(skipMins);while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}
   updateClock(lastClockTick);
   draw();
  });
@@ -139,7 +139,7 @@ function draw(){
   ellipse(p.x,p.y+10,13,5,'#244d32aa');
   const pr=p.age<3?5:p.age<6?7:p.age<13?8:p.age<18?9:10;ellipse(p.x,p.y,pr,pr,p.dead?'#888':p.color,'#f5fff0');
   ellipse(p.x-3,p.y-4,3,3,'#ffffffaa');
-  ctx.font='600 13px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#315c38';ctx.strokeText(p.name,p.x,p.y-18);ctx.fillStyle='#fff';ctx.fillText(p.name,p.x,p.y-18);
+  ctx.font='600 13px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#315c38';ctx.strokeText(p.name,p.x,p.y-18);ctx.fillStyle='#fff';ctx.fillText(p.name+(p.sleeping?'  Zzz':''),p.x,p.y-18);
   if(!p.dead){let ly=p.y-34;
    const wrap=t=>{const words=String(t).split(' '),lines=[];let cur='';
     for(const w of words){if((cur+' '+w).trim().length>26){lines.push(cur.trim());cur=w}else cur+=' '+w}
@@ -347,10 +347,31 @@ function npcTick(mins){if(typeof people==='undefined'||typeof trees==='undefined
   if(convo&&(p===convo.a||p===convo.b))continue;
   if(group&&(p===group.a||p===group.b))continue;
   {const b=ensureMind(p),hour=(typeof gameMinutes!=='undefined'?gameMinutes:480)/60;
-   if(!p.sleeping&&p.age>=6&&b.body.energy<=3&&p.food>2&&p.water>2)p.sleeping=true;
+   const nightTime=hour>=20||hour<5;
+   const tiredAt=p.age<13?5:p.age>=65?4:3;
+   const wantsSleep=p.age>=3&&p.food>2&&p.water>2&&
+    (b.body.energy<=tiredAt||(nightTime&&b.body.energy<=6.5));
+   if(!p.sleeping&&wantsSleep&&!(convo&&(p===convo.a||p===convo.b))){
+    if(!p.sleepSpot){
+     const fam=people.find(q=>q!==p&&!q.dead&&(q.id===p.partnerId||(p.parentIds||[]).includes(q.id)));
+     let spot=fam?{x:fam.x+35,y:fam.y+25}:{x:p.x,y:p.y};
+     if(Math.hypot((spot.x-pond.x)/pond.rx,(spot.y-pond.y)/pond.ry)<1.3)
+      spot={x:pond.x-pond.rx-90,y:pond.y+60};
+     p.sleepSpot=spot;
+     p.thought=b.body.energy<=2?'I am exhausted. I need to sleep now.':
+      'I am getting tired. I should find somewhere safe to sleep.';
+     if(p.partnerId)p.speech='I am getting tired. I think I should rest.'}
+    p.action='Finding somewhere to sleep';
+    if(walkTo(p,p.sleepSpot,mins)){p.sleeping=true;p.sleepStart=totalGameMins;
+     p.action='Sleeping';p.speech='';p.thought='Sleeping.'}
+    continue}
    if(p.sleeping){
     p.action='Sleeping';p.speech='';
-    if(b.body.energy>=9||p.food<=2||p.water<=2){p.sleeping=false;dream(p)}
+    const morning=hour>=6&&hour<12;
+    if(b.body.energy>=9.5||(morning&&b.body.energy>=7)||p.food<=2||p.water<=2){
+     p.sleeping=false;p.sleepSpot=null;
+     b.lastSleepHours=Math.round((totalGameMins-(p.sleepStart||totalGameMins))/60*10)/10;
+     dream(p)}
     else continue}}
   if(p.age<13){ // children stay near parents and depend on them
    const parent=(p.parentIds||[]).map(personById).filter(q=>q&&!q.dead)
@@ -768,6 +789,7 @@ function socialTick(mins){
   return}
  if(a.dead||b.dead)return;
  if(totalGameMins<convoCooldownUntil)return;
+ {const h=gameMinutes/60;if(h>=22||h<5)return}
  if(a.food<=6||a.water<=6||b.food<=6||b.water<=6)return;
  if(Math.hypot(b.x-a.x,b.y-a.y)>140)return;
  const initiator=a.traits.sociability>=b.traits.sociability?a:b;
@@ -825,7 +847,7 @@ function internalThought(p){
    'I still do not know how any of this began.';
  return null}
 function brainTick(p,mins){
- const b=ensureBrain(p);
+ const b=ensureMind(p);
  if(totalGameMins-b.lastBrain<30)return;
  b.lastBrain=totalGameMins;
  const e=b.emotions,t=p.traits;
@@ -902,7 +924,10 @@ function mindTick(p,mins){
  const b=ensureMind(p),e=b.emotions,hour=(typeof gameMinutes!=='undefined'?gameMinutes:480)/60;
  const night=hour>=20||hour<5;
  // bodily signals
- b.body.energy=Math.max(0,Math.min(10,b.body.energy+(p.sleeping?1.4:-0.35)));
+ const act=p.action||'';
+ const cost=p.sleeping?0.45:/Walking|Heading|Exploring|Collecting|Going|Seeking/.test(act)?-0.32:
+  /Picking|Gathering|Inspecting/.test(act)?-0.25:/Talking/.test(act)?-0.15:-0.12;
+ b.body.energy=Math.max(0,Math.min(10,b.body.energy+cost*(p.age<13||p.age>=65?1.25:1)));
  b.body.pain=Math.max(0,10-p.hp);
  b.body.stress=Math.max(0,Math.min(10,e.fear*0.6+(p.food<=3?2:0)+(p.water<=3?2:0)+(b.body.energy<=3?2:0)));
  b.body.comfort=Math.max(0,Math.min(10,6-(night?2:0)-(p.food<=3?2:0)+(p.partnerId?1:0)));
@@ -1094,7 +1119,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=58;
+const MY_BUILD=59;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
