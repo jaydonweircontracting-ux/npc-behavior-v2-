@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0275</div>
+<div id="buildNumber">BUILD #0276</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0275</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0276</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3258,16 +3258,16 @@ function seasonOf(day){const m=Math.floor((((day-1)%360+360)%360)/30);
 function weatherTick(){
  if(weather.day===gameDay)return;
  weather.day=gameDay;
- const season=seasonOf(gameDay),r=Math.random();
+ const season=seasonOf(gameDay),r=simRandom('weather');
  const table={Spring:[['Clear',.4],['Cloudy',.25],['Rain',.25],['Thunderstorm',.1]],
   Summer:[['Clear',.55],['Cloudy',.15],['Rain',.1],['Thunderstorm',.1],['Heatwave',.1]],
   Autumn:[['Clear',.3],['Cloudy',.3],['Rain',.25],['Fog',.15]],
   Winter:[['Clear',.25],['Cloudy',.25],['Snow',.35],['Snowstorm',.15]]}[season];
  let acc=0;for(const[k,p]of table){acc+=p;if(r<=acc){weather.kind=k;break}}
  const base={Spring:12,Summer:24,Autumn:10,Winter:-6}[season];
- weather.temp=Math.round(base+(Math.random()*8-4)-
+ weather.temp=Math.round(base+(simRandom('weather')*8-4)-
   (weather.kind==='Snowstorm'?6:weather.kind==='Heatwave'?8:0));
- weather.wind=Math.round(1+Math.random()*(weather.kind.includes('storm')?9:4));
+ weather.wind=Math.round(1+simRandom('weather')*(weather.kind.includes('storm')?9:4));
  if(weather.kind==='Snow'||weather.kind==='Snowstorm')
   weather.snow=Math.min(10,weather.snow+(weather.kind==='Snowstorm'?2.5:1.2));
  else if(weather.temp>2)weather.snow=Math.max(0,weather.snow-1.5);
@@ -3325,7 +3325,7 @@ function clockLoop(now){updateClock(now);draw();if(hexView)drawHexView();request
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=275;
+const MY_BUILD=276;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
