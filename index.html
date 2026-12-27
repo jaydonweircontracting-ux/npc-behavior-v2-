@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0062</div>
+<div id="buildNumber">BUILD #0063</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0062</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0063</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -527,6 +527,10 @@ function buildPlan(a,b){
    'Hello. I\'m '+firstA+'. I haven\'t seen you around here before.',
    'Hi, I\'m '+a.name+'. What\'s your name?']));
   say(b,'I\'m '+b.name+'. '+(b.traits.kindness>=6?'Nice to meet you, '+firstA+'.':'Hello, '+firstA+'.'));
+  say(a,'Do you know where we are? I do not remember coming here.');
+  say(b,b.traits.confidence>=6?'No. I woke up here too. But we can figure it out.':
+   'No... I woke up here and I do not know why. Have you seen anyone else?');
+  say(a,'No one. Just you. I am still trying to understand this place.');
   say(a,'Where have you come from, '+firstB+'?');
   say(b,b.background+'. What about you?');
   say(a,a.background+'. Right now I\'m learning this place — what grows here, where the water is.');
@@ -591,7 +595,9 @@ function buildPlan(a,b){
   outcome={friend:2,trust:2,tension:0};
  }
  const shareK=(!pregnant&&!youngest)?INSPECT_ORDER.find(k=>(a.known[k]&&!b.known[k])||(b.known[k]&&!a.known[k])):null;
- const sharedInterest=a.interests.find(i=>b.interests.includes(i));
+ const canTalk=(p,i)=>i==='building'||i==='making tools'?
+   !!(p.known.tree&&p.known.rock):i==='animals'?false:true;
+ const sharedInterest=a.interests.find(i=>b.interests.includes(i)&&canTalk(a,i)&&canTalk(b,i));
  if(topic!=='getting to know each other'){/* baby/child topic already set */}
  else if(shareK){
   const teacher=a.known[shareK]?a:b,learner=teacher===a?b:a;
@@ -626,13 +632,13 @@ function buildPlan(a,b){
   bb.questionCount++;ba.questionCount++;
   outcome={friend:2,trust:2,tension:0};
  }else if(ra.conversations%4===0){
-  const interest=sharedInterest||a.interests[ra.conversations%a.interests.length];topic=interest;
+  const interest=sharedInterest||a.interests.find(i=>canTalk(a,i))||'nature';topic=interest;
   say(a,pickLine(a,ra,['I keep thinking about '+interest+'. It\'s one of my favourite things.',
    'You know what I enjoy? '+interest[0].toUpperCase()+interest.slice(1)+'.',
    'I was just thinking about '+interest+' again.']));
   if(b.interests.includes(interest)){say(b,'Mine too. We have that in common, '+firstA+'.');
    outcome={friend:2,trust:1,tension:0}}
-  else{say(b,'Really? I\'m more into '+b.interests[0]+' myself.');
+  else{say(b,'Really? I\'m more into '+(b.interests.find(i=>canTalk(b,i))||'nature')+' myself.');
    say(a,a.traits.curiosity>=5?'Tell me about that sometime. I\'d like to understand it.':
     'Fair enough. We\'re different that way.');
    outcome={friend:1,trust:1,tension:b.traits.patience<=3?1:0}}
@@ -1195,7 +1201,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=62;
+const MY_BUILD=63;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
