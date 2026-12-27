@@ -26,15 +26,15 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0055</div>
+<div id="buildNumber">BUILD #0056</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0055</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0056</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
 <div id="menuMsg"></div></div>
 <div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-mins="60">+1 hr</button><button data-mins="600">+10 hr</button><button data-mins="1440">+1 Day</button><button data-mins="518400">+1 Year</button><button data-mins="5184000">+10 Years</button><button id="hideSkip">Hide</button><button id="saveBtn">Save</button><button id="menuBtn">Menu</button></div></div>
-<div id='liveMsg'>checking…</div><div id='npcUi'><button id='npcClose'>✕</button><b id='npcName'></b><div class='tabs'><button id='tabStats'>Stats</button><button id='tabInv'>Inventory</button><button id='tabMem'>Memory</button><button id='tabDisc'>Discovery</button><button id='tabThought'>Thoughts</button><button id='tabFeel'>Feelings</button><button id='tabRel'>Relationship</button><button id='tabConv'>Conversation</button><button id='tabGoals'>Goals</button><button id='tabPri'>Priority</button><button id='tabCraft'>Crafting</button><button id='tabStudy'>Study</button><button id='tabCombat'>Combat</button><button id='tabSkills'>Skills</button><button id='tabStatPts'>Stat Points</button></div><div id='npcInfo'></div><div id='npcInv' style='display:none'>Empty</div><div id='npcMem' style='display:none'>No memories</div><div id='npcDisc' style='display:none'>No discoveries</div><div id='npcThought' style='display:none'>—</div><div id='npcFeel' style='display:none'>—</div><div id='npcRel' style='display:none'>No relationships</div><div id='npcConv' style='display:none'>No conversation</div><div id='npcGoals' style='display:none'>No goals</div><div id='npcPri' style='display:none'>1. Stay alive — HP not hitting 0</div><div id='npcCraft' style='display:none'>Nothing to craft</div><div id='npcStudy' style='display:none'>Nothing studied</div><div id='npcCombat' style='display:none'>Combat Level 1</div><div id='npcSkills' style='display:none'>No skills yet</div><div id='npcStatPts' style='display:none'>—</div></div><script>
+<div id='liveMsg'>checking…</div><div id='npcUi'><button id='npcClose'>✕</button><b id='npcName'></b><div class='tabs'><button id='tabStats'>Stats</button><button id='tabInv'>Inventory</button><button id='tabMem'>Memory</button><button id='tabDisc'>Discovery</button><button id='tabThought'>Thoughts</button><button id='tabFeel'>Feelings</button><button id='tabBrain'>Brain</button><button id='tabRel'>Relationship</button><button id='tabConv'>Conversation</button><button id='tabGoals'>Goals</button><button id='tabPri'>Priority</button><button id='tabCraft'>Crafting</button><button id='tabStudy'>Study</button><button id='tabCombat'>Combat</button><button id='tabSkills'>Skills</button><button id='tabStatPts'>Stat Points</button></div><div id='npcInfo'></div><div id='npcInv' style='display:none'>Empty</div><div id='npcMem' style='display:none'>No memories</div><div id='npcDisc' style='display:none'>No discoveries</div><div id='npcThought' style='display:none'>—</div><div id='npcFeel' style='display:none'>—</div><div id='npcBrain' style='display:none'>—</div><div id='npcRel' style='display:none'>No relationships</div><div id='npcConv' style='display:none'>No conversation</div><div id='npcGoals' style='display:none'>No goals</div><div id='npcPri' style='display:none'>1. Stay alive — HP not hitting 0</div><div id='npcCraft' style='display:none'>Nothing to craft</div><div id='npcStudy' style='display:none'>Nothing studied</div><div id='npcCombat' style='display:none'>Combat Level 1</div><div id='npcSkills' style='display:none'>No skills yet</div><div id='npcStatPts' style='display:none'>—</div></div><script>
 (()=>{
 const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
 let W=0,H=0,dpr=1,seed=73421,camera={x:1100,y:760,zoom:1},drag=null;
@@ -186,15 +186,15 @@ canvas.addEventListener('pointerup',e=>{endPointer(e);
   const p=people.find(p=>Math.hypot(p.x-w.x,p.y-w.y)<40);
   if(p){selectedPerson=p;document.getElementById('npcName').textContent=p.name+' · '+p.gender+' · Age '+Math.floor(p.age)+' · '+lifeStage(p);
    document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+(b[1]*10)+'%"></div></div>').join('');
-   document.getElementById('npcStatPts').innerHTML='STR '+p.str+'<br>DEX '+p.dex+'<br>LUCK '+p.luck+'<br>INT '+p.int+'<br>Stat Points: '+p.statPoints+' (5 per combat level)';document.getElementById('npcSkills').innerHTML=['Attack','Strength','Defence','Hitpoints','Ranged','Prayer','Magic','Cooking','Woodcutting','Fletching','Fishing','Firemaking','Crafting','Smithing','Mining','Herblore','Agility','Thieving','Slayer','Farming','Runecraft','Hunter','Construction'].map(k=>k+' 1').join('<br>');document.getElementById('npcCombat').textContent='Combat Level '+p.combatLevel;document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';document.getElementById('npcDisc').innerHTML=renderDiscovery(p);document.getElementById('npcThought').textContent=p.thought||'—';document.getElementById('npcGoals').innerHTML=renderGoals(p);document.getElementById('npcRel').innerHTML=renderRel(p);document.getElementById('npcConv').innerHTML=renderConv(p);document.getElementById('npcFeel').innerHTML=renderFeelings(p);document.getElementById('npcInv').textContent=Object.keys(p.inventory).length?JSON.stringify(p.inventory):'Empty';
+   document.getElementById('npcStatPts').innerHTML='STR '+p.str+'<br>DEX '+p.dex+'<br>LUCK '+p.luck+'<br>INT '+p.int+'<br>Stat Points: '+p.statPoints+' (5 per combat level)';document.getElementById('npcSkills').innerHTML=['Attack','Strength','Defence','Hitpoints','Ranged','Prayer','Magic','Cooking','Woodcutting','Fletching','Fishing','Firemaking','Crafting','Smithing','Mining','Herblore','Agility','Thieving','Slayer','Farming','Runecraft','Hunter','Construction'].map(k=>k+' 1').join('<br>');document.getElementById('npcCombat').textContent='Combat Level '+p.combatLevel;document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';document.getElementById('npcDisc').innerHTML=renderDiscovery(p);document.getElementById('npcThought').textContent=p.thought||'—';document.getElementById('npcGoals').innerHTML=renderGoals(p);document.getElementById('npcRel').innerHTML=renderRel(p);document.getElementById('npcConv').innerHTML=renderConv(p);document.getElementById('npcFeel').innerHTML=renderFeelings(p);document.getElementById('npcBrain').innerHTML=renderBrain(p);document.getElementById('npcInv').textContent=Object.keys(p.inventory).length?JSON.stringify(p.inventory):'Empty';
    document.getElementById('npcUi').style.display='block'}}
  tapStart=null});
-const showTab=id=>['npcInfo','npcInv','npcMem','npcDisc','npcThought','npcFeel','npcRel','npcConv','npcGoals','npcPri','npcCraft','npcStudy','npcCombat','npcSkills','npcStatPts'].forEach(x=>document.getElementById(x).style.display=x===id?'block':'none');
+const showTab=id=>['npcInfo','npcInv','npcMem','npcDisc','npcThought','npcFeel','npcBrain','npcRel','npcConv','npcGoals','npcPri','npcCraft','npcStudy','npcCombat','npcSkills','npcStatPts'].forEach(x=>document.getElementById(x).style.display=x===id?'block':'none');
 document.getElementById('tabStats').onclick=()=>showTab('npcInfo');
 document.getElementById('tabInv').onclick=()=>showTab('npcInv');
 document.getElementById('tabMem').onclick=()=>showTab('npcMem');
 document.getElementById('tabDisc').onclick=()=>showTab('npcDisc');
-document.getElementById('tabThought').onclick=()=>showTab('npcThought');document.getElementById('tabFeel').onclick=()=>showTab('npcFeel');document.getElementById('tabRel').onclick=()=>showTab('npcRel');document.getElementById('tabConv').onclick=()=>showTab('npcConv');document.getElementById('tabGoals').onclick=()=>showTab('npcGoals');document.getElementById('tabPri').onclick=()=>showTab('npcPri');document.getElementById('tabCraft').onclick=()=>showTab('npcCraft');document.getElementById('tabStudy').onclick=()=>showTab('npcStudy');document.getElementById('tabCombat').onclick=()=>showTab('npcCombat');document.getElementById('tabSkills').onclick=()=>showTab('npcSkills');document.getElementById('tabStatPts').onclick=()=>showTab('npcStatPts');document.getElementById('npcClose').onclick=()=>document.getElementById('npcUi').style.display='none';canvas.addEventListener('pointercancel',endPointer);
+document.getElementById('tabThought').onclick=()=>showTab('npcThought');document.getElementById('tabFeel').onclick=()=>showTab('npcFeel');document.getElementById('tabBrain').onclick=()=>showTab('npcBrain');document.getElementById('tabRel').onclick=()=>showTab('npcRel');document.getElementById('tabConv').onclick=()=>showTab('npcConv');document.getElementById('tabGoals').onclick=()=>showTab('npcGoals');document.getElementById('tabPri').onclick=()=>showTab('npcPri');document.getElementById('tabCraft').onclick=()=>showTab('npcCraft');document.getElementById('tabStudy').onclick=()=>showTab('npcStudy');document.getElementById('tabCombat').onclick=()=>showTab('npcCombat');document.getElementById('tabSkills').onclick=()=>showTab('npcSkills');document.getElementById('tabStatPts').onclick=()=>showTab('npcStatPts');document.getElementById('npcClose').onclick=()=>document.getElementById('npcUi').style.display='none';canvas.addEventListener('pointercancel',endPointer);
 canvas.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,e.deltaY<0?1.1:1/1.1)},{passive:false});
 const LEARN={'grass':['Grass','soft ground cover, grows everywhere','Grass under my feet. It grows everywhere.'],
 'bush':['Bush','leafy shrub, no fruit on it','Just leaves, nothing to eat on that one.'],
@@ -319,7 +319,7 @@ function refreshTabs(p){if(skipping||selectedPerson!==p)return;
  document.getElementById('npcGoals').innerHTML=renderGoals(p);
  document.getElementById('npcRel').innerHTML=renderRel(p);
  document.getElementById('npcConv').innerHTML=renderConv(p);
- document.getElementById('npcFeel').innerHTML=renderFeelings(p)}
+ document.getElementById('npcFeel').innerHTML=renderFeelings(p);document.getElementById('npcBrain').innerHTML=renderBrain(p)}
 function renderDiscovery(p){
  const list=INSPECT_ORDER.map(k=>(p.known[k]?'✓ ':'○ ')+LEARN[k][0]).join('<br>');
  return list+'<br>'+INSPECT_ORDER.filter(k=>p.known[k]).map(k=>LEARN[k][0]+': '+(p.known[k].source||'discovered myself')).join('<br>')+(p.discoveries.length?'<br><br>'+p.discoveries.join('<br>'):'')}
@@ -346,6 +346,12 @@ function npcTick(mins){if(typeof people==='undefined'||typeof trees==='undefined
  for(const p of people){if(p.dead)continue;brainTick(p,mins);
   if(convo&&(p===convo.a||p===convo.b))continue;
   if(group&&(p===group.a||p===group.b))continue;
+  {const b=ensureMind(p),hour=(typeof gameMinutes!=='undefined'?gameMinutes:480)/60;
+   if(!p.sleeping&&p.age>=6&&b.body.energy<=3&&p.food>2&&p.water>2)p.sleeping=true;
+   if(p.sleeping){
+    p.action='Sleeping';p.speech='';
+    if(b.body.energy>=9||p.food<=2||p.water<=2){p.sleeping=false;dream(p)}
+    else continue}}
   if(p.age<13){ // children stay near parents and depend on them
    const parent=(p.parentIds||[]).map(personById).filter(q=>q&&!q.dead)
     .sort((x,y)=>Math.hypot(x.x-p.x,x.y-p.y)-Math.hypot(y.x-p.x,y.y-p.y))[0];
@@ -508,6 +514,16 @@ function buildPlan(a,b){
    'Not yet. I\'ll remember that.');
   say(teacher,'It\'s over at about '+teacher.known[shareK].x+', '+teacher.known[shareK].y+'. Worth the walk.');
   outcome={friend:3,trust:3,tension:0};
+ }else if(ensureMind(a).rumours.length&&!ensureMind(b).rumours.includes(ensureMind(a).rumours[0])){
+  topic='a warning';const rumour=ensureMind(a).rumours[0];
+  say(a,'Listen, '+firstB+'. '+rumour+'. I heard it myself.');
+  say(b,b.traits.curiosity>=7?'Did you actually see it? Or just hear something?':
+   'That is frightening. I will stay away from there.');
+  say(a,'I know what I heard. Be careful out there.');
+  ensureMind(b).rumours.push(rumour);
+  associate(b,'the trees',-0.5,1);
+  ensureBrain(b).emotions.fear=Math.min(10,ensureBrain(b).emotions.fear+1.5);
+  outcome={friend:1,trust:2,tension:0};
  }else if(ra.conversations%5===4){
   topic='existence';const ba=ensureBrain(a),bb=ensureBrain(b);
   const q=ba.questions[ba.questions.length-1]||'Where did we come from?';
@@ -840,11 +856,115 @@ function brainTick(p,mins){
  if(night)associate(p,'darkness',-0.05,0.05);
  if(p.known['pond'])associate(p,'pond',0.05,-0.02);
  if(p.known['berry bush'])associate(p,'berries',0.05,-0.02);
+ mindTick(p,mins);
  // internal thought surfaces when not talking
  if(!p.speech&&!(typeof convo!=='undefined'&&convo&&(p===convo.a||p===convo.b))){
   const th=internalThought(p);
   if(th)p.thought=th}
 }
+// ---------- senses, attention, body, sleep/dreams, identity, goals, being wrong ----------
+function ensureMind(p){
+ const b=ensureBrain(p);
+ if(!b.body)b.body={energy:10,pain:0,stress:2,comfort:6,temperature:5};
+ if(!b.senses)b.senses={seen:[],heard:[],vision:220,hearing:160};
+ if(!b.attention)b.attention='nothing in particular';
+ if(!b.goals)b.goals=[];
+ if(!b.self)b.self={enjoys:p.interests[0],fears:'the unknown',trusts:'no one yet',wants:'to understand this place'};
+ if(!b.rumours)b.rumours=[];
+ if(!b.dreams)b.dreams=[];
+ if(p.sleeping===undefined)p.sleeping=false;
+ return b}
+function dream(p){
+ const b=ensureMind(p);
+ const emotional=[...p.memories].reverse().find(m=>/died|born|partner|pregnant|scared|danger|Talked/.test(m));
+ const dreamText=emotional?'Dreamed about: '+emotional:
+  'Dreamed of walking through trees that went on forever.';
+ b.dreams.push(dreamText);if(b.dreams.length>10)b.dreams.shift();
+ p.memories.push(dreamText);
+ // consolidation: important memories strengthen, trivia fades
+ if(p.memories.length>60)p.memories=p.memories.filter((m,i)=>
+  i>p.memories.length-40||/born|died|partner|pregnant|woke up|wondering|Dreamed/.test(m));
+ associate(p,'sleep',0.1,-0.05);
+ p.thought=b.emotions.fear>=6?'I woke up unsettled. I do not know why.':
+  'I feel rested.';
+ return dreamText}
+function mindTick(p,mins){
+ const b=ensureMind(p),e=b.emotions,hour=(typeof gameMinutes!=='undefined'?gameMinutes:480)/60;
+ const night=hour>=20||hour<5;
+ // bodily signals
+ b.body.energy=Math.max(0,Math.min(10,b.body.energy+(p.sleeping?1.4:-0.35)));
+ b.body.pain=Math.max(0,10-p.hp);
+ b.body.stress=Math.max(0,Math.min(10,e.fear*0.6+(p.food<=3?2:0)+(p.water<=3?2:0)+(b.body.energy<=3?2:0)));
+ b.body.comfort=Math.max(0,Math.min(10,6-(night?2:0)-(p.food<=3?2:0)+(p.partnerId?1:0)));
+ b.body.temperature=night?3:6;
+ if(b.body.energy<=3){e.anger=Math.min(10,e.anger+0.3);e.curiosity=Math.max(0,e.curiosity-0.3)}
+ // senses: limited vision (cone + range, worse at night) and hearing
+ b.senses.vision=night?90:220;
+ b.senses.seen=people.filter(q=>q!==p&&!q.dead&&
+  Math.hypot(q.x-p.x,q.y-p.y)<b.senses.vision&&
+  Math.abs(Math.atan2(Math.sin(Math.atan2(q.y-p.y,q.x-p.x)-p.face),
+   Math.cos(Math.atan2(q.y-p.y,q.x-p.x)-p.face)))<0.9).map(q=>q.name);
+ b.senses.heard=people.filter(q=>q!==p&&!q.dead&&q.speech&&
+  Math.hypot(q.x-p.x,q.y-p.y)<b.senses.hearing).map(q=>q.name+' talking');
+ // attention: most salient thing wins
+ const family=people.find(q=>q!==p&&!q.dead&&(q.id===p.partnerId||(p.childIds||[]).includes(q.id))&&
+  Math.hypot(q.x-p.x,q.y-p.y)<250);
+ b.attention=p.food<=3?'finding food':p.water<=3?'finding water':
+  b.body.energy<=3?'resting':family?family.name:
+  b.senses.seen.length?b.senses.seen[0]:b.senses.heard.length?b.senses.heard[0]:
+  night?'the darkness':'the land around them';
+ // being wrong: a noise in the trees, misread through fear
+ if(!p.sleeping&&b.rumours.length<3&&Math.random()<0.0006){
+  const misread=e.fear>=5||p.traits.sensitivity>=7;
+  if(misread){
+   const rumour='Something dangerous moves in the trees near '+
+    Math.round(p.x/200)*200+', '+Math.round(p.y/200)*200;
+   if(!b.rumours.includes(rumour)){b.rumours.push(rumour);
+    p.memories.push('I heard something in the trees. I think it was dangerous.');
+    associate(p,'the trees',-0.5,1);e.fear=Math.min(10,e.fear+2);
+    p.thought='What was that? Something is out there.'}}
+  else p.thought='Probably just the wind in the trees.'}
+ // identity self-model evolves
+ const trusted=Object.entries(p.rels).sort((x,y)=>y[1].trust-x[1].trust)[0];
+ b.self={enjoys:p.interests.join(' and '),
+  fears:e.fear>=6?'the dark and the unknown':b.rumours.length?'whatever is in the trees':'being alone',
+  trusts:trusted&&trusted[1].trust>=5?trusted[0]:'no one yet',
+  wants:p.partnerId&&!(p.childIds||[]).length?'a family of my own':
+   (p.childIds||[]).length?'my children to be safe':
+   Object.keys(p.known).length<7?'to understand this place':'a good life here'};
+ // competing independent goals, scored from real state
+ const goals=[];
+ if(p.food<=6)goals.push({goal:'Find food',score:11-p.food});
+ if(p.water<=6)goals.push({goal:'Find water',score:11-p.water});
+ if(b.body.energy<=5)goals.push({goal:'Rest and sleep',score:11-b.body.energy});
+ if(e.loneliness>=5)goals.push({goal:'Find company',score:e.loneliness});
+ if(e.curiosity>=6)goals.push({goal:'Explore somewhere unfamiliar',score:e.curiosity});
+ if(p.partnerId)goals.push({goal:'Spend time with my partner',score:5+e.joy/2});
+ if((p.childIds||[]).length)goals.push({goal:'Keep my children safe and fed',score:8});
+ if(b.questions.length)goals.push({goal:'Understand where I came from',score:3+e.curiosity/2});
+ if(b.rumours.length)goals.push({goal:'Avoid the dangerous trees',score:4+e.fear/2});
+ goals.sort((x,y)=>y.score-x.score);
+ b.goals=goals.slice(0,5);
+ b.currentGoal=goals.length?goals[0].goal:'Live another day';
+}
+function renderBrain(p){
+ const b=ensureMind(p),e=b.emotions;
+ const bar=(l,v,c)=>l+' '+Math.round(v*10)/10+'/10<div style="background:#333;height:8px"><div style="background:'+c+';height:8px;width:'+(v*10)+'%"></div></div>';
+ return '<b>Attention:</b> '+b.attention+
+ '<br><b>Current goal:</b> '+(b.currentGoal||'—')+
+ '<br><b>Competing goals:</b><br>'+(b.goals.length?b.goals.map(g=>'• '+g.goal+' ('+Math.round(g.score*10)/10+')').join('<br>'):'none')+
+ '<br><br><b>Body</b><br>'+bar('Energy',b.body.energy,'#3ddc84')+bar('Pain',b.body.pain,'#e5533d')+
+ bar('Stress',b.body.stress,'#ff9f43')+bar('Comfort',b.body.comfort,'#5b8dd9')+
+ '<br><b>Senses</b> — vision '+b.senses.vision+', hearing '+b.senses.hearing+
+ '<br>Sees: '+(b.senses.seen.join(', ')||'no one')+
+ '<br>Hears: '+(b.senses.heard.join(', ')||'nothing')+
+ '<br><br><b>Self</b><br>I enjoy '+b.self.enjoys+'.<br>I fear '+b.self.fears+
+ '.<br>I trust '+b.self.trusts+'.<br>I want '+b.self.wants+'.'+
+ '<br>'+b.identity+
+ (b.rumours.length?'<br><br><b>Believes (may be wrong):</b><br>'+b.rumours.join('<br>'):'')+
+ (b.dreams.length?'<br><br><b>Recent dream:</b> '+b.dreams[b.dreams.length-1]:'')+
+ '<br><br><b>Why:</b> '+(p.thought||'—')+
+ '<br><b>Doing:</b> '+(p.action||'—')+(p.sleeping?' (asleep)':'')}
 // ---------- romance, birth, aging, parenting ----------
 function compatibility(a,b){
  const shared=a.interests.filter(i=>b.interests.includes(i)).length;
@@ -964,7 +1084,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=55;
+const MY_BUILD=56;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
