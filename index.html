@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0429</div>
+<div id="buildNumber">BUILD #0430</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0429</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0430</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -104,7 +104,7 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
     const part=Math.min(stepSize,skipMins-done);
     drainNeeds(part,stepSize);done+=part}
    button.textContent='Simulating '+Math.round(done/skipMins*100)+'%';
-   if(done>=skipMins||performance.now()-lastDraw>120){lastDraw=performance.now();updateClock(lastClockTick);draw()}
+   if(done>=skipMins||performance.now()-lastDraw>500){lastDraw=performance.now();updateClock(lastClockTick);draw()}
    if(done<skipMins){requestAnimationFrame(slice);return}
    window.__skippingNow=false;button.textContent=label;
    btns.forEach(b=>b.disabled=false);saveGame();
@@ -3999,7 +3999,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=429;
+const MY_BUILD=430;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
