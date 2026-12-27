@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0076</div>
+<div id="buildNumber">BUILD #0077</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0076</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0077</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -125,6 +125,7 @@ function drawPond(){
  ctx.restore();
 }
 function monologue(p){
+ const pick=arr=>arr[Math.floor(totalGameMins/90+p.name.length)%arr.length];
  if(p.sleeping)return '';
  if(typeof convo!=='undefined'&&convo&&(p===convo.a||p===convo.b)){
   const other=p===convo.a?convo.b:convo.a;
@@ -144,8 +145,8 @@ function monologue(p){
  if(p.hp<=4)return 'I do not feel well. I need to be careful.';
  if((hour>=20||hour<5)&&(e.fear||0)>=5)return 'The dark makes me uneasy.';
  if((e.loneliness||0)>=6)return 'I wish someone was here with me.';
- if((e.joy||0)>=7)return 'I feel good today. Almost hopeful.';
- if((e.sadness||0)>=6)return 'I feel heavy inside today.';
+ if((e.joy||0)>=7)return pick(['I feel good today. Almost hopeful.','The sun feels nice.','I am glad to be alive today.']);
+ if((e.sadness||0)>=6)return pick(['I feel heavy inside today.','Everything feels harder lately.','I wish things were easier.']);
  if((e.anger||0)>=6)return 'Everything is getting on my nerves.';
  if(p.pregnantUntil){const mo=Math.floor((totalGameMins-(p.pregnantSince||totalGameMins))/(30*1440))+1;
   return mo<=3?'I feel nauseous and tired. The pregnancy is new.':
@@ -155,9 +156,12 @@ function monologue(p){
   return 'I hope my children are safe.';
  const t=p.thought||'';
  if(/^(Walking|Heading|Going|Collecting|Gathering|Bringing|Cupping|Seeking|Finding|Inspecting|Hitting|Planting|Resting|Sleeping|Talking|Eating|Drinking|Following|With |Lying|Being|Idea:|Collected|Picked|Drank|Ate)/.test(t))
-  return (e.curiosity||0)>=6?'I wonder what else is out there.':
-   p.partnerId?'At least I am not alone in this.':
-   'One day at a time. I will figure this place out.';
+  return (e.curiosity||0)>=6?pick(['I wonder what else is out there.',
+    'What is beyond those trees?','There is so much I do not understand yet.']):
+   p.partnerId?pick(['At least I am not alone in this.',
+    'We will figure this out together.','I am glad we found each other.']):
+   pick(['One day at a time. I will figure this place out.',
+    'I need to keep learning this place.','What should I do next?']);
  return t}
 function draw(){
  if(!W||!H)return;
@@ -1495,7 +1499,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=76;
+const MY_BUILD=77;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
