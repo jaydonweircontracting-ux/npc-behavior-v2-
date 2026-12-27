@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0106</div>
+<div id="buildNumber">BUILD #0107</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0106</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0107</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -88,7 +88,7 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
  });
 });
 const WORLD={w:2200,h:1520};
-let trees=[],rocks=[],bushes=[],flowers=[],grass=[],patches=[],campfires=[],beds=[],stockpile={Wood:0,Berries:0},puddles=[],hut=null,extraHuts=[],chronicle=[],pond={x:1530,y:440,rx:245,ry:155};
+let trees=[],rocks=[],bushes=[],flowers=[],grass=[],patches=[],campfires=[],beds=[],stockpile={Wood:0,Berries:0},puddles=[],hut=null,extraHuts=[],chronicle=[],crops=[],pond={x:1530,y:440,rx:245,ry:155};
 const MALE=['Thomas','James','John','Peter','David','Michael','Robert','William','Henry','George'];
 const FEMALE=['Eliza','Mary','Anna','Sarah','Emma','Laura','Kate','Nina','Clara','Rosa'];
 const LAST=['Stone','River','Wolf','Oak','Fern','Clay','Hawk','Bear','Elm','Fox','Ash','Brook','Field','Hill','Lake','Marsh','North','Pine','Reed','Vale'];
@@ -316,6 +316,16 @@ function draw(){
    ctx.moveTo(hx-12,hy+18);ctx.lineTo(hx-12,hy-16);
    ctx.quadraticCurveTo(hx,hy-28,hx+12,hy-16);ctx.lineTo(hx+12,hy+18);
    ctx.closePath();ctx.fill()}}
+ for(const c of crops){
+  const age=(totalGameMins-c.plantedAt)/1440;
+  ctx.fillStyle='#6e5233';ctx.beginPath();
+  ctx.ellipse(c.x,c.y+6,16,5,0,0,7);ctx.fill();
+  const hgt=Math.min(30,6+age*12);
+  ctx.strokeStyle=age>=2?'#d9a92c':'#5da24e';ctx.lineWidth=2;
+  for(let i=-2;i<=2;i++){ctx.beginPath();
+   ctx.moveTo(c.x+i*5,c.y+6);ctx.lineTo(c.x+i*6,c.y+6-hgt);ctx.stroke();
+   if(age>=2){ctx.fillStyle='#e8c14a';ctx.beginPath();
+    ctx.ellipse(c.x+i*6,c.y+2-hgt,3,6,0,0,7);ctx.fill()}}}
  for(const bd of beds){
   ctx.fillStyle='#8a6b42';ctx.beginPath();ctx.roundRect(bd.x-26,bd.y-13,52,26,5);ctx.fill();
   ctx.fillStyle='#c9b458';ctx.beginPath();ctx.roundRect(bd.x-22,bd.y-9,44,18,4);ctx.fill();
@@ -612,7 +622,11 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
   if(p.age<13){ // children stay near parents and depend on them
    const parent=(p.parentIds||[]).map(personById).filter(q=>q&&!q.dead)
     .sort((x,y)=>Math.hypot(x.x-p.x,x.y-p.y)-Math.hypot(y.x-p.x,y.y-p.y))[0];
-   if(p.food<=5&&(p.inventory.Berries||0)>0){p.inventory.Berries--;
+   if(p.food<=6&&(p.inventory.Bread||0)>0){p.inventory.Bread--;
+   if(!p.inventory.Bread)delete p.inventory.Bread;
+   p.food=10;p.action='Eating bread';p.thought='Bread we grew and baked. Full belly.';
+   p.memories.push('Ate bread');continue}
+  if(p.food<=5&&(p.inventory.Berries||0)>0){p.inventory.Berries--;
     if(!p.inventory.Berries)delete p.inventory.Berries;p.food=Math.min(10,p.food+5)}
    if(parent){const d=Math.hypot(parent.x-p.x,parent.y-p.y);
     p.action=p.age<3?(p.carriedBy?'Being carried':'Lying where placed'):
@@ -869,6 +883,39 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
       trees=trees.filter(t=>t!==tr2);blockedGrid=null;
       p.inventory.Wood=(p.inventory.Wood||0)+5}
      continue}}
+   if(p.age>=13&&p.known.grass&&hut&&hut.stage>=3){
+    const ripe=crops.find(c=>totalGameMins-c.plantedAt>=2*1440);
+    if(ripe){
+     p.action='Harvesting wheat';
+     if(walkTo(p,{x:ripe.x,y:ripe.y},mins)||
+      Math.hypot(p.x-ripe.x,p.y-ripe.y)<60){
+      crops=crops.filter(c=>c!==ripe);
+      p.inventory.Wheat=(p.inventory.Wheat||0)+2;
+      p.inventory.Seeds=(p.inventory.Seeds||0)+1;
+      p.thought='Wheat harvested. Seeds saved for the next planting.';
+      p.memories.push('Harvested wheat from our field')}
+     continue}
+    if((p.inventory.Wheat||0)>=2){
+     p.inventory.Wheat-=2;if(!p.inventory.Wheat)delete p.inventory.Wheat;
+     p.inventory.Bread=(p.inventory.Bread||0)+1;
+     p.action='Baking bread from wheat';
+     p.speech='Bread! Real food we grew ourselves.';
+     p.memories.push('Baked bread from harvested wheat');continue}
+    if(crops.length<12){
+     if((p.inventory.Seeds||0)>0){
+      const spot=drySpot(hut.x-140+(crops.length%4)*36,
+       hut.y+90+Math.floor(crops.length/4)*36);
+      p.action='Planting seeds';
+      if(walkTo(p,spot,mins)||Math.hypot(p.x-spot.x,p.y-spot.y)<60){
+       p.inventory.Seeds--;if(!p.inventory.Seeds)delete p.inventory.Seeds;
+       crops.push({x:spot.x,y:spot.y,plantedAt:totalGameMins,by:p.name});
+       p.thought='Seeds in the ground. Wheat in about two days.';
+       p.memories.push('Planted wheat seeds by the hut')}
+      continue}
+     p.action='Gathering seeds from grass';
+     p.thought='Grass heads hold seeds. I can plant these.';
+     p.inventory.Seeds=(p.inventory.Seeds||0)+2;
+     p.memories.push('Gathered seeds from grass');continue}}
    if(p.age>=13&&p.known.grass){
     p.recipes=p.recipes||{};p.journal=p.journal||[];
     if(!p.recipes.bed&&p.traits.curiosity>=4){
@@ -1927,7 +1974,7 @@ const SAVE_KEY='npc-behavior-v2-save';
 let skipping=false;
 function saveGame(){if(skipping)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify({
  people,gameMinutes,gameDay,totalGameMins,convoCooldownUntil,
- weather,campfires,beds,stockpile,hut,extraHuts,chronicle,trees,bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0}))}))}catch(e){}}
+ weather,campfires,beds,stockpile,hut,extraHuts,chronicle,crops,trees,bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0}))}))}catch(e){}}
 function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  const s=JSON.parse(raw);if(!s.people||s.people.length<2)return;
  people=s.people;people.forEach(ensureSocial);
@@ -1940,6 +1987,7 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  if(s.hut)hut=s.hut;
  if(s.extraHuts)extraHuts=s.extraHuts;
  if(s.chronicle)chronicle=s.chronicle;
+ if(s.crops)crops=s.crops;
  for(const bd of beds){const d=drySpot(bd.x,bd.y);bd.x=d.x;bd.y=d.y}
  for(const f of campfires){const d=drySpot(f.x,f.y);f.x=d.x;f.y=d.y}
  if(hut){const d=drySpot(hut.x,hut.y);hut.x=d.x;hut.y=d.y}
@@ -1951,7 +1999,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=106;
+const MY_BUILD=107;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
