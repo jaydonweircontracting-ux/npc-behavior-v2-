@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0191</div>
+<div id="buildNumber">BUILD #0201</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0191</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0201</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -379,6 +379,14 @@ function farmTick(mins){
   if(c.soil===undefined)c.soil=0.6+Math.random()*0.4;
   if(weather.kind==='Rain')c.soil=Math.min(1,c.soil+mins/1440*0.05);
   else c.soil=Math.max(0.2,c.soil-mins/1440*0.02)}}
+function affectionTick(mins){
+ for(const p of people){
+  if(p.dead||!p.partner)continue;
+  const q=people.find(x=>x.name===p.partner&&!x.dead);
+  if(!q)continue;
+  if(Math.hypot(p.x-q.x,p.y-q.y)<70&&Math.random()<mins/1440*0.4){
+   p.thought='Being close to '+q.name+' feels right.';
+   p.mood=Math.min(10,p.mood+0.3);q.mood=Math.min(10,q.mood+0.3)}}}
 function generate(){
  rand=rngFactory(seed);trees=[];rocks=[];bushes=[];flowers=[];grass=[];patches=[];
  for(let i=0;i<125;i++)patches.push({x:rand()*WORLD.w,y:rand()*WORLD.h,rx:60+rand()*170,ry:35+rand()*105,h:rand()});
@@ -1002,7 +1010,7 @@ canvas.addEventListener('pointerup',e=>{endPointer(e);
      '<br>'+q.msg).join('<hr>'):'No notes yet. The townsfolk will post here.';
    el.style.display='block';showTab('npcMem');tapStart=null;return}
   const p=people.find(p=>Math.hypot(p.x-w.x,p.y-w.y)<40);
-  if(p){selectedPerson=p;document.getElementById('npcName').textContent=p.name+' · '+p.gender+' · Age '+Math.floor(p.age)+' · '+lifeStage(p);
+  if(p){selectedPerson=p;document.getElementById('npcName').textContent=p.name+' · '+p.gender+' · Age '+Math.floor(p.age)+' · '+lifeStage(p)+(p.look?' · hair '+p.look.hair+' shirt '+p.look.shirt:'');
    document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+(b[1]*10)+'%"></div></div>').join('');
    document.getElementById('npcStatPts').innerHTML='STR '+p.str+'<br>DEX '+p.dex+'<br>LUCK '+p.luck+'<br>INT '+p.int+'<br>Stat Points: '+p.statPoints+' (5 per combat level)';document.getElementById('npcSkills').innerHTML='Gold: '+(p.gold||0)+'<br>'+['Attack','Strength','Defence','Hitpoints','Ranged','Prayer','Magic','Cooking','Woodcutting','Fletching','Fishing','Firemaking','Crafting','Smithing','Mining','Herblore','Agility','Thieving','Slayer','Farming','Runecraft','Hunter','Construction'].map(k=>{const sk=(p.skills||{})[k];return k+' '+(sk?sk.level:1)+(sk?' ('+sk.xp+' xp)':'')}).join('<br>');document.getElementById('npcCombat').textContent='Combat Level '+p.combatLevel;document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';document.getElementById('npcDisc').innerHTML=renderDiscovery(p);document.getElementById('npcThought').innerHTML=renderThoughts(p);document.getElementById('npcGoals').innerHTML=renderGoals(p);document.getElementById('npcRel').innerHTML=renderRel(p);document.getElementById('npcConv').innerHTML=renderConv(p);document.getElementById('npcFeel').innerHTML=renderFeelings(p);document.getElementById('npcBrain').innerHTML=renderBrain(p);document.getElementById('npcDeath').innerHTML=renderDeath(p);
  document.getElementById('npcCraft').innerHTML=renderCraft(p);
@@ -2480,6 +2488,7 @@ function familyTick(mins){
  knowledgeTick(mins);
  deepTimeTick(mins);
  farmTick(mins);
+ affectionTick(mins);
  griefTick();
  campfires=campfires.filter(f=>{if(f.burning&&totalGameMins>f.until)f.burning=false;
   return totalGameMins<f.until+7*1440});
@@ -2765,7 +2774,7 @@ function clockLoop(now){updateClock(now);draw();if(hexView)drawHexView();request
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=191;
+const MY_BUILD=201;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
