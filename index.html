@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0437</div>
+<div id="buildNumber">BUILD #0438</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0437</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0438</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -1134,7 +1134,7 @@ function draw(){
  if(camera.zoom>0.12)for(let gy=Math.floor(vy0/32)*32;gy<vy1;gy+=32)
  for(let gx=Math.floor(vx0/32)*32;gx<vx1;gx+=32){
   const w=pathWear[(gx/32)+','+(gy/32)];if(!w||w<0.7)continue;
-  ctx.fillStyle='rgba(146,110,66,'+Math.min(0.55,0.12+w*0.05)+')';
+  ctx.fillStyle=(Math.floor(totalGameMins/(1440*360))>=3?'rgba(120,118,112,':'rgba(146,110,66,')+Math.min(0.6,0.15+w*0.05)+')';
   ctx.beginPath();ctx.ellipse(gx+16,gy+16,17,13,0,0,7);ctx.fill()}
  // soft natural variation
  for(const p of patches){ellipse(p.x,p.y,p.rx,p.ry,p.h>.5?'#7db85d35':'#4d994b20')}
@@ -4075,7 +4075,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=437;
+const MY_BUILD=438;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
