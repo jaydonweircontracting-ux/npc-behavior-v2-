@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0084</div>
+<div id="buildNumber">BUILD #0085</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0084</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0085</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -42,7 +42,7 @@ const clockDate=document.getElementById('gameDate'),clockTime=document.getElemen
 const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
 let gameMinutes=8*60,gameDay=1,lastClockTick=performance.now();
 let selectedPerson=null;
-function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Energy',(p.brain&&p.brain.body?p.brain.body.energy:10),'#3ddc84'],['Light',(p.brain&&p.brain.body&&p.brain.body.light!==undefined?p.brain.body.light:10),'#ffd94d'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+Math.max(0,Math.min(100,b[1]*10))+'%"></div></div>').join('')+'<br>'+(p.sleeping?'Sleeping':'Awake')+' · '+(p.action||'')}
+function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Energy',(p.brain&&p.brain.body?p.brain.body.energy:10),'#3ddc84'],['Light',(p.brain&&p.brain.body&&p.brain.body.light!==undefined?p.brain.body.light:10),'#ffd94d'],['Warmth',(p.brain&&p.brain.body&&p.brain.body.warmth!==undefined?p.brain.body.warmth:8),'#ff7a45'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+Math.max(0,Math.min(100,b[1]*10))+'%"></div></div>').join('')+'<br>'+(p.sleeping?'Sleeping':'Awake')+' · '+(p.action||'')}
 function drainNeeds(mins){if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;let rem=mins,guard=0;const wasSkipping=skipping;if(mins>10000)skipping=true;
  while(rem>0&&guard++<300000){const step=Math.min(rem,rem>1000000?30:rem>50000?10:5);rem-=step;gameMinutes+=step;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}const d0=step/(12*60)*10;
   people.forEach(p=>{if(p.dead)return;const rate=10/(12*60)*(p.age<13?0.4:1);['food','water'].forEach(k=>{const atZero=p[k]<=0?step:Math.max(0,step-p[k]/rate);p[k]=Math.max(0,p[k]-d0*(p.age<13?0.4:1));p.hp=Math.max(0,p.hp-atZero/(2*60)*10)});if(p.hp<=0)p.dead=true});
@@ -168,6 +168,14 @@ function monologue(p){
  if(p.food<=3)return p.known['berry bush']?'My stomach hurts. I need food soon.':'Something feels wrong in my stomach. It keeps getting worse.';
  if(p.water<=3)return p.known['pond']?'So thirsty. I need water.':'My mouth feels incredibly dry. I do not know what will fix it.';
  if(b&&b.body&&b.body.energy<=2.5)return 'I can barely keep my eyes open.';
+ if(b&&b.body&&b.body.warmth!==undefined&&b.body.warmth<=2)
+  return 'I am freezing. I need fire or shelter now.';
+ if(weather.kind==='Rain'||weather.kind==='Thunderstorm')
+  return pick(['I am getting soaked out here.','The rain is cold on my skin.',
+   'I wish we had shelter from this rain.']);
+ if(weather.kind==='Snow'||weather.kind==='Snowstorm')
+  return pick(['Snow is falling on me. It is so cold.',
+   'My feet are numb in this snow.','We need the fire going in this weather.']);
  if(p.hp<=4)return 'I do not feel well. I need to be careful.';
  if((hour>=20||hour<5)&&(e.fear||0)>=5)return 'The dark makes me uneasy.';
  if((e.loneliness||0)>=6)return 'I wish someone was here with me.';
@@ -608,7 +616,7 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
      nearFire.until+=4*60;
      p.speech='There. That should keep the fire going.';
      p.memories.push('Added wood to keep the campfire burning');continue}
-    if(dark&&p.age>=13&&b.body.light<=6&&!nearFire){
+    if(p.age>=13&&(dark&&b.body.light<=6||b.body.warmth<=4)&&!nearFire){
      if(p.known.fire&&(p.inventory.Wood||0)>=3){
       p.action='Building a campfire';
       p.thought='It is getting dark. I will build a fire for light and warmth.';
@@ -1264,6 +1272,7 @@ function ensureMind(p){
  const b=ensureBrain(p);
  if(!b.body)b.body={energy:10,pain:0,stress:2,comfort:6,temperature:5,light:10};
  if(b.body.light===undefined)b.body.light=10;
+ if(b.body.warmth===undefined)b.body.warmth=8;
  if(!b.senses)b.senses={seen:[],heard:[],vision:220,hearing:160};
  if(!b.attention)b.attention='nothing in particular';
  if(!b.goals)b.goals=[];
@@ -1314,7 +1323,18 @@ function mindTick(p,mins){
   const nearFire2=campfires.some(f=>f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<260);
   b.body.temperature=Math.max(0,Math.min(10,5+weather.temp/4+(nearFire2?3:0)));
   if(weather.temp<0&&!nearFire2){b.body.energy=Math.max(0,b.body.energy-0.15);
-   b.body.comfort=Math.max(0,b.body.comfort-0.3)}}
+   b.body.comfort=Math.max(0,b.body.comfort-0.3)}
+  const wet=weather.kind==='Rain'||weather.kind==='Thunderstorm';
+  const snowing=weather.kind==='Snow'||weather.kind==='Snowstorm';
+  let warmDelta=nearFire2?0.9:weather.temp>=15?0.35:weather.temp>=5?0:
+   weather.temp>=-5?-0.35:-0.7;
+  if(wet&&!nearFire2)warmDelta-=0.45;
+  if(snowing&&!nearFire2)warmDelta-=0.4;
+  if(p.sleeping&&beds.some(bd=>bd.owner===p.name))warmDelta+=0.3;
+  b.body.warmth=Math.max(0,Math.min(10,(b.body.warmth??8)+warmDelta));
+  if(b.body.warmth<=0){p.hp=Math.max(0,p.hp-0.25);
+   b.emotions.fear=Math.min(10,b.emotions.fear+0.4)}
+  if(b.body.warmth<=3)p.mood=Math.max(-10,(p.mood||0)-0.1)}
  b.body.stress=Math.max(0,Math.min(10,e.fear*0.6+(p.food<=3?2:0)+(p.water<=3?2:0)+(b.body.energy<=3?2:0)));
  b.body.comfort=Math.max(0,Math.min(10,6-(night?2:0)-(p.food<=3?2:0)+(p.partnerId?1:0)));
  b.body.temperature=night?3:6;
@@ -1655,7 +1675,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=84;
+const MY_BUILD=85;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
