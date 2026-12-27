@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0265</div>
+<div id="buildNumber">BUILD #0266</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0265</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0266</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -682,6 +682,25 @@ function areKin(a,b){
  const ga=gp(a),gb=gp(b);
  if(ga.length&&gb.length&&ga.some(id=>gb.includes(id)))return true;
  return false}
+// carry weight: every item has weight, capacity from STR + age
+const ITEM_WEIGHT={Wood:2,Stone:3,Berries:0.2,Sapling:0.5,Seeds:0.1,
+ Wheat:0.3,Bread:0.4,Meat:0.8,'Stone axe':2.5,'Wood axe':1.5,
+ 'Wood sword':1.2,'Stone sword':2,'Iron sword':2.5,'Bronze axe':2.5,
+ 'Iron axe':2.5,'Fur coat':2,'Wool shirt':0.6,'Leather boots':0.8,
+ 'Fur shoes':0.7,'Fur hat':0.3,'Wool pants':0.7,'Copper ore':3,
+ 'Tin ore':3,'Iron ore':3.5,Coal:1.5,Copper:2,Tin:2,Bronze:2.5,
+ Iron:3,Charcoal:0.5};
+function itemWeight(i){return ITEM_WEIGHT[i]||1}
+function carryWeight(p){
+ let w=Object.entries(p.inventory||{})
+  .reduce((a,[i,n])=>a+itemWeight(i)*n,0);
+ if(p.equipped)for(const i of Object.values(p.equipped))w+=itemWeight(i);
+ return Math.round(w*10)/10}
+function carryCapacity(p){
+ const base=18+(p.str||5)*2;
+ return Math.round(base*(p.age<6?0.25:p.age<13?0.5:p.age<18?0.8:1))}
+function encumbered(p){return carryWeight(p)>carryCapacity(p)}
+window.carryWeight=carryWeight;window.carryCapacity=carryCapacity;
 function generate(){
  rand=rngFactory(seed);trees=[];rocks=[];bushes=[];flowers=[];grass=[];patches=[];
  for(let i=0;i<125;i++)patches.push({x:rand()*WORLD.w,y:rand()*WORLD.h,rx:60+rand()*170,ry:35+rand()*105,h:rand()});
@@ -1482,7 +1501,8 @@ function walkTo(p,tp,mins){if(!tp||!isFinite(tp.x)||!isFinite(tp.y))return true;
  if(!wp)wp=tp;
  const dx=wp.x-p.x,dy=wp.y-p.y,d=Math.hypot(dx,dy)||1;
  p.face=Math.atan2(dy,dx);
- let step=Math.min(d,45*mins*(typeof stageSpeed==='function'?stageSpeed(p):1));
+ let step=Math.min(d,45*mins*(typeof stageSpeed==='function'?stageSpeed(p):1)*
+  (encumbered(p)?0.45:carryWeight(p)>carryCapacity(p)*0.75?0.75:1));
  while(step>0){const inc=Math.min(10,step);step-=inc;
   p.x+=dx/d*inc;p.y+=dy/d*inc;obstacleCollision(p)}
  return Math.hypot(tp.x-p.x,tp.y-p.y)<30}
@@ -1490,7 +1510,12 @@ function refreshTabs(p){if(skipping||selectedPerson!==p)return;
  document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';
  document.getElementById('npcDisc').innerHTML=renderDiscovery(p);
  document.getElementById('npcThought').innerHTML=renderThoughts(p);
- document.getElementById('npcInv').textContent=Object.keys(p.inventory).length?Object.entries(p.inventory).map(e=>e[0]+' x'+e[1]).join(', '):'Empty';
+ document.getElementById('npcInv').innerHTML=
+  'Carrying '+carryWeight(p)+' / '+carryCapacity(p)+' kg'+
+  (encumbered(p)?' — OVERLOADED, moving slow':'')+'<br>'+
+  (Object.keys(p.inventory).length?Object.entries(p.inventory)
+   .map(e=>e[0]+' x'+e[1]+' ('+(itemWeight(e[0])*e[1]).toFixed(1)+'kg)')
+   .join('<br>'):'Empty');
  document.getElementById('npcGoals').innerHTML=renderGoals(p);
  document.getElementById('npcRel').innerHTML=renderRel(p);
  document.getElementById('npcConv').innerHTML=renderConv(p);
@@ -3157,7 +3182,7 @@ function clockLoop(now){updateClock(now);draw();if(hexView)drawHexView();request
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=265;
+const MY_BUILD=266;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
