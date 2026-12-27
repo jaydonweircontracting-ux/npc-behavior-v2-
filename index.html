@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0119</div>
+<div id="buildNumber">BUILD #0120</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0119</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0120</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -277,6 +277,37 @@ function draw(){
  for(const p of patches){ellipse(p.x,p.y,p.rx,p.ry,p.h>.5?'#7db85d35':'#4d994b20')}
  // distant meadow bands and low rolling clearings
  for(let i=0;i<18;i++){let x=(i*173+seed%97)%WORLD.w,y=(i*281+seed%211)%WORLD.h;ellipse(x,y,90+(i%4)*28,24+(i%3)*13,'#9bc96a18')}
+ // infinite procedural detail: trees/rocks/bushes/flowers per cell hash
+ {const hash=(a,b)=>{let n=Math.sin(a*127.1+b*311.7+seed)*43758.5453;
+   return n-Math.floor(n)};
+  const DC=90;
+  for(let gy=Math.floor(vy0/DC)*DC;gy<vy1;gy+=DC)
+  for(let gx=Math.floor(vx0/DC)*DC;gx<vx1;gx+=DC){
+   const r1=hash(gx,gy),r2=hash(gy,gx),r3=hash(gx+7,gy+3);
+   const b=biomeAt(gx+45,gy+45);
+   if(b==='water')continue;
+   const ox=gx+r1*DC,oy=gy+r2*DC;
+   if(b==='forest'&&r3<0.75)drawTree({x:ox,y:oy,s:0.7+r1*0.7});
+   else if(b==='grass'&&r3<0.22)drawTree({x:ox,y:oy,s:0.6+r1*0.6});
+   else if((b==='hills'||b==='mountain')&&r3<0.5)
+    drawRock({x:ox,y:oy,s:10+r1*18});
+   else if(r3<0.18)drawRock({x:ox,y:oy,s:8+r1*14});
+   if(r2<0.35&&b!=='mountain'&&b!=='sand'){
+    ellipse(ox+22,oy+14,13,9,'#397d42');
+    ellipse(ox+16,oy+10,8,7,'#478e49');
+    if(r1<0.4){ctx.fillStyle='#d33';
+     for(let i=0;i<5;i++){ctx.beginPath();
+      ctx.arc(ox+16+i*3.4,oy+11+(i%2)*6,2.4,0,7);ctx.fill()}}}
+   if(r1<0.5&&b==='grass'){
+    ctx.fillStyle=['#f4df8a','#f5f1e7','#e9a6bd'][Math.floor(r2*3)];
+    for(let i=0;i<4;i++){ctx.beginPath();
+     ctx.arc(ox-18+i*9,oy+24+((i*13)%8),2.2,0,7);ctx.fill()}}
+   // grass tufts
+   ctx.strokeStyle='rgba(47,110,47,0.55)';ctx.lineWidth=1.6;
+   ctx.beginPath();
+   ctx.moveTo(ox-24,oy+30);ctx.lineTo(ox-21,oy+22);
+   ctx.moveTo(ox-18,oy+30);ctx.lineTo(ox-16,oy+21);
+   ctx.moveTo(ox+30,oy-18);ctx.lineTo(ox+33,oy-26);ctx.stroke()}}
  // pond and shoreline
  drawPond();
  // little ground tufts
@@ -2281,7 +2312,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=119;
+const MY_BUILD=120;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
