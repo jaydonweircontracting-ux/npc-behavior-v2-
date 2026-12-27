@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0317</div>
+<div id="buildNumber">BUILD #0318</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0317</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0318</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -873,7 +873,7 @@ function ensurePerson(p){
   p.interests=[pool[i1],pool[i2]]}
  ensureMind(p);
  return p}
-window.ensurePerson=ensurePerson;
+window.ensurePerson=ensurePerson;window.__test={get buildPlan(){return buildPlan},get endConvo(){return endConvo},setConvo(c){convo=c;convos=[c]}};
 // event scheduler: fixed-time future events, deterministic order
 let eventQueue=[];let eventSeq=0;let executedEvents=new Set();
 function scheduleEvent(atMins,kind,data){
@@ -3489,7 +3489,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=317;
+const MY_BUILD=318;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
