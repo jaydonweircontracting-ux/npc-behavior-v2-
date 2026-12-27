@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0148</div>
+<div id="buildNumber">BUILD #0149</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0148</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0149</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -516,7 +516,7 @@ function draw(){
    ctx.moveTo(ox-18,oy+30);ctx.lineTo(ox-16,oy+21);
    ctx.moveTo(ox+30,oy-18);ctx.lineTo(ox+33,oy-26);ctx.stroke()}}
  // pond and shoreline
- drawPond();
+ // pond removed: natural Long Run water only
  // little ground tufts
  for(const g of grass){ctx.save();ctx.translate(g.x,g.y);ctx.rotate(g.a);ctx.strokeStyle='#3f873f88';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-g.r,2);ctx.quadraticCurveTo(-g.r*.3,-g.r,g.r*.2,-g.r*.8);ctx.moveTo(0,3);ctx.quadraticCurveTo(g.r*.5,-g.r*.8,g.r,0);ctx.stroke();ctx.restore()}
  // stones, shrubs, trees sorted by depth
@@ -2559,7 +2559,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=148;
+const MY_BUILD=149;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
