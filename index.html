@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0081</div>
+<div id="buildNumber">BUILD #0082</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0081</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0082</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -44,7 +44,7 @@ let gameMinutes=8*60,gameDay=1,lastClockTick=performance.now();
 let selectedPerson=null;
 function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Energy',(p.brain&&p.brain.body?p.brain.body.energy:10),'#3ddc84'],['Light',(p.brain&&p.brain.body&&p.brain.body.light!==undefined?p.brain.body.light:10),'#ffd94d'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+Math.max(0,Math.min(100,b[1]*10))+'%"></div></div>').join('')+'<br>'+(p.sleeping?'Sleeping':'Awake')+' · '+(p.action||'')}
 function drainNeeds(mins){if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;let rem=mins,guard=0;const wasSkipping=skipping;if(mins>10000)skipping=true;
- while(rem>0&&guard++<300000){const step=Math.min(rem,rem>1000000?30:rem>50000?15:5);rem-=step;gameMinutes+=step;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}const d0=step/(12*60)*10;
+ while(rem>0&&guard++<300000){const step=Math.min(rem,rem>1000000?30:rem>50000?10:5);rem-=step;gameMinutes+=step;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}const d0=step/(12*60)*10;
   people.forEach(p=>{if(p.dead)return;const rate=10/(12*60)*(p.age<13?0.4:1);['food','water'].forEach(k=>{const atZero=p[k]<=0?step:Math.max(0,step-p[k]/rate);p[k]=Math.max(0,p[k]-d0*(p.age<13?0.4:1));p.hp=Math.max(0,p.hp-atZero/(2*60)*10)});if(p.hp<=0)p.dead=true});
   if(typeof npcTick==='function')npcTick(step)}
  skipping=wasSkipping;if(mins>10000)saveGame();
@@ -64,12 +64,22 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
   const skipMins=Number(button.dataset.mins);
   if(skipMins>50000){ // chunk big skips so the phone browser does not kill the page
    const label=button.textContent;let done=0;button.disabled=true;
+   const audit0={people:people.length,
+    dead:people.filter(p=>p.dead).length,
+    known:people.reduce((n,p)=>n+Object.keys(p.known||{}).length,0),
+    beds:beds.length,fires:campfires.length};
    const chunk=()=>{const part=Math.min(259200,skipMins-done);
     drainNeeds(part);done+=part;
     button.textContent='Simulating '+Math.round(done/skipMins*100)+'%';
     updateClock(lastClockTick);draw();
     if(done<skipMins)setTimeout(chunk,0);
-    else{button.textContent=label;button.disabled=false;saveGame()}};
+    else{button.textContent=label;button.disabled=false;saveGame();
+     const el=document.getElementById('liveMsg');
+     el.textContent='Skip audit: population '+audit0.people+' → '+people.length+
+      ', deaths +'+(people.filter(p=>p.dead).length-audit0.dead)+
+      ', discoveries +'+(people.reduce((n,p)=>n+Object.keys(p.known||{}).length,0)-audit0.known)+
+      ', beds '+beds.length+', campfires '+campfires.length;
+     el.style.background='#315b40'}};
    chunk();return}
   drainNeeds(skipMins);while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}
   updateClock(lastClockTick);
@@ -427,7 +437,9 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
   {const b=ensureMind(p),hour=(typeof gameMinutes!=='undefined'?gameMinutes:480)/60;
    const nightTime=hour>=20||hour<5;
    const tiredAt=p.age<13?5:p.age>=65?4:3;
-   const wantsSleep=p.age>=3&&p.food>2&&p.water>2&&
+   const fireCurious=!p.known.fire&&p.known.tree&&(p.inventory.Wood||0)>=1&&
+    hour>=18&&hour<22&&p.traits&&p.traits.curiosity>=4;
+   const wantsSleep=!fireCurious&&p.age>=3&&p.food>2&&p.water>2&&
     (b.body.energy<=tiredAt||(nightTime&&b.body.energy<=6.5));
    if(!p.sleeping&&wantsSleep&&!(convo&&(p===convo.a||p===convo.b))){
     if(!p.sleepSpot){
@@ -1161,7 +1173,7 @@ function internalThought(p){
  return null}
 function brainTick(p,mins){
  const b=ensureMind(p);
- if(totalGameMins-b.lastBrain<(skipping?240:30))return;
+ if(totalGameMins-b.lastBrain<(skipping?60:30))return;
  b.lastBrain=totalGameMins;
  if(p.memories.length>220)p.memories=p.memories.slice(-200);
  if(p.conversations.length>20)p.conversations=p.conversations.slice(-20);
@@ -1465,7 +1477,8 @@ function familyTick(mins){
  if(typeof people==='undefined')return;
  griefTick();
  campfires=campfires.filter(f=>{if(f.burning&&totalGameMins>f.until)f.burning=false;
-  return totalGameMins<f.until+30*1440});
+  return totalGameMins<f.until+7*1440});
+ if(campfires.length>12)campfires=campfires.slice(-12);
  for(const t of trees)if(t.sapling){t.s+=mins/(30*1440)*0.5;
   if(t.s>=0.68){t.sapling=false;blockedGrid=null}}
  for(const p of[...people]){
@@ -1571,7 +1584,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=81;
+const MY_BUILD=82;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
