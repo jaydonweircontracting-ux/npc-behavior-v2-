@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0401</div>
+<div id="buildNumber">BUILD #0402</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0401</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0402</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3765,7 +3765,11 @@ generate();loadGame();resize();
    before.people+' -> '+people.length+', deaths +'+
    (people.filter(p=>p.dead).length-before.dead)+', now day '+gameDay;
    el.style.background='#315b40'}};
- requestAnimationFrame(slice);
+ const waitMenu=()=>{if(typeof menuOpen!=='undefined'&&menuOpen){
+   if(el)el.textContent='World kept living while you were away - tap Continue';
+   setTimeout(waitMenu,500);return}
+  requestAnimationFrame(slice)};
+ waitMenu();
 }catch(e){}})();setInterval(saveGame,5000);window.saveGame=saveGame;window.walkTo=walkTo;window.findPath=findPath;window.__npc=()=>({people,convo,convos,totalGameMins,hut,weather,campfires,beds,stockpile,furnaces,chronicle,pathWear});addEventListener('resize',resize);
 let fpsFrames=0,fpsAt=performance.now();window.__fps=0;
 function clockLoop(now){updateClock(now);
@@ -3775,7 +3779,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=401;
+const MY_BUILD=402;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
