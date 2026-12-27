@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0087</div>
+<div id="buildNumber">BUILD #0088</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0087</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0088</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -88,7 +88,7 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
  });
 });
 const WORLD={w:2200,h:1520};
-let trees=[],rocks=[],bushes=[],flowers=[],grass=[],patches=[],campfires=[],beds=[],stockpile={Wood:0,Berries:0},pond={x:1530,y:440,rx:245,ry:155};
+let trees=[],rocks=[],bushes=[],flowers=[],grass=[],patches=[],campfires=[],beds=[],stockpile={Wood:0,Berries:0},puddles=[],pond={x:1530,y:440,rx:245,ry:155};
 const MALE=['Thomas','James','John','Peter','David','Michael','Robert','William','Henry','George'];
 const FEMALE=['Eliza','Mary','Anna','Sarah','Emma','Laura','Kate','Nina','Clara','Rosa'];
 const LAST=['Stone','River','Wolf','Oak','Fern','Clay','Hawk','Bear','Elm','Fox','Ash','Brook','Field','Hill','Lake','Marsh','North','Pine','Reed','Vale'];
@@ -252,9 +252,14 @@ function draw(){
    ctx.fillStyle='#d6455a';
    for(let i=0;i<Math.min(8,stockpile.Berries);i++){
     ctx.beginPath();ctx.arc(f0.x-48+(i%4)*8,f0.y+16+Math.floor(i/4)*8,3.5,0,7);ctx.fill()}}}
- if((weather.wet||0)>1){ctx.fillStyle='rgba(90,130,170,0.5)';
-  for(let i=0;i<40;i++){const x=(i*173)%WORLD.w,y=(i*131)%WORLD.h;
-   ctx.beginPath();ctx.ellipse(x,y,26+(i%5)*9,7+(i%3)*3,0,0,7);ctx.fill()}}
+ if((weather.wet||0)>1){
+  if(!puddles.length)for(let i=0;i<45;i++)
+   puddles.push({x:Math.random()*WORLD.w,y:Math.random()*WORLD.h,
+    rx:18+Math.random()*46,ry:5+Math.random()*10});
+  ctx.fillStyle='rgba(90,130,170,0.5)';
+  for(const pd of puddles){ctx.beginPath();
+   ctx.ellipse(pd.x,pd.y,pd.rx,pd.ry,0,0,7);ctx.fill()}}
+ else if(puddles.length)puddles=[];
  if(weather.snow>0){ctx.fillStyle='rgba(244,248,255,'+Math.min(0.85,0.35+weather.snow*0.07)+')';
   for(let i=0;i<70;i++){const x=(i*197)%WORLD.w,y=(i*149)%WORLD.h;
    ctx.beginPath();ctx.ellipse(x,y,55+(i%6)*16,16+(i%4)*6,0,0,7);ctx.fill()}}
@@ -1718,7 +1723,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=87;
+const MY_BUILD=88;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
