@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0088</div>
+<div id="buildNumber">BUILD #0089</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0088</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0089</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -88,7 +88,7 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
  });
 });
 const WORLD={w:2200,h:1520};
-let trees=[],rocks=[],bushes=[],flowers=[],grass=[],patches=[],campfires=[],beds=[],stockpile={Wood:0,Berries:0},puddles=[],pond={x:1530,y:440,rx:245,ry:155};
+let trees=[],rocks=[],bushes=[],flowers=[],grass=[],patches=[],campfires=[],beds=[],stockpile={Wood:0,Berries:0},puddles=[],hut=null,pond={x:1530,y:440,rx:245,ry:155};
 const MALE=['Thomas','James','John','Peter','David','Michael','Robert','William','Henry','George'];
 const FEMALE=['Eliza','Mary','Anna','Sarah','Emma','Laura','Kate','Nina','Clara','Rosa'];
 const LAST=['Stone','River','Wolf','Oak','Fern','Clay','Hawk','Bear','Elm','Fox','Ash','Brook','Field','Hill','Lake','Marsh','North','Pine','Reed','Vale'];
@@ -263,6 +263,17 @@ function draw(){
  if(weather.snow>0){ctx.fillStyle='rgba(244,248,255,'+Math.min(0.85,0.35+weather.snow*0.07)+')';
   for(let i=0;i<70;i++){const x=(i*197)%WORLD.w,y=(i*149)%WORLD.h;
    ctx.beginPath();ctx.ellipse(x,y,55+(i%6)*16,16+(i%4)*6,0,0,7);ctx.fill()}}
+ if(hut){const hx=hut.x,hy=hut.y;
+  ctx.fillStyle='#8a6a44';ctx.fillRect(hx-55,hy+18,110,10); // floor
+  if(hut.stage>=2){ctx.fillStyle='#9a7648';ctx.fillRect(hx-52,hy-38,104,58);
+   ctx.fillStyle='#6e5233';for(let i=0;i<5;i++)ctx.fillRect(hx-52,hy-38+i*12,104,3);
+   ctx.fillStyle='#3a2a1a';ctx.fillRect(hx-13,hy-16,26,36)} // walls+door
+  if(hut.stage>=3){ctx.fillStyle='#7a5a30';ctx.beginPath();
+   ctx.moveTo(hx-66,hy-36);ctx.lineTo(hx,hy-82);ctx.lineTo(hx+66,hy-36);
+   ctx.closePath();ctx.fill();
+   if(weather.snow>1){ctx.fillStyle='rgba(244,248,255,0.9)';ctx.beginPath();
+    ctx.moveTo(hx-40,hy-55);ctx.lineTo(hx,hy-82);ctx.lineTo(hx+40,hy-55);
+    ctx.closePath();ctx.fill()}}}
  for(const bd of beds){
   ctx.fillStyle='#8a6b42';ctx.beginPath();ctx.roundRect(bd.x-26,bd.y-13,52,26,5);ctx.fill();
   ctx.fillStyle='#c9b458';ctx.beginPath();ctx.roundRect(bd.x-22,bd.y-9,44,18,4);ctx.fill();
@@ -432,7 +443,8 @@ function obstacleCollision(p){
   if(d<r&&d>0){p.x=t.x+(p.x-t.x)/d*r;p.y=t.y+(p.y-t.y)/d*r}}
  for(const r0 of rocks){const d=Math.hypot(p.x-r0.x,p.y-r0.y),r=r0.s+6;
   if(d<r&&d>0){p.x=r0.x+(p.x-r0.x)/d*r;p.y=r0.y+(p.y-r0.y)/d*r}}}
-function walkTo(p,tp,mins){
+function walkTo(p,tp,mins){if(!tp||!isFinite(tp.x)||!isFinite(tp.y))return true;
+ if(!isFinite(p.x)||!isFinite(p.y)){p.x=1000;p.y=800}
  const distT=Math.hypot(tp.x-p.x,tp.y-p.y);
  if(distT<30){p.path=null;return true}
  const targetMoved=!p.pathTarget||Math.hypot(tp.x-p.pathTarget.x,tp.y-p.pathTarget.y)>70;
@@ -506,7 +518,7 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
      const fam=people.find(q=>q!==p&&!q.dead&&(q.id===p.partnerId||(p.parentIds||[]).includes(q.id)));
      const myBed=beds.find(bd=>bd.owner===p.name);
      const fire=campfires.find(f=>f.burning);
-     let spot=myBed?{x:myBed.x,y:myBed.y}:fire?{x:fire.x+55,y:fire.y+35}:
+     let spot=(hut&&hut.stage>=3)?{x:hut.x+(p.gender==='Female'?-25:25),y:hut.y+10}:myBed?{x:myBed.x,y:myBed.y}:fire?{x:fire.x+55,y:fire.y+35}:
       fam?{x:fam.x+35,y:fam.y+25}:{x:p.x,y:p.y};
      if(Math.hypot((spot.x-pond.x)/pond.rx,(spot.y-pond.y)/pond.ry)<1.3)
       spot={x:pond.x-pond.rx-90,y:pond.y+60};
@@ -555,8 +567,8 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
   // survival: thirst / hunger at 5, lower one first, if they know the source
   const needWater=p.water<=5&&p.known['pond'],needFood=p.food<=5&&p.known['berry bush'];
   if(needWater&&(!needFood||p.water<=p.food)){
-   const n=nearestObj(p,'pond');p.action='Going to drink';p.thought='I am thirsty. Heading to the water.';
-   if(walkTo(p,n.tp,mins)){p.water=10;p.action='Drinking';p.thought='Drinking from the pond. Better.';
+   const n=nearestObj(p,'pond')||{tp:{x:pond.x-pond.rx-30,y:pond.y}};p.action='Going to drink';p.thought='I am thirsty. Heading to the water.';
+   if(walkTo(p,n.tp,mins)||Math.hypot((p.x-pond.x)/pond.rx,(p.y-pond.y)/pond.ry)<1.35){p.water=10;p.action='Drinking';p.thought='Drinking from the pond. Better.';
     p.memories.push('Drank from the pond and recovered thirst');
     for(const q of people)if(q!==p&&!q.dead&&q.age>=6&&!q.known['pond']&&
      Math.hypot(q.x-p.x,q.y-p.y)<180){
@@ -568,7 +580,7 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
    const n=nearestObj(p,'berry bush');
    if(!n){p.action='Looking for berries';p.thought='Hungry, but the berry bushes are bare.';continue}
    p.action='Going to pick berries';p.thought='I am hungry. Heading to a berry bush.';
-   if(walkTo(p,n.tp,mins)&&n.t.o.berries){n.t.o.berries=false;n.t.o.regrowAt=totalGameMins+12*60;
+   if((walkTo(p,n.tp,mins)||Math.hypot(p.x-n.t.o.x,p.y-n.t.o.y)<75)&&n.t.o.berries){n.t.o.berries=false;n.t.o.regrowAt=totalGameMins+12*60;
     p.inventory.Berries=(p.inventory.Berries||0)+2;
     p.action='Picking berries';p.thought='Picked berries.';p.memories.push('Picked berries from a bush');refreshTabs(p)}
    continue}
@@ -630,7 +642,7 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
      nearFire.until+=4*60;
      p.speech='There. That should keep the fire going.';
      p.memories.push('Added wood to keep the campfire burning');continue}
-    if(p.age>=13&&(dark&&b.body.light<=6||b.body.warmth<=4)&&!nearFire){
+    if(p.age>=13&&(dark&&b.body.light<=6||b.body.warmth<=6)&&!nearFire){
      if(p.known.fire&&(p.inventory.Wood||0)>=1){
       const pit=campfires.find(f=>!f.burning);
       if(pit&&(p.inventory.Wood||0)>=1){
@@ -669,7 +681,7 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
    if(p.age>=13){
     const total=Object.values(p.inventory).reduce((a,v)=>a+v,0);
     if(total>18){
-     const dropKey=(p.inventory.Wood||0)>6?'Wood':(p.inventory.Berries||0)>8?'Berries':null;
+     const dropKey=((p.inventory.Wood||0)>10&&stockpile.Wood<40)?'Wood':(p.inventory.Berries||0)>8?'Berries':null;
      if(dropKey){const n=Math.min(p.inventory[dropKey]-(dropKey==='Wood'?6:8),4);
       p.inventory[dropKey]-=n;stockpile[dropKey]+=n;
       p.action='Dropping '+dropKey.toLowerCase()+' at camp';
@@ -688,6 +700,56 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
      p.action='Moving my bed near the campfire';
      p.thought='My bed should be near the camp and the fire.';
      p.memories.push('Moved my bed near the campfire');continue}}
+   if(p.age>=13&&p.known.tree&&p.known.rock&&!(p.recipes=p.recipes||{}).axe){
+    p.action='Experimenting with stone and wood';
+    p.thought='A sharp stone tied to a stick could cut better than my hands.';
+    if(Math.random()<0.3+((p.stats&&p.stats.INT)||5)*0.05){p.recipes.axe=true;
+     p.speech='A stone axe! Now I can cut wood properly.';
+     p.memories.push('Invented the stone axe');
+     (p.journal=p.journal||[]).push({day:gameDay,text:'Stone axe: sharp stone + stick. Cuts trees faster.'});
+}
+    else if(Math.random()<0.05)(p.journal=p.journal||[]).push({day:gameDay,text:'Tried tying stone to stick, it fell off.'});
+    continue}
+   if(p.age>=13&&p.recipes&&p.recipes.axe&&!p.inventory['Stone axe']){
+    if((p.inventory.Wood||0)>=1&&(p.inventory.Stone||0)>=1){
+     p.inventory.Wood--;p.inventory.Stone--;
+     if(!p.inventory.Wood)delete p.inventory.Wood;
+     if(!p.inventory.Stone)delete p.inventory.Stone;
+     p.inventory['Stone axe']=1;p.action='Crafting a stone axe';
+     p.speech='Made my stone axe.';p.memories.push('Crafted a stone axe');continue}
+    if(!(p.inventory.Stone||0)){
+     const rk=rocks.slice().sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+     if(rk){p.action='Walking to gather stone';
+      if(walkTo(p,{x:rk.x-40,y:rk.y},mins)||Math.hypot(p.x-rk.x,p.y-rk.y)<70){
+       p.inventory.Stone=(p.inventory.Stone||0)+2;
+       p.action='Gathering stone';p.thought='These sharp stones will do.'}
+      continue}}}
+   if(p.age>=13&&p.inventory['Stone axe']&&(!hut||hut.stage<3)){
+    const costs=[6,8,8],names=['hut floor','hut walls','hut roof'];
+    if(!hut){const f=campfires[0];
+     hut={x:(f?f.x:p.x)+150,y:(f?f.y:p.y)-40,stage:0,by:p.name};
+     p.thought='We need shelter from rain and snow. I will build a hut here, piece by piece.';
+     p.memories.push('Started building a wooden hut at camp')}
+    if((p.inventory.Wood||0)>=costs[hut.stage]){
+     p.inventory.Wood-=costs[hut.stage];
+     if(!p.inventory.Wood)delete p.inventory.Wood;
+     p.action='Building the '+names[hut.stage];
+     hut.stage++;
+     p.speech=hut.stage>=3?'The hut is finished! We have a home.':
+      'The '+names[hut.stage-1]+' is done. Next piece.';
+     p.memories.push('Built the '+names[hut.stage-1]);
+     if(hut.stage>=3)people.forEach(q=>{if(!q.dead)
+      q.memories.push('Our wooden hut was finished. We have shelter now.')});
+     continue}
+    const tr=trees.filter(t=>!t.sapling).sort((a,b)=>
+     Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+    if(tr){p.action='Chopping wood for the hut';
+     p.thought='I need more wood for the next piece of the hut.';
+     if(walkTo(p,{x:tr.x-35,y:tr.y},mins)){
+      trees=trees.filter(t=>t!==tr);blockedGrid=null;
+      p.inventory.Wood=(p.inventory.Wood||0)+5;
+      if(Math.random()<0.4)p.inventory.Sapling=(p.inventory.Sapling||0)+1}
+     continue}}
    if(p.age>=13&&p.known.grass){
     p.recipes=p.recipes||{};p.journal=p.journal||[];
     if(!p.recipes.bed&&p.traits.curiosity>=4){
@@ -729,7 +791,7 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
       p.thought='Hitting the tree... it is starting to give.';
       if(p.chopTimer>=12){p.chopTimer=0;
        trees=trees.filter(t=>t!==n.t);blockedGrid=null;
-       p.inventory.Wood=(p.inventory.Wood||0)+3;
+       p.inventory.Wood=(p.inventory.Wood||0)+(p.inventory['Stone axe']?5:3);
        const dropped=Math.random()<0.4;
        if(dropped)p.inventory.Sapling=(p.inventory.Sapling||0)+1;
        p.action='Collected 3 wood';
@@ -748,7 +810,7 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
       p.memories.push('Collected extra berries to store');refreshTabs(p)}
      continue}}
    if(p.ideas.find(i=>i.id==='settle')&&p.known['berry bush']){
-    const spot={x:(pond.x-pond.rx+p.known['berry bush'].x)/2+(p.gender==='Female'?-50:50),y:(pond.y+p.known['berry bush'].y)/2};
+    const kb=p.known['berry bush'],spot={x:(pond.x-pond.rx+(kb&&kb.x!==undefined?kb.x:p.x))/2+(p.gender==='Female'?-50:50),y:(pond.y+(kb&&kb.y!==undefined?kb.y:p.y))/2};
     if(Math.hypot(spot.x-p.x,spot.y-p.y)>30){p.action='Heading to settle spot';
      p.thought='A spot near food and water.';walkTo(p,spot,mins);continue}
     p.action='Resting at settle spot';p.thought='Food stored, water close. Good spot.';continue}
@@ -1111,8 +1173,8 @@ function startGroup(a,b,act){
  else if(act==='explore'){target={x:200+Math.random()*1800,y:200+Math.random()*1100};
   if(Math.hypot((target.x-pond.x)/pond.rx,(target.y-pond.y)/pond.ry)<1.3)target.x=pond.x-pond.rx-120;
   label='somewhere new'}
- else{target={x:(pond.x-pond.rx+ (a.known['berry bush']?a.known['berry bush'].x:a.x))/2,
-  y:(pond.y+(a.known['berry bush']?a.known['berry bush'].y:a.y))/2};label='resting spot'}
+ else{target={x:(pond.x-pond.rx+((a.known['berry bush']&&a.known['berry bush'].x!==undefined)?a.known['berry bush'].x:a.x))/2,
+  y:(pond.y+((a.known['berry bush']&&a.known['berry bush'].y!==undefined)?a.known['berry bush'].y:a.y))/2};label='resting spot'}
  group={a,b,act,target,label,phase:'travel',timer:0,talkTimer:15,speaker:a};
  for(const p of[a,b]){p.thought='Heading to the '+label+' with '+(p===a?b:a).name.split(' ')[0]+'.'}}
 function endGroup(doneText){
@@ -1373,13 +1435,13 @@ function mindTick(p,mins){
    b.body.comfort=Math.max(0,b.body.comfort-0.3)}
   const wet=weather.kind==='Rain'||weather.kind==='Thunderstorm';
   const snowing=weather.kind==='Snow'||weather.kind==='Snowstorm';
-  let warmDelta=nearFire2?0.9:weather.temp>=15?0.35:weather.temp>=5?0:
+  let warmDelta=(hut&&hut.stage>=3&&Math.hypot(hut.x-p.x,hut.y-p.y)<160)?0.8:nearFire2?0.9:weather.temp>=15?0.35:weather.temp>=5?0:
    weather.temp>=-5?-0.35:-0.7;
   if(wet&&!nearFire2)warmDelta-=0.45;
   if(snowing&&!nearFire2)warmDelta-=0.4;
   if(p.sleeping&&beds.some(bd=>bd.owner===p.name))warmDelta+=0.3;
   b.body.warmth=Math.max(0,Math.min(10,(b.body.warmth??8)+warmDelta));
-  if(b.body.warmth<=0){p.hp=Math.max(0,p.hp-0.25);
+  if(b.body.warmth<=0){p.hp=Math.max(0,p.hp-0.05);
    b.emotions.fear=Math.min(10,b.emotions.fear+0.4)}
   if(b.body.warmth<=3)p.mood=Math.max(-10,(p.mood||0)-0.1)}
  b.body.stress=Math.max(0,Math.min(10,e.fear*0.6+(p.food<=3?2:0)+(p.water<=3?2:0)+(b.body.energy<=3?2:0)));
@@ -1705,7 +1767,7 @@ const SAVE_KEY='npc-behavior-v2-save';
 let skipping=false;
 function saveGame(){if(skipping)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify({
  people,gameMinutes,gameDay,totalGameMins,convoCooldownUntil,
- weather,campfires,beds,stockpile,trees,bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0}))}))}catch(e){}}
+ weather,campfires,beds,stockpile,hut,trees,bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0}))}))}catch(e){}}
 function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  const s=JSON.parse(raw);if(!s.people||s.people.length<2)return;
  people=s.people;people.forEach(ensureSocial);
@@ -1715,15 +1777,16 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  if(s.campfires)campfires=s.campfires;
  if(s.beds)beds=s.beds;
  if(s.stockpile)stockpile=s.stockpile;
+ if(s.hut)hut=s.hut;
  if(s.trees&&s.trees.length)trees=s.trees;
  if(s.bushes)s.bushes.forEach((sb,i)=>{if(bushes[i]){bushes[i].berries=sb.berries;bushes[i].regrowAt=sb.regrowAt}});
 }catch(e){}}
-generate();loadGame();resize();setInterval(saveGame,5000);window.saveGame=saveGame;window.walkTo=walkTo;window.findPath=findPath;window.__npc=()=>({people,convo,totalGameMins});addEventListener('resize',resize);
+generate();loadGame();resize();setInterval(saveGame,5000);window.saveGame=saveGame;window.walkTo=walkTo;window.findPath=findPath;window.__npc=()=>({people,convo,totalGameMins,hut,weather,campfires,beds,stockpile});addEventListener('resize',resize);
 function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)}
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=88;
+const MY_BUILD=89;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
