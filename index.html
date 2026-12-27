@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0384</div>
+<div id="buildNumber">BUILD #0385</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0384</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0385</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -1629,23 +1629,43 @@ canvas.addEventListener('pointerup',e=>{endPointer(e);
    tapStart=null;return}
   if(p){selectedPerson=p; // second tap: open UI
    {const pc=document.getElementById('portrait').getContext('2d');
-    const L=p.look||{skin:'#e8b088',hair:'#4a3220',shirt:'#3a6ea8'};
+    const L=p.look&&p.look.v===2?p.look:{skin:'#e8b088',hair:'#4a3220',shirt:'#3a6ea8',hairStyle:0,faceW:1,eyes:'#222'};
+    const hairCol=p.age>=65?'#c9c9c9':L.hair;
     pc.clearRect(0,0,72,72);
-    pc.fillStyle=L.shirt;pc.beginPath();pc.roundRect(14,50,44,24,8);pc.fill();
-    pc.fillStyle=L.skin;pc.beginPath();pc.ellipse(36,32,17,19,0,0,7);pc.fill();
-    pc.fillStyle=p.age>=65?'#c9c9c9':L.hair;
-    pc.beginPath();pc.arc(36,27,18,Math.PI,0);pc.fill();
-    if(p.gender==='Female'){pc.fillRect(16,24,7,34);pc.fillRect(49,24,7,34)}
-    pc.fillStyle='#fff';
-    pc.beginPath();pc.ellipse(29,33,4,3.4,0,0,7);
-    pc.ellipse(43,33,4,3.4,0,0,7);pc.fill();
-    pc.fillStyle='#222';pc.beginPath();
-    pc.arc(29,33,1.8,0,7);pc.arc(43,33,1.8,0,7);pc.fill();
+    pc.fillStyle='#2a3a2a';pc.fillRect(0,0,72,72);
+    pc.fillStyle=L.shirt;pc.beginPath();pc.roundRect(12,52,48,22,8);pc.fill();
+    if(L.pattern==='stripes'){pc.fillStyle='rgba(0,0,0,0.28)';pc.fillRect(12,58,48,4);pc.fillRect(12,66,48,4)}
+    if(L.pattern==='check'){pc.fillStyle='rgba(0,0,0,0.28)';pc.fillRect(34,52,4,22);pc.fillRect(12,60,48,4)}
+    if(L.pattern==='collar'){pc.fillStyle='#e8e0d0';pc.beginPath();pc.moveTo(28,52);pc.lineTo(44,52);pc.lineTo(36,62);pc.closePath();pc.fill()}
+    if(L.pattern==='belt'){pc.fillStyle='#3a2c1c';pc.fillRect(12,66,48,5)}
+    pc.fillStyle=L.skin;pc.beginPath();pc.ellipse(36,32,17*(L.faceW||1),19,0,0,7);pc.fill();
+    pc.fillStyle=hairCol;
+    if(L.hairStyle!==3){pc.beginPath();pc.arc(36,27,18*(L.faceW||1),Math.PI,0);pc.fill();
+     if(L.hairStyle===1){pc.fillRect(15,24,7,36);pc.fillRect(50,24,7,36)}
+     if(L.hairStyle===2){for(let i=0;i<5;i++){pc.beginPath();pc.arc(22+i*7,13,6,0,7);pc.fill()}}
+     if(L.hairStyle===4){pc.beginPath();pc.arc(36,8,8,0,7);pc.fill()}
+     if(L.hairStyle===5){pc.fillRect(51,16,7,36)}
+     if(L.hairStyle===6){for(let i=0;i<4;i++){pc.beginPath();pc.moveTo(22+i*9,16);pc.lineTo(27+i*9,2);pc.lineTo(32+i*9,16);pc.fill()}}
+     if(L.hairStyle===7){pc.fillRect(31,0,10,18)}}
+    if(L.beard&&p.age>=18){pc.fillStyle=hairCol;pc.beginPath();pc.arc(36,40,14,0.1*Math.PI,0.9*Math.PI);pc.fill();
+     pc.fillStyle=L.skin;pc.beginPath();pc.ellipse(36,44,7,4.5,0,0,7);pc.fill()}
+    if(L.hat){pc.fillStyle=L.hatCol||'#7a5a36';
+     if(L.hat==='cap'){pc.beginPath();pc.arc(36,20,18,Math.PI,0);pc.fill();pc.fillRect(34,17,26,5)}
+     else if(L.hat==='straw'){pc.fillStyle='#d9c27a';pc.beginPath();pc.ellipse(36,18,27,6,0,0,7);pc.fill();pc.beginPath();pc.arc(36,18,14,Math.PI,0);pc.fill()}
+     else if(L.hat==='hood'){pc.beginPath();pc.arc(36,30,22,Math.PI*0.9,Math.PI*2.1);pc.lineTo(54,52);pc.lineTo(47,52);pc.lineTo(47,22);pc.lineTo(25,22);pc.lineTo(25,52);pc.lineTo(18,52);pc.closePath();pc.fill()}
+     else pc.fillRect(18,12,36,7)}
+    pc.fillStyle='#fff';pc.beginPath();pc.ellipse(29,33,4,3.4,0,0,7);pc.ellipse(43,33,4,3.4,0,0,7);pc.fill();
+    pc.fillStyle=L.eyes||'#222';pc.beginPath();pc.arc(29,33,1.9,0,7);pc.arc(43,33,1.9,0,7);pc.fill();
+    pc.strokeStyle=hairCol;pc.lineWidth=2*(L.brow||1);pc.beginPath();
+    pc.moveTo(24,27);pc.lineTo(33,27);pc.moveTo(48,27);pc.lineTo(39,27);pc.stroke();
+    if(L.freckles){pc.fillStyle='rgba(120,70,40,0.55)';for(const fx of[25,28,44,47]){pc.beginPath();pc.arc(fx,39,1.1,0,7);pc.fill()}}
+    if(L.scar){pc.strokeStyle='rgba(160,80,70,0.8)';pc.lineWidth=1.6;pc.beginPath();pc.moveTo(47,30);pc.lineTo(44,42);pc.stroke()}
     pc.strokeStyle='#8a4a3a';pc.lineWidth=2;pc.beginPath();
     if(p.mood>3)pc.arc(36,41,7,0.15*Math.PI,0.85*Math.PI);
     else if(p.mood<-3)pc.arc(36,50,6,1.15*Math.PI,1.85*Math.PI);
     else{pc.moveTo(31,45);pc.lineTo(41,45)}
-    pc.stroke()}document.getElementById('npcName').textContent=p.name+' · '+p.gender+' · Age '+Math.floor(p.age)+' · '+lifeStage(p)+(p.look?' · hair '+p.look.hair+' shirt '+p.look.shirt:'');
+    pc.stroke()}
+   document.getElementById('npcName').textContent=p.name+' · '+p.gender+' · Age '+Math.floor(p.age)+' · '+lifeStage(p)+(p.look?' · hair '+p.look.hair+' shirt '+p.look.shirt:'');
    document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+(b[1]*10)+'%"></div></div>').join('');
    document.getElementById('npcStatPts').innerHTML='STR '+p.str+'<br>DEX '+p.dex+'<br>LUCK '+p.luck+'<br>INT '+p.int+'<br>Stat Points: '+p.statPoints+' (5 per combat level)';document.getElementById('npcSkills').innerHTML='Gold: '+(p.gold||0)+'<br>'+['Attack','Strength','Defence','Hitpoints','Ranged','Prayer','Magic','Cooking','Woodcutting','Fletching','Fishing','Firemaking','Crafting','Smithing','Mining','Herblore','Agility','Thieving','Slayer','Farming','Runecraft','Hunter','Construction'].map(k=>{const sk=(p.skills||{})[k];return k+' '+(sk?sk.level:1)+(sk?' ('+sk.xp+' xp)':'')}).join('<br>');document.getElementById('npcCombat').textContent='Combat Level '+p.combatLevel;document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';document.getElementById('npcDisc').innerHTML=renderDiscovery(p);document.getElementById('npcThought').innerHTML=renderThoughts(p);document.getElementById('npcGoals').innerHTML=renderGoals(p);document.getElementById('npcRel').innerHTML=renderRel(p);document.getElementById('npcConv').innerHTML=renderConv(p);document.getElementById('npcFeel').innerHTML=renderFeelings(p);document.getElementById('npcBrain').innerHTML=renderBrain(p);document.getElementById('npcDeath').innerHTML=renderDeath(p);document.getElementById('npcEquip').innerHTML=renderEquip(p);
  document.getElementById('npcCraft').innerHTML=renderCraft(p);
@@ -3145,14 +3165,23 @@ function birth(mother,father){
  child.interests=[mother.interests[0],father.interests[0]];
  // family resemblance: inherit parents' look with variation
  if(mother.look&&father.look){
-  const pick=(a,b)=>Math.random()<0.5?a:b;
-  child.look={skin:pick(mother.look.skin,father.look.skin),
-   hair:pick(mother.look.hair,father.look.hair),
-   hairStyle:Math.floor(Math.random()*4),
-   shirt:pick(mother.look.shirt,father.look.shirt),
-   pants:pick(mother.look.pants,father.look.pants),
-   height:(mother.look.height+father.look.height)/2+(Math.random()*0.06-0.03),
-   build:(mother.look.build+father.look.build)/2+(Math.random()*0.1-0.05)}}
+  const pick=(...a)=>{a=a.filter(x=>x!=null);return a[Math.floor(Math.random()*a.length)]};
+  {const M=mother.look||{},F=father.look||{};
+   const skins=['#f6d7b8','#f2c9a0','#e8b088','#d99a68','#c98a5e','#b07a4a','#9a6238','#7d4f2c','#6e4526','#54341e'];
+   const si=c=>Math.max(0,skins.indexOf(c));
+   const blend=(a,b,d)=>((a??d)+(b??d))/2+(Math.random()*0.1-0.05);
+   child.look={v:2,
+    skin:skins[Math.round((si(M.skin)+si(F.skin))/2)]||pick(M.skin,F.skin),
+    hair:pick(M.hair,F.hair),hairStyle:Math.floor(Math.random()*8),
+    beard:child.gender==='Male'&&Math.random()<0.45,
+    hat:Math.random()<0.3?pick(M.hat,F.hat,'cap','straw','hood','band'):null,
+    hatCol:pick(M.hatCol,F.hatCol,'#7a5a36'),
+    eyes:pick(M.eyes,F.eyes,'#3a2a1a'),
+    freckles:!!(M.freckles||F.freckles)&&Math.random()<0.6,
+    scar:false,faceW:blend(M.faceW,F.faceW,1),nose:blend(M.nose,F.nose,1),brow:blend(M.brow,F.brow,1),
+    shirt:pick(M.shirt,F.shirt),pants:pick(M.pants,F.pants),
+    pattern:pick(M.pattern,F.pattern,'plain'),shoes:pick(M.shoes,F.shoes,'#3a2c1c'),
+    height:blend(M.height,F.height,1),build:blend(M.build,F.build,1)}}}
  mother.childIds.push(child.id);father.childIds.push(child.id);mother.lastBirth=totalGameMins;
  people.push(child);
  for(const parent of[mother,father]){
@@ -3569,7 +3598,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=384;
+const MY_BUILD=385;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
