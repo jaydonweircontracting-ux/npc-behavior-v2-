@@ -26,14 +26,14 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0181</div>
+<div id="buildNumber">BUILD #0191</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0181</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0191</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
 <div id="menuMsg"></div></div>
-<div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-mins="60">+1 hr</button><button data-mins="600">+10 hr</button><button data-mins="1440">+1 Day</button><button data-mins="518400">+1 Year</button><button data-mins="5184000">+10 Years</button><button data-mins="51840000">+100 Years</button><button id="hideSkip">Hide</button><button id="saveBtn">Save</button><button id="menuBtn">Menu</button></div></div>
+<div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-mins="60">+1 hr</button><button data-mins="600">+10 hr</button><button data-mins="1440">+1 Day</button><button data-mins="518400">+1 Year</button><button data-mins="5184000">+10 Years</button><button data-mins="51840000">+100 Years</button><button id="hideSkip">Hide</button><button id="saveBtn">Save</button><button id="menuBtn">Menu</button><button id="hexBtn">Hex</button></div></div>
 <div id='liveMsg'>checking…</div><div id='npcUi'><button id='npcClose'>✕</button><b id='npcName'></b><div class='tabs'><button id='tabStats'>Stats</button><button id='tabInv'>Inventory</button><button id='tabMem'>Memory</button><button id='tabDisc'>Discovery</button><button id='tabThought'>Thoughts</button><button id='tabFeel'>Feelings</button><button id='tabBrain'>Brain</button><button id='tabRel'>Relationship</button><button id='tabConv'>Conversation</button><button id='tabGoals'>Goals</button><button id='tabPri'>Priority</button><button id='tabCraft'>Crafting</button><button id='tabStudy'>Study</button><button id='tabCombat'>Combat</button><button id='tabSkills'>Skills</button><button id='tabStatPts'>Stat Points</button><button id='tabDeath'>Death</button></div><div id='npcInfo'></div><div id='npcInv' style='display:none'>Empty</div><div id='npcMem' style='display:none'>No memories</div><div id='npcDisc' style='display:none'>No discoveries</div><div id='npcThought' style='display:none'>—</div><div id='npcFeel' style='display:none'>—</div><div id='npcBrain' style='display:none'>—</div><div id='npcRel' style='display:none'>No relationships</div><div id='npcConv' style='display:none'>No conversation</div><div id='npcGoals' style='display:none'>No goals</div><div id='npcPri' style='display:none'>1. Stay alive — HP not hitting 0</div><div id='npcCraft' style='display:none'>Nothing to craft</div><div id='npcStudy' style='display:none'>Nothing studied</div><div id='npcCombat' style='display:none'>Combat Level 1</div><div id='npcSkills' style='display:none'>No skills yet</div><div id='npcStatPts' style='display:none'>—</div><div id='npcDeath' style='display:none'>Alive</div></div><script>
 (()=>{
 const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
@@ -349,6 +349,10 @@ function knowledgeTick(mins){
    chronicleEvent(p.name+' recorded the settlement knowledge')}}}
 // hex view: view over square sim (Long Run port) + deep-time drift
 let hexView=false;
+const BIOME_COLORS={ocean:'#2e6f8e',lake:'#4d9d9a',beach:'#e3d29b',
+ grassland:'#6fae4e',forest:'#3f7d3a',denseForest:'#2c5e2e',
+ desert:'#e0c078',tundra:'#9aa88a',snow:'#eef2f5',mountain:'#8a8a92',
+ wetland:'#5a8a6e'};
 function drawHexView(){
  const R=26;
  for(let row=-2;row<innerHeight/(R*1.5)+2;row++)
@@ -370,6 +374,11 @@ function deepTimeTick(mins){
   for(const a of animals)a.speed=Math.max(4,(a.speed||10)*
    (0.98+Math.random()*0.04));
   chronicleEvent('Generations passed; the wild creatures changed a little')}}
+function farmTick(mins){
+ for(const c of crops){
+  if(c.soil===undefined)c.soil=0.6+Math.random()*0.4;
+  if(weather.kind==='Rain')c.soil=Math.min(1,c.soil+mins/1440*0.05);
+  else c.soil=Math.max(0.2,c.soil-mins/1440*0.02)}}
 function generate(){
  rand=rngFactory(seed);trees=[];rocks=[];bushes=[];flowers=[];grass=[];patches=[];
  for(let i=0;i<125;i++)patches.push({x:rand()*WORLD.w,y:rand()*WORLD.h,rx:60+rand()*170,ry:35+rand()*105,h:rand()});
@@ -2470,6 +2479,7 @@ function familyTick(mins){
  societyTick(mins);
  knowledgeTick(mins);
  deepTimeTick(mins);
+ farmTick(mins);
  griefTick();
  campfires=campfires.filter(f=>{if(f.burning&&totalGameMins>f.until)f.burning=false;
   return totalGameMins<f.until+7*1440});
@@ -2751,11 +2761,11 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  if(s.bushes)s.bushes.forEach((sb,i)=>{if(bushes[i]){bushes[i].berries=sb.berries;bushes[i].regrowAt=sb.regrowAt}});
 }catch(e){}}
 generate();loadGame();resize();setInterval(saveGame,5000);window.saveGame=saveGame;window.walkTo=walkTo;window.findPath=findPath;window.__npc=()=>({people,convo,totalGameMins,hut,weather,campfires,beds,stockpile});addEventListener('resize',resize);
-function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)}
+function clockLoop(now){updateClock(now);draw();if(hexView)drawHexView();requestAnimationFrame(clockLoop)}
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=181;
+const MY_BUILD=191;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
@@ -2773,6 +2783,7 @@ sessionStorage.removeItem('npc-skip-menu');
 const menuEl=document.getElementById('mainMenu');
 function showMenu(v){menuOpen=v;menuEl.style.display=v?'flex':'none'}
 showMenu(menuOpen);
+document.getElementById('hexBtn').onclick=()=>{hexView=!hexView};
 document.getElementById('menuContinue').onclick=()=>showMenu(false);
 document.getElementById('menuNew').onclick=()=>{localStorage.removeItem('npc-behavior-v2-save');sessionStorage.setItem('npc-skip-menu','1');location.reload()};
 document.getElementById('menuSave').onclick=()=>{saveGame();document.getElementById('menuMsg').textContent='Saved ✓'};
