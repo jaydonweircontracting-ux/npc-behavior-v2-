@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0297</div>
+<div id="buildNumber">BUILD #0298</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0297</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0298</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -850,6 +850,25 @@ function ensurePerson(p){
  ensureMind(p);
  return p}
 window.ensurePerson=ensurePerson;
+// event scheduler: fixed-time future events, deterministic order
+let eventQueue=[];
+function scheduleEvent(atMins,kind,data){
+ eventQueue.push({at:atMins,kind,data});
+ eventQueue.sort((a,b)=>a.at-b.at)}
+function runEvents(){
+ while(eventQueue.length&&eventQueue[0].at<=totalGameMins){
+  const e=eventQueue.shift();
+  if(e.kind==='chronicle')chronicleEvent(e.data);
+  if(e.kind==='memory'){const p=personById(e.data.id);
+   if(p)p.memories.push(e.data.text)}}}
+window.scheduleEvent=scheduleEvent;
+function ancestry(p,depth){
+ depth=depth||0;
+ if(depth>4||!p)return'';
+ const parents=(p.parentIds||[]).map(personById).filter(Boolean);
+ if(!parents.length)return p.name+' (founder)';
+ return p.name+' <- '+parents.map(q=>ancestry(q,depth+1)).join(' + ')}
+window.ancestry=ancestry;
 function generate(){
  rand=rngFactory(seed);trees=[];rocks=[];bushes=[];flowers=[];grass=[];patches=[];
  for(let i=0;i<125;i++)patches.push({x:rand()*WORLD.w,y:rand()*WORLD.h,rx:60+rand()*170,ry:35+rand()*105,h:rand()});
@@ -1723,7 +1742,7 @@ function learn(p,k,tp){
  p.discoveries.push(L[0]+': '+L[1]+' (at '+Math.round(tp.x)+', '+Math.round(tp.y)+')');
  p.memories.push('Inspected '+k+' and learned: '+L[1]);
  p.thought=L[2];refreshTabs(p);unlockIdeas(p)}
-function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{ensurePerson(p);if(p.hp<=0)p.dead=true});if(typeof people==='undefined'||typeof trees==='undefined')return;
+function npcTick(mins){runEvents();if(typeof people!=='undefined')people.forEach(p=>{ensurePerson(p);if(p.hp<=0)p.dead=true});if(typeof people==='undefined'||typeof trees==='undefined')return;
  totalGameMins+=mins;familyTick(mins);
  if(!skipping||totalGameMins%1440<mins){socialTick(mins);groupTick(mins)}people.forEach(waterCollision);
  for(const b of bushes)if(!b.berries&&b.regrowAt&&totalGameMins>=b.regrowAt){b.berries=true;b.regrowAt=0}
@@ -3363,7 +3382,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=297;
+const MY_BUILD=298;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
