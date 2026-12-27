@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0316</div>
+<div id="buildNumber">BUILD #0317</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0316</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0317</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -2597,12 +2597,20 @@ function endConvo(interrupted){
   if(plan.outcome.promise)p.memories.push('Promised to share extra food with '+other.name);
   p.memories=[...new Set(p.memories)].slice(-200);
   refreshTabs(p)}
- if(plan.share&&!plan.share.learner.known[plan.share.k]){
+ if(plan.share&&!plan.share.learner.known[plan.share.k]&&!interrupted){
   const{teacher,learner,k}=plan.share;
+  const rel=relOf(learner,teacher);
+  const chance=0.35+(learner.traits.curiosity||5)*0.05+
+   (learner.traits.patience||5)*0.02+(rel.trust||0)*0.01;
+  if(Math.random()>chance){
+   learner.memories.push(teacher.name+' tried to teach me about the '+k+
+    ' but I did not understand it yet');
+   learner.thought='I did not quite follow that. I need to see it myself.';
+  }else{
   learner.known[k]={...teacher.known[k],source:'told by '+teacher.name};
   learner.discoveries.push(LEARN[k][0]+': learned from '+teacher.name+' — '+LEARN[k][1]);
   learner.memories.push(teacher.name+' told me about the '+k);
-  unlockIdeas(learner);refreshTabs(learner)}
+  unlockIdeas(learner);refreshTabs(learner)}}
  convoCooldownUntil=totalGameMins+Math.max(360,780-(a.traits.sociability+b.traits.sociability)*20);
  if(plan.outcome.romance&&!areKin(a,b)&&!a.partnerId&&!b.partnerId){
   for(const r of[ra,rb]){r.romanceStage=Math.max(1,r.romanceStage||0);r.courting=(r.courting||0)+1}
@@ -3481,7 +3489,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=316;
+const MY_BUILD=317;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
