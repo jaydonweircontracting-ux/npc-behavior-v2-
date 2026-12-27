@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0385</div>
+<div id="buildNumber">BUILD #0387</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0385</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0387</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -48,8 +48,12 @@ let gameMinutes=8*60,gameDay=1,lastClockTick=performance.now();
 let selectedPerson=null;let followPerson=null;
 function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Energy',(p.brain&&p.brain.body?p.brain.body.energy:10),'#3ddc84'],['Light',(p.brain&&p.brain.body&&p.brain.body.light!==undefined?p.brain.body.light:10),'#ffd94d'],['Warmth',(p.brain&&p.brain.body&&p.brain.body.warmth!==undefined?p.brain.body.warmth:8),'#ff7a45'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+Math.max(0,Math.min(100,b[1]*10))+'%"></div></div>').join('')+'<br>'+(p.sleeping?'Sleeping':'Awake')+' · '+(p.action||'')}
 function drainNeeds(mins,forceStep){if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;let rem=mins,guard=0;const wasSkipping=skipping;if(mins>=1440||forceStep)skipping=true;
- while(rem>0&&guard++<300000){const step=Math.min(rem,forceStep||(mins>43200?360:mins>=1440?30:5));rem-=step;gameMinutes+=step;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}const d0=step/(12*60)*10;
-  people.forEach(p=>{if(p.dead)return;const rate=10/(12*60)*(p.age<3?0.15:p.age<13?0.4:1);['food','water'].forEach(k=>{const atZero=p[k]<=0?step:Math.max(0,step-p[k]/rate);p[k]=Math.max(0,p[k]-d0*(p.age<3?0.15:p.age<13?0.4:1));p.hp=Math.max(0,p.hp-atZero/(2*60)*10)});if(p.hp<=0)p.dead=true});
+ while(rem>0&&guard++<300000){const step=Math.min(rem,forceStep||(mins>43200?60:mins>=1440?30:5));rem-=step;gameMinutes+=step;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}const d0=step/(12*60)*10;
+  people.forEach(p=>{if(p.dead)return;const rate=10/(12*60)*(p.age<3?0.15:p.age<13?0.4:1);['food','water'].forEach(k=>{const atZero=p[k]<=0?step:Math.max(0,step-p[k]/rate);p[k]=Math.max(0,p[k]-d0*(p.age<3?0.15:p.age<13?0.4:1));p.hp=Math.max(0,p.hp-atZero/(2*60)*10)});if(step>=30&&p.hp>0){ // LOD survival: within a 30-60min abstract step an NPC who knows a source can reach it
+   if(p.water<=2&&p.known&&p.known.pond)p.water=8;
+   if(p.food<=2&&p.inventory&&p.inventory.Berries>0){p.inventory.Berries--;if(!p.inventory.Berries)delete p.inventory.Berries;p.food=Math.min(10,p.food+4)}
+   else if(p.food<=2&&p.known&&p.known['berry bush'])p.food=Math.min(10,p.food+4)}
+  if(p.food>3&&p.water>3&&p.hp>0)p.hp=Math.min(10,p.hp+step/360);if(p.hp<=0)p.dead=true});
   if(typeof npcTick==='function')npcTick(step)}
  for(const p of people){
   if(p.memories&&p.memories.length>200)p.memories=p.memories.slice(-200);
@@ -77,7 +81,7 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
   // Time-budgeted async skip: never block a frame >~12ms, so the phone
   // browser stays responsive (progress paints, page never looks frozen).
   window.__skippingNow=true;
-  const stepSize=skipMins>43200?360:skipMins>=1440?30:5;
+  const stepSize=skipMins>43200?60:skipMins>=1440?30:5;
   const label=button.textContent;let done=0,lastDraw=0;
   const audit0={people:people.length,dead:people.filter(p=>p.dead).length,
    known:people.reduce((n,p)=>n+Object.keys(p.known||{}).length,0)};
@@ -2416,6 +2420,16 @@ function renderConv(p){ensureSocial(p);
  return p.conversations.slice(-6).map(c=>'<b>With '+c.with+'</b> — '+c.topic+' (Day '+(c.day||'?')+')<br>'+
   c.lines.map(l=>l.speaker+': '+l.text).join('<br>')).join('<br><br>')}
 let convo=null,convos=[],convoCooldownUntil=0,group=null;
+let conversationLog=[]; // every completed conversation, for dialogue improvement
+window.__conversationLog=()=>conversationLog;
+window.__conversationAnalysis=()=>{const topics={},lines={},speakers={};let total=0;
+ for(const c of conversationLog){topics[c.topic]=(topics[c.topic]||0)+1;
+  for(const l of c.lines){total++;speakers[l.speaker]=(speakers[l.speaker]||0)+1;
+   const key=l.text.replace(/[A-Z][a-z]+/g,'NAME');lines[key]=(lines[key]||0)+1}}
+ const top=o=>Object.entries(o).sort((x,y)=>y[1]-x[1]).slice(0,10);
+ return{conversations:conversationLog.length,totalLines:total,
+  avgLines:conversationLog.length?Math.round(total/conversationLog.length*10)/10:0,
+  topTopics:top(topics),mostRepeatedLines:top(lines),topSpeakers:top(speakers)}};
 function pickLine(p,rel,options){const fresh=options.filter(o=>!rel.usedLines.includes(o));
  const line=(fresh.length?fresh:options)[Math.floor(Math.random()*(fresh.length?fresh.length:options.length))];
  rel.usedLines.push(line);if(rel.usedLines.length>40)rel.usedLines.shift();return line}
@@ -2593,6 +2607,26 @@ function buildPlan(a,b){
    'I should store more food. I keep meaning to.');
   outcome={friend:1,trust:1,tension:0};
  }
+ // context exchange: state-aware Q&A, follow-up references the answer
+ if(ra.met){
+  const needy=a.food<=4?'food':a.water<=4?'water':b.food<=4?'food':b.water<=4?'water':null;
+  const mem=[...b.memories].reverse().find(m=>/discovered|born|died|partner|idea|fire|hut/i.test(m));
+  if(needy==='food'){say(b,'You look hungry, '+firstA+'. When did you last eat?');
+   say(a,a.inventory.Berries?'I have berries stored. I should eat before I get weaker.':'Too long ago. I need to find berries soon.');
+   say(b,a.inventory.Berries?'Then eat, please. I do not want you collapsing out here.':'Come with me after this. We will look together.')}
+  else if(needy==='water'){say(b,'You sound thirsty, '+firstA+'.');
+   say(a,a.known.pond?'I know where the pond is. I will head there next.':'I still do not know where to drink safely.');
+   say(b,a.known.pond?'Good. Drink properly, not just a mouthful.':'Then stay near me. I will show you what I know.')}
+  else if(weather&&(weather.kind==='Snow'||weather.kind==='Rain'||weather.temp<0)){
+   say(a,'This '+weather.kind.toLowerCase()+' is getting into my bones, '+firstB+'.');
+   say(b,campfires.some(f=>f.burning)?'The fire helps. Stay close to it tonight.':'We need a fire before dark. That has to come first.');
+   say(a,'Agreed. Warmth, food, water — in that order tonight.')}
+  else if(mem){say(a,'I have been thinking about something you told me, '+firstB+'.');
+   say(b,'What was that?');say(a,mem+'. It stuck with me.');
+   say(b,'I am glad you remembered. That matters to me.')}
+  else{say(b,'How is your body holding up out here, '+firstA+'?');
+   say(a,a.hp>=8?'Strong enough. Food and sleep are doing their job.':'Tired, honestly. I need to look after myself better.');
+   say(b,a.hp>=8?'Good. We need you strong.':'Then rest when you can. I will keep an eye out.')}}
  // personal exchange, gated on familiarity
  if(ra.met||ra.conversations>0){
   say(b,'What have you been hoping to do next, '+firstA+'?');
@@ -2663,6 +2697,15 @@ function endConvo(interrupted){
   if(plan.outcome.promise)p.memories.push('Promised to share extra food with '+other.name);
   p.memories=[...new Set(p.memories)].slice(-200);
   refreshTabs(p)}
+ conversationLog.push({day:gameDay,mins:Math.round(totalGameMins),
+  a:a.name,b:b.name,topic:plan.topic,interrupted:!!interrupted,
+  outcome:{friend:plan.outcome.friend,trust:plan.outcome.trust,tension:plan.outcome.tension},
+  weather:weather?weather.kind+' '+weather.temp+'C':null,
+  relScore:relScore(ra),
+  state:{a:{food:Math.round(a.food),water:Math.round(a.water),hp:Math.round(a.hp),mood:a.mood,x:Math.round(a.x),y:Math.round(a.y)},
+         b:{food:Math.round(b.food),water:Math.round(b.water),hp:Math.round(b.hp),mood:b.mood,x:Math.round(b.x),y:Math.round(b.y)}},
+  lines:record});
+ if(conversationLog.length>500)conversationLog=conversationLog.slice(-500);
  if(plan.share&&!plan.share.learner.known[plan.share.k]&&!interrupted){
   const{teacher,learner,k}=plan.share;
   const rel=relOf(learner,teacher);
@@ -3002,7 +3045,7 @@ function mindTick(p,mins){
   if(p.sleeping&&beds.some(bd=>bd.owner===p.name))warmDelta+=0.3;
   if(warmDelta<0)warmDelta*=Math.max(0.15,1-clothingWarmth(p)*0.18);
   b.body.warmth=Math.max(0,Math.min(10,(b.body.warmth??8)+warmDelta));
-  if(b.body.warmth<=0&&p.age>=3){p.hp=Math.max(0,p.hp-0.05);
+  if(b.body.warmth<=0&&p.age>=3){p.hp=Math.max(0,p.hp-0.05*Math.min(4,(mins||5)/15));
    b.emotions.fear=Math.min(10,b.emotions.fear+0.4)}
   if(b.body.warmth<=3)p.mood=Math.max(-10,(p.mood||0)-0.1)}
  b.body.stress=Math.max(0,Math.min(10,e.fear*0.6+(p.food<=3?2:0)+(p.water<=3?2:0)+(b.body.energy<=3?2:0)));
@@ -3543,7 +3586,7 @@ function saveGame(){if(skipping)return;try{
  const prev=localStorage.getItem(SAVE_KEY);
  if(prev)localStorage.setItem(SAVE_KEY+'-backup',prev);
  localStorage.setItem(SAVE_KEY,JSON.stringify({schema:SAVE_SCHEMA,
- people:savePeople,gameMinutes,gameDay,totalGameMins,convoCooldownUntil,
+ people:savePeople,gameMinutes,gameDay,totalGameMins,convoCooldownUntil,conversationLog:conversationLog.slice(-300),
  weather,campfires,beds,stockpile,hut,extraHuts,
  chronicle:chronicle.slice(-300),crops,animals,furnaces,minedOre,
  board:{...board,posts:(board.posts||[]).slice(-50)},
@@ -3564,7 +3607,7 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  if((s.schema||1)<SAVE_SCHEMA)s.schema=SAVE_SCHEMA; // migration v1->v2
  people=s.people;people.forEach(ensureSocial);
  gameMinutes=s.gameMinutes;gameDay=s.gameDay;totalGameMins=s.totalGameMins||0;
- convoCooldownUntil=s.convoCooldownUntil||0;
+ convoCooldownUntil=s.convoCooldownUntil||0;conversationLog=Array.isArray(s.conversationLog)?s.conversationLog:[];
  if(s.weather)weather=s.weather;
  if(s.campfires)campfires=s.campfires;
  if(s.beds)beds=s.beds;
@@ -3598,7 +3641,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=385;
+const MY_BUILD=387;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
@@ -3645,6 +3688,8 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);document.getElemen
  '<button id=devReport style="margin:4px;padding:10px">Copy ChatGPT report</button>'+
  '<button id=devDiag style="margin:4px;padding:10px">Diagnostics</button>'+
  '<button id=devLedger style="margin:4px;padding:10px">Activity ledger</button>'+
+ '<button id=devConvo style="margin:4px;padding:10px">Download conversation log</button>'+
+ '<button id=devConvoA style="margin:4px;padding:10px">Conversation analysis</button>'+
  '<textarea id=devOut style="width:100%;height:140px"></textarea>'+
  '<p><button id=devClose>Close</button></p><div id=devLog></div>';
  document.body.appendChild(d);
@@ -3672,6 +3717,12 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);document.getElemen
   out().value=txt;out().select();document.execCommand('copy');log('Report copied')};
  document.getElementById('devDiag').onclick=()=>{
   out().value=JSON.stringify(window.__diagnostics?window.__diagnostics():'no diagnostics',null,1)};
+ document.getElementById('devConvo').onclick=()=>{
+  const blob=new Blob([JSON.stringify(window.__conversationLog?window.__conversationLog():[],null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='npc-conversation-log.json';a.click();log('Conversation log downloaded')};
+ document.getElementById('devConvoA').onclick=()=>{
+  out().value=JSON.stringify(window.__conversationAnalysis?window.__conversationAnalysis():'none',null,1)};
  document.getElementById('devLedger').onclick=()=>{
   out().value=JSON.stringify(window.__ledger?window.__ledger():'no ledger',null,1)};
  d.querySelectorAll('.devAct').forEach(btn=>btn.onclick=()=>{
