@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0107</div>
+<div id="buildNumber">BUILD #0108</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0107</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0108</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -88,7 +88,7 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
  });
 });
 const WORLD={w:2200,h:1520};
-let trees=[],rocks=[],bushes=[],flowers=[],grass=[],patches=[],campfires=[],beds=[],stockpile={Wood:0,Berries:0},puddles=[],hut=null,extraHuts=[],chronicle=[],crops=[],pond={x:1530,y:440,rx:245,ry:155};
+let trees=[],rocks=[],bushes=[],flowers=[],grass=[],patches=[],campfires=[],beds=[],stockpile={Wood:0,Berries:0,Bread:0,Wheat:0,Seeds:0},puddles=[],hut=null,extraHuts=[],chronicle=[],crops=[],pond={x:1530,y:440,rx:245,ry:155};
 const MALE=['Thomas','James','John','Peter','David','Michael','Robert','William','Henry','George'];
 const FEMALE=['Eliza','Mary','Anna','Sarah','Emma','Laura','Kate','Nina','Clara','Rosa'];
 const LAST=['Stone','River','Wolf','Oak','Fern','Clay','Hawk','Bear','Elm','Fox','Ash','Brook','Field','Hill','Lake','Marsh','North','Pine','Reed','Vale'];
@@ -681,6 +681,13 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
     else{p.action='Going to feed my baby';
      walkTo(p,{x:baby.x+25,y:baby.y},mins)}
     continue}
+   const hungryKid=(p.childIds||[]).map(personById)
+    .find(c=>c&&!c.dead&&c.age>=6&&c.age<13&&c.food<=6);
+   if(hungryKid&&(p.inventory.Bread||0)>0&&
+    Math.hypot(hungryKid.x-p.x,hungryKid.y-p.y)<120){
+    p.inventory.Bread--;if(!p.inventory.Bread)delete p.inventory.Bread;
+    hungryKid.food=10;p.action='Giving bread to '+hungryKid.name.split(' ')[0];
+    p.speech='Here, eat some bread.';continue}
    const needy=(p.childIds||[]).map(personById)
     .find(c=>c&&!c.dead&&c.age<13&&(c.food<=5||c.water<=5));
    if(needy){
@@ -893,14 +900,18 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
       p.inventory.Wheat=(p.inventory.Wheat||0)+2;
       p.inventory.Seeds=(p.inventory.Seeds||0)+1;
       p.thought='Wheat harvested. Seeds saved for the next planting.';
-      p.memories.push('Harvested wheat from our field')}
+      p.memories.push('Harvested wheat from our field');
+      if(!chronicle.some(e=>/wheat harvest/i.test(e.text)))
+       chronicleEvent('First wheat harvest by '+p.name)}
      continue}
     if((p.inventory.Wheat||0)>=2){
      p.inventory.Wheat-=2;if(!p.inventory.Wheat)delete p.inventory.Wheat;
      p.inventory.Bread=(p.inventory.Bread||0)+1;
      p.action='Baking bread from wheat';
      p.speech='Bread! Real food we grew ourselves.';
-     p.memories.push('Baked bread from harvested wheat');continue}
+     p.memories.push('Baked bread from harvested wheat');
+     if(!chronicle.some(e=>/first bread/i.test(e.text)))
+      chronicleEvent('First bread baked by '+p.name);continue}
     if(crops.length<12){
      if((p.inventory.Seeds||0)>0){
       const spot=drySpot(hut.x-140+(crops.length%4)*36,
@@ -1962,6 +1973,10 @@ function weatherTick(){
  if(weather.kind==='Snow'||weather.kind==='Snowstorm')
   weather.snow=Math.min(10,weather.snow+(weather.kind==='Snowstorm'?2.5:1.2));
  else if(weather.temp>2)weather.snow=Math.max(0,weather.snow-1.5);
+ if(season==='Winter'&&crops.length){
+  crops=[];chronicleEvent('Winter killed the wheat field')}
+ if(weather.kind==='Rain'||weather.kind==='Thunderstorm')
+  for(const c of crops)c.plantedAt-=360;
  weather.wet=weather.kind==='Rain'||weather.kind==='Thunderstorm'?
   Math.min(10,(weather.wet||0)+4):Math.max(0,(weather.wet||0)-1);
  if(weather.kind==='Snowstorm'||weather.kind==='Thunderstorm')
@@ -1999,7 +2014,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=107;
+const MY_BUILD=108;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
