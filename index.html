@@ -26,14 +26,14 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0051</div>
+<div id="buildNumber">BUILD #0052</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0051</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0052</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
 <div id="menuMsg"></div></div>
-<div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-mins="60">+1 hr</button><button data-mins="600">+10 hr</button><button data-mins="1440">+1 Day</button><button id="hideSkip">Hide</button><button id="saveBtn">Save</button><button id="menuBtn">Menu</button></div></div>
+<div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-mins="60">+1 hr</button><button data-mins="600">+10 hr</button><button data-mins="1440">+1 Day</button><button data-mins="518400">+1 Year</button><button data-mins="5184000">+10 Years</button><button id="hideSkip">Hide</button><button id="saveBtn">Save</button><button id="menuBtn">Menu</button></div></div>
 <div id='liveMsg'>checking…</div><div id='npcUi'><button id='npcClose'>✕</button><b id='npcName'></b><div class='tabs'><button id='tabStats'>Stats</button><button id='tabInv'>Inventory</button><button id='tabMem'>Memory</button><button id='tabDisc'>Discovery</button><button id='tabThought'>Thoughts</button><button id='tabFeel'>Feelings</button><button id='tabRel'>Relationship</button><button id='tabConv'>Conversation</button><button id='tabGoals'>Goals</button><button id='tabPri'>Priority</button><button id='tabCraft'>Crafting</button><button id='tabStudy'>Study</button><button id='tabCombat'>Combat</button><button id='tabSkills'>Skills</button><button id='tabStatPts'>Stat Points</button></div><div id='npcInfo'></div><div id='npcInv' style='display:none'>Empty</div><div id='npcMem' style='display:none'>No memories</div><div id='npcDisc' style='display:none'>No discoveries</div><div id='npcThought' style='display:none'>—</div><div id='npcFeel' style='display:none'>—</div><div id='npcRel' style='display:none'>No relationships</div><div id='npcConv' style='display:none'>No conversation</div><div id='npcGoals' style='display:none'>No goals</div><div id='npcPri' style='display:none'>1. Stay alive — HP not hitting 0</div><div id='npcCraft' style='display:none'>Nothing to craft</div><div id='npcStudy' style='display:none'>Nothing studied</div><div id='npcCombat' style='display:none'>Combat Level 1</div><div id='npcSkills' style='display:none'>No skills yet</div><div id='npcStatPts' style='display:none'>—</div></div><script>
 (()=>{
 const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
@@ -43,10 +43,11 @@ const months=['January','February','March','April','May','June','July','August',
 let gameMinutes=8*60,gameDay=1,lastClockTick=performance.now();
 let selectedPerson=null;
 function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+Math.max(0,Math.min(100,b[1]*10))+'%"></div></div>').join('')}
-function drainNeeds(mins){if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;let rem=mins,guard=0;
- while(rem>0&&guard++<2000){const step=Math.min(rem,5);rem-=step;const d0=step/(12*60)*10;
+function drainNeeds(mins){if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;let rem=mins,guard=0;const wasSkipping=skipping;if(mins>10000)skipping=true;
+ while(rem>0&&guard++<300000){const step=Math.min(rem,rem>1000000?30:rem>50000?15:5);rem-=step;const d0=step/(12*60)*10;
   people.forEach(p=>{if(p.dead)return;const rate=10/(12*60)*(p.age<13?0.4:1);['food','water'].forEach(k=>{const atZero=p[k]<=0?step:Math.max(0,step-p[k]/rate);p[k]=Math.max(0,p[k]-d0*(p.age<13?0.4:1));p.hp=Math.max(0,p.hp-atZero/(2*60)*10)});if(p.hp<=0)p.dead=true});
   if(typeof npcTick==='function')npcTick(step)}
+ skipping=wasSkipping;if(mins>10000)saveGame();
  if(selectedPerson&&document.getElementById('npcUi').style.display==='block')renderStats(selectedPerson)}
 function updateClock(now){
  const elapsed=Math.max(0,Math.min(1000,now-lastClockTick));lastClockTick=now;
@@ -229,11 +230,19 @@ function waterCollision(p){
  if(d<1.03){if(d===0){p.x=pond.x-pond.rx*1.03;p.y=pond.y}else{p.x=pond.x+dx/d*pond.rx*1.03;p.y=pond.y+dy/d*pond.ry*1.03}}}
 // ---------- A* pathfinding around water, trees and rocks ----------
 const CELL=40,GW=Math.ceil(WORLD.w/CELL),GH=Math.ceil(WORLD.h/CELL);
+let blockedGrid=null;
 function blockedAt(x,y){
+ if(!blockedGrid){blockedGrid=new Uint8Array(GW*GH);
+  for(let cy=0;cy<GH;cy++)for(let cx=0;cx<GW;cx++){
+   const px=cx*CELL+20,py=cy*CELL+20;let b=0;
+   if(Math.hypot((px-pond.x)/pond.rx,(py-pond.y)/pond.ry)<1.12)b=1;
+   if(!b)for(const t of trees)if(Math.hypot(px-t.x,py-t.y)<22*t.s+10){b=1;break}
+   if(!b)for(const r of rocks)if(Math.hypot(px-r.x,py-r.y)<r.s+10){b=1;break}
+   blockedGrid[cy*GW+cx]=b}}
  if(Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.08)return true;
- for(const t of trees)if(Math.hypot(x-t.x,y-t.y)<22*t.s+8)return true;
- for(const r of rocks)if(Math.hypot(x-r.x,y-r.y)<r.s+8)return true;
- return false}
+ const cx=Math.min(GW-1,Math.max(0,Math.floor(x/CELL))),
+  cy=Math.min(GH-1,Math.max(0,Math.floor(y/CELL)));
+ return !!blockedGrid[cy*GW+cx]}
 function lineClear(x1,y1,x2,y2){
  const d=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(d/20));
  for(let i=1;i<n;i++)if(blockedAt(x1+(x2-x1)*i/n,y1+(y2-y1)*i/n))return false;
@@ -265,7 +274,8 @@ function findPath(sx,sy,tx,ty){
  const cells=[];let c=found;
  while(c){cells.push(c);c=came.get(key(c.cx,c.cy))}
  cells.reverse();
- let pts=cells.map(c=>({x:c.cx*CELL+20,y:c.cy*CELL+20}));
+ let pts=cells.slice(1).map(c=>({x:c.cx*CELL+20,y:c.cy*CELL+20}))
+  .filter(pt=>!blockedAt(pt.x,pt.y));
  pts.push({x:tx,y:ty});
  // smooth: skip waypoints with a clear line
  const smooth=[];let from={x:sx,y:sy};
@@ -288,7 +298,8 @@ function walkTo(p,tp,mins){
  if(p.lastPos&&totalGameMins-(p.lastPosAt||0)>=60){
   if(Math.hypot(p.x-p.lastPos.x,p.y-p.lastPos.y)<6){
    p.path=findPath(p.x,p.y,tp.x,tp.y);p.pathAt=totalGameMins;
-   p.x+=30;p.y+=30;obstacleCollision(p)}
+   const a=Math.atan2(p.y-pond.y,p.x-pond.x);
+   p.x+=Math.cos(a)*50;p.y+=Math.sin(a)*50;obstacleCollision(p)}
   p.lastPos={x:p.x,y:p.y};p.lastPosAt=totalGameMins}
  if(!p.lastPos){p.lastPos={x:p.x,y:p.y};p.lastPosAt=totalGameMins}
  let wp=p.path[0];
@@ -300,7 +311,7 @@ function walkTo(p,tp,mins){
  while(step>0){const inc=Math.min(10,step);step-=inc;
   p.x+=dx/d*inc;p.y+=dy/d*inc;obstacleCollision(p)}
  return Math.hypot(tp.x-p.x,tp.y-p.y)<30}
-function refreshTabs(p){if(selectedPerson!==p)return;
+function refreshTabs(p){if(skipping||selectedPerson!==p)return;
  document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';
  document.getElementById('npcDisc').innerHTML=renderDiscovery(p);
  document.getElementById('npcThought').textContent=p.thought||'—';
@@ -370,7 +381,8 @@ function npcTick(mins){if(typeof people==='undefined'||typeof trees==='undefined
     p.action='Picking berries';p.thought='Picked berries.';p.memories.push('Picked berries from a bush');refreshTabs(p)}
    continue}
   // default progression: inspect down the list
-  const next=INSPECT_ORDER.find(k=>!p.known[k]);
+  const next=(p.food<=7&&!p.known['berry bush'])?'berry bush':
+  (p.water<=7&&!p.known['pond'])?'pond':INSPECT_ORDER.find(k=>!p.known[k]);
   if(!next){
    // act on ideas instead of sitting there
    if(p.ideas.find(i=>i.id==='store-food')&&(p.inventory.Berries||0)<((p.childIds||[]).length?10:6)){
@@ -577,7 +589,7 @@ function endConvo(interrupted){
   r.met=true;r.conversations++;r.lastTopic=plan.topic;r.lastTalk=totalGameMins;
   r.familiarity+=2;r.friendship+=plan.outcome.friend;r.trust+=plan.outcome.trust;
   r.tension=Math.max(0,r.tension+plan.outcome.tension-(plan.outcome.friend>=3?1:0));
-  const fact=other.name.split(' ')[0]+' is '+other.age+' and likes '+other.interests.join(' and ');
+  const fact=other.name.split(' ')[0]+' likes '+other.interests.join(' and ');
   if(!r.facts.includes(fact))r.facts.push(fact);
   p.mood=Math.max(-10,Math.min(10,p.mood+(plan.outcome.friend>=3?2:1)-plan.outcome.tension));
   p.conversations.push({with:other.name,topic:plan.topic,day:gameDay,lines:record});
@@ -627,7 +639,7 @@ function endGroup(doneText){
 function groupTick(mins){
  if(!group)return;const{a,b,act,target,label}=group;
  if(a.dead||b.dead){group=null;return}
- if(a.food<=2||a.water<=2||b.food<=2||b.water<=2){
+ if(a.food<=3.5||a.water<=3.5||b.food<=3.5||b.water<=3.5){
   const needy=a.food<=2||a.water<=2?a:b;
   needy.speech='I need to sort food and water first — sorry.';
   endGroup('Had to cut short a trip to the '+label);return}
@@ -695,17 +707,17 @@ function socialTick(mins){
   a.action='Talking with '+b.name.split(' ')[0];
   b.action='Talking with '+a.name.split(' ')[0];
   convo.timer-=mins;
-  if(convo.timer<=0){
+  while(convo.timer<=0){
    if(convo.idx>=convo.plan.lines.length){endConvo(convo.interrupting);return}
    const line=convo.plan.lines[convo.idx++];
    a.speech=line.who===a?line.text:'';b.speech=line.who===b?line.text:'';
    line.who.thought='Talking with '+(line.who===a?b:a).name.split(' ')[0]+' about '+convo.plan.topic+'.';
    convo.record.push({speaker:line.who.name.split(' ')[0],text:line.text});
-   convo.timer=12}
+   convo.timer+=12}
   return}
  if(a.dead||b.dead)return;
  if(totalGameMins<convoCooldownUntil)return;
- if(a.food<=3.5||a.water<=3.5||b.food<=3.5||b.water<=3.5)return;
+ if(a.food<=6||a.water<=6||b.food<=6||b.water<=6)return;
  if(Math.hypot(b.x-a.x,b.y-a.y)>140)return;
  const initiator=a.traits.sociability>=b.traits.sociability?a:b;
  const other=initiator===a?b:a;
@@ -815,7 +827,8 @@ function familyTick(mins){
 }
 // ---------- save / load ----------
 const SAVE_KEY='npc-behavior-v2-save';
-function saveGame(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({
+let skipping=false;
+function saveGame(){if(skipping)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify({
  people,gameMinutes,gameDay,totalGameMins,convoCooldownUntil,
  bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0}))}))}catch(e){}}
 function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
@@ -830,7 +843,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=51;
+const MY_BUILD=52;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
