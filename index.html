@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0439</div>
+<div id="buildNumber">BUILD #0440</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0439</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0440</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -1102,23 +1102,27 @@ function draw(){
  const vx0=camera.x-W/2/camera.zoom-100,vx1=camera.x+W/2/camera.zoom+100;
  const vy0=camera.y-H/2/camera.zoom-100,vy1=camera.y+H/2/camera.zoom+100;
  const seasonName=seasonOf(gameDay);
- const grassShades=seasonName==='Spring'?['#4e9438','#5fae45','#3f8a2c']:
-  seasonName==='Summer'?['#3f7d2c','#4e9a35','#67b34a']:
-  seasonName==='Autumn'?['#9a7a30','#b08a3a','#c29a4a']:
-  ['#9aa88c','#aab89a','#8a9a7c'];
+ const grassShades=seasonName==='Spring'?['#5a7a34','#668544','#4e6e2e']:
+  seasonName==='Summer'?['#4e6e2a','#5a7c32','#688a3c']:
+  seasonName==='Autumn'?['#8a6e34','#9a7c3e','#7a622c']:
+  ['#8a9478','#949e84','#7c886c'];
  for(let gy=Math.floor(vy0/CELL)*CELL;gy<vy1;gy+=CELL)
  for(let gx=Math.floor(vx0/CELL)*CELL;gx<vx1;gx+=CELL){
   const tx=gx/32,ty=gy/32,e=elevationAt(tx,ty),b=lrBiomeAt(tx,ty);
   let col;
-  if(e<SEA_LEVEL)col=e<SEA_LEVEL-0.07?'#4d9d9a':'#61b4aa';
+  if(e<SEA_LEVEL)col=e<SEA_LEVEL-0.07?'#2a5a5e':'#3a7a7c';
   else if(b==='beach'||b==='desert')col='#d9c27a';
   else if(b==='mountain')col=e>=0.93?'#8d8d94':temperatureAt(tx,ty)<0.3?'#eef2f5':'#8d8d94';
   else if(b==='snow')col='#eef2f5';
   else if(b==='wetland')col='#5d8a4a';
   else if(b==='tundra')col='#8a9a7c';
-  else if(b==='forest'||b==='denseForest')col='#2a6126';
+  else if(b==='forest'||b==='denseForest')col='#38542a';
   else col=grassShades[Math.floor(((hash2(tx>>2,ty>>2,seed^0x6a55)*0.7+hash2(tx,ty,seed^0x6a55)*0.3))*3)%3];
   ctx.fillStyle=col;ctx.fillRect(gx,gy,CELL+1,CELL+1);
+  if(camera.zoom>0.4&&e>=SEA_LEVEL){ctx.fillStyle='rgba(30,45,20,0.18)';
+   const hh=hash2(tx*3,ty*3,seed);
+   ctx.fillRect(gx+hh*24,gy+((hh*97)%1)*24,3,2);
+   ctx.fillRect(gx+((hh*57)%1)*24,gy+hh*20,2,3)}
   // hillshade: NW light, slopes shadowed like The Long Run
   if(e>=SEA_LEVEL){
    const slope=(elevationAt(tx+1,ty)-e)+(elevationAt(tx,ty+1)-e);
@@ -4085,7 +4089,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=439;
+const MY_BUILD=440;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
