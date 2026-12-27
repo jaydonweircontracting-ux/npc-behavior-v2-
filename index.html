@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0242</div>
+<div id="buildNumber">BUILD #0243</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0242</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0243</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -1116,7 +1116,7 @@ function draw(){
    if(age>=2){ctx.fillStyle='#e8c14a';ctx.beginPath();
     ctx.ellipse(c.x+i*6,c.y+2-hgt,3,6,0,0,7);ctx.fill()}}}
  for(const a of animals){
-  const sc=a.kind==='rabbit'?((a.age!==undefined&&a.age<1)?0.45:0.8):((a.age!==undefined&&a.age<1)?0.8:1.45);
+  const sc=a.kind==='rabbit'?((a.age!==undefined&&a.age<1)?0.3:0.55):((a.age!==undefined&&a.age<1)?0.8:1.45);
   const col=a.kind==='wolf'?'#5a5a66':a.kind==='fox'?'#d97a2c':'#cfc8bc';
   const dark=a.kind==='wolf'?'#3f3f49':a.kind==='fox'?'#a85a1c':'#a39a8c';
   const bob=Math.sin(performance.now()/180+a.x)*1.2;
@@ -2946,7 +2946,19 @@ function animalTick(mins){
    else wander(a,mins);
   }else{
    if(a.kind==='rabbit'&&a.food<=6)a.food=Math.min(10,a.food+mins/300);
-   if(prey&&Math.hypot(prey.x-a.x,prey.y-a.y)<120)
+   if(a.kind==='rabbit'){
+    const threat=[...people.filter(p=>!p.dead),
+     ...animals.filter(o=>(o.kind==='fox'||o.kind==='wolf')&&o.hp>0)]
+     .sort((x,y)=>Math.hypot(x.x-a.x,x.y-a.y)-Math.hypot(y.x-a.x,y.y-a.y))[0];
+    const td=threat?Math.hypot(threat.x-a.x,threat.y-a.y):9999;
+    if(td<220){ // zigzag escape away from threat
+     const ang=Math.atan2(a.y-threat.y,a.x-threat.x)+
+      Math.sin(totalGameMins*2+a.x)*0.9;
+     moveTo(a.x+Math.cos(ang)*300,a.y+Math.sin(ang)*300,60);
+     a.alert=30}
+    else if(td<340){a.alert=10} // freeze and watch
+    else wander(a,mins)}
+   else if(prey&&Math.hypot(prey.x-a.x,prey.y-a.y)<120)
     moveTo(a.x+(a.x-prey.x),a.y+(a.y-prey.y),16);
    else wander(a,mins)}
   const dd=Math.hypot((a.x-pond.x)/pond.rx,(a.y-pond.y)/pond.ry);
@@ -2975,7 +2987,7 @@ function wander(a,mins){
   a.tx=Math.max(60,Math.min(WORLD.w-60,a.x+(Math.random()*500-250)));
   a.ty=Math.max(60,Math.min(WORLD.h-60,a.y+(Math.random()*400-200)))}
  const d=Math.hypot(a.tx-a.x,a.ty-a.y)||1;
- const sp=a.kind==='rabbit'?42:a.kind==='fox'?11:9;
+ const sp=a.kind==='rabbit'?58:a.kind==='fox'?11:9;
  a.x+=(a.tx-a.x)/d*mins*sp;a.y+=(a.ty-a.y)/d*mins*sp}
 function gainXp(p,skill,amt){
  p.skills=p.skills||{};const cur=p.skills[skill]||{xp:0,level:1};
@@ -3049,7 +3061,7 @@ function clockLoop(now){updateClock(now);draw();if(hexView)drawHexView();request
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=242;
+const MY_BUILD=243;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
