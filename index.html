@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0054</div>
+<div id="buildNumber">BUILD #0055</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0054</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0055</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -343,7 +343,7 @@ function learn(p,k,tp){p.known[k]={x:Math.round(tp.x),y:Math.round(tp.y),source:
 function npcTick(mins){if(typeof people==='undefined'||typeof trees==='undefined')return;
  totalGameMins+=mins;familyTick(mins);socialTick(mins);groupTick(mins);people.forEach(waterCollision);
  for(const b of bushes)if(!b.berries&&b.regrowAt&&totalGameMins>=b.regrowAt){b.berries=true;b.regrowAt=0}
- for(const p of people){if(p.dead)continue;
+ for(const p of people){if(p.dead)continue;brainTick(p,mins);
   if(convo&&(p===convo.a||p===convo.b))continue;
   if(group&&(p===group.a||p===group.b))continue;
   if(p.age<13){ // children stay near parents and depend on them
@@ -435,8 +435,16 @@ function relOf(p,other){ensureSocial(p);
   tension:0,conversations:0,lastTopic:'',lastTalk:-9999,facts:[],usedLines:[]};
  return p.rels[other.name]}
 function moodLabel(p){return p.mood>=4?'Happy':p.mood>=1?'Content':p.mood<=-4?'Upset':p.mood<=-1?'Low':'Calm'}
-function renderFeelings(p){ensureSocial(p);
- return 'Mood: '+moodLabel(p)+' ('+p.mood+')<br>Interests: '+p.interests.join(', ')+
+function renderFeelings(p){ensureSocial(p);const b=ensureBrain(p),e=b.emotions;
+ const bar=(label,v,color)=>label+' '+Math.round(v*10)/10+'/10<div style="background:#333;height:8px"><div style="background:'+color+';height:8px;width:'+(v*10)+'%"></div></div>';
+ return bar('Fear',e.fear,'#8e6cc8')+bar('Joy',e.joy,'#ffd23f')+bar('Sadness',e.sadness,'#5b8dd9')+
+ bar('Anger',e.anger,'#e5533d')+bar('Curiosity',e.curiosity,'#3ddc84')+bar('Loneliness',e.loneliness,'#ff7eb6')+
+ '<br>'+b.identity+
+ (b.beliefs.origin?'<br>Belief: '+(b.beliefs.origin==='created'?'Something made this world.':b.beliefs.origin==='always'?'This world has always existed.':'I do not know how this began.'):'')+
+ (b.beliefs.death?'<br>'+b.beliefs.death:'')+
+ (b.questions.length?'<br>Wonders: '+b.questions.join(' '):'')+
+ (Object.keys(b.associations).length?'<br>Associations: '+Object.entries(b.associations).map(([k,a])=>k+' ('+(a.valence>=0?'+':'')+Math.round(a.valence*10)/10+')').join(', '):'')+
+ '<br><br>Mood: '+moodLabel(p)+' ('+p.mood+')<br>Interests: '+p.interests.join(', ')+
  '<br>Sociability '+p.traits.sociability+' · Kindness '+p.traits.kindness+
  '<br>Curiosity '+p.traits.curiosity+' · Humour '+p.traits.humour+' · Patience '+p.traits.patience+
  '<br>Confidence '+p.traits.confidence+' · Sensitivity '+p.traits.sensitivity+
@@ -500,6 +508,20 @@ function buildPlan(a,b){
    'Not yet. I\'ll remember that.');
   say(teacher,'It\'s over at about '+teacher.known[shareK].x+', '+teacher.known[shareK].y+'. Worth the walk.');
   outcome={friend:3,trust:3,tension:0};
+ }else if(ra.conversations%5===4){
+  topic='existence';const ba=ensureBrain(a),bb=ensureBrain(b);
+  const q=ba.questions[ba.questions.length-1]||'Where did we come from?';
+  say(a,'Can I ask you something strange, '+firstB+'? '+q);
+  say(b,bb.beliefs.origin==='created'?'I think something made this place. I cannot prove it.':
+   bb.beliefs.origin==='always'?'Maybe it has always been here. Maybe we have too.':
+   'I honestly do not know. I think about it sometimes.');
+  say(a,ba.beliefs.origin&&ba.beliefs.origin!==bb.beliefs.origin?
+   'I see it differently. '+(ba.beliefs.origin==='created'?'Something had to start all this.':
+    ba.beliefs.origin==='always'?'I think it was always here.':'I just do not know.'):
+   'Maybe we will figure it out one day.');
+  if(!bb.questions.includes(q))bb.questions.push(q);
+  bb.questionCount++;ba.questionCount++;
+  outcome={friend:2,trust:2,tension:0};
  }else if(ra.conversations%4===0){
   const interest=sharedInterest||a.interests[ra.conversations%a.interests.length];topic=interest;
   say(a,pickLine(a,ra,['I keep thinking about '+interest+'. It\'s one of my favourite things.',
@@ -727,6 +749,102 @@ function socialTick(mins){
  convo={a:initiator,b:other,initiator,plan:buildPlan(initiator,other),idx:0,timer:0,record:[],interrupting:false};
  // keep a/b as the pair for movement; plan lines carry their own speaker
  convo.a=a;convo.b=b}
+// ---------- internal brain: emotions, associations, beliefs, existential questions ----------
+const QUESTIONS=['Where did I come from?','Why am I alive?','Why do people die?',
+ 'What happens after death?','Why does the sun disappear at night?',
+ 'How far does this world extend?','Are there other places beyond the trees?',
+ 'Why am I here and not somewhere else?'];
+function ensureBrain(p){
+ ensureSocial(p);
+ if(!p.brain){
+  const t=p.traits;
+  p.brain={
+   emotions:{fear:Math.max(0,6-t.confidence),joy:3,sadness:2,anger:0,
+    curiosity:t.curiosity/2,loneliness:5},
+   associations:{}, // concept -> {valence:-5..5, fear:0..10, seen:n}
+   beliefs:{origin:null,death:null,world:null},
+   questions:[],questionCount:0,
+   identity:p.parentIds&&p.parentIds.length?'I know who my parents are.':
+    'I do not remember where I came from.',
+   aloneSince:totalGameMins,lastBrain:0,originAware:false};
+  if(!p.parentIds||!p.parentIds.length)
+   p.memories.push('I woke up here with no memory of before. I do not know where I came from.')}
+ return p.brain}
+function associate(p,concept,valence,fear){
+ const b=ensureBrain(p);
+ const a=b.associations[concept]||(b.associations[concept]={valence:0,fear:0,seen:0});
+ a.seen++;a.valence=Math.max(-5,Math.min(5,a.valence+valence));
+ a.fear=Math.max(0,Math.min(10,a.fear+fear));return a}
+function internalThought(p){
+ const b=ensureBrain(p),e=b.emotions,first=p.name.split(' ')[0];
+ const hour=(typeof gameMinutes!=='undefined'?gameMinutes:480)/60;
+ const night=hour>=20||hour<5;
+ if(!b.originAware&&(!p.parentIds||!p.parentIds.length)){
+  b.originAware=true;
+  return p.traits.confidence<=4?'Where am I? I do not remember coming here. I am scared.':
+   p.traits.curiosity>=7?'Where am I? I do not remember coming here. I need to look around.':
+   'I do not know where I came from. I need to find somewhere safe.'}
+ if(e.fear>=7)return night?'It is so dark. I do not like not being able to see.':
+  'Something feels wrong. I should be careful.';
+ if(e.loneliness>=7)return 'Why am I alone? Is there someone else nearby?';
+ if(e.sadness>=7)return 'I keep thinking about the people I have lost.';
+ if(e.curiosity>=7&&b.questions.length)
+  return b.questions[b.questions.length-1];
+ if(e.joy>=7)return p.partnerId?'I am glad I am not facing this world alone.':
+  'Today feels good. I do not know why, but it does.';
+ if(e.anger>=7)return 'I am angry and I do not fully know why.';
+ if(b.beliefs.origin&&Math.random()<0.3)
+  return b.beliefs.origin==='created'?'Something must have made this place. I wonder what.':
+   b.beliefs.origin==='always'?'Maybe this world has always been here, and so have we.':
+   'I still do not know how any of this began.';
+ return null}
+function brainTick(p,mins){
+ const b=ensureBrain(p);
+ if(totalGameMins-b.lastBrain<30)return;
+ b.lastBrain=totalGameMins;
+ const e=b.emotions,t=p.traits;
+ const hour=(typeof gameMinutes!=='undefined'?gameMinutes:480)/60;
+ const night=hour>=20||hour<5;
+ const near=people.filter(q=>q!==p&&!q.dead&&Math.hypot(q.x-p.x,q.y-p.y)<200);
+ const familyNear=near.some(q=>q.id===p.partnerId||(p.parentIds||[]).includes(q.id)||(p.childIds||[]).includes(q.id));
+ if(near.length)b.aloneSince=totalGameMins;
+ const aloneHours=(totalGameMins-b.aloneSince)/60;
+ // emotions move toward state-driven targets, personality shapes the baseline
+ const target={
+  fear:Math.max(0,(6-t.confidence)+(night?2.5:0)+(p.hp<5?3:0)+(aloneHours>24?1.5:0)-t.patience/4),
+  joy:Math.max(0,2+(familyNear?3:0)+(p.food>7&&p.water>7?2:0)+t.humour/4-(p.hp<5?3:0)),
+  sadness:Math.max(0,1+(aloneHours>48?3:0)+(p.age>=65?1.5:0)),
+  anger:Math.max(0,(p.food<=3||p.water<=3?3:0)-t.patience/3),
+  curiosity:Math.max(0,t.curiosity/1.5+(Object.keys(p.known).length<7?2:0)),
+  loneliness:Math.max(0,aloneHours/12+t.sociability/3-(familyNear?4:0))};
+ for(const k of Object.keys(e))
+  e[k]=Math.max(0,Math.min(10,e[k]+(Math.min(10,target[k])-e[k])*0.25));
+ // existential questions emerge from curiosity, age, loss and darkness
+ const wonder=(e.curiosity+(p.age>=50?2:0)+(night?1:0)+(e.sadness>=5?2:0))/4;
+ if(Math.random()<wonder/40){
+  const q=QUESTIONS[Math.floor(Math.random()*QUESTIONS.length)];
+  if(!b.questions.includes(q))b.questions.push(q);
+  b.questionCount++;
+  if(b.questionCount>=3&&!b.beliefs.origin){
+   b.beliefs.origin=t.curiosity>=7&&t.confidence>=6?'always':
+    t.sensitivity>=7?'created':'unknown';
+   p.memories.push('I have been wondering where I came from. '+
+    (b.beliefs.origin==='created'?'I think something made this world.':
+     b.beliefs.origin==='always'?'I think this world has always existed.':
+     'I honestly do not know.'))}
+  if(p.age>=65&&!b.beliefs.death){
+   b.beliefs.death=Math.random()<0.5?'I think something of us carries on.':
+    'I think death is just the end, and that is why life matters.';
+   p.memories.push('I have thought about death. '+b.beliefs.death)}}
+ // associations from experience
+ if(night)associate(p,'darkness',-0.05,0.05);
+ if(p.known['pond'])associate(p,'pond',0.05,-0.02);
+ if(p.known['berry bush'])associate(p,'berries',0.05,-0.02);
+ // internal thought surfaces when not talking
+ if(!p.speech&&!(typeof convo!=='undefined'&&convo&&(p===convo.a||p===convo.b))){
+  const th=internalThought(p);
+  if(th)p.thought=th}
+}
 // ---------- romance, birth, aging, parenting ----------
 function compatibility(a,b){
  const shared=a.interests.filter(i=>b.interests.includes(i)).length;
@@ -846,7 +964,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=54;
+const MY_BUILD=55;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
