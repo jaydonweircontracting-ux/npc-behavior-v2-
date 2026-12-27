@@ -26,15 +26,15 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0105</div>
+<div id="buildNumber">BUILD #0106</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0105</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0106</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
 <div id="menuMsg"></div></div>
 <div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-mins="60">+1 hr</button><button data-mins="600">+10 hr</button><button data-mins="1440">+1 Day</button><button data-mins="518400">+1 Year</button><button data-mins="5184000">+10 Years</button><button data-mins="51840000">+100 Years</button><button id="hideSkip">Hide</button><button id="saveBtn">Save</button><button id="menuBtn">Menu</button></div></div>
-<div id='liveMsg'>checking…</div><div id='npcUi'><button id='npcClose'>✕</button><b id='npcName'></b><div class='tabs'><button id='tabStats'>Stats</button><button id='tabInv'>Inventory</button><button id='tabMem'>Memory</button><button id='tabDisc'>Discovery</button><button id='tabThought'>Thoughts</button><button id='tabFeel'>Feelings</button><button id='tabBrain'>Brain</button><button id='tabRel'>Relationship</button><button id='tabConv'>Conversation</button><button id='tabGoals'>Goals</button><button id='tabPri'>Priority</button><button id='tabCraft'>Crafting</button><button id='tabStudy'>Study</button><button id='tabCombat'>Combat</button><button id='tabSkills'>Skills</button><button id='tabStatPts'>Stat Points</button></div><div id='npcInfo'></div><div id='npcInv' style='display:none'>Empty</div><div id='npcMem' style='display:none'>No memories</div><div id='npcDisc' style='display:none'>No discoveries</div><div id='npcThought' style='display:none'>—</div><div id='npcFeel' style='display:none'>—</div><div id='npcBrain' style='display:none'>—</div><div id='npcRel' style='display:none'>No relationships</div><div id='npcConv' style='display:none'>No conversation</div><div id='npcGoals' style='display:none'>No goals</div><div id='npcPri' style='display:none'>1. Stay alive — HP not hitting 0</div><div id='npcCraft' style='display:none'>Nothing to craft</div><div id='npcStudy' style='display:none'>Nothing studied</div><div id='npcCombat' style='display:none'>Combat Level 1</div><div id='npcSkills' style='display:none'>No skills yet</div><div id='npcStatPts' style='display:none'>—</div></div><script>
+<div id='liveMsg'>checking…</div><div id='npcUi'><button id='npcClose'>✕</button><b id='npcName'></b><div class='tabs'><button id='tabStats'>Stats</button><button id='tabInv'>Inventory</button><button id='tabMem'>Memory</button><button id='tabDisc'>Discovery</button><button id='tabThought'>Thoughts</button><button id='tabFeel'>Feelings</button><button id='tabBrain'>Brain</button><button id='tabRel'>Relationship</button><button id='tabConv'>Conversation</button><button id='tabGoals'>Goals</button><button id='tabPri'>Priority</button><button id='tabCraft'>Crafting</button><button id='tabStudy'>Study</button><button id='tabCombat'>Combat</button><button id='tabSkills'>Skills</button><button id='tabStatPts'>Stat Points</button><button id='tabDeath'>Death</button></div><div id='npcInfo'></div><div id='npcInv' style='display:none'>Empty</div><div id='npcMem' style='display:none'>No memories</div><div id='npcDisc' style='display:none'>No discoveries</div><div id='npcThought' style='display:none'>—</div><div id='npcFeel' style='display:none'>—</div><div id='npcBrain' style='display:none'>—</div><div id='npcRel' style='display:none'>No relationships</div><div id='npcConv' style='display:none'>No conversation</div><div id='npcGoals' style='display:none'>No goals</div><div id='npcPri' style='display:none'>1. Stay alive — HP not hitting 0</div><div id='npcCraft' style='display:none'>Nothing to craft</div><div id='npcStudy' style='display:none'>Nothing studied</div><div id='npcCombat' style='display:none'>Combat Level 1</div><div id='npcSkills' style='display:none'>No skills yet</div><div id='npcStatPts' style='display:none'>—</div><div id='npcDeath' style='display:none'>Alive</div></div><script>
 (()=>{
 const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
 let W=0,H=0,dpr=1,seed=73421,camera={x:1100,y:760,zoom:1},drag=null;
@@ -392,17 +392,17 @@ canvas.addEventListener('pointerup',e=>{endPointer(e);
   const p=people.find(p=>Math.hypot(p.x-w.x,p.y-w.y)<40);
   if(p){selectedPerson=p;document.getElementById('npcName').textContent=p.name+' · '+p.gender+' · Age '+Math.floor(p.age)+' · '+lifeStage(p);
    document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+(b[1]*10)+'%"></div></div>').join('');
-   document.getElementById('npcStatPts').innerHTML='STR '+p.str+'<br>DEX '+p.dex+'<br>LUCK '+p.luck+'<br>INT '+p.int+'<br>Stat Points: '+p.statPoints+' (5 per combat level)';document.getElementById('npcSkills').innerHTML=['Attack','Strength','Defence','Hitpoints','Ranged','Prayer','Magic','Cooking','Woodcutting','Fletching','Fishing','Firemaking','Crafting','Smithing','Mining','Herblore','Agility','Thieving','Slayer','Farming','Runecraft','Hunter','Construction'].map(k=>k+' 1').join('<br>');document.getElementById('npcCombat').textContent='Combat Level '+p.combatLevel;document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';document.getElementById('npcDisc').innerHTML=renderDiscovery(p);document.getElementById('npcThought').innerHTML=renderThoughts(p);document.getElementById('npcGoals').innerHTML=renderGoals(p);document.getElementById('npcRel').innerHTML=renderRel(p);document.getElementById('npcConv').innerHTML=renderConv(p);document.getElementById('npcFeel').innerHTML=renderFeelings(p);document.getElementById('npcBrain').innerHTML=renderBrain(p);
+   document.getElementById('npcStatPts').innerHTML='STR '+p.str+'<br>DEX '+p.dex+'<br>LUCK '+p.luck+'<br>INT '+p.int+'<br>Stat Points: '+p.statPoints+' (5 per combat level)';document.getElementById('npcSkills').innerHTML=['Attack','Strength','Defence','Hitpoints','Ranged','Prayer','Magic','Cooking','Woodcutting','Fletching','Fishing','Firemaking','Crafting','Smithing','Mining','Herblore','Agility','Thieving','Slayer','Farming','Runecraft','Hunter','Construction'].map(k=>k+' 1').join('<br>');document.getElementById('npcCombat').textContent='Combat Level '+p.combatLevel;document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';document.getElementById('npcDisc').innerHTML=renderDiscovery(p);document.getElementById('npcThought').innerHTML=renderThoughts(p);document.getElementById('npcGoals').innerHTML=renderGoals(p);document.getElementById('npcRel').innerHTML=renderRel(p);document.getElementById('npcConv').innerHTML=renderConv(p);document.getElementById('npcFeel').innerHTML=renderFeelings(p);document.getElementById('npcBrain').innerHTML=renderBrain(p);document.getElementById('npcDeath').innerHTML=renderDeath(p);
  document.getElementById('npcCraft').innerHTML=renderCraft(p);
  document.getElementById('npcStudy').innerHTML=renderStudy(p);document.getElementById('npcInv').textContent=Object.keys(p.inventory).length?JSON.stringify(p.inventory):'Empty';
    document.getElementById('npcUi').style.display='block'}}
  tapStart=null});
-const showTab=id=>['npcInfo','npcInv','npcMem','npcDisc','npcThought','npcFeel','npcBrain','npcRel','npcConv','npcGoals','npcPri','npcCraft','npcStudy','npcCombat','npcSkills','npcStatPts'].forEach(x=>document.getElementById(x).style.display=x===id?'block':'none');
+const showTab=id=>['npcInfo','npcInv','npcMem','npcDisc','npcThought','npcFeel','npcBrain','npcRel','npcConv','npcGoals','npcPri','npcCraft','npcStudy','npcCombat','npcSkills','npcStatPts','npcDeath'].forEach(x=>document.getElementById(x).style.display=x===id?'block':'none');
 document.getElementById('tabStats').onclick=()=>showTab('npcInfo');
 document.getElementById('tabInv').onclick=()=>showTab('npcInv');
 document.getElementById('tabMem').onclick=()=>showTab('npcMem');
 document.getElementById('tabDisc').onclick=()=>showTab('npcDisc');
-document.getElementById('tabThought').onclick=()=>showTab('npcThought');document.getElementById('tabFeel').onclick=()=>showTab('npcFeel');document.getElementById('tabBrain').onclick=()=>showTab('npcBrain');document.getElementById('tabRel').onclick=()=>showTab('npcRel');document.getElementById('tabConv').onclick=()=>showTab('npcConv');document.getElementById('tabGoals').onclick=()=>showTab('npcGoals');document.getElementById('tabPri').onclick=()=>showTab('npcPri');document.getElementById('tabCraft').onclick=()=>showTab('npcCraft');document.getElementById('tabStudy').onclick=()=>showTab('npcStudy');document.getElementById('tabCombat').onclick=()=>showTab('npcCombat');document.getElementById('tabSkills').onclick=()=>showTab('npcSkills');document.getElementById('tabStatPts').onclick=()=>showTab('npcStatPts');document.getElementById('npcClose').onclick=()=>document.getElementById('npcUi').style.display='none';canvas.addEventListener('pointercancel',endPointer);
+document.getElementById('tabThought').onclick=()=>showTab('npcThought');document.getElementById('tabFeel').onclick=()=>showTab('npcFeel');document.getElementById('tabBrain').onclick=()=>showTab('npcBrain');document.getElementById('tabRel').onclick=()=>showTab('npcRel');document.getElementById('tabConv').onclick=()=>showTab('npcConv');document.getElementById('tabGoals').onclick=()=>showTab('npcGoals');document.getElementById('tabPri').onclick=()=>showTab('npcPri');document.getElementById('tabCraft').onclick=()=>showTab('npcCraft');document.getElementById('tabStudy').onclick=()=>showTab('npcStudy');document.getElementById('tabCombat').onclick=()=>showTab('npcCombat');document.getElementById('tabSkills').onclick=()=>showTab('npcSkills');document.getElementById('tabStatPts').onclick=()=>showTab('npcStatPts');document.getElementById('tabDeath').onclick=()=>showTab('npcDeath');document.getElementById('npcClose').onclick=()=>document.getElementById('npcUi').style.display='none';canvas.addEventListener('pointercancel',endPointer);
 canvas.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,e.deltaY<0?1.1:1/1.1)},{passive:false});
 const LEARN={'grass':['Grass','soft ground cover, grows everywhere','Grass under my feet. It grows everywhere.'],
 'bush':['Bush','leafy shrub, no fruit on it','Just leaves, nothing to eat on that one.'],
@@ -558,7 +558,16 @@ function learn(p,k,tp){
 function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp<=0)p.dead=true});if(typeof people==='undefined'||typeof trees==='undefined')return;
  totalGameMins+=mins;familyTick(mins);socialTick(mins);groupTick(mins);people.forEach(waterCollision);
  for(const b of bushes)if(!b.berries&&b.regrowAt&&totalGameMins>=b.regrowAt){b.berries=true;b.regrowAt=0}
- for(const p of people){if(p.dead)continue;brainTick(p,mins);
+ for(const p of people){
+  if(!p.dead&&p.hp<=0){p.dead=true;recordDeath(p)}
+  if(p.dead)continue;
+  if(p.action&&p.action!==p._lastAction){
+   p._lastAction=p.action;
+   (p.lastMoments=p.lastMoments||[]).push(
+    'Day '+gameDay+': '+p.action+
+    (p.thought?' — "'+p.thought+'"':''));
+   if(p.lastMoments.length>12)p.lastMoments=p.lastMoments.slice(-12)}
+  brainTick(p,mins);
   if(p.gender==='Female'&&p.age>=18){
    const baby=(p.childIds||[]).map(personById)
     .find(c=>c&&!c.dead&&c.age<6&&(c.food<=7||c.water<=7));
@@ -1856,6 +1865,37 @@ function chronicleEvent(text){const year=Math.floor((gameDay-1)/360)+1;
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
+function recordDeath(p){
+ if(p.deathRecord)return;
+ const warm=p.brain&&p.brain.body?p.brain.body.warmth:10;
+ const cause=p.age>=65?'Old age':
+  p.food<=0&&p.water<=0?'Starvation and thirst — ran out of food and water':
+  p.food<=0?'Starvation — ran out of food':
+  p.water<=0?'Thirst — ran out of water':
+  warm<=0?'Froze — warmth hit 0':'Died (HP reached 0)';
+ p.deathRecord={cause,age:Math.floor(p.age),
+  year:Math.floor((gameDay-1)/360)+1,day:gameDay,
+  lastAction:p.action||'',lastThought:p.thought||'',
+  lastSpeech:p.speech||'',
+  food:Math.round(p.food*10)/10,water:Math.round(p.water*10)/10,
+  warmth:Math.round(warm*10)/10,
+  moments:(p.lastMoments||[]).slice(-8)};
+ chronicleEvent(p.name+' died at age '+Math.floor(p.age)+' — '+cause)}
+function renderDeath(p){
+ if(!p.dead)return 'Alive — age '+Math.floor(p.age)+
+  '<br>HP '+Math.round(p.hp)+' · Food '+Math.round(p.food)+
+  ' · Water '+Math.round(p.water);
+ const d=p.deathRecord;
+ if(!d)return 'Dead — cause not recorded (died before this tab existed)';
+ return '<b>Cause of death:</b> '+d.cause+
+  '<br><b>Age:</b> '+d.age+' · <b>Year</b> '+d.year+' (day '+d.day+')'+
+  '<br><b>Final bars:</b> Food '+d.food+' · Water '+d.water+
+  ' · Warmth '+d.warmth+
+  '<br><b>Last action:</b> '+(d.lastAction||'—')+
+  '<br><b>Last thought:</b> '+(d.lastThought||'—')+
+  '<br><b>Last words:</b> '+(d.lastSpeech||'—')+
+  '<br><br><b>Last moments:</b><br>'+
+  (d.moments.length?d.moments.join('<br>'):'—')}
 function seasonOf(day){const m=Math.floor((((day-1)%360+360)%360)/30);
  // Jan-Feb winter, Mar-May spring, Jun-Aug summer, Sep-Nov autumn, Dec winter
  return m<=1||m===11?'Winter':m<=4?'Spring':m<=7?'Summer':'Autumn'}
@@ -1911,7 +1951,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=105;
+const MY_BUILD=106;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
