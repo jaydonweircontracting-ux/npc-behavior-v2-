@@ -26,14 +26,14 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0101</div>
+<div id="buildNumber">BUILD #0102</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0101</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0102</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
 <div id="menuMsg"></div></div>
-<div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-mins="60">+1 hr</button><button data-mins="600">+10 hr</button><button data-mins="1440">+1 Day</button><button data-mins="518400">+1 Year</button><button data-mins="5184000">+10 Years</button><button id="hideSkip">Hide</button><button id="saveBtn">Save</button><button id="menuBtn">Menu</button></div></div>
+<div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-mins="60">+1 hr</button><button data-mins="600">+10 hr</button><button data-mins="1440">+1 Day</button><button data-mins="518400">+1 Year</button><button data-mins="5184000">+10 Years</button><button data-mins="51840000">+100 Years</button><button id="hideSkip">Hide</button><button id="saveBtn">Save</button><button id="menuBtn">Menu</button></div></div>
 <div id='liveMsg'>checking…</div><div id='npcUi'><button id='npcClose'>✕</button><b id='npcName'></b><div class='tabs'><button id='tabStats'>Stats</button><button id='tabInv'>Inventory</button><button id='tabMem'>Memory</button><button id='tabDisc'>Discovery</button><button id='tabThought'>Thoughts</button><button id='tabFeel'>Feelings</button><button id='tabBrain'>Brain</button><button id='tabRel'>Relationship</button><button id='tabConv'>Conversation</button><button id='tabGoals'>Goals</button><button id='tabPri'>Priority</button><button id='tabCraft'>Crafting</button><button id='tabStudy'>Study</button><button id='tabCombat'>Combat</button><button id='tabSkills'>Skills</button><button id='tabStatPts'>Stat Points</button></div><div id='npcInfo'></div><div id='npcInv' style='display:none'>Empty</div><div id='npcMem' style='display:none'>No memories</div><div id='npcDisc' style='display:none'>No discoveries</div><div id='npcThought' style='display:none'>—</div><div id='npcFeel' style='display:none'>—</div><div id='npcBrain' style='display:none'>—</div><div id='npcRel' style='display:none'>No relationships</div><div id='npcConv' style='display:none'>No conversation</div><div id='npcGoals' style='display:none'>No goals</div><div id='npcPri' style='display:none'>1. Stay alive — HP not hitting 0</div><div id='npcCraft' style='display:none'>Nothing to craft</div><div id='npcStudy' style='display:none'>Nothing studied</div><div id='npcCombat' style='display:none'>Combat Level 1</div><div id='npcSkills' style='display:none'>No skills yet</div><div id='npcStatPts' style='display:none'>—</div></div><script>
 (()=>{
 const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
@@ -88,7 +88,7 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
  });
 });
 const WORLD={w:2200,h:1520};
-let trees=[],rocks=[],bushes=[],flowers=[],grass=[],patches=[],campfires=[],beds=[],stockpile={Wood:0,Berries:0},puddles=[],hut=null,pond={x:1530,y:440,rx:245,ry:155};
+let trees=[],rocks=[],bushes=[],flowers=[],grass=[],patches=[],campfires=[],beds=[],stockpile={Wood:0,Berries:0},puddles=[],hut=null,extraHuts=[],chronicle=[],pond={x:1530,y:440,rx:245,ry:155};
 const MALE=['Thomas','James','John','Peter','David','Michael','Robert','William','Henry','George'];
 const FEMALE=['Eliza','Mary','Anna','Sarah','Emma','Laura','Kate','Nina','Clara','Rosa'];
 const LAST=['Stone','River','Wolf','Oak','Fern','Clay','Hawk','Bear','Elm','Fox','Ash','Brook','Field','Hill','Lake','Marsh','North','Pine','Reed','Vale'];
@@ -300,6 +300,22 @@ function draw(){
     ctx.quadraticCurveTo(hx-14,hy-82,hx,hy-96);
     ctx.quadraticCurveTo(hx+14,hy-82,hx+30,hy-58);
     ctx.quadraticCurveTo(hx,hy-50,hx-30,hy-58);ctx.closePath();ctx.fill()}}}
+ for(const eh of extraHuts){const hx=eh.x,hy=eh.y;
+  ellipse(hx,hy+24,58,11,'#244d32aa');
+  if(eh.stage>=2){ctx.fillStyle='#a07a4a';ctx.beginPath();
+   ctx.moveTo(hx-40,hy+18);ctx.quadraticCurveTo(hx-42,hy-6,hx-26,hy-14);
+   ctx.lineTo(hx+26,hy-14);ctx.quadraticCurveTo(hx+42,hy-6,hx+40,hy+18);
+   ctx.closePath();ctx.fill()}
+  if(eh.stage>=3){const grad=ctx.createLinearGradient(hx,hy-96,hx,hy+16);
+   grad.addColorStop(0,'#e0bc4a');grad.addColorStop(1,'#b08a24');
+   ctx.fillStyle=grad;ctx.beginPath();ctx.moveTo(hx-62,hy+14);
+   ctx.quadraticCurveTo(hx-38,hy-52,hx,hy-96);
+   ctx.quadraticCurveTo(hx+38,hy-52,hx+62,hy+14);
+   ctx.quadraticCurveTo(hx,hy+24,hx-62,hy+14);ctx.closePath();ctx.fill();
+   ctx.fillStyle='#2e2110';ctx.beginPath();
+   ctx.moveTo(hx-12,hy+18);ctx.lineTo(hx-12,hy-16);
+   ctx.quadraticCurveTo(hx,hy-28,hx+12,hy-16);ctx.lineTo(hx+12,hy+18);
+   ctx.closePath();ctx.fill()}}
  for(const bd of beds){
   ctx.fillStyle='#8a6b42';ctx.beginPath();ctx.roundRect(bd.x-26,bd.y-13,52,26,5);ctx.fill();
   ctx.fillStyle='#c9b458';ctx.beginPath();ctx.roundRect(bd.x-22,bd.y-9,44,18,4);ctx.fill();
@@ -786,7 +802,8 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
      p.memories.push('Built the '+names[hut.stage-1]);
      if(hut.stage>=3){beds=[]; // beds move inside / removed once hut done
       people.forEach(q=>{if(!q.dead)
-       q.memories.push('Our wooden hut was finished. We have shelter now. Beds moved inside.')})}
+       q.memories.push('Our wooden hut was finished. We have shelter now. Beds moved inside.')});
+      chronicleEvent('First hut finished by '+p.name)}
      continue}
     const tr=trees.filter(t=>!t.sapling).sort((a,b)=>
      Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
@@ -796,6 +813,37 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
       trees=trees.filter(t=>t!==tr);blockedGrid=null;
       p.inventory.Wood=(p.inventory.Wood||0)+5;
       if(Math.random()<0.4)p.inventory.Sapling=(p.inventory.Sapling||0)+1}
+     continue}}
+   if(p.age>=18&&p.inventory['Stone axe']&&hut&&hut.stage>=3&&
+    people.filter(q=>!q.dead).length>=6&&
+    !extraHuts.some(h=>h.by===p.name)&&extraHuts.length<6){
+    let nh=extraHuts.find(h=>h.stage<3&&h.by===p.name);
+    if(!nh){const ang=Math.random()*Math.PI*2;
+     const spot=drySpot(hut.x+Math.cos(ang)*420,hut.y+Math.sin(ang)*320);
+     nh={x:spot.x,y:spot.y,stage:0,by:p.name,progress:0};
+     extraHuts.push(nh);
+     p.memories.push('Our family is growing. I will build our own hut nearby.');
+     chronicleEvent(p.name+' started a new hut — settlement growing')}
+    const costs2=[6,8,8];
+    if((p.inventory.Wood||0)>=costs2[nh.stage]){
+     p.action='Building our family hut';
+     if(Math.hypot(p.x-nh.x,p.y-nh.y)>70){walkTo(p,{x:nh.x-60,y:nh.y+30},mins);continue}
+     nh.progress=(nh.progress||0)+mins;
+     if(nh.progress>=1500){nh.progress=0;
+      p.inventory.Wood-=costs2[nh.stage];
+      if(!p.inventory.Wood)delete p.inventory.Wood;
+      nh.stage++;
+      if(nh.stage>=3){p.speech='Our own hut is finished!';
+       p.memories.push('Finished our family hut');
+       chronicleEvent('New family hut finished by '+p.name+
+        ' — now a '+settlementStage())}}
+     continue}
+    const tr2=trees.filter(t=>!t.sapling).sort((a,b)=>
+     Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+    if(tr2){p.action='Chopping wood for our hut';
+     if(walkTo(p,{x:tr2.x-35,y:tr2.y},mins)){
+      trees=trees.filter(t=>t!==tr2);blockedGrid=null;
+      p.inventory.Wood=(p.inventory.Wood||0)+5}
      continue}}
    if(p.age>=13&&p.known.grass){
     p.recipes=p.recipes||{};p.journal=p.journal||[];
@@ -1788,6 +1836,11 @@ function drySpot(x,y){ // never build/place in the pond
  if(Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.35)
   return{x:pond.x-pond.rx-140,y:pond.y+80};
  return{x,y}}
+function chronicleEvent(text){const year=Math.floor((gameDay-1)/360)+1;
+ chronicle.push({year,text});if(chronicle.length>300)chronicle=chronicle.slice(-300)}
+function settlementStage(){const pop=people.filter(p=>!p.dead).length;
+ const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
+ return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
 function seasonOf(day){const m=Math.floor((((day-1)%360+360)%360)/30);
  // Jan-Feb winter, Mar-May spring, Jun-Aug summer, Sep-Nov autumn, Dec winter
  return m<=1||m===11?'Winter':m<=4?'Spring':m<=7?'Summer':'Autumn'}
@@ -1819,7 +1872,7 @@ const SAVE_KEY='npc-behavior-v2-save';
 let skipping=false;
 function saveGame(){if(skipping)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify({
  people,gameMinutes,gameDay,totalGameMins,convoCooldownUntil,
- weather,campfires,beds,stockpile,hut,trees,bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0}))}))}catch(e){}}
+ weather,campfires,beds,stockpile,hut,extraHuts,chronicle,trees,bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0}))}))}catch(e){}}
 function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  const s=JSON.parse(raw);if(!s.people||s.people.length<2)return;
  people=s.people;people.forEach(ensureSocial);
@@ -1830,6 +1883,8 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  if(s.beds)beds=s.beds;
  if(s.stockpile)stockpile=s.stockpile;
  if(s.hut)hut=s.hut;
+ if(s.extraHuts)extraHuts=s.extraHuts;
+ if(s.chronicle)chronicle=s.chronicle;
  for(const bd of beds){const d=drySpot(bd.x,bd.y);bd.x=d.x;bd.y=d.y}
  for(const f of campfires){const d=drySpot(f.x,f.y);f.x=d.x;f.y=d.y}
  if(hut){const d=drySpot(hut.x,hut.y);hut.x=d.x;hut.y=d.y}
@@ -1841,7 +1896,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=101;
+const MY_BUILD=102;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
