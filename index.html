@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0247</div>
+<div id="buildNumber">BUILD #0248</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0247</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0248</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -623,6 +623,21 @@ function simRandom(stream){
  if(!rngStreams[stream])rngStreams[stream]=mulberry32(
   (seed^[...stream].reduce((a,c)=>a*31+c.charCodeAt(0),7))>>>0);
  return rngStreams[stream]()}
+// spatial hashing: O(1) neighbourhood queries for large populations
+function spatialHash(items,cell){
+ const map=new Map();
+ for(const it of items){
+  const k=Math.floor(it.x/cell)+','+Math.floor(it.y/cell);
+  if(!map.has(k))map.set(k,[]);
+  map.get(k).push(it)}
+ return{near(x,y,r){
+  const out=[];
+  for(let cx=Math.floor((x-r)/cell);cx<=Math.floor((x+r)/cell);cx++)
+   for(let cy=Math.floor((y-r)/cell);cy<=Math.floor((y+r)/cell);cy++){
+    const bucket=map.get(cx+','+cy);
+    if(bucket)for(const it of bucket)
+     if(Math.hypot(it.x-x,it.y-y)<=r)out.push(it)}
+  return out}}}
 function generate(){
  rand=rngFactory(seed);trees=[];rocks=[];bushes=[];flowers=[];grass=[];patches=[];
  for(let i=0;i<125;i++)patches.push({x:rand()*WORLD.w,y:rand()*WORLD.h,rx:60+rand()*170,ry:35+rand()*105,h:rand()});
@@ -3085,7 +3100,7 @@ function clockLoop(now){updateClock(now);draw();if(hexView)drawHexView();request
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=247;
+const MY_BUILD=248;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
