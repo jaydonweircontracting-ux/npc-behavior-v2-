@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0295</div>
+<div id="buildNumber">BUILD #0296</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0295</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0296</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3022,15 +3022,11 @@ function familyTick(mins){
  disasterTick(mins);
  furnaceTick(mins);
  civTick(mins);
- boardTick(mins);
- societyTick(mins);
- knowledgeTick(mins);
- deepTimeTick(mins);
+ if(!skipping||totalGameMins%1440<mins){
+  boardTick(mins);societyTick(mins);knowledgeTick(mins);
+  deepTimeTick(mins);affectionTick(mins);clothingTick(mins);
+  backpackTick(mins);relationshipTick(mins)}
  farmTick(mins);
- affectionTick(mins);
- clothingTick(mins);
- backpackTick(mins);
- relationshipTick(mins);
  griefTick();
  campfires=campfires.filter(f=>{if(f.burning&&totalGameMins>f.until)f.burning=false;
   return totalGameMins<f.until+7*1440});
@@ -3344,7 +3340,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=295;
+const MY_BUILD=296;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
