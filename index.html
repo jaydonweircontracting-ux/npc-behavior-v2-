@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0263</div>
+<div id="buildNumber">BUILD #0264</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0263</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0264</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -669,6 +669,19 @@ window.__bench=function(){
  return{biome2000ms:Math.round(biomeMs),
   spatial2000ms:Math.round(performance.now()-t1),
   people:people.length,animals:animals.length}};
+// kinship guard: no inbreeding, monogamy only
+function areKin(a,b){
+ if(!a||!b||a===b)return true;
+ const pa=a.parentIds||[],pb=b.parentIds||[];
+ if(pa.includes(b.id)||pb.includes(a.id))return true; // parent-child
+ if((a.childIds||[]).includes(b.id)||(b.childIds||[]).includes(a.id))return true;
+ if(pa.length&&pb.length&&pa.some(id=>pb.includes(id)))return true; // siblings/half
+ // cousins: share a grandparent
+ const gp=p=>{const out=[];for(const id of(p.parentIds||[])){
+  const par=personById(id);if(par)out.push(...(par.parentIds||[]))}return out};
+ const ga=gp(a),gb=gp(b);
+ if(ga.length&&gb.length&&ga.some(id=>gb.includes(id)))return true;
+ return false}
 function generate(){
  rand=rngFactory(seed);trees=[];rocks=[];bushes=[];flowers=[];grass=[];patches=[];
  for(let i=0;i<125;i++)patches.push({x:rand()*WORLD.w,y:rand()*WORLD.h,rx:60+rand()*170,ry:35+rand()*105,h:rand()});
@@ -2321,7 +2334,7 @@ function endConvo(interrupted){
   learner.memories.push(teacher.name+' told me about the '+k);
   unlockIdeas(learner);refreshTabs(learner)}
  convoCooldownUntil=totalGameMins+Math.max(360,780-(a.traits.sociability+b.traits.sociability)*20);
- if(plan.outcome.romance){
+ if(plan.outcome.romance&&!areKin(a,b)&&!a.partnerId&&!b.partnerId){
   for(const r of[ra,rb]){r.romanceStage=Math.max(1,r.romanceStage||0);r.courting=(r.courting||0)+1}
   if((ra.courting||0)>=3&&!a.partnerId&&!b.partnerId){
    a.partnerId=b.id;b.partnerId=a.id;
@@ -2851,7 +2864,8 @@ function familyTick(mins){
     q.mood=Math.max(-10,q.mood-5);refreshTabs(q)}
    continue}
   // pregnancy and birth
-  if(p.gender==='Female'&&p.partnerId&&p.age>=18&&p.age<=45){
+  if(p.gender==='Female'&&p.partnerId&&p.age>=18&&p.age<=45&&
+   !areKin(p,personById(p.partnerId))){
    const partner=personById(p.partnerId);
    if(partner&&!partner.dead){
     if(p.pregnantUntil&&totalGameMins>=p.pregnantUntil){
@@ -3143,7 +3157,7 @@ function clockLoop(now){updateClock(now);draw();if(hexView)drawHexView();request
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=263;
+const MY_BUILD=264;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
