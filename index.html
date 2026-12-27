@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0296</div>
+<div id="buildNumber">BUILD #0297</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0296</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0297</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -745,8 +745,8 @@ function peopleContextLine(p){
  const alive=people.filter(q=>!q.dead);
  const {around}=perceive(p);
  const known=alive.filter(q=>q!==p&&
-  p.relationships&&p.relationships[q.id]&&
-  p.relationships[q.id].met);
+  p.rels&&p.rels[q.name]&&
+  p.rels[q.name].met);
  if(alive.length<=2)return 'It is just the two of us out here.';
  if(around.length>=2)
   return 'There are '+around.length+' people around us right now.';
@@ -762,7 +762,7 @@ function relationshipTick(mins){
   const {around}=perceive(p);
   for(const q of around){
    if(q.age<16)continue;
-   const r=p.relationships&&p.relationships[q.id];
+   const r=p.rels&&p.rels[q.name];
    if(!r)continue;
    // fighting: high tension + anger can turn violent, can kill
    if((r.tension||0)>=8&&Math.random()<mins/1440*0.3){
@@ -789,7 +789,7 @@ function relationshipTick(mins){
      Math.random()<0.5){
      partner.speech='What is going on between you two?!';
      partner.memories.push('Caught '+p.name+' cheating with '+q.name);
-     const pr=partner.relationships[p.id];
+     const pr=partner.rels&&partner.rels[p.name];
      if(pr)pr.tension=10;
      if(Math.random()<0.6){
       partner.partnerId=null;p.partnerId=null;p.affairId=null;
@@ -799,7 +799,7 @@ function relationshipTick(mins){
   // divorce: partner tension maxed, they split
   if(p.partnerId){
    const partner=personById(p.partnerId);
-   const r=partner&&p.relationships&&p.relationships[partner.id];
+   const r=partner&&p.rels&&p.rels[partner.name];
    if(partner&&r&&(r.tension||0)>=10&&Math.random()<mins/1440*0.2){
     p.partnerId=null;partner.partnerId=null;
     p.memories.push('Split from '+partner.name);
@@ -827,6 +827,29 @@ window.__importSave=function(text){
   localStorage.setItem('npc-behavior-v2-save',text);
   location.reload();return 'ok'}
  catch(e){return 'invalid: '+e.message}};
+// every NPC gets every system, no missing fields
+function ensurePerson(p){
+ p.inventory=p.inventory||{};p.memories=p.memories||[];
+ p.discoveries=p.discoveries||[];p.known=p.known||{};
+ p.ideas=p.ideas||[];p.parentIds=p.parentIds||[];
+ p.childIds=p.childIds||[];p.rels=p.rels||{};
+ p.relationships=p.rels;
+ p.conversations=p.conversations||[];p.thoughts=p.thoughts||[];
+ p.skills=p.skills||{};p.recipes=p.recipes||[];
+ p.equipped=p.equipped||{};p.stats=p.stats||{};
+ if(p.gold===undefined)p.gold=0;
+ if(p.xp===undefined)p.xp=0;
+ if(p.mood===undefined)p.mood=0;
+ if(p.hp===undefined)p.hp=10;
+ if(p.food===undefined)p.food=10;
+ if(p.water===undefined)p.water=10;
+ if(!p.traits)p.traits={sociability:5,kindness:5,curiosity:5,
+  confidence:5,patience:5};
+ if(!p.interests||!p.interests.length)
+  p.interests=['nature','people'];
+ ensureMind(p);
+ return p}
+window.ensurePerson=ensurePerson;
 function generate(){
  rand=rngFactory(seed);trees=[];rocks=[];bushes=[];flowers=[];grass=[];patches=[];
  for(let i=0;i<125;i++)patches.push({x:rand()*WORLD.w,y:rand()*WORLD.h,rx:60+rand()*170,ry:35+rand()*105,h:rand()});
@@ -1700,7 +1723,7 @@ function learn(p,k,tp){
  p.discoveries.push(L[0]+': '+L[1]+' (at '+Math.round(tp.x)+', '+Math.round(tp.y)+')');
  p.memories.push('Inspected '+k+' and learned: '+L[1]);
  p.thought=L[2];refreshTabs(p);unlockIdeas(p)}
-function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp<=0)p.dead=true});if(typeof people==='undefined'||typeof trees==='undefined')return;
+function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{ensurePerson(p);if(p.hp<=0)p.dead=true});if(typeof people==='undefined'||typeof trees==='undefined')return;
  totalGameMins+=mins;familyTick(mins);
  if(!skipping||totalGameMins%1440<mins){socialTick(mins);groupTick(mins)}people.forEach(waterCollision);
  for(const b of bushes)if(!b.berries&&b.regrowAt&&totalGameMins>=b.regrowAt){b.berries=true;b.regrowAt=0}
@@ -1801,7 +1824,7 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
    const n=nearestObj(p,'berry bush');
    if(!n){p.action='Looking for berries';p.thought='Hungry, but the berry bushes are bare.';continue}
    p.action='Going to pick berries';p.thought='I am hungry. Heading to a berry bush.';
-   if((walkTo(p,n.tp,mins)||Math.hypot(p.x-n.t.o.x,p.y-n.t.o.y)<75)&&n.t.o.berries){n.t.o.berries=false;n.t.o.regrowAt=totalGameMins+12*60;
+   if((walkTo(p,n.tp,mins)||Math.hypot(p.x-n.t.o.x,p.y-n.t.o.y)<75)&&n.t.o&&n.t.o.berries){n.t.o.berries=false;n.t.o.regrowAt=totalGameMins+12*60;
     p.inventory.Berries=(p.inventory.Berries||0)+2;
     p.action='Picking berries';p.thought='Picked berries.';p.memories.push('Picked berries from a bush');refreshTabs(p)}
    continue}
@@ -1860,7 +1883,7 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
       const n=nearestObj(p,'berry bush');
       if(n){p.action='Gathering berries for '+cname;
        p.thought='I hear '+cname+' crying. Gathering berries for them.';
-       if(walkTo(p,n.tp,mins)&&n.t.o.berries){
+       if(walkTo(p,n.tp,mins)&&n.t.o&&n.t.o.berries){
         n.t.o.berries=false;n.t.o.regrowAt=totalGameMins+12*60;
         p.inventory.Berries=(p.inventory.Berries||0)+2}}}
      continue}}}
@@ -2165,7 +2188,7 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
    if(p.ideas.find(i=>i.id==='store-food')&&(p.inventory.Berries||0)<((p.childIds||[]).length?10:6)){
     const n=nearestObj(p,'berry bush');
     if(n){p.action='Collecting extra berries';p.thought='Storing extra berries for later.';
-     if(walkTo(p,n.tp,mins)&&n.t.o.berries){n.t.o.berries=false;n.t.o.regrowAt=totalGameMins+12*60;
+     if(walkTo(p,n.tp,mins)&&n.t.o&&n.t.o.berries){n.t.o.berries=false;n.t.o.regrowAt=totalGameMins+12*60;
       p.inventory.Berries=(p.inventory.Berries||0)+2;
       p.memories.push('Collected extra berries to store');refreshTabs(p)}
      continue}}
@@ -3340,7 +3363,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=296;
+const MY_BUILD=297;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
