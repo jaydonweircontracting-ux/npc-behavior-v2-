@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0448</div>
+<div id="buildNumber">BUILD #0449</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0448</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0449</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -2619,11 +2619,11 @@ function pickLine(p,rel,options){const fresh=options.filter(o=>!rel.usedLines.in
  const line=(fresh.length?fresh:options)[Math.floor(Math.random()*(fresh.length?fresh.length:options.length))];
  rel.usedLines.push(line);if(rel.usedLines.length>40)rel.usedLines.shift();return line}
 const DIALOGUE={open:['Honestly,','You know,','I was just thinking —','Funny thing,','Between us,','Look,','Well,','Hmm,'],
- subject:['the cold','this place','the trees here','the pond','our hut','the food we found','the weather turning','the work ahead','the others','the quiet at night','the stars','the river','the berries','the fire','our future here'],
+ subject:['the cold','this place','the trees here','the pond','our hut','the food we found','the weather turning','the work ahead','the others','the quiet at night','the stars','the river','the berries','the fire','our future here','the children growing','the mayor decisions','the trade road','the harvest','the wolves','the old stories','the new houses','the market','the winter coming','the spring thaw','the tools we made','the songs at night','the graves','the wedding talk','the strange dreams'],
  feeling:['it worries me','it gives me hope','I cannot stop thinking about it','it feels strange','it makes me grateful','I want to understand it','it scares me a little','it feels like home already'],
  question:['What do you make of it?','Do you feel the same?','Have you noticed it too?','What would you do?','Does it bother you?','Tell me honestly.']};
 function genLine(p,rel){const o=DIALOGUE.open[Math.floor(Math.random()*8)],
- su=DIALOGUE.subject[Math.floor(Math.random()*15)],
+ su=DIALOGUE.subject[Math.floor(Math.random()*30)],
  f=DIALOGUE.feeling[Math.floor(Math.random()*8)],
  q=DIALOGUE.question[Math.floor(Math.random()*6)];
  return o+' '+su+' — '+f+'. '+q}
@@ -4130,7 +4130,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=448;
+const MY_BUILD=449;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
