@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0266</div>
+<div id="buildNumber">BUILD #0267</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0266</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0267</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -571,6 +571,7 @@ const CLOTHING={'Fur coat':{slot:'body',warmth:3},
  'Wool shirt':{slot:'body',warmth:1},
  'Leather boots':{slot:'feet',warmth:1},
  'Fur shoes':{slot:'feet',warmth:2},
+ 'Backpack':{slot:'back',warmth:0},
  'Fur hat':{slot:'head',warmth:1},
  'Wool pants':{slot:'legs',warmth:1}};
 function clothingWarmth(p){
@@ -596,7 +597,7 @@ window.equipItem=equipItem;window.unequipItem=unequipItem;
 window.renderEquip=function(p){
  const eq=p.equipped||{};
  let h='<b>Equipped</b> (total warmth +'+clothingWarmth(p)+')<br>';
- for(const slot of['head','body','legs','feet']){
+ for(const slot of['head','body','legs','feet','back']){
   h+=slot+': '+(eq[slot]?eq[slot]+' (+'+CLOTHING[eq[slot]].warmth+
    ' warmth) <button onclick="unequipItem(selectedPerson,\''+slot+
    '\');refreshTabs(selectedPerson)">Unequip</button>':'-')+'<br>'}
@@ -698,9 +699,34 @@ function carryWeight(p){
  return Math.round(w*10)/10}
 function carryCapacity(p){
  const base=18+(p.str||5)*2;
- return Math.round(base*(p.age<6?0.25:p.age<13?0.5:p.age<18?0.8:1))}
+ return Math.round(base*(p.age<6?0.25:p.age<13?0.5:p.age<18?0.8:1))+
+  (p.equipped&&p.equipped.back==='Backpack'?15:0)}
 function encumbered(p){return carryWeight(p)>carryCapacity(p)}
 window.carryWeight=carryWeight;window.carryCapacity=carryCapacity;
+function backpackTick(mins){
+ for(const p of people){
+  if(p.dead||p.age<10)continue;
+  if(!p.equipped)p.equipped={};
+  // craft backpack when often carrying heavy loads
+  if(!p.equipped.back&&!(p.inventory.Backpack>0)&&
+   carryWeight(p)>carryCapacity(p)*0.6&&Math.random()<mins/1440*0.4){
+   p.inventory.Backpack=1;
+   p.memories.push('Crafted a backpack to carry more');
+   p.thought='A backpack. Now I can carry properly.'}
+  if(p.inventory.Backpack>0&&!p.equipped.back)equipItem(p,'Backpack');
+  // knowledge: drop excess to stockpile, stay efficient
+  if(encumbered(p)){
+   const heavy=Object.entries(p.inventory)
+    .sort((a,b)=>itemWeight(b[0])*b[1]-itemWeight(a[0])*a[1])[0];
+   if(heavy&&heavy[0]!=='Backpack'){
+    const n=Math.min(heavy[1],Math.ceil((carryWeight(p)-
+     carryCapacity(p))/itemWeight(heavy[0])));
+    p.inventory[heavy[0]]-=n;
+    if(p.inventory[heavy[0]]<=0)delete p.inventory[heavy[0]];
+    stockpile[heavy[0]]=(stockpile[heavy[0]]||0)+n;
+    p.thought='Too heavy. Dropping some '+heavy[0].toLowerCase()+
+     ' at the stockpile.';
+    p.memories.push('Dropped excess '+heavy[0]+' to stay underweight')}}}}
 function generate(){
  rand=rngFactory(seed);trees=[];rocks=[];bushes=[];flowers=[];grass=[];patches=[];
  for(let i=0;i<125;i++)patches.push({x:rand()*WORLD.w,y:rand()*WORLD.h,rx:60+rand()*170,ry:35+rand()*105,h:rand()});
@@ -1007,6 +1033,11 @@ function draw(){
    ctx.fillStyle='#3a2c1c';
    ellipse(x-3*sc+walk,y+15*sc,3.4*sc,2*sc,'#3a2c1c');
    ellipse(x+3*sc-walk,y+15*sc,3.4*sc,2*sc,'#3a2c1c');
+   // backpack visual
+   if(p.equipped&&p.equipped.back==='Backpack'){
+    ctx.fillStyle='#7a5a36';ctx.beginPath();
+    ctx.roundRect(x-10*sc,y-8*sc+stoop,20*sc,16*sc,5*sc);ctx.fill();
+    ctx.fillStyle='#5f4527';ctx.fillRect(x-10*sc,y-2*sc+stoop,20*sc,3*sc)}
    // torso: winter coat vs shirt
    const winter=seasonOf(gameDay)==='Winter';
    ctx.fillStyle=p.dead?'#888':winter?'#5a4a6e':L.shirt;
@@ -2873,6 +2904,7 @@ function familyTick(mins){
  farmTick(mins);
  affectionTick(mins);
  clothingTick(mins);
+ backpackTick(mins);
  griefTick();
  campfires=campfires.filter(f=>{if(f.burning&&totalGameMins>f.until)f.burning=false;
   return totalGameMins<f.until+7*1440});
@@ -3182,7 +3214,7 @@ function clockLoop(now){updateClock(now);draw();if(hexView)drawHexView();request
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=266;
+const MY_BUILD=267;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
