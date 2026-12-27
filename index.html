@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0147</div>
+<div id="buildNumber">BUILD #0148</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0147</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0148</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -530,7 +530,10 @@ function draw(){
   ellipse(p.x,p.y+10,13,5,'#244d32aa');
   {const sc=p.age<3?0.45:p.age<6?0.6:p.age<13?0.75:p.age<18?0.9:1;
    const col=p.dead?'#888':p.color;
-   const walk=p.sleeping?0:Math.sin(performance.now()/160+p.x)*3*sc;
+   const moved=Math.hypot(p.x-(p._px??p.x),p.y-(p._py??p.y));
+   p._px=p.x;p._py=p.y;
+   const walk=(p.sleeping||moved<0.05)?0:
+    Math.sin(performance.now()/160+p.x)*3*sc;
    ctx.strokeStyle='#3a3a4a';ctx.lineWidth=4*sc;ctx.lineCap='round';
    ctx.beginPath();ctx.moveTo(p.x-3*sc,p.y+6*sc);
    ctx.lineTo(p.x-3*sc+walk,p.y+15*sc);
@@ -2556,7 +2559,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=147;
+const MY_BUILD=148;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
