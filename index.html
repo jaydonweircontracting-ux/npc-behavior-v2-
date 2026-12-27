@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0277</div>
+<div id="buildNumber">BUILD #0278</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0277</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0278</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3157,13 +3157,13 @@ function spawnAnimals(){
   y:400+Math.random()*2200,hp:12,tx:0,ty:0,food:8,water:8,age:2})}
 function animalTick(mins){
  spawnAnimals();
+ const peopleHash=spatialHash(people.filter(p=>!p.dead),300);
  for(const a of animals){
   if(a.hp<=0)continue;
   a.food=a.food??8;a.water=a.water??8;a.age=(a.age||1)+mins/518400;
   a.food-=mins/1440*0.8;a.water-=mins/1440*1;
   if(a.food<=0||a.water<=0)a.hp-=mins/720;
-  const near=people.filter(p=>!p.dead&&
-   Math.hypot(p.x-a.x,p.y-a.y)<300);
+  const near=peopleHash.near(a.x,a.y,300);
   const prey=near.sort((x,y)=>
    Math.hypot(x.x-a.x,x.y-a.y)-Math.hypot(y.x-a.x,y.y-a.y))[0];
   const moveTo=(tx,ty,sp)=>{const d=Math.hypot(tx-a.x,ty-a.y)||1;
@@ -3325,7 +3325,7 @@ function clockLoop(now){updateClock(now);draw();if(hexView)drawHexView();request
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=277;
+const MY_BUILD=278;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
