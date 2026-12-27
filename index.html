@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0310</div>
+<div id="buildNumber">BUILD #0311</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0310</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0311</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -806,6 +806,21 @@ function relationshipTick(mins){
     partner.memories.push('Split from '+p.name);
     p.speech='We are done, '+partner.name.split(' ')[0]+'.';
     chronicleEvent(p.name+' and '+partner.name+' split up')}}}}
+window.__ledger=function(){
+ const alive=people.filter(p=>!p.dead);
+ return{timestamp:totalGameMins,alive:alive.length,
+  total:people.length,
+  memories:people.reduce((a,p)=>a+(p.memories?p.memories.length:0),0),
+  discoveries:people.reduce((a,p)=>a+Object.keys(p.known||{}).length,0),
+  conversations:people.reduce((a,p)=>a+(p.conversations?p.conversations.length:0),0),
+  relationships:people.reduce((a,p)=>a+Object.keys(p.rels||{}).length,0),
+  partners:people.filter(p=>p.partner).length,
+  children:people.filter(p=>p.age<18).length,
+  deaths:people.filter(p=>p.dead).length,
+  animals:animals.length,chronicle:chronicle.length,
+  hut:!!hut,extraHuts:extraHuts.length,
+  stockpile:{...stockpile},
+  weather:typeof weather!=='undefined'?weather:null}};
 window.__diagnostics=function(){
  const issues=[];
  for(const p of people){
@@ -3446,7 +3461,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=310;
+const MY_BUILD=311;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
