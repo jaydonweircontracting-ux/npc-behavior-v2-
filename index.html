@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0149</div>
+<div id="buildNumber">BUILD #0150</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0149</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0150</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -528,39 +528,109 @@ function draw(){
   if(p.inside){ctx.font='600 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText(p.name+' (inside)'+(p.sleeping?' Zzz':''),hut?hut.x:p.x,(hut?hut.y:p.y)-92);continue}
   if(!p.dead){ctx.fillStyle='rgba(255,235,120,0.35)';ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.arc(p.x,p.y,90,p.face-0.5,p.face+0.5);ctx.closePath();ctx.fill()}
   ellipse(p.x,p.y+10,13,5,'#244d32aa');
-  {const sc=p.age<3?0.45:p.age<6?0.6:p.age<13?0.75:p.age<18?0.9:1;
-   const col=p.dead?'#888':p.color;
+  { // detailed individual human sprite
+   if(!p.look){const h=hash2(p.id||0,(p.name||'').length*7,seed^0x100);
+    const skins=['#f2c9a0','#e8b088','#c98a5e','#9a6238','#6e4526'];
+    const hairs=['#2a1c10','#4a3220','#6e4520','#a87a3a','#c9b458','#8a8a8a','#b04a2a'];
+    const clothes=['#3a6ea8','#a83a4a','#3a8a5a','#8a6ea8','#c9862c','#4a7a8a','#7a4a3a','#5a8a3a'];
+    p.look={skin:skins[Math.floor(h*5)%5],
+     hair:hairs[Math.floor(h*97)%7],hairStyle:Math.floor(h*31)%4,
+     shirt:clothes[Math.floor(h*57)%8],
+     pants:clothes[Math.floor(h*73)%8],
+     height:0.92+(h*13%1)*0.16,build:0.85+(h*29%1)*0.35}}
+   const L=p.look;
+   const ageSc=p.age<3?0.42:p.age<6?0.58:p.age<13?0.74:p.age<18?0.9:1;
+   const sc=ageSc*L.height;
+   const bw=L.build;
    const moved=Math.hypot(p.x-(p._px??p.x),p.y-(p._py??p.y));
    p._px=p.x;p._py=p.y;
-   const walk=(p.sleeping||moved<0.05)?0:
-    Math.sin(performance.now()/160+p.x)*3*sc;
-   ctx.strokeStyle='#3a3a4a';ctx.lineWidth=4*sc;ctx.lineCap='round';
-   ctx.beginPath();ctx.moveTo(p.x-3*sc,p.y+6*sc);
-   ctx.lineTo(p.x-3*sc+walk,p.y+15*sc);
-   ctx.moveTo(p.x+3*sc,p.y+6*sc);
-   ctx.lineTo(p.x+3*sc-walk,p.y+15*sc);ctx.stroke();
-   ctx.fillStyle=col;ctx.beginPath();
-   ctx.roundRect(p.x-7*sc,p.y-8*sc,14*sc,15*sc,4*sc);ctx.fill();
-   ctx.strokeStyle=col;ctx.lineWidth=3.4*sc;ctx.beginPath();
-   ctx.moveTo(p.x-7*sc,p.y-5*sc);ctx.lineTo(p.x-11*sc,p.y+3*sc-walk*0.6);
-   ctx.moveTo(p.x+7*sc,p.y-5*sc);ctx.lineTo(p.x+11*sc,p.y+3*sc+walk*0.6);
+   const walking=!p.sleeping&&moved>=0.05;
+   const walk=walking?Math.sin(performance.now()/150+p.x)*3.4*sc:0;
+   const cold=p.brain&&p.brain.body&&p.brain.body.warmth<=3;
+   const shiver=cold?Math.sin(performance.now()/40)*0.8:0;
+   const elder=p.age>=65;
+   const stoop=elder?2.5*sc:0;
+   const x=p.x+shiver,y=p.y;
+   // legs + shoes
+   ctx.strokeStyle=L.pants;ctx.lineWidth=4.4*sc*bw;ctx.lineCap='round';
+   ctx.beginPath();
+   ctx.moveTo(x-3*sc,y+5*sc);ctx.lineTo(x-3*sc+walk,y+14*sc);
+   ctx.moveTo(x+3*sc,y+5*sc);ctx.lineTo(x+3*sc-walk,y+14*sc);ctx.stroke();
+   ctx.fillStyle='#3a2c1c';
+   ellipse(x-3*sc+walk,y+15*sc,3.4*sc,2*sc,'#3a2c1c');
+   ellipse(x+3*sc-walk,y+15*sc,3.4*sc,2*sc,'#3a2c1c');
+   // torso: winter coat vs shirt
+   const winter=seasonOf(gameDay)==='Winter';
+   ctx.fillStyle=p.dead?'#888':winter?'#5a4a6e':L.shirt;
+   ctx.beginPath();
+   ctx.roundRect(x-7.5*sc*bw,y-9*sc+stoop,15*sc*bw,15*sc,4.5*sc);ctx.fill();
+   ctx.fillStyle='rgba(255,255,255,0.18)';
+   ctx.fillRect(x-7.5*sc*bw,y-9*sc+stoop,4*sc,15*sc);
+   if(winter){ctx.fillStyle='#e8e0d0';
+    ctx.fillRect(x-7.5*sc*bw,y-10*sc+stoop,15*sc*bw,3.4*sc)}
+   // arms + hands
+   ctx.strokeStyle=winter?'#5a4a6e':L.shirt;ctx.lineWidth=3.8*sc;
+   ctx.beginPath();
+   ctx.moveTo(x-7*sc*bw,y-6*sc+stoop);
+   ctx.lineTo(x-11*sc,y+3*sc-walk*0.7+stoop);
+   ctx.moveTo(x+7*sc*bw,y-6*sc+stoop);
+   ctx.lineTo(x+11*sc,y+3*sc+walk*0.7+stoop);ctx.stroke();
+   ellipse(x-11*sc,y+4*sc-walk*0.7+stoop,2.2*sc,2.2*sc,L.skin);
+   ellipse(x+11*sc,y+4*sc+walk*0.7+stoop,2.2*sc,2.2*sc,L.skin);
+   // neck + head
+   ctx.fillStyle=L.skin;ctx.fillRect(x-2*sc,y-13*sc+stoop,4*sc,4*sc);
+   const hy=y-17*sc+stoop;
+   ellipse(x,hy,6.8*sc,7.4*sc,p.dead?'#999':L.skin);
+   ellipse(x-6.8*sc,hy+1*sc,1.6*sc,2.2*sc,L.skin);
+   ellipse(x+6.8*sc,hy+1*sc,1.6*sc,2.2*sc,L.skin);
+   // hair styles; grey when elderly
+   const hairCol=elder?'#c9c9c9':L.hair;
+   ctx.fillStyle=hairCol;
+   if(L.hairStyle!==3||p.gender==='Female'){
+    ctx.beginPath();ctx.arc(x,hy-1.5*sc,7*sc,Math.PI*0.95,Math.PI*2.05);ctx.fill();
+    if(p.gender==='Female'||L.hairStyle===1){
+     ctx.fillRect(x-7.4*sc,hy-3*sc,3*sc,13*sc);
+     ctx.fillRect(x+4.4*sc,hy-3*sc,3*sc,13*sc)}
+    if(L.hairStyle===2){for(let i=0;i<5;i++){ctx.beginPath();
+     ctx.arc(x-5*sc+i*2.6*sc,hy-6.5*sc,2.4*sc,0,7);ctx.fill()}}}
+   // face: eyes w/ gaze, brows, nose, mouth by emotion
+   const emo=p.brain&&p.brain.emotions?p.brain.emotions:{};
+   const happy=(emo.joy||0)>4||p.mood>3;
+   const sad=(emo.sadness||0)>4||p.mood<-3;
+   const angry=(emo.anger||0)>4;
+   const scared=(emo.fear||0)>5;
+   const gaze=p.face?Math.cos(p.face)*1.2:0;
+   ctx.fillStyle='#fff';
+   ellipse(x-2.6*sc,hy+0.5*sc,1.7*sc,scared?2.1*sc:1.5*sc,'#fff');
+   ellipse(x+2.6*sc,hy+0.5*sc,1.7*sc,scared?2.1*sc:1.5*sc,'#fff');
+   ctx.fillStyle='#222';
+   ctx.beginPath();ctx.arc(x-2.6*sc+gaze*sc,hy+0.5*sc,0.85*sc,0,7);
+   ctx.arc(x+2.6*sc+gaze*sc,hy+0.5*sc,0.85*sc,0,7);ctx.fill();
+   ctx.strokeStyle=hairCol;ctx.lineWidth=1.1*sc;ctx.beginPath();
+   const browY=hy-2.6*sc+(angry?0.8*sc:scared?-0.8*sc:0);
+   ctx.moveTo(x-4.2*sc,browY+(angry?1*sc:0));
+   ctx.lineTo(x-1.2*sc,browY);
+   ctx.moveTo(x+4.2*sc,browY+(angry?1*sc:0));
+   ctx.lineTo(x+1.2*sc,browY);ctx.stroke();
+   ctx.strokeStyle='rgba(0,0,0,0.35)';ctx.lineWidth=1*sc;
+   ctx.beginPath();ctx.moveTo(x,hy+1*sc);ctx.lineTo(x-0.7*sc,hy+3*sc);ctx.stroke();
+   ctx.strokeStyle='#8a4a3a';ctx.lineWidth=1.3*sc;ctx.beginPath();
+   if(scared){ctx.arc(x,hy+5.4*sc,1.6*sc,0,7)}
+   else if(happy){ctx.arc(x,hy+3.6*sc,2.8*sc,0.15*Math.PI,0.85*Math.PI)}
+   else if(sad||angry){ctx.arc(x,hy+7*sc,2.6*sc,1.15*Math.PI,1.85*Math.PI)}
+   else{ctx.moveTo(x-2*sc,hy+5*sc);ctx.lineTo(x+2*sc,hy+5*sc)}
    ctx.stroke();
-   ellipse(p.x,p.y-14*sc,6.5*sc,6.5*sc,'#f2c9a0');
-   ctx.fillStyle=p.gender==='Female'?'#6e4520':'#4a3220';
-   ctx.beginPath();ctx.arc(p.x,p.y-16*sc,6.5*sc,Math.PI,0);ctx.fill();
-   if(p.gender==='Female'){ctx.fillRect(p.x-7*sc,p.y-16*sc,3*sc,12*sc);
-    ctx.fillRect(p.x+4*sc,p.y-16*sc,3*sc,12*sc)}
-   ctx.fillStyle='#222';ctx.beginPath();
-   ctx.arc(p.x-2.2*sc,p.y-13*sc,1*sc,0,7);
-   ctx.arc(p.x+2.2*sc,p.y-13*sc,1*sc,0,7);ctx.fill();
+   if(elder){ctx.strokeStyle='rgba(0,0,0,0.25)';ctx.lineWidth=0.8*sc;
+    ctx.beginPath();ctx.moveTo(x-4*sc,hy-4*sc);ctx.lineTo(x+4*sc,hy-4*sc);
+    ctx.stroke()}
    if(p.inventory&&p.inventory['Stone sword']){
     ctx.strokeStyle='#9aa294';ctx.lineWidth=3*sc;ctx.beginPath();
-    ctx.moveTo(p.x+11*sc,p.y+3*sc);ctx.lineTo(p.x+19*sc,p.y-8*sc);ctx.stroke()}
+    ctx.moveTo(x+11*sc,y+3*sc);ctx.lineTo(x+20*sc,y-9*sc);ctx.stroke()}
    else if(p.inventory&&p.inventory['Stone axe']){
     ctx.strokeStyle='#7a5a36';ctx.lineWidth=3*sc;ctx.beginPath();
-    ctx.moveTo(p.x+11*sc,p.y+3*sc);ctx.lineTo(p.x+17*sc,p.y-6*sc);ctx.stroke()}}
-  if(p.pregnantUntil){const mo=(totalGameMins-(p.pregnantSince||totalGameMins))/(30*1440);
-   if(mo>3){const br=Math.min(11,4+mo*0.7);ellipse(p.x,p.y+4,br,br,'#f2a7c3','#f5fff0')}}
+    ctx.moveTo(x+11*sc,y+3*sc);ctx.lineTo(x+18*sc,y-7*sc);ctx.stroke()}
+   if(p.pregnantUntil){const mo=(totalGameMins-(p.pregnantSince||totalGameMins))/(30*1440);
+    if(mo>3)ellipse(x,y+2*sc,Math.min(10,4+mo*0.6)*sc,Math.min(10,4+mo*0.6)*sc,'#f2a7c3')}}
   ctx.font='600 13px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#315c38';ctx.strokeText(p.name,p.x,p.y-18);ctx.fillStyle='#fff';ctx.fillText(p.name+(p.sleeping?'  Zzz':''),p.x,p.y-18);
   if(!p.dead){let ly=p.y-34;
    const wrap=t=>{const words=String(t).split(' '),lines=[];let cur='';
@@ -2559,7 +2629,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=149;
+const MY_BUILD=150;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
