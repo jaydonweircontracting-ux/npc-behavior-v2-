@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0449</div>
+<div id="buildNumber">BUILD #0450</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0449</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0450</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -2626,7 +2626,11 @@ function genLine(p,rel){const o=DIALOGUE.open[Math.floor(Math.random()*8)],
  su=DIALOGUE.subject[Math.floor(Math.random()*30)],
  f=DIALOGUE.feeling[Math.floor(Math.random()*8)],
  q=DIALOGUE.question[Math.floor(Math.random()*6)];
- return o+' '+su+' — '+f+'. '+q}
+ const voice=p.traits&&p.traits.confidence>=6?'direct':
+  p.traits&&p.traits.kindness>=6?'warm':'quiet';
+ return voice==='direct'?su[0].toUpperCase()+su.slice(1)+'. '+f+'. '+q:
+  voice==='warm'?o+' '+su+' — '+f+', truly. '+q:
+  '...'+su+'. '+f+'.'}
 function buildPlan(a,b){
  const ra=relOf(a,b),rb=relOf(b,a),lines=[],firstA=a.name.split(' ')[0],firstB=b.name.split(' ')[0];
  const say=(who,text)=>lines.push({who,text});
@@ -4130,7 +4134,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=449;
+const MY_BUILD=450;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
