@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0052</div>
+<div id="buildNumber">BUILD #0053</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0052</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0053</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -554,18 +554,21 @@ function buildPlan(a,b){
  const romance=romanceSegment(a,b,ra,rb,lines,firstA,firstB);
  if(romance)Object.assign(outcome,romance);
  // invitation to do something together, actually carried out if accepted
+ const atPond=Math.hypot((a.x-pond.x)/pond.rx,(a.y-pond.y)/pond.ry)<1.4;
  const act=(a.food<7||b.food<7)&&a.known['berry bush']?'gather':
-  (a.water<7||b.water<7)&&a.known['pond']?'pond':
+  (a.water<7||b.water<7)&&a.known['pond']&&!atPond?'pond':
+  atPond&&(a.water<8||b.water<8)?'pond':
   ra.conversations%2===0?'explore':'rest';
  const actText={gather:'look for berries together',pond:'walk down to the pond together',
   explore:'go and check out somewhere new together',rest:'rest together for a while'}[act];
+ const actText2=act==='pond'&&atPond?'drink here together':actText;
  say(a,pickLine(a,ra,['Where are you headed, '+firstB+'?',
   'What were you planning to do next?',
-  'Hey — want to '+actText+'?']));
+  'Hey — want to '+actText2+'?']));
  if(lines[lines.length-1].text.startsWith('Where')||lines[lines.length-1].text.startsWith('What were')){
   say(b,b.known['berry bush']?'I was thinking of looking for food. We could search together.':
    'Nowhere in particular. I\'m still learning this place.');
-  say(a,'Then let\'s '+actText+'. It\'s better with company.')}
+  say(a,'Then let\'s '+actText2+'. It\'s better with company.')}
  const acceptScore=(ra.friendship+ra.trust)/4+b.traits.sociability+b.traits.kindness-ra.tension*2;
  if(acceptScore>=7||ra.conversations===0){
   say(b,pickLine(b,rb,['Sure, let\'s go together.','I\'d like that. Lead the way, '+firstA+'.',
@@ -648,7 +651,7 @@ function groupTick(mins){
  if(group.talkTimer<=0){group.talkTimer=25;
   const sp=group.speaker,other=sp===a?b:a;group.speaker=other;
   const lines=act==='gather'?['Keep an eye out for red berries.','The bushes near here were good last time.','I hope there are enough for both of us.']:
-   act==='pond'?['I can almost hear the water.','We should head back before it gets dark.','The pond is the best find so far.']:
+   act==='pond'?(Math.hypot((a.x-pond.x)/pond.rx,(a.y-pond.y)/pond.ry)<1.4?['We are right here already.','Good spot, this.','Drink up.']:['I can almost hear the water.','We should head back before it gets dark.','The pond is the best find so far.']):
    act==='explore'?['Have you been over this way before?','Let us check it out.','I wonder what we will find.']:
    ['It is nice to just stop for a while.','We picked a good spot.','I feel better already.'];
   a.speech=sp===a?lines[Math.floor(Math.random()*lines.length)]:'';
@@ -843,7 +846,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=52;
+const MY_BUILD=53;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
