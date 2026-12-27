@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0381</div>
+<div id="buildNumber">BUILD #0384</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0381</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0384</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -47,15 +47,15 @@ const months=['January','February','March','April','May','June','July','August',
 let gameMinutes=8*60,gameDay=1,lastClockTick=performance.now();
 let selectedPerson=null;let followPerson=null;
 function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Energy',(p.brain&&p.brain.body?p.brain.body.energy:10),'#3ddc84'],['Light',(p.brain&&p.brain.body&&p.brain.body.light!==undefined?p.brain.body.light:10),'#ffd94d'],['Warmth',(p.brain&&p.brain.body&&p.brain.body.warmth!==undefined?p.brain.body.warmth:8),'#ff7a45'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+Math.max(0,Math.min(100,b[1]*10))+'%"></div></div>').join('')+'<br>'+(p.sleeping?'Sleeping':'Awake')+' · '+(p.action||'')}
-function drainNeeds(mins){if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;let rem=mins,guard=0;const wasSkipping=skipping;if(mins>=1440)skipping=true;
- while(rem>0&&guard++<300000){const step=Math.min(rem,mins>43200?360:mins>=1440?30:5);rem-=step;gameMinutes+=step;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}const d0=step/(12*60)*10;
+function drainNeeds(mins,forceStep){if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;let rem=mins,guard=0;const wasSkipping=skipping;if(mins>=1440||forceStep)skipping=true;
+ while(rem>0&&guard++<300000){const step=Math.min(rem,forceStep||(mins>43200?360:mins>=1440?30:5));rem-=step;gameMinutes+=step;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}const d0=step/(12*60)*10;
   people.forEach(p=>{if(p.dead)return;const rate=10/(12*60)*(p.age<3?0.15:p.age<13?0.4:1);['food','water'].forEach(k=>{const atZero=p[k]<=0?step:Math.max(0,step-p[k]/rate);p[k]=Math.max(0,p[k]-d0*(p.age<3?0.15:p.age<13?0.4:1));p.hp=Math.max(0,p.hp-atZero/(2*60)*10)});if(p.hp<=0)p.dead=true});
   if(typeof npcTick==='function')npcTick(step)}
  for(const p of people){
   if(p.memories&&p.memories.length>200)p.memories=p.memories.slice(-200);
   if(p.thoughts&&p.thoughts.length>100)p.thoughts=p.thoughts.slice(-100)}
  if(chronicle.length>300)chronicle=chronicle.slice(-300);
- skipping=wasSkipping;if(mins>=1440)saveGame();
+ skipping=wasSkipping;if(mins>=1440&&!forceStep)saveGame();
  if(selectedPerson&&document.getElementById('npcUi').style.display==='block')renderStats(selectedPerson)}
 function updateClock(now){
  const elapsed=Math.max(0,Math.min(1000,now-lastClockTick));lastClockTick=now;
@@ -71,28 +71,35 @@ function updateClock(now){
 document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
  button.addEventListener('click',()=>{
   const skipMins=Number(button.dataset.mins);
-  if(skipMins>50000){ // chunk big skips so the phone browser does not kill the page
-   const label=button.textContent;let done=0;button.disabled=true;
-   const audit0={people:people.length,
-    dead:people.filter(p=>p.dead).length,
-    known:people.reduce((n,p)=>n+Object.keys(p.known||{}).length,0),
-    beds:beds.length,fires:campfires.length};
-   const chunk=()=>{const part=Math.min(43200,skipMins-done);
-    drainNeeds(part);done+=part;
-    button.textContent='Simulating '+Math.round(done/skipMins*100)+'%';
-    updateClock(lastClockTick);draw();
-    if(done<skipMins)setTimeout(chunk,16);
-    else{button.textContent=label;button.disabled=false;saveGame();
-     const el=document.getElementById('liveMsg');
-     el.textContent='Skip audit: population '+audit0.people+' → '+people.length+
-      ', deaths +'+(people.filter(p=>p.dead).length-audit0.dead)+
-      ', discoveries +'+(people.reduce((n,p)=>n+Object.keys(p.known||{}).length,0)-audit0.known)+
-      ', beds '+beds.length+', campfires '+campfires.length;
-     el.style.background='#315b40'}};
-   chunk();return}
-  drainNeeds(skipMins);while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}
-  updateClock(lastClockTick);
-  draw();
+  if(window.__skippingNow)return;
+  if(skipMins<=60){drainNeeds(skipMins);while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}
+   updateClock(lastClockTick);draw();return}
+  // Time-budgeted async skip: never block a frame >~12ms, so the phone
+  // browser stays responsive (progress paints, page never looks frozen).
+  window.__skippingNow=true;
+  const stepSize=skipMins>43200?360:skipMins>=1440?30:5;
+  const label=button.textContent;let done=0,lastDraw=0;
+  const audit0={people:people.length,dead:people.filter(p=>p.dead).length,
+   known:people.reduce((n,p)=>n+Object.keys(p.known||{}).length,0)};
+  const btns=[...document.querySelectorAll('#timeSkips button[data-mins]')];
+  btns.forEach(b=>b.disabled=true);
+  const slice=()=>{
+   const t0=performance.now();
+   while(done<skipMins&&performance.now()-t0<12){
+    const part=Math.min(stepSize,skipMins-done);
+    drainNeeds(part,stepSize);done+=part}
+   button.textContent='Simulating '+Math.round(done/skipMins*100)+'%';
+   if(done>=skipMins||performance.now()-lastDraw>120){lastDraw=performance.now();updateClock(lastClockTick);draw()}
+   if(done<skipMins){requestAnimationFrame(slice);return}
+   window.__skippingNow=false;button.textContent=label;
+   btns.forEach(b=>b.disabled=false);saveGame();
+   const el=document.getElementById('liveMsg');
+   el.textContent='Skip audit: population '+audit0.people+' \u2192 '+people.length+
+    ', deaths +'+(people.filter(p=>p.dead).length-audit0.dead)+
+    ', discoveries +'+(people.reduce((n,p)=>n+Object.keys(p.known||{}).length,0)-audit0.known)+
+    ', beds '+beds.length+', campfires '+campfires.length;
+   el.style.background='#315b40'};
+  requestAnimationFrame(slice);
  });
 });
 const WORLD={w:4400,h:3040};
@@ -1194,18 +1201,32 @@ function draw(){
    ellipse(shX,p.y+11,15,5,'rgba(20,40,25,0.35)');
    ellipse(p.x,p.y+10,11,4,'rgba(20,40,25,0.45)')}
   { // detailed individual human sprite
-   if(!p.look){
-    const nameHash=[...(p.name||'')].reduce((a,c)=>a+c.charCodeAt(0)*31,7);
-    const h=hash2(nameHash,p.id||0,seed^0x100);
+   if(!p.look||p.look.v!==2||!p.look.skin){
+    // Deterministic per-person hash from name+id (old code fed a string id
+    // into numeric hash2 -> NaN -> every look field undefined -> clones).
+    let hh=2166136261;const key=(p.name||'')+'|'+(p.id||'');
+    for(let i=0;i<key.length;i++){hh^=key.charCodeAt(i);hh=Math.imul(hh,16777619)}
+    const rnd=()=>{hh=Math.imul(hh^hh>>>15,2246822519);hh^=hh>>>13;return(hh>>>0)/4294967296};
+    const pick=a=>a[Math.floor(rnd()*a.length)];
     const skins=['#f6d7b8','#f2c9a0','#e8b088','#d99a68','#c98a5e','#b07a4a','#9a6238','#7d4f2c','#6e4526','#54341e'];
-    const hairs=['#14100c','#2a1c10','#4a3220','#6e4520','#8a5a2a','#a87a3a','#c9b458','#e0d090','#8a8a8a','#d8d8d8','#b04a2a','#7a2a1a'];
-    const clothes=['#3a6ea8','#a83a4a','#3a8a5a','#8a6ea8','#c9862c','#4a7a8a','#7a4a3a','#5a8a3a','#b85c8a','#2a8a8a','#c9b458','#5a4a8a','#8a3a2a','#2a5a3a','#d97a3a','#4a4a5a'];
-    let shirtI=Math.floor(h*57)%16,pantsI=Math.floor(h*73)%16;
-    if(pantsI===shirtI)pantsI=(pantsI+5)%16;
-    p.look={skin:skins[Math.floor(h*10)%10],
-     hair:hairs[Math.floor(h*97)%12],hairStyle:Math.floor(h*31)%4,
-     shirt:clothes[shirtI],pants:clothes[pantsI],
-     height:0.92+(h*13%1)*0.16,build:0.85+(h*29%1)*0.35}}
+    const hairs=['#14100c','#2a1c10','#4a3220','#6e4520','#8a5a2a','#a87a3a','#c9b458','#e0d090','#8a8a8a','#d8d8d8','#b04a2a','#7a2a1a','#3a3a6e','#2a6e4a'];
+    const clothes=['#3a6ea8','#a83a4a','#3a8a5a','#8a6ea8','#c9862c','#4a7a8a','#7a4a3a','#5a8a3a','#b85c8a','#2a8a8a','#c9b458','#5a4a8a','#8a3a2a','#2a5a3a','#d97a3a','#4a4a5a','#e8e0d0','#22262e'];
+    const old=p.look||{};
+    let shirt=old.shirt&&clothes.includes(old.shirt)?old.shirt:pick(clothes);
+    let pants=pick(clothes);if(pants===shirt)pants=pick(clothes);
+    p.look={v:2,
+     skin:old.skin&&skins.includes(old.skin)?old.skin:pick(skins),
+     hair:old.hair&&hairs.includes(old.hair)?old.hair:pick(hairs),
+     hairStyle:Math.floor(rnd()*8), // 0 short 1 long 2 curly 3 bald 4 bun 5 ponytail 6 spiky 7 mohawk
+     beard:p.gender==='Male'&&rnd()<0.45,
+     hat:rnd()<0.3?pick(['cap','straw','hood','band']):null,
+     hatCol:pick(clothes),
+     eyes:pick(['#3a2a1a','#5a3a1a','#2a4a6e','#2a6e3a','#6e6e7a','#8a5a2a']),
+     freckles:rnd()<0.3,scar:rnd()<0.12,
+     faceW:0.88+rnd()*0.28,nose:0.7+rnd()*0.7,brow:0.7+rnd()*0.9,
+     shirt,pants,pattern:pick(['plain','stripes','check','belt','collar','plain']),
+     shoes:pick(['#3a2c1c','#222','#6e4520','#8a8a8a','#a83a4a']),
+     height:0.88+rnd()*0.24,build:0.78+rnd()*0.5}}
    const L=p.look;
    const ageSc=p.age<3?0.42:p.age<6?0.58:p.age<13?0.74:p.age<18?0.9:1;
    const sc=ageSc*L.height;
@@ -1224,9 +1245,8 @@ function draw(){
    ctx.beginPath();
    ctx.moveTo(x-3*sc,y+5*sc);ctx.lineTo(x-3*sc+walk,y+14*sc);
    ctx.moveTo(x+3*sc,y+5*sc);ctx.lineTo(x+3*sc-walk,y+14*sc);ctx.stroke();
-   ctx.fillStyle='#3a2c1c';
-   ellipse(x-3*sc+walk,y+15*sc,3.4*sc,2*sc,'#3a2c1c');
-   ellipse(x+3*sc-walk,y+15*sc,3.4*sc,2*sc,'#3a2c1c');
+   ellipse(x-3*sc+walk,y+15*sc,3.4*sc,2*sc,L.shoes||'#3a2c1c');
+   ellipse(x+3*sc-walk,y+15*sc,3.4*sc,2*sc,L.shoes||'#3a2c1c');
    // backpack visual
    if(p.equipped&&p.equipped.back==='Backpack'){
     ctx.fillStyle='#7a5a36';ctx.beginPath();
@@ -1239,6 +1259,11 @@ function draw(){
    ctx.roundRect(x-7.5*sc*bw,y-9*sc+stoop,15*sc*bw,15*sc,4.5*sc);ctx.fill();
    ctx.fillStyle='rgba(255,255,255,0.18)';
    ctx.fillRect(x-7.5*sc*bw,y-9*sc+stoop,4*sc,15*sc);
+   if(!p.dead&&!winter){ctx.fillStyle='rgba(0,0,0,0.28)';
+    if(L.pattern==='stripes'){ctx.fillRect(x-7.5*sc*bw,y-4*sc+stoop,15*sc*bw,2.4*sc);ctx.fillRect(x-7.5*sc*bw,y+1*sc+stoop,15*sc*bw,2.4*sc)}
+    else if(L.pattern==='check'){ctx.fillRect(x-1.2*sc,y-9*sc+stoop,2.4*sc,15*sc);ctx.fillRect(x-7.5*sc*bw,y-2*sc+stoop,15*sc*bw,2.4*sc)}
+    else if(L.pattern==='belt'){ctx.fillStyle='#3a2c1c';ctx.fillRect(x-7.5*sc*bw,y+3.4*sc+stoop,15*sc*bw,2.6*sc);ctx.fillStyle='#c9b458';ctx.fillRect(x-1.6*sc,y+3.4*sc+stoop,3.2*sc,2.6*sc)}
+    else if(L.pattern==='collar'){ctx.fillStyle='#e8e0d0';ctx.beginPath();ctx.moveTo(x-4*sc,y-9*sc+stoop);ctx.lineTo(x+4*sc,y-9*sc+stoop);ctx.lineTo(x,y-4.5*sc+stoop);ctx.closePath();ctx.fill()}}
    if(winter){ctx.fillStyle='#e8e0d0';
     ctx.fillRect(x-7.5*sc*bw,y-10*sc+stoop,15*sc*bw,3.4*sc)}
    // arms + hands
@@ -1254,19 +1279,27 @@ function draw(){
    // neck + head
    ctx.fillStyle=L.skin;ctx.fillRect(x-2*sc,y-13*sc+stoop,4*sc,4*sc);
    const hy=y-17*sc+stoop;
-   ellipse(x,hy,6.8*sc,7.4*sc,p.dead?'#999':L.skin);
+   ellipse(x,hy,6.8*sc*(L.faceW||1),7.4*sc,p.dead?'#999':L.skin);
    ellipse(x-6.8*sc,hy+1*sc,1.6*sc,2.2*sc,L.skin);
    ellipse(x+6.8*sc,hy+1*sc,1.6*sc,2.2*sc,L.skin);
    // hair styles; grey when elderly
    const hairCol=elder?'#c9c9c9':L.hair;
    ctx.fillStyle=hairCol;
-   if(L.hairStyle!==3||p.gender==='Female'){
-    ctx.beginPath();ctx.arc(x,hy-1.5*sc,7*sc,Math.PI*0.95,Math.PI*2.05);ctx.fill();
-    if(p.gender==='Female'||L.hairStyle===1){
-     ctx.fillRect(x-7.4*sc,hy-3*sc,3*sc,13*sc);
-     ctx.fillRect(x+4.4*sc,hy-3*sc,3*sc,13*sc)}
-    if(L.hairStyle===2){for(let i=0;i<5;i++){ctx.beginPath();
-     ctx.arc(x-5*sc+i*2.6*sc,hy-6.5*sc,2.4*sc,0,7);ctx.fill()}}}
+   if(L.hairStyle!==3){
+    ctx.beginPath();ctx.arc(x,hy-1.5*sc,7*sc*(L.faceW||1),Math.PI*0.95,Math.PI*2.05);ctx.fill();
+    if(L.hairStyle===1){ctx.fillRect(x-7.4*sc,hy-3*sc,3*sc,15*sc);ctx.fillRect(x+4.4*sc,hy-3*sc,3*sc,15*sc)}
+    if(L.hairStyle===2){for(let i=0;i<5;i++){ctx.beginPath();ctx.arc(x-5*sc+i*2.6*sc,hy-6.5*sc,2.4*sc,0,7);ctx.fill()}}
+    if(L.hairStyle===4){ctx.beginPath();ctx.arc(x,hy-8.6*sc,3.2*sc,0,7);ctx.fill()}
+    if(L.hairStyle===5){ctx.fillRect(x+5.6*sc,hy-6*sc,2.8*sc,14*sc)}
+    if(L.hairStyle===6){for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(x-5*sc+i*3.4*sc,hy-6*sc);ctx.lineTo(x-3.4*sc+i*3.4*sc,hy-12*sc);ctx.lineTo(x-1.8*sc+i*3.4*sc,hy-6*sc);ctx.fill()}}
+    if(L.hairStyle===7){ctx.fillRect(x-1.8*sc,hy-13*sc,3.6*sc,8*sc)}}
+   if(L.beard&&p.age>=18){ctx.fillStyle=hairCol;ctx.beginPath();ctx.arc(x,hy+3.4*sc,5.6*sc,0.1*Math.PI,0.9*Math.PI);ctx.fill();
+    ctx.fillStyle=p.dead?'#999':L.skin;ctx.beginPath();ctx.ellipse(x,hy+4.6*sc,2.8*sc,1.8*sc,0,0,7);ctx.fill()}
+   if(L.hat&&!p.dead){ctx.fillStyle=L.hatCol||'#7a5a36';
+    if(L.hat==='cap'){ctx.beginPath();ctx.arc(x,hy-3.4*sc,7.2*sc,Math.PI,0);ctx.fill();ctx.fillRect(x-1*sc,hy-4.4*sc,10*sc,2*sc)}
+    else if(L.hat==='straw'){ctx.fillStyle='#d9c27a';ctx.beginPath();ctx.ellipse(x,hy-4.6*sc,10.5*sc,2.6*sc,0,0,7);ctx.fill();ctx.beginPath();ctx.arc(x,hy-4.6*sc,5.6*sc,Math.PI,0);ctx.fill()}
+    else if(L.hat==='hood'){ctx.beginPath();ctx.arc(x,hy-1*sc,8.6*sc,Math.PI*0.9,Math.PI*2.1);ctx.lineTo(x+7*sc,hy+6*sc);ctx.lineTo(x+4.6*sc,hy+6*sc);ctx.lineTo(x+4.6*sc,hy-3*sc);ctx.lineTo(x-4.6*sc,hy-3*sc);ctx.lineTo(x-4.6*sc,hy+6*sc);ctx.lineTo(x-7*sc,hy+6*sc);ctx.closePath();ctx.fill()}
+    else{ctx.fillRect(x-7*sc,hy-6.4*sc,14*sc,3*sc)}}
    // face: eyes w/ gaze, brows, nose, mouth by emotion
    const emo=p.brain&&p.brain.emotions?p.brain.emotions:{};
    const happy=(emo.joy||0)>4||p.mood>3;
@@ -1277,17 +1310,19 @@ function draw(){
    ctx.fillStyle='#fff';
    ellipse(x-2.6*sc,hy+0.5*sc,1.7*sc,scared?2.1*sc:1.5*sc,'#fff');
    ellipse(x+2.6*sc,hy+0.5*sc,1.7*sc,scared?2.1*sc:1.5*sc,'#fff');
-   ctx.fillStyle='#222';
+   ctx.fillStyle=L.eyes||'#222';
    ctx.beginPath();ctx.arc(x-2.6*sc+gaze*sc,hy+0.5*sc,0.85*sc,0,7);
    ctx.arc(x+2.6*sc+gaze*sc,hy+0.5*sc,0.85*sc,0,7);ctx.fill();
-   ctx.strokeStyle=hairCol;ctx.lineWidth=1.1*sc;ctx.beginPath();
+   ctx.strokeStyle=hairCol;ctx.lineWidth=1.1*sc*(L.brow||1);ctx.beginPath();
    const browY=hy-2.6*sc+(angry?0.8*sc:scared?-0.8*sc:0);
    ctx.moveTo(x-4.2*sc,browY+(angry?1*sc:0));
    ctx.lineTo(x-1.2*sc,browY);
    ctx.moveTo(x+4.2*sc,browY+(angry?1*sc:0));
    ctx.lineTo(x+1.2*sc,browY);ctx.stroke();
    ctx.strokeStyle='rgba(0,0,0,0.35)';ctx.lineWidth=1*sc;
-   ctx.beginPath();ctx.moveTo(x,hy+1*sc);ctx.lineTo(x-0.7*sc,hy+3*sc);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(x,hy+1*sc);ctx.lineTo(x-0.7*sc*(L.nose||1),hy+3*sc);ctx.stroke();
+   if(L.freckles){ctx.fillStyle='rgba(120,70,40,0.55)';for(const fx of[-4,-2.8,2.8,4]){ctx.beginPath();ctx.arc(x+fx*sc,hy+2.8*sc,0.45*sc,0,7);ctx.fill()}}
+   if(L.scar){ctx.strokeStyle='rgba(160,80,70,0.8)';ctx.lineWidth=0.9*sc;ctx.beginPath();ctx.moveTo(x+4.4*sc,hy-1*sc);ctx.lineTo(x+3.2*sc,hy+3.4*sc);ctx.stroke()}
    ctx.strokeStyle='#8a4a3a';ctx.lineWidth=1.3*sc;ctx.beginPath();
    if(scared){ctx.arc(x,hy+5.4*sc,1.6*sc,0,7)}
    else if(happy){ctx.arc(x,hy+3.6*sc,2.8*sc,0.15*Math.PI,0.85*Math.PI)}
@@ -3322,8 +3357,10 @@ function animalTick(mins){
   const near=peopleHash.near(a.x,a.y,300);
   const prey=near.sort((x,y)=>
    Math.hypot(x.x-a.x,x.y-a.y)-Math.hypot(y.x-a.x,y.y-a.y))[0];
-  const moveTo=(tx,ty,sp)=>{const d=Math.hypot(tx-a.x,ty-a.y)||1;
-   a.x+=(tx-a.x)/d*mins*sp;a.y+=(ty-a.y)/d*mins*sp;return d};
+  const moveTo=(tx,ty,sp)=>{tx=Math.max(40,Math.min(WORLD.w-40,tx));
+   ty=Math.max(40,Math.min(WORLD.h-40,ty));
+   const d=Math.hypot(tx-a.x,ty-a.y)||1,step=Math.min(d,mins*sp);
+   a.x+=(tx-a.x)/d*step;a.y+=(ty-a.y)/d*step;return d};
   if(a.water<=4){ // drink at pond shore
    moveTo(pond.x+pond.rx*1.15,pond.y,12);
    if(Math.hypot(a.x-(pond.x+pond.rx*1.15),a.y-pond.y)<60)a.water=10;
@@ -3374,8 +3411,11 @@ function animalTick(mins){
     moveTo(a.x+(a.x-prey.x),a.y+(a.y-prey.y),16);
    else wander(a,mins)}
   const dd=Math.hypot((a.x-pond.x)/pond.rx,(a.y-pond.y)/pond.ry);
-  if(dd<1.05){a.x=pond.x+(a.x-pond.x)/dd*pond.rx*1.08;
-   a.y=pond.y+(a.y-pond.y)/dd*pond.ry*1.08}}
+  if(dd<1.05&&dd>0){a.x=pond.x+(a.x-pond.x)/dd*pond.rx*1.08;
+   a.y=pond.y+(a.y-pond.y)/dd*pond.ry*1.08}
+  if(!isFinite(a.x)||!isFinite(a.y)){a.x=pond.x+pond.rx+120;a.y=pond.y;a.tx=0;a.ty=0}
+  a.x=Math.max(40,Math.min(WORLD.w-40,a.x));
+  a.y=Math.max(40,Math.min(WORLD.h-40,a.y))}
  animals=animals.filter(a=>a.hp>0);
  // reproduction: fed adults of same kind nearby, capped
  const caps={rabbit:28,fox:14,wolf:10};
@@ -3400,7 +3440,10 @@ function wander(a,mins){
   a.ty=Math.max(60,Math.min(WORLD.h-60,a.y+(Math.random()*400-200)))}
  const d=Math.hypot(a.tx-a.x,a.ty-a.y)||1;
  const sp=a.kind==='rabbit'?58:a.kind==='fox'?11:9;
- a.x+=(a.tx-a.x)/d*mins*sp;a.y+=(a.ty-a.y)/d*mins*sp}
+ const step=Math.min(d,mins*sp);
+ a.x+=(a.tx-a.x)/d*step;a.y+=(a.ty-a.y)/d*step;
+ a.x=Math.max(40,Math.min(WORLD.w-40,a.x));
+ a.y=Math.max(40,Math.min(WORLD.h-40,a.y))}
 function gainXp(p,skill,amt){
  p.skills=p.skills||{};const cur=p.skills[skill]||{xp:0,level:1};
  cur.xp+=amt;
@@ -3526,7 +3569,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=381;
+const MY_BUILD=384;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
