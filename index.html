@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0314</div>
+<div id="buildNumber">BUILD #0315</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0314</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0315</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -862,8 +862,15 @@ function ensurePerson(p){
  if(!p.traits)p.traits={sociability:5,kindness:5,curiosity:5,
   confidence:5,patience:5};
  if(!p.opinions)p.opinions={berries:0,pond:0,trees:0,exploring:0};
- if(!p.interests||!p.interests.length)
-  p.interests=['nature','people'];
+ if(!p.interests||!p.interests.length||
+  (p.interests.length===2&&p.interests[0]==='nature'&&
+   p.interests[1]==='people')){
+  const pool=['nature','food','exploring','building','stories',
+   'the weather','animals','making tools'];
+  let h=0;for(const c of p.name)h=(h*31+c.charCodeAt(0))>>>0;
+  const i1=h%pool.length;
+  let i2=(h>>3)%pool.length;if(i2===i1)i2=(i1+1)%pool.length;
+  p.interests=[pool[i1],pool[i2]]}
  ensureMind(p);
  return p}
 window.ensurePerson=ensurePerson;
@@ -3474,7 +3481,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=314;
+const MY_BUILD=315;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}

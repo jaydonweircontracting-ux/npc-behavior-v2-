@@ -4,3 +4,4 @@ Needs 90 Perception 90 Memory/disc 80 Brain 70 Personality 85 Social 60 Convo co
 Terrain 90 Weather 85 Animals 80 Industry 75 Farming 80 Hut 65 Migration 20 Collision 10 Roads 0
 Equipment 95 Skills 60 Board 90 Save 80 LOD 85 Tap 100 Looks 90 Polish 75 Panels 80 History UI 0 Long test 25
 BUILD #0314 parallel conversations: 3 simultaneous verified headless (Mary+Kate, Peter+Clara, Michael+George), 0 errors, 6/6 alive.
+BUILD #0315 varied topics verified food/nature/stories.
