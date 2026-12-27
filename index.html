@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0063</div>
+<div id="buildNumber">BUILD #0064</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0063</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0064</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -858,6 +858,8 @@ function socialTick(mins){
   while(convo.timer<=0){
    if(convo.idx>=convo.plan.lines.length){endConvo(convo.interrupting);return}
    const line=convo.plan.lines[convo.idx++];
+   if(convo.idx>=2){relOf(a,b).met=true;relOf(b,a).met=true;
+    a.action='Talking with '+knownAs(a,b);b.action='Talking with '+knownAs(b,a)}
    a.speech=line.who===a?line.text:'';b.speech=line.who===b?line.text:'';
    line.who.thought='Talking with '+knownAs(line.who,line.who===a?b:a)+' about '+convo.plan.topic+'.';
    convo.record.push({speaker:line.who.name.split(' ')[0],text:line.text});
@@ -1201,7 +1203,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=63;
+const MY_BUILD=64;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
