@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0160</div>
+<div id="buildNumber">BUILD #0161</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0160</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0161</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -88,6 +88,7 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
  });
 });
 const WORLD={w:4400,h:3040};
+let board={x:1150,y:700,posts:[]};
 let trees=[],rocks=[],bushes=[],flowers=[],grass=[],patches=[],campfires=[],beds=[],stockpile={Wood:0,Berries:0,Bread:0,Wheat:0,Seeds:0},puddles=[],hut=null,extraHuts=[],chronicle=[],crops=[],animals=[],pond={x:1530,y:440,rx:245,ry:155};
 const MALE=['Thomas','James','John','Peter','David','Michael','Robert','William','Henry','George'];
 const FEMALE=['Eliza','Mary','Anna','Sarah','Emma','Laura','Kate','Nina','Clara','Rosa'];
@@ -292,6 +293,32 @@ function civTick(mins){
    p.inventory['Iron sword']=1;
    p.speech='An iron sword! Stronger than stone.';
    p.memories.push('Smelted an iron sword');gainXp(p,'Smithing',20)}}}
+function boardTick(mins){
+ for(const p of people){
+  if(p.dead||p.age<13)continue;
+  if(Math.random()>mins/1440*0.5)continue;
+  let msg=null;
+  if(p.food<=4)msg='We need more food stored. Berries run out fast.';
+  else if(p.warmth<=4)msg='It gets too cold at night. We need better shelter.';
+  else if(!hut||hut.stage<3)msg='We should finish building a proper hut.';
+  else if(p.inventory&&!p.inventory['Stone axe']&&p.known.rock)
+   msg='A better tool would help. Stone on wood, maybe?';
+  else if(people.filter(q=>!q.dead).length<4)
+   msg='It is lonely here. More people would make this a real home.';
+  else if(crops.length<4&&hut&&hut.stage>=3)
+   msg='Planting more wheat would feed us through winter.';
+  else if(Math.random()<0.3)
+   msg=['A fence would keep wolves out.',
+    'Somewhere to store tools would help.',
+    'A path to the water would be easier to walk.',
+    'We need a way to carry more at once.'][Math.floor(Math.random()*4)];
+  if(msg&&!board.posts.some(q=>q.msg===msg&&!q.done)){
+   board.posts.push({by:p.name,msg,
+    when:'Year '+(Math.floor(totalGameMins/(360*1440))+1)+
+     ' Day '+(Math.floor(totalGameMins/1440)%360+1),done:false});
+   if(board.posts.length>50)board.posts=board.posts.slice(-50);
+   p.memories.push('Posted a note on the town board');
+   p.thought='I left a note on the board. Maybe someone will see it.'}}}
 function generate(){
  rand=rngFactory(seed);trees=[];rocks=[];bushes=[];flowers=[];grass=[];patches=[];
  for(let i=0;i<125;i++)patches.push({x:rand()*WORLD.w,y:rand()*WORLD.h,rx:60+rand()*170,ry:35+rand()*105,h:rand()});
@@ -538,6 +565,19 @@ function draw(){
    ctx.moveTo(ox-18,oy+30);ctx.lineTo(ox-16,oy+21);
    ctx.moveTo(ox+30,oy-18);ctx.lineTo(ox+33,oy-26);ctx.stroke()}}
  // pond and shoreline
+ // town message board
+ {const b=board;
+  ctx.fillStyle='#6e4f2c';ctx.fillRect(b.x-4,b.y,8,34);
+  ctx.fillStyle='#8a6238';ctx.fillRect(b.x-34,b.y-44,68,48);
+  ctx.strokeStyle='#5a3f22';ctx.lineWidth=3;
+  ctx.strokeRect(b.x-34,b.y-44,68,48);
+  ctx.fillStyle='#f2e6c8';ctx.fillRect(b.x-28,b.y-38,56,36);
+  ctx.fillStyle='#4a3820';ctx.font='700 9px system-ui';
+  ctx.textAlign='center';ctx.fillText('TOWN BOARD',b.x,b.y-28);
+  ctx.font='8px system-ui';
+  ctx.fillText(board.posts.filter(q=>!q.done).length+' notes',b.x,b.y-16);
+  ctx.fillStyle='#c93a3a';ctx.beginPath();
+  ctx.arc(b.x+24,b.y-34,3,0,7);ctx.fill()}
  // pond removed: natural Long Run water only
  // little ground tufts
  for(const g of grass){ctx.save();ctx.translate(g.x,g.y);ctx.rotate(g.a);ctx.strokeStyle='#3f873f88';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-g.r,2);ctx.quadraticCurveTo(-g.r*.3,-g.r,g.r*.2,-g.r*.8);ctx.moveTo(0,3);ctx.quadraticCurveTo(g.r*.5,-g.r*.8,g.r,0);ctx.stroke();ctx.restore()}
@@ -894,6 +934,13 @@ canvas.addEventListener('pointerdown',e=>{tapStart={x:e.clientX,y:e.clientY}});
 canvas.addEventListener('pointerup',e=>{endPointer(e);
  if(tapStart&&Math.hypot(e.clientX-tapStart.x,e.clientY-tapStart.y)<12){
   const w=screenToWorld(e.clientX,e.clientY);
+  if(Math.hypot(board.x-w.x,board.y-20-w.y)<60){
+   const el=document.getElementById('npcUi');
+   document.getElementById('npcName').textContent='Town Message Board';
+   document.getElementById('npcMem').innerHTML=board.posts.length?
+    board.posts.slice().reverse().map(q=>'<b>'+q.by+'</b> · '+q.when+
+     '<br>'+q.msg).join('<hr>'):'No notes yet. The townsfolk will post here.';
+   el.style.display='block';showTab('npcMem');tapStart=null;return}
   const p=people.find(p=>Math.hypot(p.x-w.x,p.y-w.y)<40);
   if(p){selectedPerson=p;document.getElementById('npcName').textContent=p.name+' · '+p.gender+' · Age '+Math.floor(p.age)+' · '+lifeStage(p);
    document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+(b[1]*10)+'%"></div></div>').join('');
@@ -2368,6 +2415,7 @@ function familyTick(mins){
  animalTick(mins);
  disasterTick(mins);
  civTick(mins);
+ boardTick(mins);
  griefTick();
  campfires=campfires.filter(f=>{if(f.burning&&totalGameMins>f.until)f.burning=false;
   return totalGameMins<f.until+7*1440});
@@ -2626,7 +2674,7 @@ const SAVE_KEY='npc-behavior-v2-save';
 let skipping=false;
 function saveGame(){if(skipping)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify({
  people,gameMinutes,gameDay,totalGameMins,convoCooldownUntil,
- weather,campfires,beds,stockpile,hut,extraHuts,chronicle,crops,animals,trees,bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0}))}))}catch(e){}}
+ weather,campfires,beds,stockpile,hut,extraHuts,chronicle,crops,animals,board,trees,bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0}))}))}catch(e){}}
 function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  const s=JSON.parse(raw);if(!s.people||s.people.length<2)return;
  people=s.people;people.forEach(ensureSocial);
@@ -2636,6 +2684,7 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  if(s.campfires)campfires=s.campfires;
  if(s.beds)beds=s.beds;
  if(s.stockpile)stockpile=s.stockpile;
+ if(s.board)board=s.board;
  if(s.hut)hut=s.hut;
  if(s.extraHuts)extraHuts=s.extraHuts;
  if(s.chronicle)chronicle=s.chronicle;
@@ -2652,7 +2701,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=160;
+const MY_BUILD=161;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
