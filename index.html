@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0137</div>
+<div id="buildNumber">BUILD #0147</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0137</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0147</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -252,6 +252,24 @@ function disasterTick(mins){
    p.memories.push('Survived a '+kind.toLowerCase())}
   if(kind==='Wildfire')crops=[];
   if(kind==='Drought')for(const c of crops)c.plantedAt+=1440}}
+// tectonic plates: volcanoes at convergent boundaries
+function volcanoAtTile(x,y){
+ return mountainStrength(x,y)>0.42&&hash2(x,y,seed^0x701c)>0.985}
+// emergent place names (named when discovered, Long Run style)
+const placeNames={};
+function placeName(x,y){
+ const key=Math.floor(x/20)+','+Math.floor(y/20);
+ if(!placeNames[key]){
+  const a=['Ash','Stone','River','Pine','Wolf','Berry','Gold','Mist','Oak','Ember'];
+  const b=['ford','vale','hill','wood','mere','field','crest','hollow'];
+  placeNames[key]=a[Math.floor(hash2(x,y,seed^0xa11)*10)]+
+   b[Math.floor(hash2(y,x,seed^0xa22)*8)]}
+ return placeNames[key]}
+// special traits (WorldBox-style, own code)
+function rollTrait(){
+ const r=Math.random();
+ return r<0.05?'Giant':r<0.10?'Fast':r<0.15?'Tough':
+  r<0.20?'Genius':r<0.24?'Lucky':null}
 function generate(){
  rand=rngFactory(seed);trees=[];rocks=[];bushes=[];flowers=[];grass=[];patches=[];
  for(let i=0;i<125;i++)patches.push({x:rand()*WORLD.w,y:rand()*WORLD.h,rx:60+rand()*170,ry:35+rand()*105,h:rand()});
@@ -2538,7 +2556,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=137;
+const MY_BUILD=147;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
