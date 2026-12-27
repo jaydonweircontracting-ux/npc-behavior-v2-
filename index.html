@@ -27,17 +27,20 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0432</div>
+<div id="buildNumber">BUILD #0433</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0432</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0433</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
 <div id="menuMsg"></div></div>
-<div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-mins="60">+1 hr</button><button data-mins="600">+10 hr</button><button data-mins="1440">+1 Day</button><button data-mins="518400">+1 Year</button><button data-mins="5184000">+10 Years</button><button data-mins="51840000">+100 Years</button><button id="hideSkip">Hide</button><button id="saveBtn">Save</button><button id="menuBtn">Menu</button></div></div>
+<div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-mins="60">+1 hr</button><button data-mins="600">+10 hr</button><button data-mins="1440">+1 Day</button><button data-mins="518400">+1 Year</button><button data-mins="5184000">+10 Years</button><button data-mins="51840000">+100 Years</button><button id="hideSkip">Hide</button><button id="saveBtn">Save</button><button id="menuBtn">Menu</button><button id="historyBtn">History</button></div></div>
 <div id='liveMsg'>checking…</div><div id='boardUi' style='display:none;position:fixed;left:12px;right:12px;top:90px;max-height:70vh;overflow:auto;background:rgba(20,34,24,.96);color:#e8f2e8;border-radius:14px;padding:16px;z-index:50'>
 <button onclick="document.getElementById('boardUi').style.display='none'" style='float:right'>✕</button>
 <b style='font-size:18px'>Town Message Board</b><div id='boardPosts' style='margin-top:10px'></div></div>
+<div id='historyUi' style='display:none;position:fixed;left:12px;right:12px;top:90px;max-height:70dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:rgba(20,34,24,.96);color:#e8f2e8;border-radius:14px;padding:16px;z-index:50;font:14px/1.5 system-ui'>
+<button id='historyClose' aria-label='Close history' style='float:right;min-width:44px;min-height:44px;font-size:16px'>✕</button>
+<b style='font-size:18px'>World History</b><div id='historyMeta' style='opacity:.8;margin-top:4px'></div><div id='historyList' style='margin-top:10px'></div></div>
 <div id='npcUi'><button id='npcClose'>✕</button><canvas id='portrait' width='72' height='72' style='float:left;margin-right:8px;border-radius:8px;background:#2a3a2a'></canvas><b id='npcName'></b><div class='tabs'><button id='tabStats'>Stats</button><button id='tabInv'>Inventory</button><button id='tabMem'>Memory</button><button id='tabDisc'>Discovery</button><button id='tabThought'>Thoughts</button><button id='tabFeel'>Feelings</button><button id='tabBrain'>Brain</button><button id='tabRel'>Relationship</button><button id='tabConv'>Conversation</button><button id='tabGoals'>Goals</button><button id='tabPri'>Priority</button><button id='tabCraft'>Crafting</button><button id='tabStudy'>Study</button><button id='tabCombat'>Combat</button><button id='tabSkills'>Skills</button><button id='tabStatPts'>Stat Points</button><button id='tabDeath'>Death</button><button id='tabEquip'>Equipment</button></div><div id='npcInfo'></div><div id='npcInv' style='display:none'>Empty</div><div id='npcMem' style='display:none'>No memories</div><div id='npcDisc' style='display:none'>No discoveries</div><div id='npcThought' style='display:none'>—</div><div id='npcFeel' style='display:none'>—</div><div id='npcBrain' style='display:none'>—</div><div id='npcRel' style='display:none'>No relationships</div><div id='npcConv' style='display:none'>No conversation</div><div id='npcGoals' style='display:none'>No goals</div><div id='npcPri' style='display:none'>1. Stay alive — HP not hitting 0</div><div id='npcCraft' style='display:none'>Nothing to craft</div><div id='npcStudy' style='display:none'>Nothing studied</div><div id='npcCombat' style='display:none'>Combat Level 1</div><div id='npcSkills' style='display:none'>No skills yet</div><div id='npcStatPts' style='display:none'>—</div><div id='npcDeath' style='display:none'>Alive</div><div id='npcEquip' style='display:none'>-</div></div><script>
 (()=>{
 const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
@@ -3701,6 +3704,23 @@ function drySpot(x,y){ // never build/place in the pond
  return{x,y}}
 function chronicleEvent(text){const year=Math.floor((gameDay-1)/360)+1;
  chronicle.push({year,text});if(chronicle.length>300)chronicle=chronicle.slice(-300)}
+function renderHistory(){ // chronicle was recorded+saved but had no way to read it
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const alive=people.filter(p=>!p.dead).length,dead=people.length-alive;
+ document.getElementById('historyMeta').textContent=
+  settlementStage()+' · Year '+(Math.floor((gameDay-1)/360)+1)+' · '+
+  alive+' alive'+(dead?' · '+dead+' dead':'')+' · '+chronicle.length+' recorded events';
+ const byYear=new Map();
+ for(const e of chronicle){const y=e&&e.year?e.year:1;
+  if(!byYear.has(y))byYear.set(y,[]);byYear.get(y).push(e&&e.text?e.text:String(e))}
+ document.getElementById('historyList').innerHTML=chronicle.length?
+  [...byYear.keys()].sort((a,b)=>b-a).map(y=>'<b>Year '+y+'</b><ul style="margin:4px 0 12px;padding-left:20px">'+
+   byYear.get(y).slice().reverse().map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>').join(''):
+  'Nothing recorded yet. Births, deaths, first discoveries, huts, disasters and settlement milestones will appear here as they happen.';
+ document.getElementById('historyUi').style.display='block'}
+document.getElementById('historyBtn').addEventListener('click',renderHistory);
+document.getElementById('historyClose').addEventListener('click',()=>
+ document.getElementById('historyUi').style.display='none');
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
@@ -4028,7 +4048,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=432;
+const MY_BUILD=433;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
