@@ -17,7 +17,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #timeSkips button{border:1px solid #dcebd433;border-radius:7px;background:#315b40;color:#f4f7ef;padding:7px 9px;font:600 11px system-ui;white-space:nowrap;cursor:pointer}
 #timeSkips button:active{background:#527e56;transform:scale(.97)}
 @media(max-width:560px){#buildNumber{top:10px;right:10px;padding:7px 9px;font-size:10px}#worldClock{top:10px;left:10px;padding:8px 11px;font-size:12px}#timeSkips button{padding:7px 6px;font-size:10px}}
-#npcUi{display:none;position:fixed;left:14px;top:120px;z-index:6;width:240px;padding:14px;border-radius:13px;background:#183b2be8;color:#f5f8ec;font:13px system-ui}#npcUi{width:320px;max-width:92vw}#npcUi .tabs{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}#npcUi .tabs button{flex:1;font-size:11px;padding:6px 2px}#liveMsg{position:fixed;top:50px;right:14px;z-index:5;padding:6px 10px;border-radius:9px;background:#183b2bd9;color:#f5f8ec;font:11px system-ui}#mainMenu{position:fixed;inset:0;z-index:20;background:rgba(18,38,24,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#f4f7ef;font-family:system-ui}
+#npcUi{display:none;position:fixed;left:14px;top:120px;z-index:6;width:240px;padding:14px;border-radius:13px;background:#183b2be8;color:#f5f8ec;font:13px system-ui}#npcUi{width:320px;max-width:92vw;max-height:calc(100dvh - 132px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}#npcClose{position:sticky;top:0;float:right;min-width:44px;min-height:44px;font-size:16px;z-index:2}#npcUi .tabs{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0;clear:both;width:100%;position:sticky;top:-14px;padding:6px 0;background:#183b2b;z-index:1}#npcUi .tabs button{flex:1 1 28%;font-size:11px;padding:6px 2px;min-height:44px}#liveMsg{position:fixed;top:50px;right:14px;z-index:5;padding:6px 10px;border-radius:9px;background:#183b2bd9;color:#f5f8ec;font:11px system-ui}#mainMenu{position:fixed;inset:0;z-index:20;background:rgba(18,38,24,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#f4f7ef;font-family:system-ui}
 #mainMenu h1{margin:0;font-size:34px;letter-spacing:.5px}
 #mainMenu .sub{opacity:.75;font-size:13px;margin-bottom:10px}
 #mainMenu button{width:min(280px,80vw);padding:15px;border:1px solid #dcebd455;border-radius:12px;background:#315b40;color:#f4f7ef;font:700 17px system-ui;cursor:pointer}
@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0337</div>
+<div id="buildNumber">BUILD #0339</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0337</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0339</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3499,7 +3499,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=337;
+const MY_BUILD=339;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
