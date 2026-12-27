@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0303</div>
+<div id="buildNumber">BUILD #0304</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0303</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0304</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -843,6 +843,7 @@ function ensurePerson(p){
  if(p.hp===undefined)p.hp=10;
  if(p.food===undefined)p.food=10;
  if(p.water===undefined)p.water=10;
+ if(p.bladder===undefined)p.bladder=8;
  if(!p.traits)p.traits={sociability:5,kindness:5,curiosity:5,
   confidence:5,patience:5};
  if(!p.opinions)p.opinions={berries:0,pond:0,trees:0,exploring:0};
@@ -874,6 +875,13 @@ function ancestry(p,depth){
  if(!parents.length)return p.name+' (founder)';
  return p.name+' <- '+parents.map(q=>ancestry(q,depth+1)).join(' + ')}
 window.ancestry=ancestry;
+function bathroomTick(mins){
+ for(const p of people){
+  if(p.dead)continue;
+  p.bladder=Math.max(0,(p.bladder??8)-mins/1440*2.2);
+  if(p.bladder<=1.5&&!p.sleeping){
+   p.action='Relieving themselves away from camp';
+   p.bladder=10}}}
 function generate(){
  rand=rngFactory(seed);trees=[];rocks=[];bushes=[];flowers=[];grass=[];patches=[];
  for(let i=0;i<125;i++)patches.push({x:rand()*WORLD.w,y:rand()*WORLD.h,rx:60+rand()*170,ry:35+rand()*105,h:rand()});
@@ -3093,7 +3101,7 @@ function familyTick(mins){
  if(!skipping||totalGameMins%1440<mins){
   boardTick(mins);societyTick(mins);knowledgeTick(mins);
   deepTimeTick(mins);affectionTick(mins);clothingTick(mins);
-  backpackTick(mins);relationshipTick(mins)}
+  backpackTick(mins);relationshipTick(mins);bathroomTick(mins)}
  farmTick(mins);
  griefTick();
  campfires=campfires.filter(f=>{if(f.burning&&totalGameMins>f.until)f.burning=false;
@@ -3413,7 +3421,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=303;
+const MY_BUILD=304;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
