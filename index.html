@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0118</div>
+<div id="buildNumber">BUILD #0119</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0118</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0119</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -231,10 +231,40 @@ function draw(){
  if(!W||!H)return;
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
  ctx.fillStyle='#244f31';ctx.fillRect(0,0,W,H);
+ if(camera.zoom<0.07){ // globe view like The Long Run
+  ctx.fillStyle='#060a18';ctx.fillRect(0,0,W,H);
+  for(let i=0;i<160;i++){ctx.fillStyle='rgba(255,255,255,'+(0.3+((i*37)%60)/100)+')';
+   ctx.fillRect((i*173)%W,(i*281)%H,1.6,1.6)}
+  const R=Math.min(W,H)*0.42,cx=W/2,cy=H/2;
+  const rot=performance.now()/60000;
+  for(let lat=-80;lat<=80;lat+=4)for(let lon=-180;lon<180;lon+=4){
+   const la=lat*Math.PI/180,lo=(lon+rot*57)*Math.PI/180;
+   const px=Math.cos(la)*Math.sin(lo),py=-Math.sin(la),pz=Math.cos(la)*Math.cos(lo);
+   if(pz<0)continue;
+   const wx=(lon+180)*22,wy=(90-lat)*22;
+   const b=biomeAt(wx,wy);
+   ctx.fillStyle=b==='water'?'#2e6ea8':b==='sand'?'#d9c27a':
+    b==='mountain'?'#cfd6dc':b==='hills'?'#6f9a52':
+    b==='dry'?'#b8a95e':b==='forest'?'#2f6b2e':'#5da24e';
+   const shade=0.45+0.55*pz;
+   ctx.globalAlpha=shade;
+   ctx.fillRect(cx+px*R-3,cy+py*R-3,7,7)}
+  ctx.globalAlpha=1;
+  const atmo=ctx.createRadialGradient(cx,cy,R*0.92,cx,cy,R*1.12);
+  atmo.addColorStop(0,'rgba(90,160,255,0)');
+  atmo.addColorStop(0.75,'rgba(90,160,255,0.25)');
+  atmo.addColorStop(1,'rgba(90,160,255,0)');
+  ctx.fillStyle=atmo;ctx.beginPath();ctx.arc(cx,cy,R*1.12,0,7);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='700 15px system-ui';ctx.textAlign='center';
+  ctx.fillText('🌍 Globe — pinch in to return to the world',cx,cy+R+34);
+  return}
  ctx.save();ctx.translate(W/2,H/2);ctx.scale(camera.zoom,camera.zoom);ctx.translate(-camera.x,-camera.y);
  // Long Run-style biome world: elevation + moisture noise
  const CELL=55;
- for(let gy=0;gy<WORLD.h;gy+=CELL)for(let gx=0;gx<WORLD.w;gx+=CELL){
+ const vx0=camera.x-W/2/camera.zoom-100,vx1=camera.x+W/2/camera.zoom+100;
+ const vy0=camera.y-H/2/camera.zoom-100,vy1=camera.y+H/2/camera.zoom+100;
+ for(let gy=Math.floor(vy0/CELL)*CELL;gy<vy1;gy+=CELL)
+ for(let gx=Math.floor(vx0/CELL)*CELL;gx<vx1;gx+=CELL){
   const b=biomeAt(gx+CELL/2,gy+CELL/2);
   ctx.fillStyle=b==='water'?'#2e6ea8':b==='sand'?'#d9c27a':
    b==='mountain'?'#8d9299':b==='hills'?'#6f9a52':
@@ -493,9 +523,9 @@ function draw(){
 }
 function screenToWorld(x,y){return{x:(x-W/2)/camera.zoom+camera.x,y:(y-H/2)/camera.zoom+camera.y}}
 const pointers=new Map();let pinchStart=null;
-function zoomAt(x,y,factor){const before=screenToWorld(x,y);camera.zoom=Math.max(.55,Math.min(2.5,camera.zoom*factor));const after=screenToWorld(x,y);camera.x+=before.x-after.x;camera.y+=before.y-after.y;camera.x=Math.max(0,Math.min(WORLD.w,camera.x));camera.y=Math.max(0,Math.min(WORLD.h,camera.y));draw()}
+function zoomAt(x,y,factor){const before=screenToWorld(x,y);camera.zoom=Math.max(.02,Math.min(2.5,camera.zoom*factor));const after=screenToWorld(x,y);camera.x+=before.x-after.x;camera.y+=before.y-after.y;draw()}
 canvas.addEventListener('pointerdown',e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});canvas.setPointerCapture(e.pointerId);if(pointers.size===1){drag={x:e.clientX,y:e.clientY,cx:camera.x,cy:camera.y}}else if(pointers.size===2){drag=null;const pts=[...pointers.values()];pinchStart={distance:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),zoom:camera.zoom,world:screenToWorld((pts[0].x+pts[1].x)/2,(pts[0].y+pts[1].y)/2)}}});
-canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2&&pinchStart){const pts=[...pointers.values()],dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),midX=(pts[0].x+pts[1].x)/2,midY=(pts[0].y+pts[1].y)/2;camera.zoom=Math.max(.55,Math.min(2.5,pinchStart.zoom*dist/Math.max(1,pinchStart.distance)));const under=screenToWorld(midX,midY);camera.x+=pinchStart.world.x-under.x;camera.y+=pinchStart.world.y-under.y;draw()}else if(drag){camera.x=drag.cx-(e.clientX-drag.x)/camera.zoom;camera.y=drag.cy-(e.clientY-drag.y)/camera.zoom;camera.x=Math.max(0,Math.min(WORLD.w,camera.x));camera.y=Math.max(0,Math.min(WORLD.h,camera.y));draw()}});
+canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2&&pinchStart){const pts=[...pointers.values()],dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),midX=(pts[0].x+pts[1].x)/2,midY=(pts[0].y+pts[1].y)/2;camera.zoom=Math.max(.02,Math.min(2.5,pinchStart.zoom*dist/Math.max(1,pinchStart.distance)));const under=screenToWorld(midX,midY);camera.x+=pinchStart.world.x-under.x;camera.y+=pinchStart.world.y-under.y;draw()}else if(drag){camera.x=drag.cx-(e.clientX-drag.x)/camera.zoom;camera.y=drag.cy-(e.clientY-drag.y)/camera.zoom;draw()}});
 function endPointer(e){pointers.delete(e.pointerId);if(pointers.size<2)pinchStart=null;if(pointers.size===1){const p=[...pointers.values()][0];drag={x:p.x,y:p.y,cx:camera.x,cy:camera.y}}else if(!pointers.size)drag=null}
 let tapStart=null;
 canvas.addEventListener('pointerdown',e=>{tapStart={x:e.clientX,y:e.clientY}});
@@ -2251,7 +2281,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=118;
+const MY_BUILD=119;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
