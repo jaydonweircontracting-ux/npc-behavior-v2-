@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0428</div>
+<div id="buildNumber">BUILD #0429</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0428</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0429</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3533,7 +3533,17 @@ function jobTick(mins){if(typeof people==='undefined')return;
    const job=roles[i++%roles.length];
    if(p.job!==job){p.job=job;
     p.memories.push(mayor.name+' the Mayor assigned me as '+job)}}}}
-function diseaseTick(mins){happinessTick(mins);jobTick(mins);lodFamilyTick(mins);settlementTick(mins);haulTick(mins);if(typeof people!=='undefined')people.forEach(ensureTraits);
+function ignoreTick(mins){if(typeof people==='undefined'||mins<30)return;
+ for(const p of people){if(p.dead||p.age<13)continue;
+  if(Math.random()<mins/(1440*20)){
+   const near=people.find(q=>q!==p&&!q.dead&&Math.hypot(q.x-p.x,q.y-p.y)<150);
+   if(near){p.thought='I do not feel like talking right now.';
+    near.thought=p.name.split(' ')[0]+' ignored me. That stings.';
+    near.speech='...fine. Be that way.';
+    const r=typeof relOf==='function'?relOf(near,p):null;
+    if(r)r.tension=(r.tension||0)+2;
+    near.memories.push(p.name+' ignored me')}}}}
+function diseaseTick(mins){happinessTick(mins);jobTick(mins);ignoreTick(mins);lodFamilyTick(mins);settlementTick(mins);haulTick(mins);if(typeof people!=='undefined')people.forEach(ensureTraits);
  // Plague system (video study): spreads by close contact, sick NPCs
  // weaken, recover with immunity or die; healthy avoid the visibly sick.
  if(typeof people==='undefined')return;
@@ -3989,7 +3999,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=428;
+const MY_BUILD=429;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
