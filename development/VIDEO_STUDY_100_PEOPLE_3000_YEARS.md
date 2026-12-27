@@ -18,3 +18,15 @@ Already in game: population/family, needs, hut/settlements, farming, trade-ish
 board, disasters, chronicle, year skips, offline progression.
 Gaps: disease/quarantine, factions/territory, war, guilds, culture blocs,
 settlement specialization, memorials, political map mode.
+
+## Visual detail (chapter frames + transcript; playback blocked in browser)
+Pixel art, map mode (territory colours, labels, year plaque) + oblique town mode.
+NPC chibi head 1/3 body, palette variety, hats/props, crowds on streets/plazas.
+Era buildings: tents -> thatch huts -> cream timber -> red walls slate roofs
+2-storey, chimneys, palisade/stone walls, paved streets, market awning stalls,
+granaries, university/cannons. Farms patchwork rectangles, harbours jetties/boats.
+Seasons palette swaps snow/drought/ash. Smoke puffs, foam shoreline.
+Systems: 8 traits 0-10 (courage ambition cunning charm cruelty genius loyalty
+piety) trait-gated decisions, gifted rare, town food capacity/loyalty/tax/
+distance, rebellion clusters, inheritance realm merging, road/sea plague,
+famine overshoot, tech steel/printing/gunpowder/university/cannons.

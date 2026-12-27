@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0407</div>
+<div id="buildNumber">BUILD #0408</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0407</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0408</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3378,7 +3378,14 @@ function griefTick(){
     q.speech=isParent?'No... not my baby. Not '+p.name.split(' ')[0]+'.':
      p.name.split(' ')[0]+'... please wake up.';
    q.witnessedDeath=true;refreshTabs(q)}}}
-function diseaseTick(mins){
+function ensureTraits(p){if(p.traits8)return;
+ const h=[...p.name].reduce((a,c)=>a+c.charCodeAt(0),0);
+ const r=n=>{const x=Math.sin(h*12.9898+n*78.233)*43758.5453;
+  return Math.floor((x-Math.floor(x))*11)};
+ p.traits8={courage:r(1),ambition:r(2),cunning:r(3),charm:r(4),
+  cruelty:r(5),genius:r(6),loyalty:r(7),piety:r(8)};
+ if(Math.random()<0.001)p.gifted=true}
+function diseaseTick(mins){if(typeof people!=='undefined')people.forEach(ensureTraits);
  // Plague system (video study): spreads by close contact, sick NPCs
  // weaken, recover with immunity or die; healthy avoid the visibly sick.
  if(typeof people==='undefined')return;
@@ -3811,7 +3818,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=407;
+const MY_BUILD=408;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
