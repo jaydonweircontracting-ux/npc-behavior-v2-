@@ -4,3 +4,4 @@ Evidence: day 898ms 6/6; year 185.5s wall 5/6; ledger memories 7->165 discoverie
 Next: parallel conversations, event exactly-once, determinism, benchmarks, death tests, memory reload, construction provenance.
 BUILD #0314 parallel conversations: 3 simultaneous verified headless (Mary+Kate, Peter+Clara, Michael+George), 0 errors, 6/6 alive.
 BUILD #0315 varied topics verified food/nature/stories.
+BUILD #0316 tracker corrected parallel 70; knowledge transfer unproven, asymmetry absent.
