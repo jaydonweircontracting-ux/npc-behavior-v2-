@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0078</div>
+<div id="buildNumber">BUILD #0079</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0078</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0079</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -51,7 +51,7 @@ function drainNeeds(mins){if(typeof people==='undefined'||(typeof menuOpen!=='un
  if(selectedPerson&&document.getElementById('npcUi').style.display==='block')renderStats(selectedPerson)}
 function updateClock(now){
  const elapsed=Math.max(0,Math.min(1000,now-lastClockTick));lastClockTick=now;
- const mins=elapsed/1000*5;drainNeeds(mins);
+ const mins=elapsed/1000*1.5;drainNeeds(mins);
  while(gameMinutes>=1440){gameMinutes-=1440;gameDay++;}
  const totalDays=gameDay,monthIndex=Math.floor((totalDays-1)/30)%12,dayOfMonth=((totalDays-1)%30)+1,year=Math.floor((totalDays-1)/360)+1;
  const hours=Math.floor(gameMinutes/60),minutes=Math.floor(gameMinutes%60);
@@ -374,7 +374,7 @@ function walkTo(p,tp,mins){
  if(!wp)wp=tp;
  const dx=wp.x-p.x,dy=wp.y-p.y,d=Math.hypot(dx,dy)||1;
  p.face=Math.atan2(dy,dx);
- let step=Math.min(d,14*mins*(typeof stageSpeed==='function'?stageSpeed(p):1));
+ let step=Math.min(d,45*mins*(typeof stageSpeed==='function'?stageSpeed(p):1));
  while(step>0){const inc=Math.min(10,step);step-=inc;
   p.x+=dx/d*inc;p.y+=dy/d*inc;obstacleCollision(p)}
  return Math.hypot(tp.x-p.x,tp.y-p.y)<30}
@@ -1043,7 +1043,7 @@ function socialTick(mins){
    const init=convo.initiator,other=init===a?b:a;
    init.action='Walking to '+knownAs(init,other);
    other.action=knownAs(other,init)==='a stranger'?'A stranger is approaching':'Waiting for '+knownAs(other,init);
-   const step=Math.min(d-45,14*mins);
+   const step=Math.min(d-45,45*mins);
    init.x+=(other.x-init.x)/d*step;init.y+=(other.y-init.y)/d*step;waterCollision(init);
    return}
   // stopped, facing each other, then talk
@@ -1058,7 +1058,7 @@ function socialTick(mins){
    a.speech=line.who===a?line.text:'';b.speech=line.who===b?line.text:'';
    line.who.thought='Talking with '+knownAs(line.who,line.who===a?b:a)+' about '+convo.plan.topic+'.';
    convo.record.push({speaker:line.who.name.split(' ')[0],text:line.text});
-   convo.timer+=12}
+   convo.timer+=4}
   return}
  if(a.dead||b.dead)return;
  if(totalGameMins<convoCooldownUntil)return;
@@ -1520,7 +1520,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=78;
+const MY_BUILD=79;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
