@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0071</div>
+<div id="buildNumber">BUILD #0072</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0071</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0072</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -569,11 +569,17 @@ const INTERESTS=['nature','food','exploring','building','stories','the weather',
 function ensureSocial(p){
  if(!p.traits){const r=()=>1+Math.floor(Math.random()*10);
   p.traits={sociability:r(),kindness:r(),curiosity:r(),humour:r(),patience:r(),confidence:r(),sensitivity:r()};
-  p.background=['I grew up near a river like this one','I used to travel a lot before ending up here','I have always lived outdoors, more or less','I came here looking for a quieter life','I was a gatherer before this — plants, mostly'][Math.floor(Math.random()*5)];
+  p.background=(p.parentIds&&p.parentIds.length)?
+   'I was born here. My parents raised me in this place':
+   'I do not remember anything before waking up here';
   p.interests=[...INTERESTS].sort(()=>Math.random()-.5).slice(0,2);
   p.opinions={berries:Math.floor(Math.random()*11)-5,pond:Math.floor(Math.random()*11)-5,
    trees:Math.floor(Math.random()*11)-5,exploring:Math.floor(Math.random()*11)-5};
   p.mood=0;p.rels={};p.conversations=[];p.speech=''}
+ if(p.background&&/grew up|used to travel|lived outdoors|quieter life|gatherer before/.test(p.background))
+  p.background=(p.parentIds&&p.parentIds.length)?
+   'I was born here. My parents raised me in this place':
+   'I do not remember anything before waking up here';
  return p}
 function knownAs(p,other){
  return p.rels&&p.rels[other.name]&&p.rels[other.name].met?
@@ -640,8 +646,12 @@ function buildPlan(a,b){
    'No... I woke up here and I do not know why. Have you seen anyone else?');
   say(a,'No one. Just you. I am still trying to understand this place.');
   say(a,'Where have you come from, '+firstB+'?');
-  say(b,b.background+'. What about you?');
-  say(a,a.background+'. Right now I\'m learning this place — what grows here, where the water is.');
+  say(b,(b.parentIds&&b.parentIds.length)?
+   'I was born here. I have never been anywhere else. What about you?':
+   'I honestly do not know. I do not remember anything before waking up here. What about you?');
+  say(a,(a.parentIds&&a.parentIds.length)?
+   'Same. Born here, raised here. This place is all I know.':
+   'Same. No memory of anywhere else. Right now I am just learning this place — what grows here, where the water is.');
  }else{
   const bond=relScore(ra),cold=ra.tension>=6,parents=(a.childIds||[]).some(id=>(b.childIds||[]).includes(id));
   if(cold)say(a,pickLine(a,ra,[firstB+'.','Oh. It is you, '+firstB+'.',
@@ -1405,7 +1415,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=71;
+const MY_BUILD=72;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
