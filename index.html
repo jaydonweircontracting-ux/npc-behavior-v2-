@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0109</div>
+<div id="buildNumber">BUILD #0110</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0109</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0110</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -88,7 +88,7 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
  });
 });
 const WORLD={w:2200,h:1520};
-let trees=[],rocks=[],bushes=[],flowers=[],grass=[],patches=[],campfires=[],beds=[],stockpile={Wood:0,Berries:0,Bread:0,Wheat:0,Seeds:0},puddles=[],hut=null,extraHuts=[],chronicle=[],crops=[],pond={x:1530,y:440,rx:245,ry:155};
+let trees=[],rocks=[],bushes=[],flowers=[],grass=[],patches=[],campfires=[],beds=[],stockpile={Wood:0,Berries:0,Bread:0,Wheat:0,Seeds:0},puddles=[],hut=null,extraHuts=[],chronicle=[],crops=[],animals=[],pond={x:1530,y:440,rx:245,ry:155};
 const MALE=['Thomas','James','John','Peter','David','Michael','Robert','William','Henry','George'];
 const FEMALE=['Eliza','Mary','Anna','Sarah','Emma','Laura','Kate','Nina','Clara','Rosa'];
 const LAST=['Stone','River','Wolf','Oak','Fern','Clay','Hawk','Bear','Elm','Fox','Ash','Brook','Field','Hill','Lake','Marsh','North','Pine','Reed','Vale'];
@@ -326,6 +326,18 @@ function draw(){
    ctx.moveTo(c.x+i*5,c.y+6);ctx.lineTo(c.x+i*6,c.y+6-hgt);ctx.stroke();
    if(age>=2){ctx.fillStyle='#e8c14a';ctx.beginPath();
     ctx.ellipse(c.x+i*6,c.y+2-hgt,3,6,0,0,7);ctx.fill()}}}
+ for(const a of animals){
+  const col=a.kind==='wolf'?'#5a5a66':a.kind==='fox'?'#d97a2c':'#c9c2b8';
+  ellipse(a.x,a.y+7,13,4,'#244d32aa');
+  ellipse(a.x,a.y,a.kind==='wolf'?13:10,a.kind==='wolf'?9:7,col,'#f5fff0');
+  ellipse(a.x+11,a.y-5,6,5,col);
+  if(a.kind==='rabbit'){ctx.strokeStyle=col;ctx.lineWidth=3;
+   ctx.beginPath();ctx.moveTo(a.x+9,a.y-9);ctx.lineTo(a.x+7,a.y-20);
+   ctx.moveTo(a.x+13,a.y-9);ctx.lineTo(a.x+14,a.y-20);ctx.stroke()}
+  if(a.kind==='wolf'){ctx.fillStyle='#ff4444';
+   ctx.beginPath();ctx.arc(a.x+13,a.y-6,1.8,0,7);ctx.fill()}
+  ctx.font='600 10px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff';
+  ctx.fillText(a.kind,a.x,a.y-16)}
  for(const bd of beds){
   ctx.fillStyle='#8a6b42';ctx.beginPath();ctx.roundRect(bd.x-26,bd.y-13,52,26,5);ctx.fill();
   ctx.fillStyle='#c9b458';ctx.beginPath();ctx.roundRect(bd.x-22,bd.y-9,44,18,4);ctx.fill();
@@ -889,6 +901,25 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
      if(walkTo(p,{x:tr2.x-35,y:tr2.y},mins)){
       trees=trees.filter(t=>t!==tr2);blockedGrid=null;
       p.inventory.Wood=(p.inventory.Wood||0)+5}
+     continue}}
+   if(p.age>=13){
+    const wolf=animals.find(a=>a.kind==='wolf'&&a.hp>0&&
+     Math.hypot(a.x-p.x,a.y-p.y)<260);
+    const prey2=!wolf&&(p.food<=7)?animals.find(a=>a.kind!=='wolf'&&a.hp>0&&
+     Math.hypot(a.x-p.x,a.y-p.y)<320):null;
+    const target=wolf||prey2;
+    if(target){
+     p.action=wolf?'Fighting off a wolf!':'Hunting a '+target.kind;
+     p.thought=wolf?'Wolf! I have to fight it off!':
+      'A '+target.kind+'. Meat would feed us.';
+     if(Math.hypot(target.x-p.x,target.y-p.y)>42)
+      walkTo(p,{x:target.x,y:target.y},mins);
+     else{target.hp-=(p.inventory['Stone axe']?3:1.5);
+      if(target.hp<=0){
+       p.speech=wolf?'I killed the wolf!':'Got the '+target.kind+'!';
+       p.memories.push('Killed a '+target.kind);
+       if(!wolf){p.inventory.Meat=(p.inventory.Meat||0)+2;p.food=10}
+       chronicleEvent(p.name+' killed a '+target.kind)}}
      continue}}
    if(p.age>=13&&p.known.grass&&hut&&hut.stage>=3&&(p.inventory.Bread||0)<8){
     const ripe=crops.find(c=>totalGameMins-c.plantedAt>=2*1440);
@@ -1824,6 +1855,7 @@ function griefTick(){
 function familyTick(mins){
  if(typeof people==='undefined')return;
  weatherTick();
+ animalTick(mins);
  griefTick();
  campfires=campfires.filter(f=>{if(f.burning&&totalGameMins>f.until)f.burning=false;
   return totalGameMins<f.until+7*1440});
@@ -1954,6 +1986,45 @@ function renderDeath(p){
   '<br><b>Last words:</b> '+(d.lastSpeech||'—')+
   '<br><br><b>Last moments:</b><br>'+
   (d.moments.length?d.moments.join('<br>'):'—')}
+function spawnAnimals(){
+ if(animals.length)return;
+ for(let i=0;i<6;i++)animals.push({kind:'rabbit',x:200+Math.random()*1800,
+  y:200+Math.random()*1100,hp:3,tx:0,ty:0});
+ for(let i=0;i<3;i++)animals.push({kind:'fox',x:200+Math.random()*1800,
+  y:200+Math.random()*1100,hp:5,tx:0,ty:0});
+ for(let i=0;i<2;i++)animals.push({kind:'wolf',x:200+Math.random()*1800,
+  y:200+Math.random()*1100,hp:12,tx:0,ty:0})}
+function animalTick(mins){
+ spawnAnimals();
+ for(const a of animals){
+  if(a.hp<=0)continue;
+  const prey=people.filter(p=>!p.dead)
+   .sort((x,y)=>Math.hypot(x.x-a.x,x.y-a.y)-Math.hypot(y.x-a.x,y.y-a.y))[0];
+  if(a.kind==='wolf'&&prey&&Math.hypot(prey.x-a.x,prey.y-a.y)<420){
+   const d=Math.hypot(prey.x-a.x,prey.y-a.y)||1;
+   a.x+=(prey.x-a.x)/d*mins*2.2;a.y+=(prey.y-a.y)/d*mins*2.2;
+   if(d<34){prey.hp=Math.max(0,prey.hp-mins/30);
+    prey.thought='A wolf is attacking me!';
+    if(prey.hp<=0&&!prey.dead){prey.dead=true;recordDeath(prey);
+     prey.deathRecord.cause='Killed by a wolf'}}
+  }else{
+   if(!a.tx||Math.hypot(a.tx-a.x,a.ty-a.y)<30){
+    a.tx=Math.max(60,Math.min(WORLD.w-60,a.x+(Math.random()*500-250)));
+    a.ty=Math.max(60,Math.min(WORLD.h-60,a.y+(Math.random()*400-200)))}
+   const d=Math.hypot(a.tx-a.x,a.ty-a.y)||1;
+   const sp=a.kind==='rabbit'?2.4:a.kind==='fox'?1.8:1.4;
+   a.x+=(a.tx-a.x)/d*mins*sp;a.y+=(a.ty-a.y)/d*mins*sp;
+   if(a.kind!=='wolf'&&prey&&Math.hypot(prey.x-a.x,prey.y-a.y)<110){
+    a.x+=(a.x-prey.x)/d*mins*2;a.y+=(a.y-prey.y)/d*mins*2}}
+  const dd=Math.hypot((a.x-pond.x)/pond.rx,(a.y-pond.y)/pond.ry);
+  if(dd<1.05){a.x=pond.x+(a.x-pond.x)/dd*pond.rx*1.08;
+   a.y=pond.y+(a.y-pond.y)/dd*pond.ry*1.08}}
+ animals=animals.filter(a=>a.hp>0);
+ // respawn slowly
+ if(Math.random()<mins/1440*0.5&&animals.length<11)
+  animals.push({kind:Math.random()<0.6?'rabbit':Math.random()<0.7?'fox':'wolf',
+   x:100+Math.random()*2000,y:100+Math.random()*1300,
+   hp:3,tx:0,ty:0})}
 function seasonOf(day){const m=Math.floor((((day-1)%360+360)%360)/30);
  // Jan-Feb winter, Mar-May spring, Jun-Aug summer, Sep-Nov autumn, Dec winter
  return m<=1||m===11?'Winter':m<=4?'Spring':m<=7?'Summer':'Autumn'}
@@ -1989,7 +2060,7 @@ const SAVE_KEY='npc-behavior-v2-save';
 let skipping=false;
 function saveGame(){if(skipping)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify({
  people,gameMinutes,gameDay,totalGameMins,convoCooldownUntil,
- weather,campfires,beds,stockpile,hut,extraHuts,chronicle,crops,trees,bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0}))}))}catch(e){}}
+ weather,campfires,beds,stockpile,hut,extraHuts,chronicle,crops,animals,trees,bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0}))}))}catch(e){}}
 function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  const s=JSON.parse(raw);if(!s.people||s.people.length<2)return;
  people=s.people;people.forEach(ensureSocial);
@@ -2003,6 +2074,7 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  if(s.extraHuts)extraHuts=s.extraHuts;
  if(s.chronicle)chronicle=s.chronicle;
  if(s.crops)crops=s.crops;
+ if(s.animals)animals=s.animals;
  for(const bd of beds){const d=drySpot(bd.x,bd.y);bd.x=d.x;bd.y=d.y}
  for(const f of campfires){const d=drySpot(f.x,f.y);f.x=d.x;f.y=d.y}
  if(hut){const d=drySpot(hut.x,hut.y);hut.x=d.x;hut.y=d.y}
@@ -2014,7 +2086,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=109;
+const MY_BUILD=110;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
