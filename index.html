@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0075</div>
+<div id="buildNumber">BUILD #0076</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0075</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0076</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -138,8 +138,8 @@ function monologue(p){
  const hour=(typeof gameMinutes!=='undefined'?gameMinutes:480)/60;
  if(b&&b.grief&&totalGameMins<b.grief.until)
   return 'I miss '+b.grief.forName.split(' ')[0]+'. It still hurts.';
- if(p.food<=3)return 'My stomach hurts. I need food soon.';
- if(p.water<=3)return 'So thirsty. My mouth is dry.';
+ if(p.food<=3)return p.known['berry bush']?'My stomach hurts. I need food soon.':'Something feels wrong in my stomach. It keeps getting worse.';
+ if(p.water<=3)return p.known['pond']?'So thirsty. I need water.':'My mouth feels incredibly dry. I do not know what will fix it.';
  if(b&&b.body&&b.body.energy<=2.5)return 'I can barely keep my eyes open.';
  if(p.hp<=4)return 'I do not feel well. I need to be careful.';
  if((hour>=20||hour<5)&&(e.fear||0)>=5)return 'The dark makes me uneasy.';
@@ -457,13 +457,23 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
   // eat from inventory first
   if(p.food<=5&&(p.inventory.Berries||0)>0){p.inventory.Berries--;if(!p.inventory.Berries)delete p.inventory.Berries;
    p.food=Math.min(10,p.food+5);p.action='Eating berries';p.thought='Eating berries. That helps.';
-   p.memories.push('Ate berries and recovered food');refreshTabs(p);continue}
+   p.memories.push('Ate berries and recovered food');
+   for(const q of people)if(q!==p&&!q.dead&&q.age>=6&&!q.known['berry bush']&&
+    Math.hypot(q.x-p.x,q.y-p.y)<180){
+    q.thought='They ate the red berries and felt better. Maybe I can eat them too.';
+    if(Math.random()<0.6)learn(q,'berry bush',{x:p.x,y:p.y})}
+   refreshTabs(p);continue}
   // survival: thirst / hunger at 5, lower one first, if they know the source
   const needWater=p.water<=5&&p.known['pond'],needFood=p.food<=5&&p.known['berry bush'];
   if(needWater&&(!needFood||p.water<=p.food)){
    const n=nearestObj(p,'pond');p.action='Going to drink';p.thought='I am thirsty. Heading to the water.';
    if(walkTo(p,n.tp,mins)){p.water=10;p.action='Drinking';p.thought='Drinking from the pond. Better.';
-    p.memories.push('Drank from the pond and recovered thirst');refreshTabs(p)}
+    p.memories.push('Drank from the pond and recovered thirst');
+    for(const q of people)if(q!==p&&!q.dead&&q.age>=6&&!q.known['pond']&&
+     Math.hypot(q.x-p.x,q.y-p.y)<180){
+     q.thought='They drank from the water and felt better.';
+     if(Math.random()<0.6)learn(q,'pond',{x:pond.x,y:pond.y})}
+    refreshTabs(p)}
    continue}
   if(needFood){
    const n=nearestObj(p,'berry bush');
@@ -1369,12 +1379,13 @@ function griefTick(){
    q.memories.push(isParent?
     'My child '+p.name+' died at '+Math.floor(p.age)+'. I will carry this forever.':
     p.name+' died. I miss them every day.');
-   q.thought=isParent?'My child is gone. '+p.name.split(' ')[0]+
+   q.thought=!q.witnessedDeath?'They are not moving anymore. What happened to them?':
+    isParent?'My child is gone. '+p.name.split(' ')[0]+
     ' should still be here.':'I miss '+p.name.split(' ')[0]+'.';
    if(Math.hypot(q.x-p.x,q.y-p.y)<300)
     q.speech=isParent?'No... not my baby. Not '+p.name.split(' ')[0]+'.':
      p.name.split(' ')[0]+'... please wake up.';
-   refreshTabs(q)}}}
+   q.witnessedDeath=true;refreshTabs(q)}}}
 function familyTick(mins){
  if(typeof people==='undefined')return;
  griefTick();
@@ -1484,7 +1495,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=75;
+const MY_BUILD=76;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
