@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0305</div>
+<div id="buildNumber">BUILD #0306</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0305</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0306</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -1937,7 +1937,7 @@ function npcTick(mins){runEvents();if(typeof people!=='undefined')people.forEach
      p.memories.push('Added wood to keep the campfire burning');continue}
     if(p.age>=13&&(dark&&b.body.light<=6||b.body.warmth<=6)&&!nearFire){
      if(p.known.fire&&(p.inventory.Wood||0)>=1){
-      const pit=campfires.find(f=>!f.burning);
+      const pit=campfires[0]; // one communal fire pit, fixed place
       if(pit&&(p.inventory.Wood||0)>=1){
        p.action='Relighting the campfire';
        p.thought='Our old fire pit is here. I will relight it instead of building a new one.';
@@ -1950,8 +1950,12 @@ function npcTick(mins){runEvents();if(typeof people!=='undefined')people.forEach
        p.action='Building a campfire';
        p.thought='It is getting dark. I will build a fire for light and warmth.';
        p.inventory.Wood-=3;if(!p.inventory.Wood)delete p.inventory.Wood;
-       {const fs=drySpot(p.x+35,p.y+25);campfires.push({x:fs.x,y:fs.y,burning:true,until:totalGameMins+8*60,by:p.name})}
-       if(campfires.length>2)campfires=campfires.slice(-2);
+       if(!campfires.length){
+        const fs=drySpot(1100,820);
+        campfires.push({x:fs.x,y:fs.y,burning:true,
+         until:totalGameMins+8*60,by:p.name})}
+       else{campfires[0].burning=true;
+        campfires[0].until=totalGameMins+8*60}
        p.speech='There. Fire. Now we can see, and it is warm.';
        p.memories.push('Built a campfire from 3 wood');refreshTabs(p);continue}}
      if(!p.known.fire&&p.known.tree&&(p.inventory.Wood||0)>=1&&
@@ -3106,7 +3110,7 @@ function familyTick(mins){
  griefTick();
  campfires=campfires.filter(f=>{if(f.burning&&totalGameMins>f.until)f.burning=false;
   return totalGameMins<f.until+7*1440});
- if(campfires.length>12)campfires=campfires.slice(-12);
+ if(campfires.length>1)campfires=[campfires[0]];
  for(const t of trees)if(t.sapling){t.s+=mins/(30*1440)*0.5;
   if(t.s>=0.68){t.sapling=false;blockedGrid=null}}
  for(const p of[...people]){
@@ -3407,7 +3411,7 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
   executedEvents=new Set(s.executedEvents);
  for(const k of ['Copper ore','Tin ore','Iron ore','Coal','Copper','Tin','Bronze','Iron','Charcoal'])if(stockpile[k]===undefined)stockpile[k]=0;
  for(const bd of beds){const d=drySpot(bd.x,bd.y);bd.x=d.x;bd.y=d.y}
- for(const f of campfires){const d=drySpot(f.x,f.y);f.x=d.x;f.y=d.y}
+ // campfire pit stays exactly where it was built
  if(hut){const d=drySpot(hut.x,hut.y);hut.x=d.x;hut.y=d.y}
  if(s.trees&&s.trees.length)trees=s.trees;
  if(s.bushes)s.bushes.forEach((sb,i)=>{if(bushes[i]){bushes[i].berries=sb.berries;bushes[i].regrowAt=sb.regrowAt}});
@@ -3421,7 +3425,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=305;
+const MY_BUILD=306;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
