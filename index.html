@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0393</div>
+<div id="buildNumber">BUILD #0394</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0393</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0394</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -1897,11 +1897,11 @@ function learn(p,k,tp){
  p.discoveries.push(L[0]+': '+L[1]+' (at '+Math.round(tp.x)+', '+Math.round(tp.y)+')');
  p.memories.push('Inspected '+k+' and learned: '+L[1]);
  p.thought=L[2];refreshTabs(p);unlockIdeas(p)}
-const __prof={};window.__profile=()=>__prof;
+const __prof={};window.__profile=()=>__prof;window.__profileReset=()=>{for(const k in __prof)delete __prof[k]};
 function prof(name,fn){const t=performance.now();const r=fn();
  const e=__prof[name]||(__prof[name]={ms:0,calls:0,max:0});
  const d=performance.now()-t;e.ms+=d;e.calls++;if(d>e.max)e.max=d;return r}
-function npcTick(mins){runEvents();
+function npcTick(mins){prof('runEvents',()=>runEvents());
  // separation: nobody stands on each other
  for(let i=0;i<people.length;i++)for(let j=i+1;j<people.length;j++){
   const a=people[i],b=people[j];
@@ -1911,7 +1911,7 @@ function npcTick(mins){runEvents();
    a.x-=dx/d*push;a.y-=dy/d*push;
    b.x+=dx/d*push;b.y+=dy/d*push}}if(typeof people!=='undefined')people.forEach(p=>{ensurePerson(p);if(p.hp<=0)p.dead=true});if(typeof people==='undefined'||typeof trees==='undefined')return;
  totalGameMins+=mins;prof('familyTick',()=>familyTick(mins));
- if(!skipping||convo||group||totalGameMins%1440<mins){socialTick(mins);groupTick(mins)}people.forEach(waterCollision);
+ if(!skipping||convo||group||totalGameMins%1440<mins){prof('socialTick',()=>socialTick(mins));prof('groupTick',()=>groupTick(mins))}prof('waterCollision',()=>people.forEach(waterCollision));
  for(const b of bushes)if(!b.berries&&b.regrowAt&&totalGameMins>=b.regrowAt){b.berries=true;b.regrowAt=0}
  for(const p of people){
   if(!p.dead&&p.hp<=0){p.dead=true;recordDeath(p)}
@@ -3706,7 +3706,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=393;
+const MY_BUILD=394;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
