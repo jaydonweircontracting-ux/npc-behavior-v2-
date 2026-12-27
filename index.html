@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0103</div>
+<div id="buildNumber">BUILD #0104</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0103</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0104</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -45,7 +45,7 @@ let selectedPerson=null;
 function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Energy',(p.brain&&p.brain.body?p.brain.body.energy:10),'#3ddc84'],['Light',(p.brain&&p.brain.body&&p.brain.body.light!==undefined?p.brain.body.light:10),'#ffd94d'],['Warmth',(p.brain&&p.brain.body&&p.brain.body.warmth!==undefined?p.brain.body.warmth:8),'#ff7a45'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+Math.max(0,Math.min(100,b[1]*10))+'%"></div></div>').join('')+'<br>'+(p.sleeping?'Sleeping':'Awake')+' · '+(p.action||'')}
 function drainNeeds(mins){if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;let rem=mins,guard=0;const wasSkipping=skipping;if(mins>10000)skipping=true;
  while(rem>0&&guard++<300000){const step=Math.min(rem,rem>50000?30:5);rem-=step;gameMinutes+=step;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}const d0=step/(12*60)*10;
-  people.forEach(p=>{if(p.dead)return;const rate=10/(12*60)*(p.age<13?0.4:1);['food','water'].forEach(k=>{const atZero=p[k]<=0?step:Math.max(0,step-p[k]/rate);p[k]=Math.max(0,p[k]-d0*(p.age<13?0.4:1));p.hp=Math.max(0,p.hp-atZero/(2*60)*10)});if(p.hp<=0)p.dead=true});
+  people.forEach(p=>{if(p.dead)return;const rate=10/(12*60)*(p.age<3?0.15:p.age<13?0.4:1);['food','water'].forEach(k=>{const atZero=p[k]<=0?step:Math.max(0,step-p[k]/rate);p[k]=Math.max(0,p[k]-d0*(p.age<3?0.15:p.age<13?0.4:1));p.hp=Math.max(0,p.hp-atZero/(2*60)*10)});if(p.hp<=0)p.dead=true});
   if(typeof npcTick==='function')npcTick(step)}
  skipping=wasSkipping;if(mins>10000)saveGame();
  if(selectedPerson&&document.getElementById('npcUi').style.display==='block')renderStats(selectedPerson)}
@@ -559,6 +559,11 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
  totalGameMins+=mins;familyTick(mins);socialTick(mins);groupTick(mins);people.forEach(waterCollision);
  for(const b of bushes)if(!b.berries&&b.regrowAt&&totalGameMins>=b.regrowAt){b.berries=true;b.regrowAt=0}
  for(const p of people){if(p.dead)continue;brainTick(p,mins);
+  if(p.gender==='Female'&&p.age>=18){
+   const baby=(p.childIds||[]).map(personById)
+    .find(c=>c&&!c.dead&&c.age<6&&(c.food<=7||c.water<=7));
+   if(baby){baby.x=p.x+16;baby.y=p.y+12;
+    baby.food=10;baby.water=10;baby.speech=''}}
   if(convo&&(p===convo.a||p===convo.b))continue;
   if(group&&(p===group.a||p===group.b))continue;
   {const b=ensureMind(p),hour=(typeof gameMinutes!=='undefined'?gameMinutes:480)/60;
@@ -645,11 +650,14 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
   if(p.age>=18){
    const baby=(p.childIds||[]).map(personById)
     .find(c=>c&&!c.dead&&c.age<3&&(c.food<=6||c.water<=6));
-   if(baby&&p.gender==='Female'&&
-    Math.hypot(baby.x-p.x,baby.y-p.y)<90){
-    baby.food=10;baby.water=10;baby.speech='';
-    p.action='Nursing '+baby.name.split(' ')[0];
-    p.thought='Feeding my baby.';continue}
+   if(baby&&p.gender==='Female'){
+    if(Math.hypot(baby.x-p.x,baby.y-p.y)<110){
+     baby.food=10;baby.water=10;baby.speech='';
+     p.action='Nursing '+baby.name.split(' ')[0];
+     p.thought='Feeding my baby.'}
+    else{p.action='Going to feed my baby';
+     walkTo(p,{x:baby.x+25,y:baby.y},mins)}
+    continue}
    const needy=(p.childIds||[]).map(personById)
     .find(c=>c&&!c.dead&&c.age<13&&(c.food<=5||c.water<=5));
    if(needy){
@@ -1543,7 +1551,7 @@ function mindTick(p,mins){
   if(snowing&&!nearFire2)warmDelta-=0.4;
   if(p.sleeping&&beds.some(bd=>bd.owner===p.name))warmDelta+=0.3;
   b.body.warmth=Math.max(0,Math.min(10,(b.body.warmth??8)+warmDelta));
-  if(b.body.warmth<=0){p.hp=Math.max(0,p.hp-0.05);
+  if(b.body.warmth<=0&&p.age>=3){p.hp=Math.max(0,p.hp-0.05);
    b.emotions.fear=Math.min(10,b.emotions.fear+0.4)}
   if(b.body.warmth<=3)p.mood=Math.max(-10,(p.mood||0)-0.1)}
  b.body.stress=Math.max(0,Math.min(10,e.fear*0.6+(p.food<=3?2:0)+(p.water<=3?2:0)+(b.body.energy<=3?2:0)));
@@ -1903,7 +1911,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=103;
+const MY_BUILD=104;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
