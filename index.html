@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0416</div>
+<div id="buildNumber">BUILD #0417</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0416</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0417</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3452,7 +3452,30 @@ function happinessTick(mins){
    np.memories=['I heard this is a good place to live. I came to join.'];
    people.push(np);
    chronicleEvent(np.name+' immigrated to the settlement')}}}
-function diseaseTick(mins){happinessTick(mins);if(typeof people!=='undefined')people.forEach(ensureTraits);
+function lodFamilyTick(mins){
+ // LOD romance: eligible singles pair by charm/compatibility over time;
+ // partners may conceive (hut required), pregnancy advances in skips.
+ if(typeof people==='undefined'||mins<30)return;
+ const singles=people.filter(p=>!p.dead&&p.age>=18&&p.age<=45&&!p.partner);
+ for(const a of singles){if(a.partner)continue;
+  const cand=singles.find(b=>b!==a&&!b.partner&&b.gender!==a.gender&&
+   !(a.parentIds||[]).includes(b.id)&&!(b.parentIds||[]).includes(a.id));
+  if(cand&&Math.random()<mins/(1440*60)*((a.traits8?a.traits8.charm:5)+5)/10){
+   a.partner=cand.name;cand.partner=a.name;
+   a.memories.push('I became partners with '+cand.name);
+   cand.memories.push('I became partners with '+a.name);
+   chronicleEvent(a.name+' and '+cand.name+' became partners')}}
+ for(const p of people){if(p.dead||p.gender!=='Female'||!p.partner)continue;
+  const mate=people.find(q=>q.name===p.partner&&!q.dead);
+  if(!mate)continue;
+  if(p.pregnant){p.pregnant-=mins;
+   if(p.pregnant<=0){p.pregnant=0;
+    if(typeof birth==='function')birth(p,mate)}}
+  else if(p.age>=19&&p.age<=42&&hut&&hut.stage>=3&&
+   people.filter(q=>!q.dead).length<40&&
+   Math.random()<mins/(1440*180)){p.pregnant=270*1440;
+   p.memories.push('I am expecting a child with '+mate.name)}}}
+function diseaseTick(mins){happinessTick(mins);lodFamilyTick(mins);if(typeof people!=='undefined')people.forEach(ensureTraits);
  // Plague system (video study): spreads by close contact, sick NPCs
  // weaken, recover with immunity or die; healthy avoid the visibly sick.
  if(typeof people==='undefined')return;
@@ -3901,7 +3924,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=416;
+const MY_BUILD=417;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
