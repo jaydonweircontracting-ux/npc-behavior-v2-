@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0065</div>
+<div id="buildNumber">BUILD #0066</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0065</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0066</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -391,6 +391,8 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
    if(parent){const d=Math.hypot(parent.x-p.x,parent.y-p.y);
     p.action=p.age<3?'With '+(parent.gender==='Female'?'mother':'father'):
      'Following '+parent.name.split(' ')[0];
+    p.speech=p.age<6?(p.food<=5?'Waaah! Hungry!':p.water<=5?'Waaah! Thirsty!':''):
+     (p.food<=5?'Mum, Dad, I am hungry.':p.water<=5?'I need a drink.':'');
     p.thought=p.food<=5?'I am hungry.':p.water<=5?'I am thirsty.':
      'Staying close to '+parent.name.split(' ')[0]+'.';
     if(p.age<6){const tx=parent.x+22,ty=parent.y+16,f=Math.min(1,mins/2);
@@ -417,6 +419,48 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
     p.inventory.Berries=(p.inventory.Berries||0)+2;
     p.action='Picking berries';p.thought='Picked berries.';p.memories.push('Picked berries from a bush');refreshTabs(p)}
    continue}
+  // parents care for children who cannot feed themselves yet
+  if(p.age>=18){
+   const needy=(p.childIds||[]).map(personById)
+    .find(c=>c&&!c.dead&&c.age<13&&(c.food<=5||c.water<=5));
+   if(needy){
+    const cname=needy.name.split(' ')[0];
+    if(needy.water<=5&&needy.water<=needy.food&&p.known['pond']){
+     if(p.carryingWater){
+      p.action='Bringing water to '+cname;
+      p.thought=cname+' is thirsty. I cupped water in my hands for them.';
+      if(walkTo(p,{x:needy.x+25,y:needy.y},mins)||
+       Math.hypot(needy.x-p.x,needy.y-p.y)<60){
+       p.carryingWater=false;needy.water=10;needy.speech='';
+       p.speech='Here, drink from my hands, '+cname+'.';
+       p.memories.push('Brought cupped water to '+needy.name);
+       needy.memories.push(p.name+' brought me water in their hands')}
+     }else{
+      const n=nearestObj(p,'pond');
+      p.action='Cupping water for '+cname;
+      p.thought='I hear '+cname+' crying. I will cup water from the pond.';
+      if(walkTo(p,n.tp,mins)){p.carryingWater=true;p.water=10;
+       p.speech='I have water for you, '+cname+'. Hold on.'}}
+     continue}
+    if(needy.food<=5&&p.known['berry bush']){
+     if((p.inventory.Berries||0)>0){
+      p.action='Bringing berries to '+cname;
+      p.thought=cname+' is hungry. Bringing berries.';
+      if(walkTo(p,{x:needy.x+25,y:needy.y},mins)||
+       Math.hypot(needy.x-p.x,needy.y-p.y)<60){
+       p.inventory.Berries--;if(!p.inventory.Berries)delete p.inventory.Berries;
+       needy.food=Math.min(10,needy.food+5);needy.speech='';
+       p.speech='Here, eat these berries, '+cname+'.';
+       p.memories.push('Brought berries to '+needy.name);
+       needy.memories.push(p.name+' brought me berries')}
+     }else{
+      const n=nearestObj(p,'berry bush');
+      if(n){p.action='Gathering berries for '+cname;
+       p.thought='I hear '+cname+' crying. Gathering berries for them.';
+       if(walkTo(p,n.tp,mins)&&n.t.o.berries){
+        n.t.o.berries=false;n.t.o.regrowAt=totalGameMins+12*60;
+        p.inventory.Berries=(p.inventory.Berries||0)+2}}}
+     continue}}}
   // default progression: inspect down the list
   const next=(p.food<=7&&!p.known['berry bush'])?'berry bush':
   (p.water<=7&&!p.known['pond'])?'pond':INSPECT_ORDER.find(k=>!p.known[k]);
@@ -1241,7 +1285,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=65;
+const MY_BUILD=66;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
