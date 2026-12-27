@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0211</div>
+<div id="buildNumber">BUILD #0221</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0211</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0221</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -386,7 +386,7 @@ function affectionTick(mins){
   if(!q)continue;
   if(Math.hypot(p.x-q.x,p.y-q.y)<70&&Math.random()<mins/1440*0.4){
    p.thought='Being close to '+q.name+' feels right.';
-   p.mood=Math.min(10,p.mood+0.3);q.mood=Math.min(10,q.mood+0.3)}}}
+   p.mood=Math.min(10,p.mood+0.3);q.mood=Math.min(10,q.mood+0.3);p.hugUntil=totalGameMins+30;q.hugUntil=totalGameMins+30}}}
 function generate(){
  rand=rngFactory(seed);trees=[];rocks=[];bushes=[];flowers=[];grass=[];patches=[];
  for(let i=0;i<125;i++)patches.push({x:rand()*WORLD.w,y:rand()*WORLD.h,rx:60+rand()*170,ry:35+rand()*105,h:rand()});
@@ -701,10 +701,11 @@ function draw(){
    // arms + hands
    ctx.strokeStyle=winter?'#5a4a6e':L.shirt;ctx.lineWidth=3.8*sc;
    ctx.beginPath();
+   const hug=p.hugUntil&&totalGameMins<p.hugUntil;
    ctx.moveTo(x-7*sc*bw,y-6*sc+stoop);
-   ctx.lineTo(x-11*sc,y+3*sc-walk*0.7+stoop);
+   ctx.lineTo(x-11*sc,y+(hug?-4:3)*sc-walk*0.7+stoop);
    ctx.moveTo(x+7*sc*bw,y-6*sc+stoop);
-   ctx.lineTo(x+11*sc,y+3*sc+walk*0.7+stoop);ctx.stroke();
+   ctx.lineTo(x+11*sc,y+(hug?-4:3)*sc+walk*0.7+stoop);ctx.stroke();
    ellipse(x-11*sc,y+4*sc-walk*0.7+stoop,2.2*sc,2.2*sc,L.skin);
    ellipse(x+11*sc,y+4*sc+walk*0.7+stoop,2.2*sc,2.2*sc,L.skin);
    // neck + head
@@ -2784,7 +2785,7 @@ function clockLoop(now){updateClock(now);draw();if(hexView)drawHexView();request
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=211;
+const MY_BUILD=221;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
