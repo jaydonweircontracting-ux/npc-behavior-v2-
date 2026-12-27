@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0345</div>
+<div id="buildNumber">BUILD #0346</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0345</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0346</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3507,7 +3507,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=345;
+const MY_BUILD=346;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
@@ -3550,6 +3550,11 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);document.getElemen
  '<input id=devMsg style="width:70%;padding:10px" placeholder="Help message..."> <button id=devMsgBtn>Leave</button>'+
  '<p>Selected NPC actions:</p>'+
  ['Eat berries','Drink water','Sleep','Gather wood','Talk'].map(a=>'<button class=devAct data-a="'+a+'" style="margin:4px;padding:10px">'+a+'</button>').join('')+
+ '<p>Coordination tools:</p>'+
+ '<button id=devReport style="margin:4px;padding:10px">Copy ChatGPT report</button>'+
+ '<button id=devDiag style="margin:4px;padding:10px">Diagnostics</button>'+
+ '<button id=devLedger style="margin:4px;padding:10px">Activity ledger</button>'+
+ '<textarea id=devOut style="width:100%;height:140px"></textarea>'+
  '<p><button id=devClose>Close</button></p><div id=devLog></div>';
  document.body.appendChild(d);
  const bars=[['Teaching',95],['Skills',65],['Construction',75],['Save',80],['Parallel convos',70],['Year skip',85]];
@@ -3567,6 +3572,17 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);document.getElemen
   const p=typeof selectedPerson!=='undefined'?selectedPerson:null;
   if(p)p.memories.push('Help message left for me: '+t);
   log('Message left: '+t)};
+ const out=()=>document.getElementById('devOut');
+ document.getElementById('devReport').onclick=()=>{
+  const n=window.__npc?window.__npc():{};
+  const txt='BUILD report\nAlive: '+(n.people?n.people.filter(p=>!p.dead).length:'?')+
+   '\nCampfires: '+JSON.stringify(n.campfires||[])+
+   '\nNPCs: '+(n.people?n.people.map(p=>p.name+' '+p.action+' food'+Math.round(p.food)+' water'+Math.round(p.water)).join('; '):'');
+  out().value=txt;out().select();document.execCommand('copy');log('Report copied')};
+ document.getElementById('devDiag').onclick=()=>{
+  out().value=JSON.stringify(window.__diagnostics?window.__diagnostics():'no diagnostics',null,1)};
+ document.getElementById('devLedger').onclick=()=>{
+  out().value=JSON.stringify(window.__ledger?window.__ledger():'no ledger',null,1)};
  d.querySelectorAll('.devAct').forEach(btn=>btn.onclick=()=>{
   const p=typeof selectedPerson!=='undefined'?selectedPerson:null;
   if(!p){log('Select an NPC first');return}
