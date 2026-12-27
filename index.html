@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0093</div>
+<div id="buildNumber">BUILD #0094</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0093</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0094</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -689,7 +689,7 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
        p.action='Building a campfire';
        p.thought='It is getting dark. I will build a fire for light and warmth.';
        p.inventory.Wood-=3;if(!p.inventory.Wood)delete p.inventory.Wood;
-       campfires.push({x:p.x+35,y:p.y+25,burning:true,until:totalGameMins+8*60,by:p.name});
+       {const fs=drySpot(p.x+35,p.y+25);campfires.push({x:fs.x,y:fs.y,burning:true,until:totalGameMins+8*60,by:p.name})}
        if(campfires.length>2)campfires=campfires.slice(-2);
        p.speech='There. Fire. Now we can see, and it is warm.';
        p.memories.push('Built a campfire from 3 wood');refreshTabs(p);continue}}
@@ -728,7 +728,7 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
     const myBed2=beds.find(bd=>bd.owner===p.name);
     const fire2=campfires.find(f=>f.burning);
     if(myBed2&&fire2&&Math.hypot(myBed2.x-fire2.x,myBed2.y-fire2.y)>320){
-     myBed2.x=fire2.x+70;myBed2.y=fire2.y+45;
+     {const ms=drySpot(fire2.x+70,fire2.y+45);myBed2.x=ms.x;myBed2.y=ms.y}
      p.action='Moving my bed near the campfire';
      p.thought='My bed should be near the camp and the fire.';
      p.memories.push('Moved my bed near the campfire');continue}}
@@ -759,7 +759,7 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
    if(p.age>=13&&p.inventory['Stone axe']&&(!hut||hut.stage<3)){
     const costs=[6,8,8],names=['hut floor','hut walls','hut roof'];
     if(!hut){const f=campfires[0];
-     hut={x:(f?f.x:p.x)+150,y:(f?f.y:p.y)-40,stage:0,by:p.name};
+     {const hs=drySpot((f?f.x:p.x)+150,(f?f.y:p.y)-40);hut={x:hs.x,y:hs.y,stage:0,by:p.name}}
      p.thought='We need shelter from rain and snow. I will build a hut here, piece by piece.';
      p.memories.push('Started building a wooden hut at camp')}
     if((p.inventory.Wood||0)>=costs[hut.stage]){
@@ -807,7 +807,7 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
      p.action='Making a small bed';
      p.thought='Making my bed from wood and grass. Sleeping will be better.';
      p.inventory.Wood-=2;if(!p.inventory.Wood)delete p.inventory.Wood;
-     beds.push({x:p.x+45,y:p.y+30,owner:p.name});
+     {const bs=drySpot(p.x+45,p.y+30);beds.push({x:bs.x,y:bs.y,owner:p.name})}
      p.speech='My bed is done. No more sleeping on bare ground.';
      p.memories.push('Made a small bed');refreshTabs(p);continue}}
    if(p.ideas.find(i=>i.id==='harvest-wood')&&p.age>=13){
@@ -1774,6 +1774,10 @@ function familyTick(mins){
 }
 // ---------- save / load ----------
 let weather={kind:'Clear',temp:16,snow:0,wind:2,day:-1,wet:0};
+function drySpot(x,y){ // never build/place in the pond
+ if(Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.35)
+  return{x:pond.x-pond.rx-140,y:pond.y+80};
+ return{x,y}}
 function seasonOf(day){const d=((day-1)%360+360)%360;
  return d<90?'Spring':d<180?'Summer':d<270?'Autumn':'Winter'}
 function weatherTick(){
@@ -1815,6 +1819,9 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  if(s.beds)beds=s.beds;
  if(s.stockpile)stockpile=s.stockpile;
  if(s.hut)hut=s.hut;
+ for(const bd of beds){const d=drySpot(bd.x,bd.y);bd.x=d.x;bd.y=d.y}
+ for(const f of campfires){const d=drySpot(f.x,f.y);f.x=d.x;f.y=d.y}
+ if(hut){const d=drySpot(hut.x,hut.y);hut.x=d.x;hut.y=d.y}
  if(s.trees&&s.trees.length)trees=s.trees;
  if(s.bushes)s.bushes.forEach((sb,i)=>{if(bushes[i]){bushes[i].berries=sb.berries;bushes[i].regrowAt=sb.regrowAt}});
 }catch(e){}}
@@ -1823,7 +1830,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=93;
+const MY_BUILD=94;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
