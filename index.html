@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0433</div>
+<div id="buildNumber">BUILD #0434</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0433</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0434</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -1276,20 +1276,33 @@ function draw(){
    ctx.moveTo(hx-40,hy+18);ctx.quadraticCurveTo(hx-42,hy-6,hx-26,hy-14);
    ctx.lineTo(hx+26,hy-14);ctx.quadraticCurveTo(hx+42,hy-6,hx+40,hy+18);
    ctx.closePath();ctx.fill()}
-  if(eh.stage>=3){const grad=ctx.createLinearGradient(hx,hy-96,hx,hy+16);
-   grad.addColorStop(0,'#e0bc4a');grad.addColorStop(1,'#b08a24');
-   ctx.fillStyle=grad;ctx.beginPath();ctx.moveTo(hx-62,hy+14);
-   ctx.quadraticCurveTo(hx-38,hy-52,hx,hy-96);
-   ctx.quadraticCurveTo(hx+38,hy-52,hx+62,hy+14);
-   ctx.quadraticCurveTo(hx,hy+20,hx-62,hy+14);ctx.closePath();ctx.fill();
-   ctx.strokeStyle='rgba(120,85,20,0.45)';ctx.lineWidth=2;
-   for(let i=-3;i<=3;i++){ctx.beginPath();ctx.moveTo(hx+i*7,hy-88+Math.abs(i)*7);
-    ctx.quadraticCurveTo(hx+i*15,hy-30,hx+i*18,hy+12);ctx.stroke()}
-   ctx.fillStyle='#3a2a12';ctx.beginPath();ctx.arc(hx+30,hy-24,7,0,7);ctx.fill();
-   ctx.fillStyle='#2e2110';ctx.beginPath();
-   ctx.moveTo(hx-12,hy+18);ctx.lineTo(hx-12,hy-16);
-   ctx.quadraticCurveTo(hx,hy-28,hx+12,hy-16);ctx.lineTo(hx+12,hy+18);
-   ctx.closePath();ctx.fill()}}
+  if(eh.stage>=3){ // medieval half-timbered house
+   const roofCols=['#a63d2a','#7a4a2a','#4a5a6a','#8a3324'];
+   const rc=roofCols[Math.abs([...(eh.by||'x')].reduce((a,c)=>a+c.charCodeAt(0),0))%4];
+   ctx.fillStyle='#e8dcc0';ctx.fillRect(hx-46,hy-38,92,54); // cream walls
+   ctx.strokeStyle='#4a3220';ctx.lineWidth=4;ctx.strokeRect(hx-46,hy-38,92,54);
+   ctx.lineWidth=3;ctx.beginPath(); // timber framing
+   ctx.moveTo(hx-46,hy-11);ctx.lineTo(hx+46,hy-11);
+   ctx.moveTo(hx-23,hy-38);ctx.lineTo(hx-23,hy+16);
+   ctx.moveTo(hx+23,hy-38);ctx.lineTo(hx+23,hy+16);ctx.stroke();
+   ctx.fillStyle=rc;ctx.beginPath(); // steep roof
+   ctx.moveTo(hx-56,hy-36);ctx.lineTo(hx,hy-92);ctx.lineTo(hx+56,hy-36);
+   ctx.closePath();ctx.fill();
+   ctx.strokeStyle='rgba(0,0,0,0.25)';ctx.lineWidth=2;
+   for(let i=1;i<4;i++){ctx.beginPath();
+    ctx.moveTo(hx-56+i*14,hy-36-i*14);ctx.lineTo(hx+56-i*14,hy-36-i*14);ctx.stroke()}
+   ctx.fillStyle='#6e6a63';ctx.fillRect(hx+24,hy-84,12,26); // chimney
+   ctx.fillStyle='rgba(230,235,240,0.5)';
+   ctx.beginPath();ctx.arc(hx+30,hy-92,6,0,7);ctx.fill();
+   ctx.fillStyle='#2e2110';ctx.fillRect(hx-11,hy-16,22,32); // door
+   ctx.fillStyle='#ffd94d';ctx.fillRect(hx-36,hy-28,14,14); // lit windows
+   ctx.fillRect(hx+22,hy-28,14,14);
+   ctx.strokeStyle='#4a3220';ctx.lineWidth=2;
+   ctx.strokeRect(hx-36,hy-28,14,14);ctx.strokeRect(hx+22,hy-28,14,14);
+   if(weather.snow>1){ctx.fillStyle='rgba(244,248,255,0.9)';
+    ctx.beginPath();ctx.moveTo(hx-56,hy-36);ctx.lineTo(hx,hy-92);
+    ctx.lineTo(hx+56,hy-36);ctx.lineTo(hx+40,hy-36);ctx.lineTo(hx,hy-78);
+    ctx.lineTo(hx-40,hy-36);ctx.closePath();ctx.fill()}}}
  // characters
  if(followPerson&&!followPerson.dead){
   camera.x+=(followPerson.x-camera.x)*0.12;
@@ -4048,7 +4061,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=433;
+const MY_BUILD=434;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
