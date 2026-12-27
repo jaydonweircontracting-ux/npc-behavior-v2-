@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0418</div>
+<div id="buildNumber">BUILD #0419</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0418</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0419</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3899,7 +3899,14 @@ generate();loadGame();resize();
    setTimeout(waitMenu,500);return}
   requestAnimationFrame(slice)};
  waitMenu();
-}catch(e){window.__offlineErr=String(e&&e.message||e)}})();setInterval(saveGame,5000);window.saveGame=saveGame;window.walkTo=walkTo;window.findPath=findPath;window.__regression=()=>{const t={};
+}catch(e){window.__offlineErr=String(e&&e.message||e)}})();setInterval(saveGame,5000);window.saveGame=saveGame;window.walkTo=walkTo;window.findPath=findPath;window.__collisionCheck=()=>{const bad=[];
+ for(const p of people){if(p.dead||p.insideHut)continue;
+  for(const hh of [hut,...extraHuts]){if(!hh||hh.stage<2)continue;
+   if(Math.abs(p.x-hh.x)<20&&p.y>hh.y+5)continue;
+   if(Math.hypot((p.x-hh.x)/58,(p.y-(hh.y-10))/42)<0.95)
+    bad.push({name:p.name,x:Math.round(p.x),y:Math.round(p.y),hutBy:hh.by})}}
+ return{insideSolid:bad.length,detail:bad.slice(0,10)}};
+window.__regression=()=>{const t={};
  t.traits=people.every(q=>!q.traits8||Object.values(q.traits8).every(v=>v>=0&&v<=10));
  t.noDupHutOwner=new Set(extraHuts.filter(h=>h.stage>=3).map(h=>h.by)).size===
   extraHuts.filter(h=>h.stage>=3).length;
@@ -3924,7 +3931,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=418;
+const MY_BUILD=419;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
