@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0276</div>
+<div id="buildNumber">BUILD #0277</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0276</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0277</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3048,13 +3048,13 @@ function familyTick(mins){
       partner.memories.push('We had '+(n===2?'twins':'triplets')+'!')}}
     else if(!p.pregnantUntil&&hut&&hut.stage>=3&&(p.childIds||[]).length<4&&
      (!p.lastBirth||totalGameMins-p.lastBirth>YEAR_DAYS*1440*2)&&
-     Math.random()<mins/1440*0.2*
+     simRandom('reproduction')<mins/1440*0.2*
       ((ensureMind(p).hormones.familyDesire+3)/7)*
       ((ensureMind(partner).hormones.familyDesire+3)/7)*
       (ensureMind(p).hormones.libido/6)){
      p.pregnantUntil=totalGameMins+270*1440; // 9 months of 30 days
      p.pregnantSince=totalGameMins;
-     const roll=Math.random();
+     const roll=simRandom('reproduction');
      p.babyCount=roll<0.02?3:roll<0.14?2:1;
      p.thought='I think we are going to have a baby.';
      p.memories.push('Became pregnant with '+partner.name+'\'s child. '+
@@ -3325,7 +3325,7 @@ function clockLoop(now){updateClock(now);draw();if(hexView)drawHexView();request
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=276;
+const MY_BUILD=277;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
