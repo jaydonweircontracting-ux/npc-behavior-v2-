@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0066</div>
+<div id="buildNumber">BUILD #0067</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0066</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0067</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -389,13 +389,13 @@ function npcTick(mins){if(typeof people!=='undefined')people.forEach(p=>{if(p.hp
    if(p.food<=5&&(p.inventory.Berries||0)>0){p.inventory.Berries--;
     if(!p.inventory.Berries)delete p.inventory.Berries;p.food=Math.min(10,p.food+5)}
    if(parent){const d=Math.hypot(parent.x-p.x,parent.y-p.y);
-    p.action=p.age<3?'With '+(parent.gender==='Female'?'mother':'father'):
+    p.action=p.age<3?(p.carriedBy?'Being carried':'Lying where placed'):
      'Following '+parent.name.split(' ')[0];
     p.speech=p.age<6?(p.food<=5?'Waaah! Hungry!':p.water<=5?'Waaah! Thirsty!':''):
      (p.food<=5?'Mum, Dad, I am hungry.':p.water<=5?'I need a drink.':'');
     p.thought=p.food<=5?'I am hungry.':p.water<=5?'I am thirsty.':
      'Staying close to '+parent.name.split(' ')[0]+'.';
-    if(p.age<6){const tx=parent.x+22,ty=parent.y+16,f=Math.min(1,mins/2);
+    if(p.age>=3&&p.age<6){const tx=parent.x+22,ty=parent.y+16,f=Math.min(1,mins/2);
      p.x+=(tx-p.x)*f;p.y+=(ty-p.y)*f}
     else if(d>35)walkTo(p,{x:parent.x+20,y:parent.y+15},mins*2);
     if(p.water<=5&&parent.known['pond']){/* parent leads to water via own needs */}}
@@ -1245,12 +1245,35 @@ function familyTick(mins){
      p.thought='I think we are going to have a baby.';
      p.memories.push('Became pregnant with '+partner.name+'\'s child');
      partner.memories.push(p.name+' is pregnant with our child')}}}
-  // babies are carried and nursed by their mother
-  if(p.age<3){const mother=(p.parentIds||[]).map(personById).find(q=>q&&q.gender==='Female'&&!q.dead);
-   if(mother){p.x=mother.x+16;p.y=mother.y+12;
-    if((p.food<=6||p.water<=6)&&mother.food>3&&mother.water>3){
-     p.food=Math.min(10,p.food+4);p.water=Math.min(10,p.water+4);
-     mother.food=Math.max(0,mother.food-0.5);mother.water=Math.max(0,mother.water-0.5)}}}
+  // babies cannot move themselves: parents pick them up and place them down
+  if(p.age<3){
+   const parents=(p.parentIds||[]).map(personById).filter(q=>q&&!q.dead);
+   const mother=parents.find(q=>q.gender==='Female');
+   const carrier=p.carriedBy?personById(p.carriedBy):null;
+   if(carrier&&!carrier.dead){
+    p.x=carrier.x+16;p.y=carrier.y+12;
+    const resting=/Resting|Sleeping|Talking|Eating|Drinking|settled/i.test(carrier.action||'');
+    if(resting){p.carriedBy=null;
+     carrier.speech='There you go, '+p.name.split(' ')[0]+'. You rest here.';
+     carrier.thought='Placed '+p.name.split(' ')[0]+' down safely.';
+     p.x=carrier.x+30;p.y=carrier.y+20}
+   }else{
+    p.carriedBy=null;
+    const near=parents.sort((x,y)=>Math.hypot(x.x-p.x,x.y-p.y)-
+     Math.hypot(y.x-p.x,y.y-p.y))[0];
+    if(near){
+     const moving=/Walking|Going|Heading|Exploring|Collecting|Gathering|Bringing|Cupping|Seeking|Finding/i
+      .test(near.action||'');
+     const d=Math.hypot(near.x-p.x,near.y-p.y);
+     if(moving&&d<70){p.carriedBy=near.id;
+      near.speech='Come here, '+p.name.split(' ')[0]+'. I have got you.';
+      near.thought='Picked up '+p.name.split(' ')[0]+' to bring them with me.'}
+     else if(d>=70&&(p.food<=5||p.water<=5)){
+      near.thought='I hear '+p.name.split(' ')[0]+' crying. I need to get to them.'}}}
+   if(mother&&(p.food<=6||p.water<=6)&&mother.food>3&&mother.water>3&&
+    Math.hypot(mother.x-p.x,mother.y-p.y)<80){
+    p.food=Math.min(10,p.food+4);p.water=Math.min(10,p.water+4);
+    mother.food=Math.max(0,mother.food-0.5);mother.water=Math.max(0,mother.water-0.5)}}
   // young children drink when a parent is at the pond
   if(p.age>=3&&p.age<13&&p.water<=6){
    const nearPond=Math.hypot((p.x-pond.x)/pond.rx,(p.y-pond.y)/pond.ry)<1.25;
@@ -1285,7 +1308,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=66;
+const MY_BUILD=67;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
