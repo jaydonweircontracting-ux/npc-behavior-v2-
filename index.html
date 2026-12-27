@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0419</div>
+<div id="buildNumber">BUILD #0420</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0419</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0420</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3475,7 +3475,31 @@ function lodFamilyTick(mins){
    people.filter(q=>!q.dead).length<40&&
    Math.random()<mins/(1440*180)){p.pregnant=270*1440;
    p.memories.push('I am expecting a child with '+mate.name)}}}
-function diseaseTick(mins){happinessTick(mins);lodFamilyTick(mins);if(typeof people!=='undefined')people.forEach(ensureTraits);
+let settlements=window.__settlements||[];
+function settlementTick(mins){
+ if(typeof people==='undefined'||mins<30)return;
+ window.__settlements=settlements;
+ const alive=people.filter(p=>!p.dead).length;
+ if(alive>=12&&settlements.length<3&&Math.random()<mins/(1440*90)){
+  const founder=people.find(p=>!p.dead&&p.age>=20&&p.partner&&
+   p.traits8&&p.traits8.ambition>=6&&!p.settlement);
+  if(founder){const ang=Math.random()*Math.PI*2;
+   const sx=Math.max(300,Math.min(4100,(hut?hut.x:1100)+Math.cos(ang)*1400));
+   const sy=Math.max(300,Math.min(2700,(hut?hut.y:760)+Math.sin(ang)*1000));
+   const spot=drySpot(sx,sy);
+   const name=['Newhaven','Stoneford','Elmreach','Wolfden','Riverfall'][settlements.length%5];
+   const st={name,x:spot.x,y:spot.y,founder:founder.name,
+    foundedDay:Math.floor(totalGameMins/1440),members:[founder.name],
+    storage:{Wood:0,Berries:0},history:['Founded by '+founder.name]};
+   settlements.push(st);founder.settlement=name;
+   const mate=people.find(q=>q.name===founder.partner);
+   if(mate){mate.settlement=name;st.members.push(mate.name)}
+   founder.x=spot.x-80;founder.y=spot.y+40;
+   if(mate){mate.x=spot.x-40;mate.y=spot.y+60}
+   extraHuts.push({x:spot.x,y:spot.y,stage:0,by:founder.name,progress:0});
+   founder.memories.push('I founded '+name);
+   chronicleEvent(founder.name+' founded the settlement of '+name)}}}
+function diseaseTick(mins){happinessTick(mins);lodFamilyTick(mins);settlementTick(mins);if(typeof people!=='undefined')people.forEach(ensureTraits);
  // Plague system (video study): spreads by close contact, sick NPCs
  // weaken, recover with immunity or die; healthy avoid the visibly sick.
  if(typeof people==='undefined')return;
@@ -3931,7 +3955,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=419;
+const MY_BUILD=420;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
