@@ -26,9 +26,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0059</div>
+<div id="buildNumber">BUILD #0060</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0059</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0060</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -528,9 +528,50 @@ function buildPlan(a,b){
    'Hi '+firstA+'. I\'m doing alright.');
  }
  // choose a real topic from their lives
- const shareK=INSPECT_ORDER.find(k=>(a.known[k]&&!b.known[k])||(b.known[k]&&!a.known[k]));
+ const pregnant=a.pregnantUntil?a:b.pregnantUntil?b:null;
+ const sharedKids=(a.childIds||[]).filter(id=>(b.childIds||[]).includes(id))
+  .map(personById).filter(Boolean);
+ const youngest=sharedKids.sort((x,y)=>x.age-y.age)[0];
+ if(pregnant&&a.partnerId===b.id){
+  topic='the baby coming';
+  const mother=pregnant,father=mother===a?b:a;
+  const v=ra.conversations%3;
+  say(mother,['The baby has been moving today. We are really going to be parents.',
+   'I wonder who our child will be. What will they love? What will they fear?',
+   'I keep imagining holding our baby for the first time.'][v]);
+  say(father,['I keep thinking about it. A little person, half you and half me.',
+   'They will grow up knowing this place better than we ever did.',
+   'I want to be a good father. I did not have anyone teach me how.'][v]);
+  say(mother,['I am excited and nervous at the same time. Will we be ready?',
+   'Do you think the baby can hear us talking?',
+   'Promise me we will keep our child safe.'][v]);
+  say(father,['We will learn together. I will make sure we have food stored before the baby comes.',
+   'If they can, then they already know they are loved.',
+   'I promise. Whatever this world is, our child will not face it alone.'][v]);
+  outcome={friend:3,trust:3,tension:0};
+ }else if(youngest&&youngest.age<3){
+  topic='our baby '+youngest.name.split(' ')[0];
+  say(a,'Look at '+youngest.name.split(' ')[0]+'. I still cannot believe we made a whole person.');
+  say(b,'Our child, '+firstA+'. '+(youngest.gender==='Female'?'She':'He')+
+   ' has your eyes, I swear.');
+  say(a,'I want '+(youngest.gender==='Female'?'her':'him')+
+   ' to grow up knowing '+(youngest.gender==='Female'?'she is':'he is')+' loved.');
+  say(b,'And safe. That is our job now, every day.');
+  outcome={friend:3,trust:3,tension:0};
+ }else if(youngest&&ra.conversations%3===0){
+  topic='our child '+youngest.name.split(' ')[0];
+  say(a,youngest.name.split(' ')[0]+' is '+Math.floor(youngest.age)+
+   ' now. Time moves so fast.');
+  say(b,'I am proud of who '+(youngest.gender==='Female'?'she':'he')+
+   ' is becoming. We did that, '+firstA+'.');
+  say(a,'We should teach '+(youngest.gender==='Female'?'her':'him')+
+   ' everything we know about this place.');
+  outcome={friend:2,trust:2,tension:0};
+ }
+ const shareK=(!pregnant&&!youngest)?INSPECT_ORDER.find(k=>(a.known[k]&&!b.known[k])||(b.known[k]&&!a.known[k])):null;
  const sharedInterest=a.interests.find(i=>b.interests.includes(i));
- if(shareK){
+ if(topic!=='getting to know each other'){/* baby/child topic already set */}
+ else if(shareK){
   const teacher=a.known[shareK]?a:b,learner=teacher===a?b:a;
   topic='the '+shareK;share={teacher,learner,k:shareK};
   say(teacher,'Have you found the '+shareK+' yet? '+LEARN[shareK][1].replace(/^./,c=>c.toUpperCase())+'.');
@@ -1049,7 +1090,11 @@ function birth(mother,father){
   const r=relOf(parent,child);r.met=true;r.familiarity=10;r.friendship=20;r.trust=20;
   parent.memories.push('Our child '+child.name+' was born');
   parent.thought='Our baby, '+child.name+'.';
-  parent.speech='Welcome to the world, '+child.name.split(' ')[0]+'.';
+  parent.speech=parent.gender==='Female'?
+   'Our baby is here. Welcome to the world, '+child.name.split(' ')[0]+'.':
+   'I am a father. Look at our child, '+child.name.split(' ')[0]+'.';
+  parent.thought='I am a '+(parent.gender==='Female'?'mother':'father')+
+   ' now. '+child.name+' is my child.';
   refreshTabs(parent)}
  const rm=relOf(child,mother);rm.met=true;rm.familiarity=10;rm.friendship=20;rm.trust=20;
  const rf=relOf(child,father);rf.met=true;rf.familiarity=10;rf.friendship=20;rf.trust=20;
@@ -1119,7 +1164,7 @@ function clockLoop(now){updateClock(now);draw();requestAnimationFrame(clockLoop)
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=59;
+const MY_BUILD=60;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
