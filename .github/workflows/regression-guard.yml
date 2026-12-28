@@ -40,6 +40,7 @@ permissions:
 jobs:
   runtime-regression-guard:
     runs-on: ubuntu-24.04
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
         with:
@@ -69,6 +70,47 @@ jobs:
         run: node scripts/settlement-storage-continuity-test.mjs
       - name: Audit save/load geometry, collision caches and offline progression
         run: node scripts/save-load-world-continuity-test.mjs
-      - name: Run full generated-world wildlife, equivalence and performance audit
-        timeout-minutes: 180
-        run: node scripts/full-world-simulation-test.mjs
+      - name: Seed 42 wildlife and survival — 30 days
+        if: always()
+        timeout-minutes: 45
+        run: node scripts/full-world-simulation-test.mjs seed42-30d
+      - name: Upload seed 42 report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: guard-seed42-30d
+          path: full-world-reports/seed42-30d.json
+          if-no-files-found: warn
+      - name: Seed 73421 wildlife and founders — 90 days
+        if: always()
+        timeout-minutes: 45
+        run: node scripts/full-world-simulation-test.mjs seed73421-90d
+      - name: Upload seed 73421 report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: guard-seed73421-90d
+          path: full-world-reports/seed73421-90d.json
+          if-no-files-found: warn
+      - name: Four-mode authoritative equivalence — 30 days
+        if: always()
+        timeout-minutes: 45
+        run: node scripts/full-world-simulation-test.mjs equivalence-30d
+      - name: Upload four-mode report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: guard-four-mode-30d
+          path: full-world-reports/equivalence-30d.json
+          if-no-files-found: warn
+      - name: Broadphase performance and state equivalence — 90 days
+        if: always()
+        timeout-minutes: 45
+        run: node scripts/full-world-simulation-test.mjs broadphase-90d
+      - name: Upload broadphase report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: guard-broadphase-90d
+          path: full-world-reports/broadphase-90d.json
+          if-no-files-found: warn
