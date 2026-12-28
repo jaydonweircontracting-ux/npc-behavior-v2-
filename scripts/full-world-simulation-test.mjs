@@ -144,6 +144,12 @@ async function boot(seed,route='/'){
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
  await page.goto('http://127.0.0.1:4173'+route,{waitUntil:'load',timeout:60000});
  await page.waitForFunction(()=>typeof window.__runWorld==='function',null,{timeout:30000});
+ // drainNeeds intentionally pauses while the opening menu is active. Enter
+ // the world before running real-time, accelerated, offline or UI skip modes.
+ if(await page.evaluate(()=>window.__menuOpen!==false)){
+  await page.locator('#menuContinue').click();
+  await page.waitForFunction(()=>window.__menuOpen===false,null,{timeout:10000});
+ }
  return {context,page,errors};
 }
 function stats(report,days){
