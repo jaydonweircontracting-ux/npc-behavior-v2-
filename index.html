@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0703</div>
+<div id="buildNumber">BUILD #0704</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0703 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0704 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -7648,7 +7648,7 @@ function buildSaveString(level){
  activeConversation:serializeActiveConversations(),
  activeGroup:serializeActiveGroup(),
  weather,campfires,beds,stockpile,hut,extraHuts,merchantShop,governmentTreasury,settlements:window.__settlements||[],
- chronicle:savedChronicle,crops,animals,furnaces,minedOre,
+ chronicle:savedChronicle,crops,animals,furnaces,minedOre,pathWearRev,
  board:{...board,posts:(board.posts||[]).slice(level===0?-50:level===1?-25:-10)},
  trees,rocks,mines,eventQueue,eventSeq,
  pathWear:level===2?{}:Object.fromEntries(Object.entries(pathWear)
@@ -7814,8 +7814,8 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  if(s.pathWear&&typeof s.pathWear==='object'){pathWear={};
   for(const k in s.pathWear){const v=+s.pathWear[k];
    if(isFinite(v)&&v>=0.35)pathWear[k]=Math.min(10,v)}}
- // Cache revision is derived: restored path wear starts a fresh cache epoch.
- pathWearRev=0;pathCache.clear();
+ // Preserve the path-cost revision with its matching pathWear map; cache entries are still rebuilt.
+ pathWearRev=Number.isFinite(s.pathWearRev)?Math.max(0,Math.floor(s.pathWearRev)):0;pathCache.clear();
  for(const k of ['Copper ore','Tin ore','Iron ore','Coal','Copper','Tin','Bronze','Iron','Charcoal'])if(stockpile[k]===undefined)stockpile[k]=0;
  for(const bd of beds){const d=drySpot(bd.x,bd.y);bd.x=d.x;bd.y=d.y}
  // campfire pit stays exactly where it was built
@@ -7908,7 +7908,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=703
+const MY_BUILD=704
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
