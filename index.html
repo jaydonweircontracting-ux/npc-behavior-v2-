@@ -34,9 +34,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0516</div>
+<div id="buildNumber">BUILD #0517</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0516</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0517</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3842,14 +3842,14 @@ function bodyTick(p,mins){
   h.oxytocin=Math.max(0,Math.min(10,h.oxytocin+(partnerNear?1.2:-0.3)));
   h.dopamine=Math.max(0,Math.min(10,h.dopamine+(b.emotions.joy>=6?0.9:-0.3)));
   h.stressHormone=Math.max(0,Math.min(10,b.body.stress));
-  h.libido=Math.max(0,Math.min(10,h.libido+((h.libidoBase||5)-h.libido)*0.05+(Math.random()-0.5)*0.2-
+  h.libido=Math.max(0,Math.min(10,h.libido+((h.libidoBase||5)-h.libido)*0.2+(Math.random()-0.5)*0.4-
    (b.body.energy<=3?0.2:0)-(h.stressHormone>=7?0.2:0)))}
  {const hour=(typeof gameMinutes!=='undefined'?gameMinutes:480)/60;
   const dark=hour>=19||hour<6;
   const nearFire=campfires.some(f=>f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<260);
   b.body.light=Math.max(0,Math.min(10,b.body.light+
    (!dark?4.8:nearFire?4.2:-2.7)));
-  if(dark&&b.body.light<=2)b.emotions.fear=Math.min(10,b.emotions.fear+0.3);
+  if(dark&&b.body.light<=2)b.emotions.fear=Math.min(10,b.emotions.fear+0.6);
   const nearFire2=campfires.some(f=>f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<260);
   b.body.temperature=Math.max(0,Math.min(10,5+weather.temp/4+(nearFire2?3:0)));
   if(weather.temp<0&&!nearFire2){b.body.energy=Math.max(0,b.body.energy-0.9);
@@ -3863,10 +3863,10 @@ function bodyTick(p,mins){
   if(snowing&&!nearFire2)warmDelta-=0.4;
   if(p.sleeping&&beds.some(bd=>bd.owner===p.name))warmDelta+=0.3;
   if(warmDelta<0)warmDelta*=Math.max(0.15,1-clothingWarmth(p)*0.18);
-  b.body.warmth=Math.max(0,Math.min(10,(b.body.warmth??8)+warmDelta));
+  b.body.warmth=Math.max(0,Math.min(10,(b.body.warmth??8)+warmDelta*2));
   if(b.body.warmth<=0&&p.age>=3){p.hp=Math.max(0,p.hp-0.05*Math.min(4,(mins||5)/15));
    b.emotions.fear=Math.min(10,b.emotions.fear+0.4)}
-  if(b.body.warmth<=3)p.mood=Math.max(-10,(p.mood||0)-0.1)}
+  if(b.body.warmth<=3)p.mood=Math.max(-10,(p.mood||0)-0.3)}
  b.body.stress=Math.max(0,Math.min(10,e.fear*0.6+(p.food<=3?2:0)+(p.water<=3?2:0)+(b.body.energy<=3?2:0)));
  b.body.comfort=Math.max(0,Math.min(10,6-(night?2:0)-(p.food<=3?2:0)+(p.partnerId?1:0)));
  b.body.temperature=night?3:6;
@@ -4635,7 +4635,7 @@ document.getElementById('savesClose').addEventListener('click',()=>
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
-// ===== central death lifecycle (BUILD #0516) =====
+// ===== central death lifecycle (BUILD #0517) =====
 // One transition owns death: validated killPerson -> immutable record ->
 // exactly-one chronicle entry -> exactly-once family notification.
 // Outcomes: 'invalid' (no mutation), 'already_recorded' (first event wins),
@@ -5316,6 +5316,8 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  if((s.schema||1)<SAVE_SCHEMA)s.schema=SAVE_SCHEMA; // migration v1->v2
  people=s.people;people.forEach(ensureSocial);
  gameMinutes=s.gameMinutes;gameDay=s.gameDay;totalGameMins=s.totalGameMins||0;
+ simRemainder=(typeof s.simRemainder==='number'&&isFinite(s.simRemainder))?
+  Math.max(0,Math.min(4.999,s.simRemainder)):0;
  convoCooldownUntil=s.convoCooldownUntil||0;conversationLog=Array.isArray(s.conversationLog)?s.conversationLog:[];
  if(s.weather)weather=s.weather;
  if(s.campfires)campfires=s.campfires;
@@ -5408,7 +5410,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=516;
+const MY_BUILD=517;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}

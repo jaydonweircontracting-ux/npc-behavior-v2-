@@ -330,3 +330,13 @@ called; energy/hormone/light/cold deltas elapsed-scaled to the
 behaviour-randomness tolerance, food/water discrete eating/drinking
 events documented. Day skip ~300ms headless. A1-A9 14/14, pastime
 PASS. NOT RUN: 1/10/100-year, phone FPS.
+
+## BUILD #0517 — Remainder restore + body elapsed audit
+
+Parent: BUILD #0516 5209d5c. simRemainder now restored and
+validated on load (0<=r<5, legacy saves default 0). Warmth delta,
+dark fear, cold mood and libido drift elapsed-scaled to the fixed
+360-minute brain cadence. Realtime movement remains fractional by
+design (smooth rendering); survival quanta, brain cadence, body
+effects and mode scheduling are chunk-invariant. A1-A9 14/14,
+pastime PASS.
