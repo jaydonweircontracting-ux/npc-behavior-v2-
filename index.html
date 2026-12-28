@@ -3798,6 +3798,8 @@ function reconcileHutDeath(deceased){
    if(h.successionToId&&people.some(p=>p&&p.id===h.successionToId&&!p.dead))continue;
    if(h.vacancyRecordedForId===deceased.id)continue
   }
+  h.familyAccessIds=[...new Set([...(Array.isArray(h.familyAccessIds)?h.familyAccessIds:[]),
+   deceased.id,deceased.partnerId,...(deceased.childIds||[]),...(deceased.parentIds||[])].filter(Boolean))];
   const adults=people.filter(p=>p&&p!==deceased&&!p.dead&&p.age>=18);
   const partner=adults.find(p=>p.id===deceased.partnerId);
   const children=adults.filter(p=>(deceased.childIds||[]).includes(p.id))
@@ -3829,14 +3831,17 @@ function reconcileHutDeath(deceased){
 }
 function homeHutFor(p){ // own family hut first, then partner/parents, else communal main hut
  const done=extraHuts.filter(h=>h.stage>=3);
- let h=done.find(h=>h.ownerId!=null?h.ownerId===p.id:
-  (!people.some(q=>q&&q.id===q.ownerId)&&h.by===p.name));if(h)return h;
+ let h=done.find(q=>q.ownerId!=null?
+  (q.ownerId===p.id||(q.familyAccessIds||[]).includes(p.id)):
+  q.by===p.name);if(h)return h;
  const partner=p.partnerId?personById(p.partnerId):null;
  if(partner&&!partner.dead){h=done.find(q=>q.ownerId!=null?
-  q.ownerId===partner.id:q.by===partner.name);if(h)return h}
+  (q.ownerId===partner.id||(q.familyAccessIds||[]).includes(partner.id)):
+  q.by===partner.name);if(h)return h}
  for(const pid of (p.parentIds||[])){const par=personById(pid);
   if(par&&!par.dead){h=done.find(q=>q.ownerId!=null?
-   q.ownerId===par.id:q.by===par.name);if(h)return h}}
+   (q.ownerId===par.id||(q.familyAccessIds||[]).includes(par.id)):
+   q.by===par.name);if(h)return h}}
  return (hut&&hut.stage>=3)?hut:null}
 
 // ---------- social system ----------
