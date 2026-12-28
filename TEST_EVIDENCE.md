@@ -635,3 +635,18 @@ Code commit: cfc157a4bccedb8948ea754bf309c24914f6c6be
 - Build marker/updater: BUILD #0549. JavaScript syntax: PASS (2 embedded script blocks). Deterministic source and 320×568 fit checks: PASS (13/13).
 
 Limitations: source-level and calculated viewport verification only. No browser screenshot, Pages deployment, or Muse acceptance is claimed; Muse must visually verify the deployed opening frame and meadow.
+
+
+## BUILD #0550 — campfire founder grouping, closer camera, no blob patches
+
+Parent HEAD: d5e75192273cb91e26a4f12c0eb8e6e7b4b177a8
+
+- Founder formation: fresh world starts the six founders in a compact ring around the campfire. A guarded one-time migration aligns only a pristine six-person, day-one, zero-elapsed-time save. Existing progressed saves and later NPC movement are not reset.
+- Camera: camp-centred at (1080,770), zoom 0.78–0.92, substantially closer than #0549. The board remains in frame.
+- Phone/responsive fixture: PASS at 320×568, 360×800, 390×844 and 768×1024. All six founder screen positions are within the centre third and all six plus fire and board remain in viewport.
+- Ground: removed decorative patch generation and the entire broad patch renderer. Replaced the previous two-mark tile texture with nine deterministic tiny speckles per land cell at close zoom. No broad patch polygons remain in the terrain patch layer.
+- Clock/menu: native collapsed clock and collapsed More options remain unchanged.
+- Build marker/update checker: BUILD #0550.
+- JavaScript syntax: PASS (2 embedded script blocks). Deterministic source and viewport checks: PASS (15/15).
+
+Limitations: no live browser screenshot, Pages deployment, or Muse acceptance claimed. Muse must verify that deployed NPCs read at intended scale and that no remaining shadow/prop/path ellipses dominate the view.
