@@ -2137,3 +2137,23 @@ Tests:
 - 3/3 deterministic fixtures passed: restore a missing old death entry once; do not duplicate an existing entry; a stale completion flag does not suppress repair.
 
 Limits: no browser reload stress test across compact-save fallback; no live grief/participant cleanup/succession scenario; no CI status checks or Muse acceptance claimed.
+
+
+## BUILD #0640 — release stale participant and task references when an NPC dies
+
+Parent main HEAD: `1d297705099d35eb393aec6faec4d173c08a7f7b`. Runtime commit: `e3269d40fe3b1b9e5f151b861fbf72a3e9a7a325`. Runtime blob SHA: `85be469e301fda25a68656700f262496c179de71`.
+
+Confirmed defect: `killPerson()` marked the deceased dead and cancelled an active group/conversation, but did not clear other live NPCs' direct references to that person. A baby could retain `carriedBy` pointing to the dead carrier, and a survivor's `pastime.targetId` could continue pointing to the deceased until a later AI tick. The deceased's own carrying, pastime and migration task fields also remained set. An immediate save/reload could therefore preserve stale task/participant state.
+
+Fix:
+- Clear the deceased NPC's outgoing carrying, pastime, migration destination and pending-settlement task state at the death boundary.
+- Scan living NPCs immediately: release any child carried by the deceased without changing the child's current coordinates; cancel targeted discuss/help/teach pastime work and its travel state.
+- Preserve unrelated survivor tasks, existing group cancellation, interrupted-conversation handling, death chronicle, family grief and succession logic.
+- No construction/hauling completion reward is granted by this cleanup; dead NPCs remain excluded from subsequent task ticks. No resource or construction progress rules changed. Runtime identity BUILD #0640.
+
+Verification:
+- 7/7 source-contract checks passed.
+- 6 executable fixture assertions passed: carried child released; child position unchanged; survivor's targeted help task cleared; unrelated survivor task retained; deceased outgoing task/migration references cleared; duplicate death remains blocked.
+- Re-fetched runtime from `main` and confirmed BUILD #0640 and the committed source blob.
+
+Limits: fixtures execute the extracted `killPerson()` function with controlled state, not a live browser session. No browser save/reload test with death injected during a live conversation, outing, haul, caregiving, migration or construction sequence; no full world integration run; no CI/Muse acceptance claimed.
