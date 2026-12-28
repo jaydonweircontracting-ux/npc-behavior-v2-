@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0598</div>
+<div id="buildNumber">BUILD #0599</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0598 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0599 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -2493,7 +2493,7 @@ function objsOf(k){
  return[]}
 function targetPoint(p,t){
  
- if(t.pond){const a=Math.atan2(p.y-pond.y,p.x-pond.x);return{x:pond.x+Math.cos(a)*pond.rx,y:pond.y+Math.sin(a)*pond.ry}}
+ if(t.pond){const a=Math.atan2(p.y-pond.y,p.x-pond.x),shore=1.12;return{x:pond.x+Math.cos(a)*pond.rx*shore,y:pond.y+Math.sin(a)*pond.ry*shore}}
  let a=Math.atan2(p.y-t.y,p.x-t.x);
  for(let i=0;i<8;i++){const aa=a+i*Math.PI/4;
   const pt={x:t.x+Math.cos(aa)*36,y:t.y+Math.sin(aa)*36};
@@ -2655,8 +2655,8 @@ function obstacleCollision(p){
   if(d<r&&d>0){p.x=r0.x+(p.x-r0.x)/d*r;p.y=r0.y+(p.y-r0.y)/d*r}}}
 function walkTo(p,tp,mins){if(p&&p.dead)return true;if(!tp||!isFinite(tp.x)||!isFinite(tp.y))return true;
  if(!isFinite(p.x)||!isFinite(p.y)){p.x=1000;p.y=800}
- const distT=Math.hypot(tp.x-p.x,tp.y-p.y);
- if(distT<30){p.path=null;return true}
+ const arrived=()=>Math.hypot(tp.x-p.x,tp.y-p.y)<30&&lineClear(p.x,p.y,tp.x,tp.y);
+ if(arrived()){p.path=null;return true}
  const targetMoved=!p.pathTarget||Math.hypot(tp.x-p.pathTarget.x,tp.y-p.pathTarget.y)>70;
  if(!p.path||!p.path.length||(targetMoved&&totalGameMins-(p.pathAt||0)>20)){
   if(p.pathBlockedUntil&&totalGameMins<p.pathBlockedUntil&&!targetMoved)return false;
@@ -2692,7 +2692,7 @@ function walkTo(p,tp,mins){if(p&&p.dead)return true;if(!tp||!isFinite(tp.x)||!is
    p.x+=dx/d*inc;p.y+=dy/d*inc;obstacleCollision(p);depositWear(p)}
   step-=move;
   if(wp===tp)break}
- return Math.hypot(tp.x-p.x,tp.y-p.y)<30}
+ return arrived()}
 function refreshTabs(p){if(skipping||selectedPerson!==p)return;
  document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';
  document.getElementById('npcDisc').innerHTML=renderDiscovery(p);
@@ -5876,7 +5876,7 @@ document.getElementById('savesClose').addEventListener('click',()=>
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
-// ===== central death lifecycle (BUILD #0598) =====
+// ===== central death lifecycle (BUILD #0599) =====
 // One transition owns death: validated killPerson -> immutable record ->
 // exactly-one chronicle entry -> exactly-once family notification.
 // Outcomes: 'invalid' (no mutation), 'already_recorded' (first event wins),
@@ -6529,7 +6529,7 @@ function weatherTick(){
 const SAVE_KEY='npc-behavior-v2-save';
 let skipping=false;
 const SAVE_SCHEMA=9; // v9 persists per-system deterministic RNG stream positions
-// Quota-safe save (BUILD #0598): the old order wrote the backup
+// Quota-safe save (BUILD #0599): the old order wrote the backup
 // BEFORE the main save inside one try/catch, so once backup+main
 // exceeded the localStorage quota (~5MB; a year-old world was
 // measured at 2.7MB before pruning) the backup write threw, the
@@ -6756,7 +6756,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=598
+const MY_BUILD=599
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
