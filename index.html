@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0689</div>
+<div id="buildNumber">BUILD #0690</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0689 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0690 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -1752,8 +1752,10 @@ function generate(){
       kind==='rock'?{x,y,s:size,r:0.5,townSource:true}:
       {x,y,s:size,berries:true,townSource:true};
      if(kind==='tree')trees.push(o);else if(kind==='rock')rocks.push(o);else bushes.push(o);
+     if(kind==='tree'||kind==='rock')blockedGrid=null;
      if(reachable(o))return true;
      if(kind==='tree')trees.pop();else if(kind==='rock')rocks.pop();else bushes.pop();
+     if(kind==='tree'||kind==='rock')blockedGrid=null;
     }
    return false};
   if(!has(bushes.filter(b=>b.berries)))addNearTown('food');
@@ -3148,7 +3150,9 @@ window.__townWorldAudit=function(seedList){
 };
 function obstacleCollision(p){
  waterCollision(p);
- if(!blockedGrid||!obstacleBuckets)refreshObstacleGrid();
+ // The grid refresh has a per-simulation-quantum guard. Always enter it so
+ // collision buckets are checked when time advances, not only when absent.
+ refreshObstacleGrid();
  const cx=Math.floor(p.x/CELL),cy=Math.floor(p.y/CELL);
  let overlap=cx<0||cy<0||cx>=GW||cy>=GH;
  if(!overlap){
@@ -7837,7 +7841,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=689
+const MY_BUILD=690
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
