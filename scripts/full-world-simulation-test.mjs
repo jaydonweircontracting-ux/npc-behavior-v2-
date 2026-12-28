@@ -223,7 +223,8 @@ try{
    humansAlive:x.humansAlive,humansDead:x.humansDead,avgFood:+x.avgfood.toFixed(3),
    avgWater:+x.avgwater.toFixed(3),avgHP:+x.avghp.toFixed(3),avgEnergy:+x.avgenergy.toFixed(3),
    avgWarmth:+x.avgwarmth.toFixed(3),resources:x.resources}))}:r),null,2));
- const caps={rabbit:28,fox:14,wolf:10,horse:12};\n const wildlifePass=[animal30,animal90,stats(seed42,30)].every(r=>Object.entries(r.species).every(([k,v])=>v.min>0&&v.max<=caps[k]));
+ const caps={rabbit:28,fox:14,wolf:10,horse:12};
+ const wildlifePass=[animal30,animal90,stats(seed42,30)].every(r=>Object.entries(r.species).every(([k,v])=>v.min>0&&v.max<=caps[k]));
  if(!wildlifePass)console.error('WILDLIFE STABILITY NOT MET: at least one species reached zero or exceeded its cap.');
  if(!reports.find(r=>r.kind==='equivalence-seed-73421-1day').exactFullStateIdentical)
   console.error('FULL-STATE EQUIVALENCE NOT MET.');
