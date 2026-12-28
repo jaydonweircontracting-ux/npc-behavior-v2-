@@ -76,8 +76,29 @@ const fineLine=(x1,y1,x2,y2)=>{
 const fineFallback=runPath((cx,cy)=>({cx,cy}),fineLine,fineBlocked);
 const fineFallbackPath=fineFallback(200,300,600,300);
 assertClearRoute('biome-aligned fine-grid fallback',{lineClear:fineLine},fineFallbackPath,200,300,600,300);
-if(!fineFallbackPath.some(p=>p.x>=384&&p.x<=416&&p.y>=380&&p.y<=402))
-  throw new Error('fine-grid fallback did not use the only narrow shoreline opening');
+// Smoothing may remove grid-cell waypoints. Prove the actual route crosses
+// both vertical boundaries of the only opening, with each crossing inside
+// its 22px clear span. assertClearRoute above independently validates every
+// smoothed segment against collision geometry.
+function crossesOpeningBoundary(xBoundary){
+  let from={x:200,y:300};
+  for(const point of fineFallbackPath){
+    const crosses=(from.x<=xBoundary&&point.x>=xBoundary)||
+                  (from.x>=xBoundary&&point.x<=xBoundary);
+    if(crosses&&point.x!==from.x){
+      const t=(xBoundary-from.x)/(point.x-from.x);
+      const y=from.y+(point.y-from.y)*t;
+      if(y>=380&&y<=402)return {x:xBoundary,y};
+    }
+    from=point;
+  }
+  return null;
+}
+const leftOpeningCrossing=crossesOpeningBoundary(384);
+const rightOpeningCrossing=crossesOpeningBoundary(416);
+if(!leftOpeningCrossing||!rightOpeningCrossing)
+  throw new Error('fine-grid fallback did not cross both shoreline opening boundaries: '+
+    JSON.stringify({leftOpeningCrossing,rightOpeningCrossing,path:fineFallbackPath}));
 checks++;
 
 
