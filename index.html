@@ -5729,7 +5729,7 @@ function happinessTick(mins){
 function normalizeLegacyFamily(p){
  if(!p)return;
  // Never let a deceased NPC's legacy spouse name recreate a live link.
- if(p.dead){delete p.partner;return}
+ if(p.dead){p.partnerId=null;delete p.partner;return}
  const recordDeathPartner=(survivor,deceased)=>{
   if(!survivor||!deceased||!deceased.dead)return;
   survivor.partnerHistory=Array.isArray(survivor.partnerHistory)?
