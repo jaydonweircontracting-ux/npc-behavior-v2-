@@ -1630,3 +1630,29 @@ Verification against committed source:
 - Total: 6/6 source/compile/helper checks PASS.
 
 Limits: deterministic helper fixtures and source/compile checks, not a full browser/world simulation. Muse must verify live asymmetric/legacy relationship states, reciprocal topic recall, invitation acceptance, hostile responses, save/load and normal symmetric relationships. CI and Muse acceptance are not claimed.
+
+
+## BUILD #0611 — migrate legacy relationship tension-decay timestamps safely
+
+Parent main HEAD: `25995b3e99ad0130f988dceaf788230a1339bf59`.
+
+Confirmed defect: `relOf()` treated a missing legacy `_decayAt` as game minute zero via `(r._decayAt||0)`. Older saved relationships with positive tension could therefore lose years' worth of tension on first access after loading, regardless of when the saved relationship was last active.
+
+Fix:
+- When a relationship has no finite `_decayAt`, initialize it to the current `totalGameMins` before calculating decay.
+- Do not erase or reduce its existing tension during migration.
+- Subsequent accesses resume the existing 0.7 tension-per-day decay.
+- Existing records with valid timestamps retain their elapsed-time decay behaviour.
+- HUD, menu and runtime identity advanced to #0611.
+- No new feature/economy work.
+
+Verification against committed source:
+- Extracted actual `relOf()` with a legacy record at game minute 1,000,000 and tension 8: first access preserves tension 8 and initializes timestamp to 1,000,000 — PASS.
+- One game day later, tension decays gradually from 8 to 7.3 — PASS.
+- Existing timestamped record two days later decays from 8 to 6.6 — PASS.
+- Fresh record at its own timestamp remains at tension 8 — PASS.
+- Both embedded JavaScript blocks compile — 2/2 PASS.
+- HUD, menu and `MY_BUILD` identity aligned to #0611 — PASS.
+- Total: 5/5 deterministic helper/source/compile checks PASS.
+
+Limits: extracted real helper and script compilation; not a full browser save/load simulation. Muse must verify old save import, preserved tension, subsequent daily decay, current-save behaviour and repeated apologies/disagreements. CI and Muse acceptance are not claimed.
