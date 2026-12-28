@@ -3744,15 +3744,14 @@ function socialTick(mins){
  const busy=new Set();
  for(const c of convos){busy.add(c.a);busy.add(c.b)}
  for(let i=convos.length-1;i>=0;i--){
-  convo=convos[i];socialTickOne(mins);
+  convo=convos[i];socialTickOne(mins,busy);
   if(!convo)convos.splice(i,1)}
  convo=convos[0]||null;
  if(convos.length<3&&!(skipping&&totalGameMins%1440>=mins)){
   const before=convo;convo=null;socialTickOne(mins);
-  if(convo&&!convos.includes(convo)&&
-   !busy.has(convo.a)&&!busy.has(convo.b))convos.push(convo);
+  if(convo&&!convos.includes(convo)&&!busy.has(convo.a)&&!busy.has(convo.b)){convos.push(convo);busy.add(convo.a);busy.add(convo.b)}
   convo=convos[0]||null}}
-function socialTickOne(mins){
+function socialTickOne(mins,excluded){
  if(typeof people==='undefined'||people.length<2)return;
  if(skipping&&!convo&&totalGameMins%1440>=mins)return; // skips: active convo advances, new ones start once/day
  people.forEach(ensureSocial);
@@ -3765,6 +3764,7 @@ function socialTickOne(mins){
   for(let i=0;i<adults.length;i++)for(let j=i+1;j<adults.length;j++){
    const d=Math.hypot(adults[i].x-adults[j].x,adults[i].y-adults[j].y);
    if(d<220){
+     if(excluded&&(excluded.has(adults[i])||excluded.has(adults[j])))continue;
      const rab=relOf(adults[i],adults[j]),rba=relOf(adults[j],adults[i]);
      if((rab.conversations||0)>0&&totalGameMins-(rab.lastTalk||0)<90)continue;
      if((rba.conversations||0)>0&&totalGameMins-(rba.lastTalk||0)<90)continue;
