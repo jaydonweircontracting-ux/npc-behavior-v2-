@@ -2693,21 +2693,24 @@ function preoccupy(p,mins){
  return true}
 window.__pastime=p=>p&&p.pastime;
 function separatePeople(){
- for(let pass=0;pass<24;pass++)for(let i=0;i<people.length;i++)for(let j=i+1;j<people.length;j++){
-  const a=people[i],b=people[j];if(a.dead||b.dead)continue;
-  let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
-  if(d<38){if(d<0.001){const h=String(a.id||i)+'|'+String(b.id||j);let v=0;
-   for(let k=0;k<h.length;k++)v=(v*31+h.charCodeAt(k))|0;
-   const ang=((v>>>0)/4294967296)*Math.PI*2;dx=Math.cos(ang);dy=Math.sin(ang);d=1}
-   const push=(38-d)/2+0.5;a.x-=dx/d*push;a.y-=dy/d*push;b.x+=dx/d*push;b.y+=dy/d*push;
-   a.x=Math.max(40,Math.min(WORLD.w-40,a.x));a.y=Math.max(40,Math.min(WORLD.h-40,a.y));
-   b.x=Math.max(40,Math.min(WORLD.w-40,b.x));b.y=Math.max(40,Math.min(WORLD.h-40,b.y))}}
- for(const p of people)if(!p.dead)obstacleCollision(p);
- for(let pass=0;pass<8;pass++)for(let i=0;i<people.length;i++)for(let j=i+1;j<people.length;j++){
-  const a=people[i],b=people[j];if(a.dead||b.dead)continue;
-  let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
-  if(d<38){if(d<0.001){dx=1;dy=0;d=1}const push=(38-d)/2+0.5;
-   a.x-=dx/d*push;a.y-=dy/d*push;b.x+=dx/d*push;b.y+=dy/d*push}}
+ const alive=people.filter(p=>!p.dead),order=new Map(alive.map((p,i)=>[p,i]));
+ const relax=passes=>{for(let pass=0;pass<passes;pass++){
+  const grid=spatialHash(alive,48);
+  for(let i=0;i<alive.length;i++){const a=alive[i];
+   for(const b of grid.near(a.x,a.y,38)){const j=order.get(b);if(j<=i)continue;
+    let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+    if(d<38){if(d<0.001){const h=String(a.id||i)+'|'+String(b.id||j);let v=0;
+     for(let k=0;k<h.length;k++)v=(v*31+h.charCodeAt(k))|0;
+     const ang=((v>>>0)/4294967296)*Math.PI*2;dx=Math.cos(ang);dy=Math.sin(ang);d=1}
+     const push=(38-d)/2+0.5;a.x-=dx/d*push;a.y-=dy/d*push;b.x+=dx/d*push;b.y+=dy/d*push;
+     a.x=Math.max(40,Math.min(WORLD.w-40,a.x));a.y=Math.max(40,Math.min(WORLD.h-40,a.y));
+     b.x=Math.max(40,Math.min(WORLD.w-40,b.x));b.y=Math.max(40,Math.min(WORLD.h-40,b.y))}
+   }
+  }
+ }};
+ relax(24);
+ for(const p of alive)obstacleCollision(p);
+ relax(8);
 }
 window.__separatePeople=separatePeople;
 function npcTick(mins){prof('runEvents',()=>runEvents());separatePeople();
