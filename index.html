@@ -7644,6 +7644,12 @@ function saveGame(){
  if(skipping||window.__importingSave)
   return window.__saveStatus||{ok:false,skipped:true,bytes:0,level:0};
  try{for(const p of people){
+  // Canonicalize actors without an active navigation target exactly as loadGame does.
+  // These defaults must not appear only after reload and alter continuity hashes.
+  if(!p.pathTarget&&(!p.path||!p.path.length)){
+   p.path=null;p.pathTarget=null;p.pathAt=0;p.pathBlockedUntil=0;
+   p.lastPos=null;p.lastPosAt=totalGameMins;
+  }
   if(p.memories&&p.memories.length>120){
    const important=p.memories.filter(m=>
     /born|died|partner|pregnant|child|parent|discovered|woke up|killed|split|left/i.test(m));
