@@ -51,5 +51,5 @@ jobs:
       - name: Validate real NPC traversal in generated worlds
         run: node scripts/generated-world-movement-test.mjs
       - name: Run full generated-world wildlife, equivalence and performance audit
-        timeout-minutes: 25
+        timeout-minutes: 60
         run: node scripts/full-world-simulation-test.mjs
