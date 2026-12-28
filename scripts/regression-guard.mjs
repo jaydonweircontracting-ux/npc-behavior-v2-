@@ -217,6 +217,16 @@ if (process.argv.includes('--self-test')) {
   if (wrongBase.valid) {
     console.error('SELF-TEST FAILED: stale override base SHA accepted'); process.exitCode = 1;
   } else console.log('SELF-TEST PASS: stale override base SHA rejected');
+
+  const placeholder = validateOverrideEvidence('override: approved\nbase_commit: base-sha\nreason: TODO\nscope: path solver\nreviewer: maintainer\ntests: full suite\nrisk_review: reviewed\n','base-sha',['index.html',OVERRIDE_PATH]);
+  if (placeholder.valid) {
+    console.error('SELF-TEST FAILED: placeholder evidence accepted'); process.exitCode = 1;
+  } else console.log('SELF-TEST PASS: placeholder evidence rejected');
+
+  const smallChange = evaluateChange({deletedLines:100,previousLines:7722,previousFunctions:299,currentFunctions:299,overrideValid:false});
+  if (smallChange.blocked || smallChange.overrideRequired) {
+    console.error('SELF-TEST FAILED: ordinary targeted edit incorrectly blocked'); process.exitCode = 1;
+  } else console.log('SELF-TEST PASS: ordinary targeted edit remains allowed');
 }
 
 if (failures.length) {
