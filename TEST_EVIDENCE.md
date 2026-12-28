@@ -2554,3 +2554,35 @@ Limits:
 - Header: `BUILD #0663`; menu: `BUILD #0663 · A living world`; runtime constant: `MY_BUILD=663`.
 - Runtime commit: `ed0bea5fbfb1c6d839dd8d2da0c7843e911747b6`; runtime blob: `c458824d22d7dd9bf91bec36cb2e15593aa9f387`.
 - CI confirms guard logic on the changed #0663 commit. No browser/Muse session was available, so live-world/Muse acceptance and published Pages behavior remain pending.
+
+
+## BUILD #0664 — obstacle-safe NPC separation
+
+### Highest confirmed defect
+- Audit covered `walkTo`, `atApproach`, `findPath`, `lineClear`, `nearestFreeCell`, `refreshObstacleGrid`, `obstacleCollision`, and `separatePeople`.
+- Confirmed ordering defect: `separatePeople()` performed 24 pair-separation passes, corrected terrain collisions, then performed 8 more pair-separation passes without rechecking terrain. The final pass could push an NPC back inside a tree, rock, hut, furnace, or water boundary. This could cause collision correction on later ticks to displace actors repeatedly, producing apparent jitter/sticking and crossing-path overlap.
+- Targeted fix: run `obstacleCollision` for each living actor after **each** pair-separation relaxation pass. Keep the existing 24 + 8 pass counts; no movement speed, route selection, target radius, or pathfinding changes.
+
+### Regression protection and tests
+- Added required runtime sentinel for the post-separation terrain-collision correction (guard now checks 31 behavior sentinels).
+- Added `scripts/movement-separation-test.mjs`, executed in GitHub Actions on pushes and pull requests touching runtime/guard/test files.
+- Test extracts the actual `separatePeople()` and `obstacleCollision()` implementations from `index.html`, then tests crossing/overlap cases around trees, rocks, huts, furnaces, and water.
+- GitHub Actions result: **3,380 scenarios; zero terrain penetrations; zero residual actor overlaps**.
+- Negative regression test removes the post-separation collision correction and confirms the guard rejects the missing sentinel.
+- Existing overwrite-guard self-tests also passed: missing sentinel, build mismatch, large deletion, function-count drop, valid/invalid evidence override, stale SHA, placeholder evidence, and ordinary targeted edit.
+- Runtime audit: 299/299 declared functions, 31 sentinels, consistent build identity.
+- Guard and movement test scripts both passed syntax checks.
+
+### Build and commits
+- Runtime build identity: header/menu `BUILD #0664`; `MY_BUILD=664`.
+- Runtime change commit: `2a881b1b54e381ca0d7725e4eb5cbcf630e487be`; runtime blob: `e68acb8fa7f2fd419020cd3fa4f88689bdc1bad8`.
+- Movement test commit: `cb4a8c473a4cf5152ef7f57584a744098e533fea`.
+- Guard sentinel commit: `0f09f32ad3b3e82797dc254b14432c2733b4adc8`.
+- CI test/workflow commits: `75221544fbb77e8c2849a060ee4b6cf2fe3e1fda`, `85d06afab993f1fe268a6748b4acee3eacefad2a`.
+- Verified GitHub Actions run: `52256371654`; job `161599362112`; conclusion **success**. Log includes `RUNTIME REGRESSION GUARD PASS: 299 function checks, 31 sentinels` and `MOVEMENT SEPARATION PASS: 3380 crossing/overlap scenarios; zero terrain penetrations; zero residual actor overlaps.`
+- Latest verified code build URL: `https://jaydonweircontracting-ux.github.io/npc-behavior-v2-/?v=85d06afab993f1fe268a6748b4acee3eacefad2a`.
+
+### Scope and limitations
+- Only the separation/collision ordering was changed in runtime. No new gameplay features, economy, pathfinding algorithm, movement speed, or interaction behavior added.
+- The deterministic regression harness uses the actual runtime separation and obstacle-collision functions with controlled obstacle fixtures. It does not replace a full browser-driven generated-world test.
+- Muse/live-world verification remains pending; no Muse acceptance is claimed.
