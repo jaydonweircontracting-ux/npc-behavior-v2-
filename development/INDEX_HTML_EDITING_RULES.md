@@ -25,3 +25,24 @@ node scripts/regression-guard.mjs --self-test
 ```
 
 The script uses only Node.js built-ins. It exits nonzero if any critical function/sentinel is missing or if the HTML header, menu subtitle, and `MY_BUILD` disagree. CI runs the same command on pushes to `main` and pull requests.
+
+
+## Large index.html changes: evidence override only
+
+The CI guard compares the changed `index.html` with the parent commit (push) or merge base (pull request). It blocks when deleted lines exceed `max(200, 2.5% of previous lines)` or declared top-level functions drop by more than `max(3, 2% of previous function count)`. These are OR conditions: either threshold is sufficient to block.
+
+A legitimate large refactor is permitted only when `development/INDEX_HTML_CHANGE_OVERRIDE.md` is created or updated in the **same commit/change** as `index.html`, and contains all of these non-placeholder fields:
+
+```text
+override: approved
+base_commit: <exact parent SHA or PR merge-base SHA>
+reason: <why a large refactor is necessary>
+scope: <specific runtime regions changed>
+reviewer: <responsible reviewer>
+tests: <specific tests run and results>
+risk_review: <regression risks examined and disposition>
+```
+
+The base SHA must match the exact comparison base. A stale override file, a file not changed in the same commit, a mismatched base SHA, or missing/placeholder evidence does not authorize the change. Remove the override file in a later cleanup commit after the refactor is accepted.
+
+The guard also audits the expanded critical function set discovered by scanning all declared runtime functions (the current source contains 299 declared functions). This is a curated critical subset, not a claim that every rendering/helper function is individually protected; the line-deletion and total-function-count checks provide broader structural protection.
