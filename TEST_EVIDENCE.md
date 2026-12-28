@@ -298,3 +298,19 @@ remaining hours, mood target, stress, focus, want, fear, loves.
 Verified headless: want/fear/prefs present, mood target hungry
 -3.7 vs fed +1.3, focus 104%, stress 23, pastime suite PASS,
 0 page errors.
+
+## BUILD #0515 — Unified elapsed-time survival engine
+
+Parent: BUILD #0514 8efc274. One authoritative advanceTime(mins,mode)
+entry for realtime clock, skips and offline catch-up, all into
+drainNeeds with identical internal steps (<=30 game-minutes) and
+LOD replenishment cadence by accumulated elapsed time (was caller
+step size: 5 realtime vs 30 skip vs 60 offline). Psychology fixes:
+stress moves by elapsed time (exponential rate), situational
+thoughts feed stress, focus bounded 40-130.
+Equivalence fixture (seed 424242, food/water set 6, +1440):
+single 227ms, 24x60 243ms, 144x10 433ms; alive 6/6 all, HP equal
+all, water max diff 0.97; food differs by discrete eating events
+at decision boundaries (documented intentional difference, needs
+drain itself is chunk-invariant). A1-A9 re-run 14/14 PASS.
+NOT RUN: 1/10/100-year package, phone FPS.

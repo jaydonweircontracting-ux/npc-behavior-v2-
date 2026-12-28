@@ -34,9 +34,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0514</div>
+<div id="buildNumber">BUILD #0515</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0514</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0515</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -87,8 +87,8 @@ function applyDisplaySettings(){document.body.classList.toggle('text-large',disp
 applyDisplaySettings();
 function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Energy',(p.brain&&p.brain.body?p.brain.body.energy:10),'#3ddc84'],['Light',(p.brain&&p.brain.body&&p.brain.body.light!==undefined?p.brain.body.light:10),'#ffd94d'],['Warmth',(p.brain&&p.brain.body&&p.brain.body.warmth!==undefined?p.brain.body.warmth:8),'#ff7a45'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+Math.max(0,Math.min(100,b[1]*10))+'%"></div></div>').join('')+'<br>'+(p.sleeping?'Sleeping':'Awake')+' · '+(p.action||'')}
 function drainNeeds(mins,forceStep){if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;let rem=mins,guard=0;const wasSkipping=skipping;if(mins>=1440||forceStep)skipping=true;
- while(rem>0&&guard++<300000){const step=Math.min(rem,Math.min(30,forceStep||(mins>=1440?30:5)));rem-=step;gameMinutes+=step;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}const d0=step/(12*60)*10;
-  people.forEach(p=>{if(p.dead)return;const rate=10/(12*60)*(p.age<3?0.15:p.age<13?0.4:1);['food','water'].forEach(k=>{const atZero=p[k]<=0?step:Math.max(0,step-p[k]/rate);p[k]=Math.max(0,p[k]-d0*(p.age<3?0.15:p.age<13?0.4:1));p.hp=Math.max(0,p.hp-atZero/(2*60)*10)});if(step>=30&&p.hp>0){ // LOD survival: source must be reachable in step; food depletes a real bush
+ while(rem>0&&guard++<300000){const step=Math.min(rem,30);rem-=step;gameMinutes+=step;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}const d0=step/(12*60)*10;
+  people.forEach(p=>{if(p.dead)return;const rate=10/(12*60)*(p.age<3?0.15:p.age<13?0.4:1);['food','water'].forEach(k=>{const atZero=p[k]<=0?step:Math.max(0,step-p[k]/rate);p[k]=Math.max(0,p[k]-d0*(p.age<3?0.15:p.age<13?0.4:1));p.hp=Math.max(0,p.hp-atZero/(2*60)*10)});p._lodAcc=(p._lodAcc||0)+step;if(p._lodAcc>=30&&p.hp>0){p._lodAcc=0; // LOD survival: source must be reachable; food depletes a real bush
    const reach=step*40; // walk speed 45px/min, path margin
    if(p.water<=3.5&&p.known&&p.known.pond&&Math.hypot(p.known.pond.x-p.x,p.known.pond.y-p.y)<=reach)p.water=8;
    if(p.food<=3.5&&p.inventory&&(p.inventory.Berries>0||p.inventory.Bread>0||p.inventory.Meat>0)){
@@ -107,9 +107,20 @@ function drainNeeds(mins,forceStep){if(typeof people==='undefined'||(typeof menu
  if(chronicle.length>300)chronicle=chronicle.slice(-300);
  skipping=wasSkipping;if(mins>=1440&&!forceStep)saveGame();
  if(selectedPerson&&document.getElementById('npcUi').style.display==='block')renderStats(selectedPerson)}
+// Unified elapsed-time survival engine: every path that moves game
+// time (realtime clock, skips, offline catch-up) goes through
+// advanceTime -> drainNeeds with identical internal steps (<=30
+// game-minutes) and identical LOD replenishment cadence, so the same
+// elapsed time produces the same survival outcome however it is
+// chunked. Deaths still route only through killPerson.
+function advanceTime(mins,mode){
+ if(!(mins>0))return 0;
+ drainNeeds(mins,mode==='offline'?60:undefined);
+ return mins}
+window.advanceTime=advanceTime;
 function updateClock(now){
  const elapsed=Math.max(0,Math.min(1000,now-lastClockTick));lastClockTick=now;
- const mins=elapsed/1000*1.5*displaySettings.speed;drainNeeds(mins);
+ const mins=elapsed/1000*1.5*displaySettings.speed;advanceTime(mins,'realtime');
  while(gameMinutes>=1440){gameMinutes-=1440;gameDay++;}
  const totalDays=gameDay,monthIndex=Math.floor((totalDays-1)/30)%12,dayOfMonth=((totalDays-1)%30)+1,year=Math.floor((totalDays-1)/360)+1;
  const hours=Math.floor(gameMinutes/60),minutes=Math.floor(gameMinutes%60);
@@ -122,7 +133,7 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
  button.addEventListener('click',()=>{
   const skipMins=Number(button.dataset.mins);
   if(window.__skippingNow)return;
-  if(skipMins<=60){drainNeeds(skipMins);while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}
+  if(skipMins<=60){advanceTime(skipMins,'skip');while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}
    updateClock(lastClockTick);draw();return}
   // Time-budgeted async skip: never block a frame >~12ms, so the phone
   // browser stays responsive (progress paints, page never looks frozen).
@@ -137,7 +148,7 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
    const t0=performance.now();
    while(done<skipMins&&performance.now()-t0<(skipMins>10000?45:12)){
     const part=Math.min(stepSize,skipMins-done);
-    drainNeeds(part,stepSize);done+=part}
+    advanceTime(part,'skip');done+=part}
    button.textContent='Simulating '+Math.round(done/skipMins*100)+'%';
    if(done>=skipMins||performance.now()-lastDraw>500){lastDraw=performance.now();updateClock(lastClockTick);draw()}
    if(done<skipMins){requestAnimationFrame(slice);return}
@@ -3647,8 +3658,12 @@ function addThought(p,label,mood,hours){
  if(same.length>=3)return; // stack cap per label
  b.thoughtMods.push({label,mood,until:totalGameMins+(hours||12)*60});
  if(b.thoughtMods.length>24)b.thoughtMods.shift()}
-function updateThoughts(p){
+function updateThoughts(p,elapsedMins){
  const b=ensureThoughts(p);
+ if(elapsedMins===undefined){
+  elapsedMins=b._thoughtAt===undefined?30:
+   Math.max(0,totalGameMins-b._thoughtAt)}
+ b._thoughtAt=totalGameMins;
  b.thoughtMods=b.thoughtMods.filter(t=>totalGameMins<t.until);
  // situational thoughts from current state
  const situ=[];
@@ -3667,7 +3682,8 @@ function updateThoughts(p){
  // stress: negative thoughts + unmet drive pressure, relieved by
  // positive thoughts; anxiety/lowmood amplify
  const neg=b.thoughtMods.filter(t=>t.mood<0)
-  .reduce((a,t)=>a-t.mood,0);
+  .reduce((a,t)=>a-t.mood,0)+
+  situ.filter(t=>t[1]<0).reduce((a,t)=>a-t[1],0);
  const pos=b.thoughtMods.filter(t=>t.mood>0)
   .reduce((a,t)=>a+t.mood,0);
  const pressure=Object.keys(drives)
@@ -3675,10 +3691,11 @@ function updateThoughts(p){
  let stressTarget=15+neg*7+pressure*7-pos*4;
  if(hasCondition(p,'anxiety'))stressTarget+=12;
  if(hasCondition(p,'lowmood'))stressTarget+=8;
+ const stressRate=1-Math.exp(-Math.max(0,elapsedMins)/360);
  b.stress=Math.max(0,Math.min(100,
-  b.stress+(Math.max(0,Math.min(100,stressTarget))-b.stress)*0.2));
+  b.stress+(Math.max(0,Math.min(100,stressTarget))-b.stress)*stressRate));
  // focus from drive satisfaction (DF-style): met drives sharpen work
- b.focus=Math.round(55+satAvg*9);
+ b.focus=Math.round(Math.max(40,Math.min(130,45+satAvg*7)));
  // want from top drive, fear from condition/trait
  const goal=b.driveGoal||'mastery';
  const wantLabels={mastery:'Learn or make something well',
@@ -4606,7 +4623,7 @@ document.getElementById('savesClose').addEventListener('click',()=>
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
-// ===== central death lifecycle (BUILD #0514) =====
+// ===== central death lifecycle (BUILD #0515) =====
 // One transition owns death: validated killPerson -> immutable record ->
 // exactly-one chronicle entry -> exactly-once family notification.
 // Outcomes: 'invalid' (no mutation), 'already_recorded' (first event wins),
@@ -5332,7 +5349,7 @@ generate();loadGame();resize();
  const el=document.getElementById('liveMsg');
  const slice=()=>{const t0=performance.now();
   while(done<mins&&performance.now()-t0<40){
-   const part=Math.min(60,mins-done);drainNeeds(part,60);done+=part}
+   const part=Math.min(60,mins-done);advanceTime(part,'offline');done+=part}
   if(el)el.textContent='While you were away: simulating '+Math.round(done/mins*100)+'%';
   draw();
   if(done<mins){requestAnimationFrame(slice);return}
@@ -5379,7 +5396,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=514;
+const MY_BUILD=515;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
