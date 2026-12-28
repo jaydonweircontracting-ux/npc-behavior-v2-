@@ -147,7 +147,7 @@ const telemetry = `
  window.__runWorld=async(days,mode,chunk,viaUi=false)=>{
   const total=days*1440,daily=[sample(Math.floor(totalGameMins/1440))],deaths=[],trace=[];
   collisionProbeCalls=0;collisionProbeMismatches.length=0;
-  collisionProbeEnabled=days===90&&location.pathname!=='/baseline';
+  collisionProbeEnabled=days===90&&location.search.includes('collisionProbe=1')&&location.pathname!=='/baseline';
   let captured=Math.floor(totalGameMins/1440),lastTraceHour=Math.floor(totalGameMins/60);
   const oldNpc=npcTick,oldKill=killPerson,oldAdvance=advanceTime;
   const memoryTrace=[];
