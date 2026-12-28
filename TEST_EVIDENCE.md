@@ -2198,3 +2198,24 @@ Verification:
 - Re-fetched runtime and evidence from `main` after commits.
 
 Limits: deterministic helper fixtures and source-contract checks, not live browser integration. Merchant, hut occupancy/ownership, partner/family, active participant and repeated browser save/reload cases still require Muse verification. No CI/Muse acceptance claimed.
+
+
+## BUILD #0647 — merchant ownership succession reconciles after death and reload
+
+Parent main HEAD before this task: `bdc5170e988bc4e8e3f8742e87f135ab1e410c60`. Runtime commits: `b7bd4714f6df50f0ca56df279ff19b5bffd92962`, `c0aa0009f971666d6a904be287b15fce50653670`. Build/menu synchronization commit: `b0c6f6ad6eab80cdcc98ee02812f6988ebc454ca`. Runtime blob SHA: `2f8176b5d79989c977074533243d40ec36222943`.
+
+Confirmed defect: load-time shop validation cleared a dead owner's `ownerId` before death reconciliation. The later `ensureMerchant()` fallback selected a successor using wealth alone, rather than the live-death succession rule (family preference, then wealth + existing merchant role + charm). Thus a save/reload around a dead merchant could produce a different successor than the live death path; reconciliation did not itself complete the transfer. Legacy saves with an already-cleared `ownerId` had the same gap.
+
+Fix:
+- Keep a dead owner's ID through load validation so death reconciliation can run the canonical succession function.
+- Recover legacy saves where `ownerId` is null but `formerOwnerId` identifies the dead owner.
+- Route dead former-owner recovery in `ensureMerchant()` through the same succession logic rather than its wealth-only fallback.
+- Persist succession source/time/destination metadata and a vacancy event guard; an empty shop can remain vacant and retry when a successor becomes eligible without duplicating vacancy history.
+- Leave stock, sales, profit, ledger and customer inventory/tasks untouched during transfer. No economy feature changes.
+
+Verification:
+- 12/12 source-contract checks passed.
+- 6 executable extracted-function fixture assertions passed: family preference/ranking select successor; stock/sales/profit/ledger preserved; repeated transfer exactly once; legacy null-owner save recovers; repeated legacy reconciliation does not duplicate; no-successor vacancy recorded once.
+- Re-fetched runtime from `main` after code and build identity changes.
+
+Limits: deterministic extracted-function fixtures and source checks, not live browser save/reload integration. Actual stock restock, customer tasks interrupted by merchant death, ledger UI and multiple real-world reload cycles require Muse verification. No CI/Muse acceptance claimed.
