@@ -18,10 +18,11 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #boardUi>button{min-width:44px;min-height:44px;font-size:16px}
 #timeSkips button:active{background:#527e56;transform:scale(.97)}
 @media(max-width:560px){#buildNumber{top:10px;right:10px;padding:7px 9px;font-size:10px}#worldClock{top:10px;left:10px;padding:8px 11px;font-size:12px}#timeSkips button{padding:7px 6px;font-size:10px}}
-#npcUi{display:none;position:fixed;left:14px;top:120px;z-index:6;width:240px;padding:14px;border-radius:13px;background:#183b2be8;color:#f5f8ec;font:13px system-ui}#npcUi{width:320px;max-width:92vw;max-height:calc(100dvh - 132px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}#npcClose{position:sticky;top:0;float:right;min-width:44px;min-height:44px;font-size:16px;z-index:2}#portrait{width:72px;height:72px}#npcUi .tabs{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0;clear:both;width:100%;position:sticky;top:-14px;padding:6px 0;background:#183b2b;z-index:1}#npcUi .tabs button{flex:1 1 28%;font-size:11px;padding:6px 2px;min-height:44px}#liveMsg{position:fixed;top:50px;right:14px;z-index:5;padding:6px 10px;border-radius:9px;background:#183b2bd9;color:#f5f8ec;font:11px system-ui}#mainMenu{position:fixed;inset:0;z-index:20;background:rgba(18,38,24,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#f4f7ef;font-family:system-ui}
-#mainMenu h1{margin:0;font-size:34px;letter-spacing:.5px}
-#mainMenu .sub{opacity:.75;font-size:13px;margin-bottom:10px}
-#mainMenu button{width:min(280px,80vw);padding:15px;border:1px solid #dcebd455;border-radius:12px;background:#315b40;color:#f4f7ef;font:700 17px system-ui;cursor:pointer}
+#npcUi{display:none;position:fixed;left:14px;top:120px;z-index:6;width:240px;padding:14px;border-radius:13px;background:#183b2be8;color:#f5f8ec;font:13px system-ui}#npcUi{width:320px;max-width:92vw;max-height:calc(100dvh - 132px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}#npcClose{position:sticky;top:0;float:right;min-width:44px;min-height:44px;font-size:16px;z-index:2}#portrait{width:72px;height:72px}#npcUi .tabs{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0;clear:both;width:100%;position:sticky;top:-14px;padding:6px 0;background:#183b2b;z-index:1}#npcUi .tabs button{flex:1 1 28%;font-size:11px;padding:6px 2px;min-height:44px}#liveMsg{position:fixed;top:50px;right:14px;z-index:5;padding:6px 10px;border-radius:9px;background:#183b2bd9;color:#f5f8ec;font:11px system-ui}#mainMenu{position:fixed;inset:0;z-index:60;background:rgba(10,24,15,.78);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:16px;color:#f4f7ef;font-family:system-ui;overflow:auto}
+#mainMenu .menuCard{width:min(420px,94vw);max-height:calc(100dvh - 32px);overflow:auto;display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:clamp(20px,5vh,34px);border:1px solid #dcebd455;border-radius:22px;background:linear-gradient(160deg,#234b32,#142d20);box-shadow:0 24px 80px #07150dcc}
+#mainMenu h1{margin:0;text-align:center;font-size:clamp(26px,5vw,34px);letter-spacing:.5px}
+#mainMenu .sub{opacity:.75;font-size:12px;margin:0 0 8px;text-align:center}
+#mainMenu button{width:100%;min-height:54px;padding:13px 16px;border:1px solid #dcebd455;border-radius:12px;background:#315b40;color:#f4f7ef;font:650 16px system-ui;cursor:pointer}
 #mainMenu button:active{background:#527e56;transform:scale(.98)}
 #menuMsg{min-height:18px;font-size:13px;color:#9fe8a8}
 body.text-large #worldClock,body.text-large #npcUi,body.text-large #historyUi,body.text-large #peopleUi,body.text-large #settingsUi,body.text-large #familyUi,body.text-large #savesUi,body.text-large #boardUi{font-size:17px!important;line-height:1.55!important}
@@ -36,11 +37,11 @@ body.high-contrast #worldClock .time{color:#fff!important}
 <body>
 <div id="buildNumber">BUILD #0545</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0545</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0545</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
-<div id="menuMsg"></div></div>
+<div id="menuMsg"></div></div></div>
 <div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-mins="60">+1 hr</button><button data-mins="600">+10 hr</button><button data-mins="1440">+1 Day</button><button data-mins="518400">+1 Year</button><button data-mins="5184000">+10 Years</button><button data-mins="51840000">+100 Years</button><button id="hideSkip">Hide</button><button id="saveBtn">Save</button><button id="menuBtn">Menu</button><button id="historyBtn">History</button><button id="peopleBtn">People</button><button id="settingsBtn">Settings</button><button id="familyBtn">Family</button><button id="savesBtn">Saves</button></div></div>
 <div id='liveMsg'>checking…</div><div id='boardUi' style='display:none;position:fixed;left:12px;right:12px;top:90px;max-height:70vh;overflow:auto;background:rgba(20,34,24,.96);color:#e8f2e8;border-radius:14px;padding:16px;z-index:50'>
 <button onclick="document.getElementById('boardUi').style.display='none'" style='float:right'>✕</button>
@@ -190,8 +191,8 @@ function wearAt(x,y){return pathWear[wearKey(x,y)]||0}
 function roadTier(x,y){const w=wearAt(x,y);
  return w>=6?'cobble road':w>=3?'dirt road':w>=1?'trail':'wild'}
 window.__roadTier=roadTier;
-let board={x:1150,y:700,posts:[]};
-let trees=[],rocks=[],bushes=[],flowers=[],grass=[],patches=[],campfires=[],beds=[],stockpile={Wood:0,Berries:0,Bread:0,Wheat:0,Seeds:0,'Copper ore':0,'Tin ore':0,'Iron ore':0,Coal:0,Copper:0,Tin:0,Bronze:0,Iron:0,Charcoal:0},puddles=[],hut=null,extraHuts=[],chronicle=[],crops=[],animals=[],furnaces=[],minedOre={},pond={x:1530,y:440,rx:245,ry:155};
+let board={x:1160,y:650,posts:[]};
+let trees=[],rocks=[],bushes=[],flowers=[],grass=[],patches=[],campfires=[{x:1080,y:770,burning:true,until:12*60,by:"Founders"}],beds=[],stockpile={Wood:0,Berries:0,Bread:0,Wheat:0,Seeds:0,'Copper ore':0,'Tin ore':0,'Iron ore':0,Coal:0,Copper:0,Tin:0,Bronze:0,Iron:0,Charcoal:0},puddles=[],hut=null,extraHuts=[],chronicle=[],crops=[],animals=[],furnaces=[],minedOre={},pond={x:1530,y:440,rx:245,ry:155};
 const MALE=['Thomas','James','John','Peter','David','Michael','Robert','William','Henry','George'];
 const FEMALE=['Eliza','Mary','Anna','Sarah','Emma','Laura','Kate','Nina','Clara','Rosa'];
 const LAST=['Stone','River','Wolf','Oak','Fern','Clay','Hawk','Bear','Elm','Fox','Ash','Brook','Field','Hill','Lake','Marsh','North','Pine','Reed','Vale'];
@@ -199,9 +200,9 @@ function mkPerson(x,y,female){const first=(female?FEMALE:MALE)[Math.floor(Math.r
  return{id:Math.random().toString(36).slice(2,9),x,y,color:female?'#ff83b5':'#54a9ff',gender:female?'Female':'Male',
  name:first+' '+LAST[Math.floor(Math.random()*LAST.length)],age:20+Math.floor(Math.random()*21),
  face:female?Math.PI:0,str:1+Math.floor(Math.random()*10),dex:1+Math.floor(Math.random()*10),luck:1+Math.floor(Math.random()*10),int:1+Math.floor(Math.random()*10),combatLevel:1,statPoints:0,hp:10,food:10,water:10,inventory:{},memories:[],discoveries:[],known:{},thought:'',inspectTimer:0,ideas:[],partnerId:null,parentIds:[],childIds:[],pregnantUntil:0,lifespan:72+Math.floor(Math.random()*18)}}
-let people=[mkPerson(990,775,false),mkPerson(1090,815,true),
- mkPerson(940,830,false),mkPerson(1140,760,true),
- mkPerson(1040,700,false),mkPerson(1000,880,true)];
+let people=[mkPerson(930,770,false),mkPerson(1010,620,true),
+ mkPerson(1190,620,false),mkPerson(1270,770,true),
+ mkPerson(1190,920,false),mkPerson(1010,920,true)];
 function rngFactory(s){let a=s>>>0;return()=>{a+=0x6D2B79F5;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 let rand;
 function ellipse(x,y,rx,ry,fill,stroke){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke()}}
@@ -1312,14 +1313,15 @@ function bathroomTick(mins){
   if(p.bladder<=1.5&&!p.sleeping){
    p.action='Relieving themselves away from camp';
    p.bladder=10}}}
+function inStartClearing(x,y,radius){return Math.hypot(x-1100,y-770)<radius}
 function generate(){
  rand=rngFactory(seed);trees=[];rocks=[];bushes=[];flowers=[];grass=[];patches=[];
- for(let i=0;i<125;i++)patches.push({x:rand()*WORLD.w,y:rand()*WORLD.h,rx:60+rand()*170,ry:35+rand()*105,h:rand()});
- for(let i=0;i<800;i++)grass.push({x:rand()*WORLD.w,y:rand()*WORLD.h,r:2+rand()*5,a:rand()*6.28});
- for(let i=0;i<330;i++){let x=rand()*WORLD.w,y=rand()*WORLD.h;if(Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.35)continue;trees.push({x,y,s:.68+rand()*.8,h:rand()})}
- for(let i=0;i<150;i++){let x=rand()*WORLD.w,y=rand()*WORLD.h;if(Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.2)continue;rocks.push({x,y,s:7+rand()*17,r:rand()})}
- for(let i=0;i<240;i++){let x=rand()*WORLD.w,y=rand()*WORLD.h;if(Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.15)continue;bushes.push({x,y,s:9+rand()*12,berries:rand()<0.5})}
- for(let i=0;i<500;i++)flowers.push({x:rand()*WORLD.w,y:rand()*WORLD.h,c:['#f4df8a','#f5f1e7','#e9a6bd','#b8c9f1'][Math.floor(rand()*4)]})
+ for(let i=0;i<125;i++){const x=rand()*WORLD.w,y=rand()*WORLD.h;if(!inStartClearing(x,y,470))patches.push({x,y,rx:34+rand()*72,ry:18+rand()*38,h:rand()})}
+ for(let i=0;i<800;i++){const x=rand()*WORLD.w,y=rand()*WORLD.h;if(!inStartClearing(x,y,430))grass.push({x,y,r:2+rand()*5,a:rand()*6.28})}
+ for(let i=0;i<330;i++){let x=rand()*WORLD.w,y=rand()*WORLD.h;if(inStartClearing(x,y,500)||Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.35)continue;trees.push({x,y,s:.68+rand()*.8,h:rand()})}
+ for(let i=0;i<150;i++){let x=rand()*WORLD.w,y=rand()*WORLD.h;if(inStartClearing(x,y,430)||Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.2)continue;rocks.push({x,y,s:7+rand()*17,r:rand()})}
+ for(let i=0;i<240;i++){let x=rand()*WORLD.w,y=rand()*WORLD.h;if(inStartClearing(x,y,360)||Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.15)continue;bushes.push({x,y,s:9+rand()*12,berries:rand()<0.5})}
+ for(let i=0;i<500;i++){const x=rand()*WORLD.w,y=rand()*WORLD.h;if(!inStartClearing(x,y,420))flowers.push({x,y,c:['#f4df8a','#f5f1e7','#e9a6bd','#b8c9f1'][Math.floor(rand()*4)]})}
 }
 function resize(){dpr=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
 function drawTree(t){
