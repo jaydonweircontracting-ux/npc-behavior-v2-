@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0590</div>
+<div id="buildNumber">BUILD #0591</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0590 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0591 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -827,12 +827,17 @@ function clothingTick(mins){
      equipItem(p,item)}}
   if(seasonOf(gameDay)==='Summer'&&p.equipped.body==='Fur coat')
    unequipItem(p,'body')}}
-// deterministic simulation: seeded RNG streams per system
-const rngStreams={};
+// Deterministic per-system RNG streams. Persist each stream's internal
+// Mulberry32 state so save/reload continues the exact random sequence.
+const rngStates={};
 function simRandom(stream){
- if(!rngStreams[stream])rngStreams[stream]=mulberry32(
-  (seed^[...stream].reduce((a,c)=>a*31+c.charCodeAt(0),7))>>>0);
- return rngStreams[stream]()}
+ let a=Object.prototype.hasOwnProperty.call(rngStates,stream)?
+  rngStates[stream]|0:(seed^[...stream].reduce((n,c)=>n*31+c.charCodeAt(0),7))|0;
+ a=(a+0x6d2b79f5)|0;rngStates[stream]=a>>>0;
+ let t=Math.imul(a^(a>>>15),1|a);
+ t=(t+Math.imul(t^(t>>>7),61|t))^t;
+ return((t^(t>>>14))>>>0)/4294967296
+}
 // spatial hashing: O(1) neighbourhood queries for large populations
 function spatialHash(items,cell){
  const map=new Map();
@@ -1383,7 +1388,8 @@ window.__stateHash=function(){
   'hut:'+(hut?hut.stage+','+r(hut.x)+','+r(hut.y):'none'),
   'extraHuts:'+extraHuts.length,
   'fires:'+campfires.filter(f=>f.burning).length,
-  'chron:'+chronicle.length,'events:'+eventQueue.length];
+  'chron:'+chronicle.length,'events:'+eventQueue.length,
+  'rng:'+Object.keys(rngStates).sort().map(k=>k+':'+rngStates[k]).join(',')];
  for(const p of[...people].sort((a,b)=>
    String(a.id)<String(b.id)?-1:1))
   parts.push(['p',p.id,p.dead?1:0,r(p.age),r(p.x),r(p.y),
@@ -5868,7 +5874,7 @@ document.getElementById('savesClose').addEventListener('click',()=>
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
-// ===== central death lifecycle (BUILD #0590) =====
+// ===== central death lifecycle (BUILD #0591) =====
 // One transition owns death: validated killPerson -> immutable record ->
 // exactly-one chronicle entry -> exactly-once family notification.
 // Outcomes: 'invalid' (no mutation), 'already_recorded' (first event wins),
@@ -6520,8 +6526,8 @@ function weatherTick(){
 }
 const SAVE_KEY='npc-behavior-v2-save';
 let skipping=false;
-const SAVE_SCHEMA=8; // v8 persists reciprocal conversational recall and settlement logistics
-// Quota-safe save (BUILD #0590): the old order wrote the backup
+const SAVE_SCHEMA=9; // v9 persists per-system deterministic RNG stream positions
+// Quota-safe save (BUILD #0591): the old order wrote the backup
 // BEFORE the main save inside one try/catch, so once backup+main
 // exceeded the localStorage quota (~5MB; a year-old world was
 // measured at 2.7MB before pruning) the backup write threw, the
@@ -6545,7 +6551,7 @@ function buildSaveString(level){
    conversations:(p.conversations||[]).slice(-4),
    journal:(p.journal||[]).slice(-10)}});
  return JSON.stringify({schema:SAVE_SCHEMA,seed,savedAt:Date.now(),
- people:savePeople,gameMinutes,gameDay,totalGameMins,deathSeq,simRemainder,settlementAcc,convoCooldownUntil,
+ rngStates:{...rngStates},people:savePeople,gameMinutes,gameDay,totalGameMins,deathSeq,simRemainder,settlementAcc,convoCooldownUntil,
  conversationLog:conversationLog.slice(level===0?-300:level===1?-100:-30),
  weather,campfires,beds,stockpile,hut,extraHuts,merchantShop,governmentTreasury,settlements:window.__settlements||[],
  chronicle:chronicle.slice(level===0?-300:level===1?-150:-80),crops,animals,furnaces,minedOre,
@@ -6598,6 +6604,9 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  if(!s||!Array.isArray(s.people)||s.people.length<2)return;
  if((s.schema||1)<SAVE_SCHEMA)s.schema=SAVE_SCHEMA; // migrate legacy saves; absent scheduler/shop fields default safely
  people=s.people;people.forEach(p=>{ensureSocial(p);migrateLegacyGold(p)});
+ for(const k of Object.keys(rngStates))delete rngStates[k];
+ if(s.rngStates&&typeof s.rngStates==='object')for(const[k,v]of Object.entries(s.rngStates))
+  if(typeof k==='string'&&k.length<=80&&Number.isFinite(v))rngStates[k]=v>>>0;
  gameMinutes=s.gameMinutes;gameDay=s.gameDay;totalGameMins=s.totalGameMins||0;
  // v1/v2 saves have no settlementAcc; start their scheduler remainder at zero.
  settlementAcc=(typeof s.settlementAcc==='number'&&Number.isFinite(s.settlementAcc))?
@@ -6745,7 +6754,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=590
+const MY_BUILD=591
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}

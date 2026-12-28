@@ -1312,3 +1312,14 @@ Defect: adult `goapFoodTick()` ran before the normal water-vs-food priority bran
 Fix: when water <=5 and water <= food, GOAP clears its food plan and yields to the existing water survival branch. The carried-berry shortcut uses the same comparison and defers too. When hunger is more urgent, the physical GOAP food chain remains unchanged.
 
 Verification: both embedded JavaScript blocks compile. Extracted GOAP fixtures confirm a thirsty/hungry NPC preserves carried food and yields to water, while a hungry/well-watered NPC still consumes carried berries. Source audit confirms both food entry points use the same urgency comparison. Full multi-day survival and live browser/Muse verification pending. No economy work added.
+
+
+## BUILD #0591 — persist deterministic RNG stream positions
+
+Parent HEAD: 4ad230ea18753c26288bf0036b7700c4d6dd36bd
+
+Defect: seeded `simRandom()` streams were closures (`mulberry32`) whose internal counters were not serialized. Reloading a save restarted each named stream from its original seed, repeating earlier weather/reproduction/society draws and changing the future sequence relative to uninterrupted play. The state fingerprint also omitted random-stream positions.
+
+Fix: replace opaque closures with explicit per-stream Mulberry32 state, preserving the exact existing algorithm/seed derivation. Save `rngStates`, restore only finite bounded stream values on load, bump save schema to v9, and include sorted RNG positions in `__stateHash`. Old saves without the optional field initialize streams from their world seed.
+
+Verification: both embedded JavaScript blocks compile. Extracted RNG fixture confirms the next 12 draws after restoring a saved stream exactly match uninterrupted execution. Source audit confirms save/load and state hash include stream positions. This repairs the 8 named `simRandom` call sites; the wider simulation still has many direct `Math.random()` call sites and is not yet fully deterministic. Live save/reload/Muse verification pending. No economy changes.
