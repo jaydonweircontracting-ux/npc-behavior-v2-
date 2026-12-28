@@ -205,7 +205,7 @@ const telemetry = `
   npcTick=function(mins){
    oldNpc(mins);
    const day=Math.floor(totalGameMins/1440);
-   const hour=Math.floor((totalGameMins%1440)/60);
+   const hour=Math.floor((totalGameMins%1440)/60),absoluteHour=Math.floor(totalGameMins/60);
    if(day>captured){
     while(captured<day){
      const completed=++captured;daily.push(sample(completed));
@@ -216,8 +216,8 @@ const telemetry = `
      dayStartedAt=endedAt;
      if(completed<days)console.log('[FULLWORLD_DAY_START] day='+(completed+1)+' / '+days+' elapsedMs='+(endedAt-auditStartedAt)+' quanta='+quantumCount);
     }
-   }else if(hour>=lastPersistHour+6){
-    lastPersistHour=hour;
+   }else if(absoluteHour>=lastPersistHour+6){
+    lastPersistHour=absoluteHour;
     progress=progressPayload({chunk:'six-simulated-hours',latest:sample(day)});
     persistProgress(progress);
     console.log('[FULLWORLD_CHUNK] day='+day+' hour='+hour+' elapsedMs='+progress.elapsedWallMs+' quanta='+quantumCount+' advanceCalls='+advanceCalls);
