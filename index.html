@@ -95,15 +95,25 @@ function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp
 function drainNeeds(mins,forceStep){if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;let rem=mins,guard=0;const wasSkipping=skipping;if(mins>=60||forceStep||window.__simMode==='skip'||window.__simMode==='offline')skipping=true;
  while(rem>0&&guard++<300000){const step=Math.min(rem,30);rem-=step;gameMinutes+=step;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}const d0=step/(12*60)*10;
   people.forEach(p=>{if(p.dead)return;const rate=10/(12*60)*(p.age<3?0.15:p.age<13?0.4:1);['food','water'].forEach(k=>{const atZero=p[k]<=0?step:Math.max(0,step-p[k]/rate);p[k]=Math.max(0,p[k]-d0*(p.age<3?0.15:p.age<13?0.4:1));p.hp=Math.max(0,p.hp-atZero/(2*60)*10)});p._lodAcc=(p._lodAcc||0)+step;if(p._lodAcc>=30&&p.hp>0){p._lodAcc=0; // LOD survival: source must be reachable; food depletes a real bush
-   const reach=step*40; // walk speed 45px/min, path margin
-   if(p.water<=3.5&&p.known&&p.known.pond&&Math.hypot(p.known.pond.x-p.x,p.known.pond.y-p.y)<=reach)p.water=8;
+   const reach=step*40; // 30-minute LOD window at the established 40px/min travel budget
+   // LOD workers can use real nearby world resources without first
+   // having inspected them in the full-resolution brain. Knowledge is
+   // still needed for deliberate planning; it must not make a fresh
+   // founder die during a one-day skip while standing near the pond.
+   if(p.water<=3.5&&typeof pond!=='undefined'&&pond&&
+      Math.hypot(pond.x-p.x,pond.y-p.y)<=reach)p.water=8;
    if(p.food<=3.5&&p.inventory&&(p.inventory.Berries>0||p.inventory.Bread>0||p.inventory.Meat>0)){
     const fk=p.inventory.Berries>0?'Berries':p.inventory.Bread>0?'Bread':'Meat';
     p.inventory[fk]--;if(!p.inventory[fk])delete p.inventory[fk];
     p.food=Math.min(10,p.food+(fk==='Berries'?4:6))}
-   else if(p.food<=3.5&&p.known&&p.known['berry bush']&&Math.hypot(p.known['berry bush'].x-p.x,p.known['berry bush'].y-p.y)<=reach){
-    const bush=(typeof bushes!=='undefined'?bushes:[]).find(b=>b.berries>0&&Math.hypot(b.x-p.x,b.y-p.y)<=reach);
-    if(bush){bush.berries=false;bush.regrowAt=totalGameMins+12*60;p.food=Math.min(10,p.food+4)}}}
+   else if(p.food<=3.5&&typeof bushes!=='undefined'){
+    let bush=null,best=reach;
+    for(const candidate of bushes){
+     if(!candidate.berries)continue;
+     const d=Math.hypot(candidate.x-p.x,candidate.y-p.y);
+     if(d<=best){best=d;bush=candidate}}
+    if(bush){bush.berries=false;bush.regrowAt=totalGameMins+12*60;
+     p.food=Math.min(10,p.food+4)}}}
   if(p.food>3&&p.water>3&&p.hp>0)p.hp=Math.min(10,p.hp+step/360);
   if(p.hp<=0&&!p.dead)(()=>{const nd=needsDeath(p);return killPerson(p,nd.cause,nd.context)})()});
   if(typeof npcTick==='function')npcTick(step)}
