@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0637</div>
+<div id="buildNumber">BUILD #0638</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0637 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0638 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -367,13 +367,30 @@ function riverAt(x,y){
  if(!isFinite(x)||!isFinite(y))return 0;
  return riverTiles().get(Math.floor(x/32)+','+Math.floor(y/32))||0}
 function nearestRiver(x,y){
- let best=null,bd=1e9;
- for(const[k,flow]of riverTiles()){
-  const[tx,ty]=k.split(',').map(Number),cx=tx*32+16,cy=ty*32+16;
-  const b=biomeAt(cx,cy);if(b==='water'||b==='mountain')continue;
-  const d=Math.hypot(cx-x,cy-y);
-  if(d<bd){bd=d;best={x:cx,y:cy,flow,d}}}
- return best}
+ const tiles=riverTiles(),candidates=[];
+ for(const[k,flow]of tiles){
+  const[tx,ty]=k.split(',').map(Number);
+  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+   const rx=tx+dx,ry=ty+dy;
+   if(tiles.has(rx+','+ry))continue;
+   const wx=rx*32+16,wy=ry*32+16,b=biomeAt(wx,wy);
+   if(b==='water'||b==='mountain')continue;
+   const gx=Math.floor(wx/CELL),gy=Math.floor(wy/CELL);
+   if(gx<0||gy<0||gx>=GW||gy>=GH)continue;
+   const px=gx*CELL+CELL/2,py=gy*CELL+CELL/2;
+   if(blockedAt(px,py)||riverAt(px,py))continue;
+   const d=Math.hypot(px-x,py-y);
+   if(d>30&&gx===Math.floor(x/CELL)&&gy===Math.floor(y/CELL))continue;
+   candidates.push({x:px,y:py,flow,d});
+  }
+ }
+ candidates.sort((a,b)=>a.d-b.d);
+ for(const c of candidates.slice(0,16)){
+  const path=findPath(x,y,c.x,c.y),last=path[path.length-1];
+  if(path.length&&last&&Math.hypot(last.x-c.x,last.y-c.y)<=30&&
+     (Math.hypot(last.x-x,last.y-y)>12||c.d<=30)&&lineClear(last.x,last.y,c.x,c.y))return c;
+ }
+ return null}
 window.__riverAt=riverAt;window.__nearestRiver=nearestRiver;
 window.__riverTileCount=()=>riverTiles().size;
 function oreAtTile(x,y){
@@ -2566,7 +2583,21 @@ function objsOf(k){
  if(k==='flower')return flowers.map(o=>({k,x:o.x,y:o.y,o}));
  return[]}
 function targetPoint(p,t){
- if(t.pond){const a=Math.atan2(p.y-pond.y,p.x-pond.x),shore=1.12;return{x:pond.x+Math.cos(a)*pond.rx*shore,y:pond.y+Math.sin(a)*pond.ry*shore}}
+ if(t.pond){
+  const dx=(p.x-pond.x)/pond.rx,dy=(p.y-pond.y)/pond.ry,d=Math.hypot(dx,dy)||1;
+  const sx=Math.floor(p.x/CELL),sy=Math.floor(p.y/CELL);
+  for(let shore=Math.max(1.25,Math.min(d,1.7));shore<=2.4;shore+=0.08){
+   const raw={x:pond.x+dx/d*pond.rx*shore,y:pond.y+dy/d*pond.ry*shore};
+   const cx=Math.floor(raw.x/CELL),cy=Math.floor(raw.y/CELL);
+   if(cx<0||cy<0||cx>=GW||cy>=GH)continue;
+   const pt={x:cx*CELL+CELL/2,y:cy*CELL+CELL/2},b=biomeAt(pt.x,pt.y);
+   const edge=Math.hypot((pt.x-pond.x)/pond.rx,(pt.y-pond.y)/pond.ry);
+   if(edge<1.12||b==='water'||b==='mountain'||blockedAt(pt.x,pt.y))continue;
+   if(cx===sx&&cy===sy&&Math.hypot(pt.x-p.x,pt.y-p.y)>30)continue;
+   return pt;
+  }
+  return null
+ }
  const size=t.o?t.o.s:t.s;
  const radius=t.k==='tree'&&t.o?Math.max(40,22*(size||1)+18):
   t.k==='rock'&&t.o?Math.max(36,(size||10)+18):
@@ -3697,7 +3728,10 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
    if(preoccupy(p,mins))continue;
    p.action='Idle';continue}
   const n=nearestObj(p,next);
-  if(!n)continue;
+  if(!n){p.path=null;p.pathTarget=null;p.pathAt=0;p.pathBlockedUntil=0;
+   p.inspectTimer=0;p.action='Idle';
+   p.thought='I cannot find a reachable '+next+' right now. I will look again later.';
+   continue}
   if(!walkTo(p,n.tp,mins)){p.action='Walking to '+next;p.thought='Walking to a '+next+' to inspect it.';p.inspectTimer=0;continue}
   p.face=Math.atan2(n.tp.y-p.y,n.tp.x-p.x);p.action='Inspecting '+next;
   p.inspectTimer+=mins;
@@ -4460,22 +4494,28 @@ function startGroup(a,b,act){
   y:(pond.y+((a.known['berry bush']&&a.known['berry bush'].y!==undefined)?a.known['berry bush'].y:a.y))/2};label='resting spot'}
  group={a,b,act,target,label,phase:'travel',timer:0,talkTimer:15,speaker:a};
  for(const p of[a,b]){p.thought='Heading to the '+label+' with '+(p===a?b:a).name.split(' ')[0]+'.'}}
-function endGroup(doneText){
- if(!group)return;const{a,b,act,label}=group;
+function endGroup(doneText,success=true){
+ if(!group)return false;const{a,b}=group;group=null;
  for(const[p,other]of[[a,b],[b,a]]){
-  p.speech='';p.mood=Math.min(10,p.mood+2);
-  const r=relOf(p,other);r.friendship+=3;r.trust+=2;r.familiarity+=1;
-  p.memories.push(doneText+' with '+other.name);
-  p.thought='That was good, doing that with '+other.name.split(' ')[0]+'.';
-  refreshTabs(p)}
- group=null;convoCooldownUntil=totalGameMins+360;saveGame()}
+  p.speech='';
+  if(success){
+   p.mood=Math.min(10,p.mood+2);
+   const r=relOf(p,other);r.friendship+=3;r.trust+=2;r.familiarity+=1;
+   p.thought='That was good, doing that with '+other.name.split(' ')[0]+'.';
+  }else p.thought=doneText+'. I should choose something else.';
+  p.action='Idle';p.path=null;p.pathTarget=null;p.pathAt=0;p.pathBlockedUntil=0;
+  p.memories.push(doneText+' with '+other.name);refreshTabs(p)}
+ convoCooldownUntil=totalGameMins+360;saveGame();return true}
 function groupTick(mins){
  if(!group)return;const{a,b,act,target,label}=group;
- if(a.dead||b.dead){group=null;return}
+ if(a.dead||b.dead){const survivor=a.dead?b:a;group=null;
+  if(survivor&&!survivor.dead){survivor.speech='';survivor.action='Idle';
+   survivor.path=null;survivor.pathTarget=null;survivor.pathAt=0;survivor.pathBlockedUntil=0;
+   survivor.thought='Our trip ended before we could finish.'}return}
  if(a.food<=5||a.water<=5||b.food<=5||b.water<=5){
   const needy=a.food<=2||a.water<=2?a:b;
   needy.speech='I need to sort food and water first — sorry.';
-  endGroup('Had to cut short a trip to the '+label);return}
+  endGroup('Had to cut short a trip to the '+label,false);return}
  // talk while travelling
  group.talkTimer-=mins;
  if(group.talkTimer<=0){group.talkTimer=25;
@@ -4510,12 +4550,12 @@ function groupTick(mins){
   if(sameTarget&&atApproach(a,target,30)&&Math.hypot(b.x-target.x,b.y-target.y)<=70&&
      lineClear(b.x,b.y,target.x,target.y)&&n.t.o&&consumeBush(n.t.o)){
    for(const p of[a,b])p.inventory.Berries=(p.inventory.Berries||0)+2;
-   endGroup('Gathered berries')}else endGroup('The berries were gone')}
+   endGroup('Gathered berries')}else endGroup('The berries were gone',false)}
  else if(act==='pond'){
   if(atApproach(a,target,30)&&Math.hypot(b.x-target.x,b.y-target.y)<=70&&
      lineClear(b.x,b.y,target.x,target.y)){
    a.water=10;b.water=10;endGroup('Walked to the pond and drank')}
-  else endGroup('Could not reach the pond safely')}
+  else endGroup('Could not reach the pond safely',false)}
  else if(act==='explore'){endGroup('Explored somewhere new')}
  else endGroup('Rested')}
 function socialTick(mins){
@@ -6382,7 +6422,21 @@ function killPerson(p,cause,context){
  p.hp=Math.min(p.hp,0);
  p.dead=true;p.deathRecord=record;
  p._deathCause=cause;p._deathContext=record.context;
- p.speech='';
+ p.speech='';p.action='Dead';p.path=null;p.pathTarget=null;p.pathAt=0;
+ p.pathBlockedUntil=0;p.goapFood=null;p.fireTask=null;p.sleeping=false;p.sleepSpot=null;
+ if(group&&(group.a===p||group.b===p)){
+  const survivor=group.a===p?group.b:group.a;group=null;
+  if(survivor&&!survivor.dead){survivor.speech='';survivor.action='Idle';
+   survivor.path=null;survivor.pathTarget=null;survivor.pathAt=0;survivor.pathBlockedUntil=0;
+   survivor.thought='Our trip ended because '+p.name+' died.'}
+ }
+ const activeConvo=convo;let endedActive=false;
+ for(let i=convos.length-1;i>=0;i--){
+  const c=convos[i];if(c&&(c.a===p||c.b===p)){convo=c;endConvo(true);convos.splice(i,1);endedActive=true}
+ }
+ if(!endedActive&&activeConvo&&(activeConvo.a===p||activeConvo.b===p)){
+  convo=activeConvo;endConvo(true)}
+ convo=convos[0]||null;
  ensureDeathChronicle(p,cause,true);
  notifyFamilyOfDeath(p);
  merchantSuccession(p);
@@ -6623,7 +6677,7 @@ function animalTick(mins){
    }
    return Math.hypot(tx-a.x,ty-a.y)};
   if(a.water<=4){ // drink at whichever is nearer: river or pond shore
-   const rv=nearestRiver(a.x,a.y),pondPt={x:pond.x+pond.rx*1.15,y:pond.y};
+   const rv=nearestRiver(a.x,a.y),pondPt=targetPoint(a,{pond:true})||{x:pond.x+pond.rx*1.4,y:pond.y};
    const tp=(rv&&rv.d<Math.hypot(pondPt.x-a.x,pondPt.y-a.y))?rv:pondPt;
    moveTo(tp.x,tp.y,12);
    if(riverAt(a.x,a.y)||atApproach(a,tp,30))a.water=10;
@@ -7205,7 +7259,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=637
+const MY_BUILD=638
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
