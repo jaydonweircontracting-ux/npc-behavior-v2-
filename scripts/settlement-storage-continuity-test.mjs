@@ -82,12 +82,12 @@ try{
   const context={source:'combat',attackerId:successor.id,attackerName:successor.name,
    victimId:owner.id,victimName:owner.name,damage:100,day:1,totalMins:w.totalGameMins};
   const outcome=window.__death.killPerson(owner,'Combat',context);
-  return{outcome,dead:owner.dead,partnerBefore,successorPartnerBefore,formerPartnerId:owner.formerPartnerId,inventory:{...owner.inventory},storage:{...st.storage},
+  return{outcome,dead:owner.dead,partnerBefore,successorPartnerBefore,formerPartnerId:owner.formerPartnerId,partnerHistoryCount:(owner.partnerHistory||[]).filter(h=>h&&h.endedByDeathId===owner.id).length,inventory:{...owner.inventory},storage:{...st.storage},
    mayor:st.mayor,hutOwnerId:hut?.ownerId,formerPartnerId:owner.formerPartnerId,
    successionToId:hut?.successionToId,history:st.history.slice()};
  },{name:fixture.settlement,ownerId:fixture.ownerId,successorId:fixture.successorId,
   ownerName:fixture.ownerName,successorName:fixture.successorName});
- if(death.outcome!=='recorded'||!death.dead||death.formerPartnerId!==fixture.successorId||
+ if(death.outcome!=='recorded'||!death.dead||death.formerPartnerId!==fixture.successorId||death.partnerHistoryCount!==1||
     death.hutOwnerId!==fixture.successorId||death.successionToId!==fixture.successorId||
     death.mayor!==fixture.successorName||
     ['Wood','Berries','Bread','Wheat'].some(k=>death.inventory[k]!==2||death.storage[k]!==16))
@@ -96,13 +96,15 @@ try{
  if(!savedDeath?.ok)fail('save after owner death failed',savedDeath);
  await page.reload({waitUntil:'load'});await page.locator('#menuContinue').click();
  const afterDeathReload=await page.evaluate(({name,ownerId,successorId})=>{
+  window.__death.reconcileAllDeaths();window.__death.reconcileAllDeaths();
   const w=window.__npc(),st=w.settlements.find(s=>s.name===name),p=w.people.find(q=>q.id===ownerId);
   const hut=w.extraHuts.find(h=>h.successionResolvedFromId===ownerId);
   return{dead:p?.dead,inventory:p?.inventory,storage:st?.storage,mayor:st?.mayor,
+   partnerHistoryCount:(p?.partnerHistory||[]).filter(h=>h&&h.endedByDeathId===ownerId).length,
    hutOwnerId:hut?.ownerId,successionToId:hut?.successionToId,
    successionEvents:hut?.successionEventForId,history:st?.history};
  },{name:fixture.settlement,ownerId:fixture.ownerId,successorId:fixture.successorId});
- if(!afterDeathReload.dead||afterDeathReload.hutOwnerId!==fixture.successorId||
+ if(!afterDeathReload.dead||afterDeathReload.partnerHistoryCount!==1||afterDeathReload.successionEvents!==fixture.ownerId||afterDeathReload.hutOwnerId!==fixture.successorId||
     afterDeathReload.mayor!==fixture.successorName||
     ['Wood','Berries','Bread','Wheat'].some(k=>afterDeathReload.inventory[k]!==2||afterDeathReload.storage[k]!==16))
   fail('death and succession were not idempotent after reload',afterDeathReload);
