@@ -50,6 +50,42 @@ const telemetry = `
  // deterministic test is running. Rendering continues normally.
  updateClock=()=>{};
  const clone=x=>JSON.parse(JSON.stringify(x));
+ // In the 90-day optimized run, compare every broadphase collision result
+ // with an isolated copy passed through the exact ordered legacy scan.
+ const collisionProbeMismatches=[];
+ let collisionProbeCalls=0,collisionProbeEnabled=false;
+ function legacyCollisionProbe(p){
+  waterCollision(p);
+  if(!blockedGrid)refreshObstacleGrid();
+  for(const hh of [hut,...extraHuts])if(hh&&hh.stage>=2){
+   if(p.insideHut===hh||(p.inside&&p.insideHut&&p.insideHut.x===hh.x&&p.insideHut.y===hh.y))continue;
+   const dx=(p.x-hh.x)/58,dy=(p.y-(hh.y-10))/42,d=Math.hypot(dx,dy);
+   if(d<1&&d>0){if(Math.abs(p.x-hh.x)<20&&p.y>hh.y+5)continue;
+    p.x=hh.x+dx/d*58;p.y=hh.y-10+dy/d*42}
+  }
+  for(const f of furnaces){const d=Math.hypot(p.x-f.x,p.y-f.y),r=34;
+   if(d<r&&d>0){p.x=f.x+(p.x-f.x)/d*r;p.y=f.y+(p.y-f.y)/d*r}}
+  for(const t of trees){const d=Math.hypot(p.x-t.x,p.y-t.y),r=16*t.s+6;
+   if(d<r&&d>0){p.x=t.x+(p.x-t.x)/d*r;p.y=t.y+(p.y-t.y)/d*r}}
+  for(const r0 of rocks){if(r0.depleted)continue;const d=Math.hypot(p.x-r0.x,p.y-r0.y),rad=r0.s+6;
+   if(d<rad&&d>0){p.x=r0.x+(p.x-r0.x)/d*rad;p.y=r0.y+(p.y-r0.y)/d*rad}}
+ }
+ const broadphaseCollision=obstacleCollision;
+ obstacleCollision=function(p){
+  if(!collisionProbeEnabled)return broadphaseCollision(p);
+  collisionProbeCalls++;
+  const before={x:p.x,y:p.y},expected={...p};
+  legacyCollisionProbe(expected);
+  broadphaseCollision(p);
+  if(Math.abs(expected.x-p.x)>1e-8||Math.abs(expected.y-p.y)>1e-8){
+   if(collisionProbeMismatches.length<20)collisionProbeMismatches.push({
+    minute:totalGameMins,id:p.id||null,name:p.name||null,before,
+    expected:{x:expected.x,y:expected.y},actual:{x:p.x,y:p.y},
+    cell:{x:Math.floor(before.x/CELL),y:Math.floor(before.y/CELL)},
+    candidates:(obstacleBuckets[Math.floor(before.y/CELL)*GW+Math.floor(before.x/CELL)]||[])
+     .map(e=>({type:e.type,x:e.o.x,y:e.o.y}))});
+  }
+ };
  const founderIds=people.map(p=>p.id);
  const sample=day=>{
   const alive=people.filter(p=>!p.dead);
@@ -110,6 +146,8 @@ const telemetry = `
  };
  window.__runWorld=async(days,mode,chunk,viaUi=false)=>{
   const total=days*1440,daily=[sample(Math.floor(totalGameMins/1440))],deaths=[],trace=[];
+  collisionProbeCalls=0;collisionProbeMismatches.length=0;
+  collisionProbeEnabled=days===90&&location.pathname!=='/baseline';
   let captured=Math.floor(totalGameMins/1440),lastTraceHour=Math.floor(totalGameMins/60);
   const oldNpc=npcTick,oldKill=killPerson;
   killPerson=function(p,cause,context){
@@ -166,10 +204,12 @@ const telemetry = `
      };requestAnimationFrame(slice)
     })
    }
-  }finally{npcTick=oldNpc;killPerson=oldKill}
+  }finally{npcTick=oldNpc;killPerson=oldKill;collisionProbeEnabled=false}
   if(!viaUi)saveGame();
   const wallMs=performance.now()-start,state=snapshot(),alive=people.filter(p=>!p.dead);
-  return {days,mode,chunk,viaUi,wallMs,daily,deaths,trace,stateHash:hash(state),
+  return {days,mode,chunk,viaUi,wallMs,daily,deaths,trace,
+   collisionProbe:{calls:collisionProbeCalls,mismatches:collisionProbeMismatches},
+   stateHash:hash(state),
    stateSize:JSON.stringify(state).length,
    end:{clock:state.clock,founders:{total:founderIds.length,alive:founderIds.filter(id=>people.some(p=>p.id===id&&!p.dead)).length,
     dead:founderIds.filter(id=>people.some(p=>p.id===id&&p.dead)).length,
@@ -315,7 +355,7 @@ try{
  if(optimized90.errors.length)throw new Error('90-day optimized browser errors: '+optimized90.errors.join('; '));
  reports.push({kind:'performance-after-broadphase-90d',days:90,wallMs:new90.wallMs,hash:new90.stateHash,
   speedup:old90.wallMs/new90.wallMs,identicalState:old90.stateHash===new90.stateHash,
-  diffPaths:diffPaths(old90.state,new90.state)});
+  diffPaths:diffPaths(old90.state,new90.state),collisionProbe:new90.collisionProbe});
  console.log('FULL GENERATED-WORLD SIMULATION REPORT');
  console.log(JSON.stringify(reports.map(r=>r.kind==='wildlife-seed-73421'?{
   ...r,fullDaily:r.fullDaily.map(x=>({day:x.day,rabbit:x.rabbit,fox:x.fox,wolf:x.wolf,horse:x.horse,
