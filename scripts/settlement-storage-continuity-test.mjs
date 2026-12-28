@@ -55,12 +55,12 @@ try{
     Object.keys(expected).some(k=>fixture.transferred.storage[k]!==expected[k]))
   fail('settlement haul transfer did not conserve exact resources',fixture.transferred);
  await page.reload({waitUntil:'load'});await page.locator('#menuContinue').click();
- const transferCheck=await page.evaluate(({name,ownerId})=>{
-  const w=window.__npc(),st=w.settlements.find(s=>s.name===name),p=w.people.find(q=>q.id===ownerId);
-  window.__settlementOwnerId=ownerId;
-  return{storage:st?.storage,inventory:p?.inventory};
- },{name:fixture.settlement,ownerId:fixture.ownerId});
+ const transferCheck=await page.evaluate(({name,ownerId,successorId})=>{
+  const w=window.__npc(),st=w.settlements.find(s=>s.name===name),p=w.people.find(q=>q.id===ownerId),mate=w.people.find(q=>q.id===successorId);
+  return{storage:st?.storage,inventory:p?.inventory,partnerId:p?.partnerId,matePartnerId:mate?.partnerId};
+ },{name:fixture.settlement,ownerId:fixture.ownerId,successorId:fixture.successorId});
  if(!transferCheck.storage||!transferCheck.inventory||
+    transferCheck.partnerId!==fixture.successorId||transferCheck.matePartnerId!==fixture.ownerId||
     ['Wood','Berries','Bread','Wheat'].some(k=>transferCheck.storage[k]!==16||transferCheck.inventory[k]!==2))
   fail('storage transfer changed or duplicated after reload',transferCheck);
 
@@ -79,7 +79,7 @@ try{
   const context={source:'combat',attackerId:successor.id,attackerName:successor.name,
    victimId:owner.id,victimName:owner.name,damage:100,day:1,totalMins:w.totalGameMins};
   const outcome=window.__death.killPerson(owner,'Combat',context);
-  return{outcome,dead:owner.dead,inventory:{...owner.inventory},storage:{...st.storage},
+  return{outcome,dead:owner.dead,partnerBefore:owner.partnerId,successorPartnerBefore:successor.partnerId,formerPartnerId:owner.formerPartnerId,inventory:{...owner.inventory},storage:{...st.storage},
    mayor:st.mayor,hutOwnerId:hut?.ownerId,formerPartnerId:owner.formerPartnerId,
    successionToId:hut?.successionToId,history:st.history.slice()};
  },{name:fixture.settlement,ownerId:fixture.ownerId,successorId:fixture.successorId,
