@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0675</div>
+<div id="buildNumber">BUILD #0676</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0675 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0676 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -2763,11 +2763,24 @@ function nearestObj(p,k){const candidates=[];
   const tp=targetPoint(p,t);if(!tp)continue;
   const d=Math.hypot(tp.x-p.x,tp.y-p.y);candidates.push({t,tp,d})}
  candidates.sort((a,b)=>a.d-b.d);
- // Test paths in nearest-first order and stop at the first reachable food bush or rock.
- // Avoid running a full A* search for every boulder on every NPC tick.
+ // For food, choose the shortest reachable route among the nearest candidates.
+ if(k==='berry bush'){
+  let best=null,bestLength=Infinity;
+  for(const candidate of candidates.slice(0,16)){
+   if(atApproach(p,candidate.tp,30))return {...candidate,pathLength:0};
+   const path=findPath(p.x,p.y,candidate.tp.x,candidate.tp.y);
+   if(path.length&&path.length<bestLength){
+    best={...candidate,pathLength:path.length};bestLength=path.length;
+   }
+  }
+  return best;
+ }
+ // Rocks retain nearest-first reachability checks.
  for(const candidate of candidates){
-  if((k==='rock'||k==='berry bush')&&!atApproach(p,candidate.tp,30)&&!findPath(p.x,p.y,candidate.tp.x,candidate.tp.y).length)continue;
-  return candidate}
+  if(k==='rock'&&!atApproach(p,candidate.tp,30)&&
+     !findPath(p.x,p.y,candidate.tp.x,candidate.tp.y).length)continue;
+  return candidate
+ }
  return null}
 function waterCollision(p){
  const dx=(p.x-pond.x)/pond.rx,dy=(p.y-pond.y)/pond.ry,d=Math.hypot(dx,dy);
@@ -5368,7 +5381,7 @@ const GOAP_ACTIONS=[
  {name:'search for food',pre:s=>s.hungry,eff:{knowsBush:true},cost:5},
  {name:'rest',pre:s=>s.tired,eff:{tired:false},cost:2}];
 function goapPlan(p){
- const st={hungry:p.food<=5,thirsty:p.water<=5,
+ const st={hungry:p.food<=7,thirsty:p.water<=5,
   tired:(ensureMind(p).body?ensureMind(p).body.energy:5)<=3,
   hasFood:!!(p.inventory&&((p.inventory.Berries||0)>0||
    (p.inventory.Bread||0)>0||(p.inventory.Meat||0)>0)),
@@ -5403,7 +5416,7 @@ window.__goap=goapPlan;
 // satisfies the goal. Failed targets/timeouts discard the plan and replan.
 function goapFoodTick(p,mins){
  if(!p||p.dead||p.age<13)return false;
- if(p.food>5){if(p.goapFood)delete p.goapFood;return false}
+ if(p.food>7){if(p.goapFood)delete p.goapFood;return false}
  // When thirst is at least as urgent as hunger, let the survival branch
  // handle water before this food plan; otherwise food work can starve a thirsty NPC.
  // Defer eating for water only if drinking is actually possible (pond
@@ -5506,10 +5519,17 @@ function goapFoodTick(p,mins){
  const failures=plan&&plan.failures||0,replans=plan&&plan.replans||0;
  const goapSteps=goapPlan(p)||[];
  const preferBuy=goapSteps[0]==='buy food';
- const shopSeller=shopFood()&&shopOwner()&&wealth(p)>=
+ const bush=nearestObj(p,'berry bush');
+ const shopOwnerPerson=shopFood()&&shopOwner()&&wealth(p)>=
   Math.max(1,Math.round(marketPrice(shopFood())))&&
   !(Math.max(1,Math.round(marketPrice(shopFood())))>wealth(p)*0.8&&p.food>3)?
   shopOwner():null;
+ const shopTarget=shopOwnerPerson?{x:merchantShop.x+65,y:merchantShop.y+35}:null;
+ const shopPath=shopTarget?(atApproach(p,shopTarget,30)?[]:
+  findPath(p.x,p.y,shopTarget.x,shopTarget.y)):[];
+ const shopPathLength=shopTarget?(atApproach(p,shopTarget,30)?0:
+  shopPath.length||Infinity):Infinity;
+ const shopSeller=shopOwnerPerson&&shopPathLength<Infinity?shopOwnerPerson:null;
  const sellers=people.filter(q=>q!==p&&!q.dead&&q.age>=13&&
   (((q.inventory&&q.inventory.Berries)||0)>0||
    ((q.inventory&&q.inventory.Bread)||0)>0)&&
@@ -5517,18 +5537,18 @@ function goapFoodTick(p,mins){
    (q.inventory.Bread||0)>0?'Bread':'Berries')))&&
   !(Math.max(1,Math.round(marketPrice(
    (q.inventory.Bread||0)>0?'Bread':'Berries')))>wealth(p)*0.8&&p.food>3))
-  .sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-
-   Math.hypot(b.x-p.x,b.y-p.y));
- const bush=nearestObj(p,'berry bush');
- if(shopSeller&&preferBuy){
+  .map(q=>{
+   const target={x:q.x+30,y:q.y+18};
+   const at=atApproach(p,target,30),path=at?[]:findPath(p.x,p.y,target.x,target.y);
+   return at||path.length?{...q,_foodPathLength:at?0:path.length}:null;
+  }).filter(Boolean).sort((a,b)=>a._foodPathLength-b._foodPathLength);
+ if(shopSeller&&preferBuy&&(!bush||shopPathLength<=bush.pathLength)){
   plan={phase:'travel',source:'buy',shop:true,sellerId:shopSeller.id,
    failures,replans:replans+1,started:totalGameMins,lastX:p.x,lastY:p.y,
    lastProgressAt:totalGameMins};
   p.goapFood=plan;return goapFoodTick(p,mins)}
  // Prefer a nearby affordable individual seller; otherwise gather.
- if(sellers.length&&(preferBuy||!bush||
-  Math.hypot(sellers[0].x-p.x,sellers[0].y-p.y)<
-   Math.hypot(bush.tp.x-p.x,bush.tp.y-p.y))){
+ if(sellers.length&&(!bush||sellers[0]._foodPathLength<=bush.pathLength)){
   plan={phase:'travel',source:'buy',sellerId:sellers[0].id,
    failures,replans:replans+1,started:totalGameMins,
    lastX:p.x,lastY:p.y,lastProgressAt:totalGameMins};
@@ -5791,7 +5811,7 @@ function bodyTick(p,mins){
    Object.keys(p.known).length<7?'to understand this place':'a good life here'};
  // competing independent goals, scored from real state
  const goals=[];
- if(p.food<=6)goals.push({goal:'Find food',score:11-p.food});
+ if(p.food<=7)goals.push({goal:'Find food',score:11-p.food});
  if(p.water<=6)goals.push({goal:'Find water',score:11-p.water});
  if(b.body.energy<=5)goals.push({goal:'Rest and sleep',score:11-b.body.energy});
  if(e.loneliness>=5)goals.push({goal:'Find company',score:e.loneliness});
@@ -7763,7 +7783,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=675
+const MY_BUILD=676
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
