@@ -89,6 +89,7 @@ const requiredMarkers = [
   'blockedGrid=null;obstacleBuckets=null;obstacleCheckedAt=-1;',
   'const savedAt=window.__loadedSaveAt','p.pathTarget={x:tp.x,y:tp.y}',
   'p.pathAt=totalGameMins','const start=!blockedAt(sx,sy)?{cx:startCx,cy:startCy}:nearestFreeCell(startCx,startCy);',
+  'function fineGridPath(sx,sy,tx,ty,cacheKey){','if(!found)return fineGridPath(sx,sy,tx,ty,cacheKey);',
   'if(!lineClear(from.x,from.y,pts[i].x,pts[i].y))return[];','Number.isFinite(p.sleepStart)?p.sleepStart:totalGameMins',
   'p.pathBlockedUntil=0;p.lastPos=null;p.lastPosAt=totalGameMins;p.stuck=0',
   'eventQueue,eventSeq','executedEvents:[...executedEvents]',
@@ -245,6 +246,12 @@ if (process.argv.includes('--self-test')) {
   if (!auditRuntime(endpointRegression).some(x => x === 'missing sentinel: ' + endpointMarker)) {
     console.error('SELF-TEST FAILED: blocked path endpoint regression accepted'); process.exitCode = 1;
   } else console.log('SELF-TEST PASS: missing blocked-endpoint rejection sentinel rejected');
+
+  const fineGridMarker = requiredMarkers.find(marker => marker.startsWith('if(!found)return fineGridPath('));
+  const fineGridRegression = source.replace(fineGridMarker,'if(!found)return[];');
+  if (!auditRuntime(fineGridRegression).some(x => x === 'missing sentinel: ' + fineGridMarker)) {
+    console.error('SELF-TEST FAILED: fine-grid fallback removal accepted'); process.exitCode = 1;
+  } else console.log('SELF-TEST PASS: fine-grid fallback is protected');
 
   const shorelineStartMarker = requiredMarkers.find(marker => marker.startsWith('const start=!blockedAt(sx,sy)?'));
   const shorelineRegression = source.replace(shorelineStartMarker,'const start=nearestFreeCell(startCx,startCy);');
