@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0578</div>
+<div id="buildNumber">BUILD #0579</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0578 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0579 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -464,10 +464,10 @@ function societyTick(mins){
   chronicleEvent(lead.name+' became leader of the settlement');
   lead.memories.push('Became leader and mayor of the settlement')}
  if(adults.length>=10&&simRandom('society')<mins/1440*0.1){
-  const a=adults[Math.floor(Math.random()*adults.length)];
-  const b=adults[Math.floor(Math.random()*adults.length)];
-  if(a!==b&&(a.gold||0)>=3){a.gold-=3;b.gold=(b.gold||0)+3;
-   a.memories.push('Traded with '+b.name+' at the market')}}
+  const a=adults[Math.floor(Math.random()*adults.length)],b=adults[Math.floor(Math.random()*adults.length)];
+  if(a!==b&&(a.inventory['Silver coin']||0)>=3){a.inventory['Silver coin']-=3;if(!a.inventory['Silver coin'])delete a.inventory['Silver coin'];
+   b.inventory['Silver coin']=(b.inventory['Silver coin']||0)+3;
+   a.memories.push('Shared three silver coins with '+b.name);b.memories.push('Received three silver coins from '+a.name)}}
  if(Math.random()<mins/1440*0.05&&adults.length>=4){
   const a=adults[Math.floor(Math.random()*adults.length)];
   a.thought='I wonder what watches over this land.';
@@ -931,6 +931,8 @@ const priceCache={};
 function marketPrice(item){
  const base=ITEM_VALUE[item]||2;
  let supply=(stockpile[item]||0);
+ if(typeof merchantShop!=='undefined'&&merchantShop&&merchantShop.stock)supply+=(merchantShop.stock[item]||0);
+ if(typeof settlements!=='undefined')for(const st of settlements)supply+=(st.storage&&st.storage[item])||0;
  for(const q of people)if(!q.dead)supply+=(q.inventory&&q.inventory[item])||0;
  const demand=people.filter(q=>!q.dead).length;
  const raw=base*Math.max(0.5,Math.min(3,demand/Math.max(1,supply)));
@@ -939,41 +941,50 @@ function marketPrice(item){
   const prev=c?c.price:raw;
   priceCache[item]={day,price:Math.max(prev*0.8,Math.min(prev*1.2,raw))}}
  return Math.round(priceCache[item].price*10)/10}
+function migrateLegacyGold(p){
+ if(!p||!Number.isFinite(p.gold)||p.gold<=0)return 0;
+ const amount=Math.floor(p.gold);if(!amount)return 0;
+ p.inventory=p.inventory||{};
+ p.inventory['Silver coin']=(p.inventory['Silver coin']||0)+amount;
+ p.gold-=amount;return amount
+}
+function currencySelection(inv,target,allowed){
+ if(target===0)return{};
+ const dp=Array(target+1).fill(null);dp[0]=[];
+ for(const item of allowed){
+  const value=({ 'Silver coin':1,'Gold coin':3,'Silver chunk':10,'Gold chunk':25})[item];
+  const count=Math.min(Math.floor(inv[item]||0),Math.floor(target/value));
+  for(let n=0;n<count;n++)for(let v=target;v>=value;v--)
+   if(dp[v]===null&&dp[v-value]!==null)dp[v]=dp[v-value].concat(item);
+ }
+ if(dp[target]===null)return null;
+ const selected={};for(const item of dp[target])selected[item]=(selected[item]||0)+1;
+ return selected
+}
 function wealth(p){const i=p.inventory||{};
  return (i['Gold chunk']||0)*25+(i['Silver chunk']||0)*10+
-  (i['Gold coin']||0)*3+(i['Silver coin']||0)+(p.gold||0)}
+  (i['Gold coin']||0)*3+(i['Silver coin']||0)}
 function pay(buyer,seller,amount){
+ if(!buyer||!seller||buyer===seller||!Number.isSafeInteger(amount)||amount<1)return false;
+ buyer.inventory=buyer.inventory||{};seller.inventory=seller.inventory||{};
  const bi=buyer.inventory,si=seller.inventory;
- // atomic: validate full payment+change possible before mutating
- {const sim={...bi},ssim={...si};let l=amount;
-  const g=(item,val)=>{while(l>=val&&(sim[item]||0)>0){sim[item]--;ssim[item]=(ssim[item]||0)+1;l-=val}};
-  g('Silver coin',1);g('Gold coin',3);g('Silver chunk',10);g('Gold chunk',25);
-  if(l>0){const over=(sim['Silver chunk']||0)>0?['Silver chunk',10]:
-    (sim['Gold chunk']||0)>0?['Gold chunk',25]:null;
-   if(!over)return false;
-   sim[over[0]]--;ssim[over[0]]=(ssim[over[0]]||0)+1;l-=over[1];
-   let ch=-l;
-   while(ch>=1&&(ssim['Silver coin']||0)>0){ssim['Silver coin']--;sim['Silver coin']=(sim['Silver coin']||0)+1;ch--}
-   /* overpay accepted as agreed chunk price when no change exists */}
-  if(l>0)return false}
- let left=amount;
- const give=(item,val)=>{while(left>=val&&(bi[item]||0)>0){
-  bi[item]--;if(!bi[item])delete bi[item];
-  si[item]=(si[item]||0)+1;left-=val}};
- give('Silver coin',1);give('Gold coin',3);
- give('Silver chunk',10);give('Gold chunk',25);
- const over=(bi['Silver chunk']||0)>0?['Silver chunk',10]:
-  (bi['Gold chunk']||0)>0?['Gold chunk',25]:null;
- if(left>0&&over){ // overpay with chunk, seller makes change if able
-  bi[over[0]]--;if(!bi[over[0]])delete bi[over[0]];
-  si[over[0]]=(si[over[0]]||0)+1;left-=over[1];
-  let change=-left;
-  while(change>=1&&(si['Silver coin']||0)>0){si['Silver coin']--;
-   if(!si['Silver coin'])delete si['Silver coin'];
-   bi['Silver coin']=(bi['Silver coin']||0)+1;change--}}
- return left<=0}
+ const maxChange=Math.min(1000,(si['Silver coin']||0)+(si['Gold coin']||0)*3);
+ let payment=null,change=null;
+ for(let extra=0;extra<=maxChange;extra++){
+  const p=currencySelection(bi,amount+extra,['Gold chunk','Silver chunk','Gold coin','Silver coin']);
+  if(!p)continue;
+  const c=currencySelection(si,extra,['Gold coin','Silver coin']);
+  if(c){payment=p;change=c;break}
+ }
+ if(!payment)return false;
+ for(const[item,n]of Object.entries(payment)){bi[item]-=n;if(!bi[item])delete bi[item];si[item]=(si[item]||0)+n}
+ for(const[item,n]of Object.entries(change||{})){si[item]-=n;if(!si[item])delete si[item];bi[item]=(bi[item]||0)+n}
+ return true}
 function tradeItem(buyer,seller,item){
- if(buyer===seller||buyer.dead||seller.dead)return false;
+ if(!buyer||!seller||buyer===seller||buyer.dead||seller.dead||
+  !Number.isFinite(buyer.x)||!Number.isFinite(buyer.y)||
+  !Number.isFinite(seller.x)||!Number.isFinite(seller.y)||
+  Math.hypot(buyer.x-seller.x,buyer.y-seller.y)>100)return false;
  if(!seller.inventory||!(seller.inventory[item]>0))return false;
  const price=Math.max(1,Math.round(marketPrice(item)));
  if(wealth(buyer)<price)return false;
@@ -1403,6 +1414,7 @@ function ensurePerson(p){
  p.skills=p.skills||{};p.recipes=p.recipes||[];
  p.equipped=p.equipped||{};p.stats=p.stats||{};
  if(p.gold===undefined)p.gold=0;
+ migrateLegacyGold(p);
  if(p.xp===undefined)p.xp=0;
  if(p.mood===undefined)p.mood=0;
  if(p.gender!=='Male'&&p.gender!=='Female')
@@ -3325,7 +3337,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
         p.inventory['Wood axe']?'wood axe':'fists');
       if(target.hp<=0){
        p.speech=wolf?'I killed the wolf!':'Got the '+target.kind+'!';
-       p.memories.push('Killed a '+target.kind);gainXp(p,'Attack',15);p.gold=(p.gold||0)+3;
+       p.memories.push('Killed a '+target.kind);gainXp(p,'Attack',15);p.inventory['Silver coin']=(p.inventory['Silver coin']||0)+3;
        if(!wolf){p.inventory.Meat=(p.inventory.Meat||0)+2;p.food=10}
        chronicleEvent(p.name+' killed a '+target.kind)}}
      continue}}
@@ -6401,7 +6413,7 @@ function readBookTick(p,mins){
   return true}
  return false}
 function renderSkills(p){
- let h='<b>Skills</b> · Gold '+(p.gold||0)+
+ let h='<b>Skills</b> · Wealth '+wealth(p)+
   ' · Books read '+(p.booksRead||0)+' · Written '+(p.booksWritten||0)+'<br>';
  if(p.reading)h+='Reading: '+escLearn(p.reading.book.title)+' ('+
   Math.floor(p.reading.pagesRead||0)+'/'+p.reading.book.pages+' pages)<br>';
@@ -6552,7 +6564,7 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
   if(bak)s=JSON.parse(bak);else return}
  if(!s||!Array.isArray(s.people)||s.people.length<2)return;
  if((s.schema||1)<SAVE_SCHEMA)s.schema=SAVE_SCHEMA; // migrate legacy saves; absent scheduler/shop fields default safely
- people=s.people;people.forEach(ensureSocial);
+ people=s.people;people.forEach(p=>{ensureSocial(p);migrateLegacyGold(p)});
  gameMinutes=s.gameMinutes;gameDay=s.gameDay;totalGameMins=s.totalGameMins||0;
  // v1/v2 saves have no settlementAcc; start their scheduler remainder at zero.
  settlementAcc=(typeof s.settlementAcc==='number'&&Number.isFinite(s.settlementAcc))?
@@ -6700,7 +6712,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=578;
+const MY_BUILD=579;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}

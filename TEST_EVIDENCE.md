@@ -1160,3 +1160,20 @@ V8 synthetic microbenchmark (old scan vs production path, deterministic 4,400×3
 | 1,000 | 5,322 | 3,034 | 492 | 6.17× |
 
 The benchmark motivated and includes the 64-adult threshold: small founder/small-village populations retain the original nested loop, while larger communities use spatial queries. These are isolated social-pair microbenchmarks, not whole-world 1d/7d/30d/1y browser timings. Live profiling and long-run browser measurements remain pending. No Pages deployment or Muse acceptance claimed.
+
+
+## BUILD #0579 — physical currency and trade integrity
+
+Parent HEAD: 9e1dee787af8380ebaed65ec1d734034dc7a9856
+
+Rebased on concurrent #0578 biome collision/workforce fix; that fix is preserved.
+
+Foundation defects fixed:
+- Legacy numeric `p.gold` was counted as spendable wealth but `pay()` could not debit it. Migrated old balances into carried Silver coins, removed the phantom wallet from wealth calculations, and changed combat rewards to physical Silver coins. Skills UI displays total carried wealth.
+- Replaced permissive chunk overpay with bounded denomination selection. Trades prefer exact payment; chunk overpay is accepted only when seller can return exact difference in Gold/Silver coins. Payment/change validates before either inventory mutates.
+- Person-to-person trade requires valid positions and both actors within 100 world-pixels.
+- Market supply pricing counts merchant stock and settlement storage as well as communal stockpile and carried goods.
+- Replaced fake `p.gold`-only market transfers with actual carried Silver coin gifts; no longer labels a currency-only transfer as a market trade.
+- Legacy wallet migration runs for newly normalized people and old saves. Save schema unchanged; migrated balances persist in inventory.
+
+Verification: both embedded JavaScript blocks compile; source audit confirms migration, physical combat reward, proximity gate, exact bounded change and pricing supply coverage. Deterministic currency fixtures still to run. No live browser/Muse/deployment claim.
