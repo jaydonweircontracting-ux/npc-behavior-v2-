@@ -2357,3 +2357,42 @@ Limits:
 - Extracted restore functions and JSON fixtures were executed; this is not live browser simulation.
 - The fix guards restored active conversations and group outings. Ordinary caregiving, teaching/help target selection already filters dead NPCs at selection and execution time; Muse should verify this in-world, including family ties spanning multiple generations.
 - No Muse acceptance claimed.
+
+## BUILD #0655 — caregiving lineage validation and surviving-parent reassignment
+
+Confirmed defects:
+- Infant care selected only the female parent for food/water support. If the mother died while the father survived, the infant could still be carried/reassigned to the father but could not receive the existing caregiver feed/drink action from him.
+- A saved `carriedBy` reference was accepted for any living NPC, even if that NPC was not the infant's parent. The infant was then repositioned to that unrelated NPC.
+- Older-child feeding trusted a parent's `childIds` list without confirming the child's authoritative `parentIds` lineage edge.
+
+Fix:
+- Added `isLivingParentOf(parent, child)`, requiring both people alive with positive HP and the child's stable parentIds link to the caregiver.
+- Infant caregiver selection now chooses the nearest living linked parent regardless of gender, allowing the surviving father or mother to resume care after the other parent dies.
+- A carriedBy reference is retained only when it resolves to a living, valid parent; stale/dead/unrelated carriers are cleared before position-follow logic.
+- Infant feeding/drinking still requires the existing physical `atApproach` check and caregiver resources. No remote/instant feeding was introduced.
+- Older-child berry feeding now requires the same living parent-child lineage check and existing physical approach gate.
+- The existing carried-child visual attachment remains for a valid parent; invalid carrier references cannot teleport the child to unrelated NPC coordinates.
+- Parent/child lineage arrays and historical records are not rewritten or deleted.
+
+Verification:
+- 12/12 executable assertions against extracted production functions/blocks passed:
+  1. surviving father is selected and provides infant food/water after mother death;
+  2. satisfied infant needs do not trigger a duplicate feed/drink transaction on the next tick;
+  3. unrelated living carrier is rejected and child coordinates remain unchanged;
+  4. dead carrier reference is cleared;
+  5. valid parent-child lineage is accepted;
+  6. stale childIds alone cannot authorize caregiving;
+  7. dead child is rejected;
+  8. dead parent is rejected;
+  9. lineage survives JSON round-trip;
+  10. valid parent feeds older child once;
+  11. satisfied older child is not fed again;
+  12. mismatched lineage cannot authorize older-child feeding.
+- Build header, menu and `MY_BUILD` re-fetched from main and confirmed #0655.
+- No CI statuses reported.
+
+Limits:
+- These are executable extracted-production-function tests with deterministic fixtures, not a live browser simulation.
+- The approach checks were exercised with a deterministic proximity stub; in-world line-of-sight/pathfinding remains for Muse to verify.
+- A valid parent's carried-child visual attachment is intentionally retained; this fix prevents stale or unrelated carriers from causing repositioning.
+- No Muse acceptance claimed.
