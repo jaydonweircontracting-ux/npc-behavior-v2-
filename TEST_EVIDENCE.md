@@ -1603,3 +1603,30 @@ Verification:
 - HUD, menu and runtime build markers all report #0609 — PASS.
 
 Limits: deterministic extracted-branch tests and JavaScript compilation only. Not a full live-world/browser or save/load test. Muse must verify real in-world conversations and relationship effects. CI and Muse acceptance are not claimed.
+
+
+## BUILD #0610 — use the recipient's reciprocal relationship record in dialogue
+
+Parent main HEAD: `49971f45459724ff7b5ff35780d03a0fd9a1e96e`.
+
+Confirmed defect: several lines spoken by NPC B were derived from NPC A's relationship record (`ra`) rather than B's own reciprocal record (`rb`). Specifically, B could claim they remembered A's last topic when B's own memory recorded a different topic or none; B's invitation acceptance was scored using A's friendship/trust/tension; and B's closing hostile response was triggered by A's tension. Divergent/legacy relationship records could therefore make B's dialogue contradict B's own relationship state.
+
+Fix:
+- Added `relationshipReplyContext(rb)` to derive B's remembered topic, hostility and invitation acceptance from B's own record.
+- B's repeat-meeting line now recalls only B's own recorded last topic; if B has no topic, it uses a neutral greeting.
+- B's invitation decision uses B's friendship, trust and tension plus B's own sociability/kindness.
+- B's closing response checks B's own tension.
+- A's dialogue continues to use A's record; completed-conversation symmetric progression remains unchanged.
+- HUD, menu and runtime build identity advanced to #0610.
+- No economy or feature expansion.
+
+Verification against committed source:
+- Both embedded JavaScript blocks compile — 2/2 PASS.
+- Extracted actual `relationshipReplyContext()` helper: recipient's remembered topic is selected independently from initiator's topic — PASS.
+- Recipient hostility follows recipient's own tension, not initiator's — PASS.
+- Recipient invitation acceptance changes with recipient's own friendship/trust/tension — PASS.
+- Dialogue call sites verified to use reciprocal response context — PASS.
+- HUD, menu, `MY_BUILD` and `window.__AG_BUILD` aligned to #0610 — PASS.
+- Total: 6/6 source/compile/helper checks PASS.
+
+Limits: deterministic helper fixtures and source/compile checks, not a full browser/world simulation. Muse must verify live asymmetric/legacy relationship states, reciprocal topic recall, invitation acceptance, hostile responses, save/load and normal symmetric relationships. CI and Muse acceptance are not claimed.
