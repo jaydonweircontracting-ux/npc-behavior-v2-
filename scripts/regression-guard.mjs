@@ -112,6 +112,7 @@ const requiredMarkers = [
   'window.__settlementAudit=()=>({haulTick,tradeTick});',
   'const partnerId=deceased.partnerId||\n   (deceased.formerPartnerDeathId===deceased.id?deceased.formerPartnerId:null);',
   'person.formerPartnerDeathId=deceased.id;',
+  'const spouseId=deceased.partnerId||\n  (deceased.formerPartnerDeathId===deceased.id?deceased.formerPartnerId:null);',
   'survivor.formerPartnerDeathId=deceased.id;',
   'person.formerPartnerId=other.id;person.formerPartnerName=other.name;',
   'site.deliveredWood+=load;site.lastDeliveryAt=totalGameMins;',
