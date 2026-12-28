@@ -452,3 +452,10 @@ Parent #0530 74852e2. Horse+10 wood builds cart (+40 carry).
 Mayor collects daily silver-coin tax from wealthy. Guards/soldiers
 eat upkeep bread daily (Cossacks lesson). REA third run exit 0.
 ECON + PASTIME PASS.
+
+## BUILD #0532 — Visual overhaul + stabilize
+
+Parent #0531 2086411. Clock panel compact 3-col (was half screen),
+animals scaled down, GOAP plan computed in brainTick, horse
+approach task before feeding. Screenshot verified headless.
+Pastime PASS.

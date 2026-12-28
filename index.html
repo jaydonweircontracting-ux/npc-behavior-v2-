@@ -10,11 +10,11 @@
 canvas{display:block;width:100%;height:100%;touch-action:none}
 
 #buildNumber{position:fixed;top:14px;right:14px;z-index:5;padding:8px 11px;border:1px solid #e7f2df35;border-radius:10px;background:#183b2bd9;box-shadow:0 5px 20px #10271955;backdrop-filter:blur(10px);font:650 11px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.08em;color:#e6f2df;pointer-events:none}
-#worldClock{position:fixed;top:14px;left:14px;z-index:5;pointer-events:auto;cursor:pointer;padding:10px 14px;border:1px solid #e7f2df35;border-radius:13px;background:#183b2bd9;box-shadow:0 5px 20px #10271955;backdrop-filter:blur(10px);font-size:13px;line-height:1.35;color:#f5f8ec}
+#worldClock{width:238px;position:fixed;top:14px;left:14px;z-index:5;pointer-events:auto;cursor:pointer;padding:10px 14px;border:1px solid #e7f2df35;border-radius:13px;background:#183b2bd9;box-shadow:0 5px 20px #10271955;backdrop-filter:blur(10px);font-size:13px;line-height:1.35;color:#f5f8ec}
 #worldClock .date{font-weight:650;letter-spacing:.01em}
 #worldClock .time{font-variant-numeric:tabular-nums;color:#dcebd4;font-size:12px;margin-top:2px}
-#timeSkips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:9px;pointer-events:auto}
-#timeSkips button{border:1px solid #dcebd433;border-radius:7px;background:#315b40;color:#f4f7ef;padding:7px 9px;min-height:44px;font:600 11px system-ui;white-space:nowrap;cursor:pointer}
+#timeSkips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:9px;pointer-events:auto}
+#timeSkips button{border:1px solid #dcebd433;border-radius:7px;background:#315b40;color:#f4f7ef;padding:5px 4px;min-height:36px;font:600 11px system-ui;white-space:nowrap;cursor:pointer}
 #boardUi>button{min-width:44px;min-height:44px;font-size:16px}
 #timeSkips button:active{background:#527e56;transform:scale(.97)}
 @media(max-width:560px){#buildNumber{top:10px;right:10px;padding:7px 9px;font-size:10px}#worldClock{top:10px;left:10px;padding:8px 11px;font-size:12px}#timeSkips button{padding:7px 6px;font-size:10px}}
@@ -34,9 +34,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0531</div>
+<div id="buildNumber">BUILD #0532</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0531</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0532</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -1784,7 +1784,7 @@ function draw(){
    if(age>=2){ctx.fillStyle='#e8c14a';ctx.beginPath();
     ctx.ellipse(c.x+i*6,c.y+2-hgt,3,6,0,0,7);ctx.fill()}}}
  for(const a of animals){
-  const sc=a.kind==='horse'?2.2:a.kind==='rabbit'?((a.age!==undefined&&a.age<1)?0.3:0.55):((a.age!==undefined&&a.age<1)?0.8:1.45);
+  const sc=a.kind==='horse'?1.8:a.kind==='rabbit'?((a.age!==undefined&&a.age<1)?0.3:0.55):((a.age!==undefined&&a.age<1)?0.65:1.1);
   const col=a.kind==='horse'?'#7a4a2a':a.kind==='wolf'?'#5a5a66':a.kind==='fox'?'#d97a2c':'#cfc8bc';
   const dark=a.kind==='wolf'?'#3f3f49':a.kind==='fox'?'#a85a1c':'#a39a8c';
   const bob=Math.sin(performance.now()/180+a.x)*1.2;
@@ -3997,6 +3997,7 @@ function brainTick(p,mins){
      started:totalGameMins,replans:(b.plan?b.plan.replans||0:0)+1};
    else b.plan.utility=Math.round(top[1]*10)/10;
   }else if(b.plan&&top[1]<=0.5)b.plan=null;
+  b.goap=goapPlan(p);
   if(p.food<=5&&wealth(p)>=1&&!(p.inventory.Berries>0)){
    const seller=people.find(q=>q!==p&&!q.dead&&q.age>=13&&
     (q.inventory&&q.inventory.Berries>=3)&&
@@ -4005,7 +4006,11 @@ function brainTick(p,mins){
     p.speech='Thank you. A fair trade.';seller.speech='Pleasure doing business.'}}
   {const horse=animals.find(a=>a.kind==='horse'&&a.hp>0&&!a.owner&&
     Math.hypot(a.x-p.x,a.y-p.y)<120);
-   if(horse&&p.age>=13&&(p.inventory.Berries||0)>0&&p.food>5){
+   if(horse&&p.age>=13&&(p.inventory.Berries||0)>0&&p.food>5&&
+    Math.hypot(horse.x-p.x,horse.y-p.y)>60){
+    p.action='Approaching a wild horse slowly';
+    walkTo(p,{x:horse.x+30,y:horse.y},360)}
+   else if(horse&&p.age>=13&&(p.inventory.Berries||0)>0&&p.food>5){
     p.inventory.Berries--;if(!p.inventory.Berries)delete p.inventory.Berries;
     horse.trust=(horse.trust||0)+1;p.action='Feeding a wild horse';
     p.thought='Easy now. I am not going to hurt you.';
@@ -4930,7 +4935,7 @@ document.getElementById('savesClose').addEventListener('click',()=>
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
-// ===== central death lifecycle (BUILD #0531) =====
+// ===== central death lifecycle (BUILD #0532) =====
 // One transition owns death: validated killPerson -> immutable record ->
 // exactly-one chronicle entry -> exactly-once family notification.
 // Outcomes: 'invalid' (no mutation), 'already_recorded' (first event wins),
@@ -5720,7 +5725,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=531;
+const MY_BUILD=532;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
