@@ -92,7 +92,9 @@ const requiredMarkers = [
   // Family/death/succession and interaction integrity.
   'if(!childSpawn)return null','chronicleHasDeath(p,cause)',
   'successionResolvedFromId','vacancyRecordedForId','familyAccessIds',
-  'child.parentIds','teacher.hp<=0','speaker.hp<=0','speaker.dead||speaker.hp<=0'
+  'child.parentIds','teacher.hp<=0','speaker.hp<=0','speaker.dead||speaker.hp<=0',
+  // NPC separation must re-resolve terrain collisions after every relaxation pass.
+  'for(const p of alive)obstacleCollision(p);\n }};\n relax(24);\n relax(8);'
 ];
 
 export function countDeclaredFunctions(text) {
@@ -199,6 +201,12 @@ if (process.argv.includes('--self-test')) {
   if (!auditRuntime(damaged).some(x => x === 'missing sentinel: ' + sentinel)) {
     console.error('SELF-TEST FAILED: missing sentinel accepted'); process.exitCode = 1;
   } else console.log('SELF-TEST PASS: missing sentinel rejected');
+
+  const movementMarker = requiredMarkers[requiredMarkers.length-1];
+  const movementRegression = source.replace(movementMarker,'/* terrain correction removed */');
+  if (!auditRuntime(movementRegression).some(x => x === 'missing sentinel: ' + movementMarker)) {
+    console.error('SELF-TEST FAILED: separation terrain-collision regression accepted'); process.exitCode = 1;
+  } else console.log('SELF-TEST PASS: missing post-separation terrain correction rejected');
 
   const badIdentity = source.replace(/const MY_BUILD\s*=\s*\d+/, 'const MY_BUILD=0');
   if (!auditRuntime(badIdentity).some(x => x.startsWith('build identity mismatch:'))) {
