@@ -1,0 +1,57 @@
+#!/usr/bin/env node
+// Runtime save/reload continuity audit using the shipped game and actual offline catch-up.
+import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
+import { chromium } from 'playwright';
+const html=readFileSync('index.html','utf8');
+const anchor='\n})();\n\nconst MY_BUILD=';
+const telemetry=String.raw\`
+ updateClock=()=>{};
+ const cp=x=>JSON.parse(JSON.stringify(x));
+ const state=()=>{const ps=cp(people);for(const p of ps)for(const k of['_shownAction','_actionAt','_shownMono','_monoAt','_shownSpeech','_speechAt','_px','_py','_rx','_ry','speechUntil'])delete p[k];
+ return{clock:{gameMinutes,gameDay,totalGameMins,simRemainder,settlementAcc},people:ps,animals:cp(animals),trees:cp(trees),rocks:cp(rocks),bushes:cp(bushes),crops:cp(crops),mines:cp(mines),hut:cp(hut),extraHuts:cp(extraHuts),furnaces:cp(furnaces),campfires:cp(campfires),beds:cp(beds),stockpile:cp(stockpile),weather:cp(weather),chronicle:cp(chronicle),pathWear:cp(pathWear),eventQueue:cp(eventQueue),executedEvents:[...executedEvents],rngStates:cp(rngStates)}};
+ const hash=x=>{const s=JSON.stringify(x);let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(16)};
+ const geometry=()=>({trees:trees.map(t=>[t.x,t.y,t.s,t.sapling||false,t.depleted||false]),rocks:rocks.map(r=>[r.x,r.y,r.s,r.depleted||false,r.infinite||false]),bushes:bushes.map(b=>[b.x,b.y,b.berries,b.depleted||false,b.regrowAt||0]),hut:cp(hut),extraHuts:cp(extraHuts),furnaces:cp(furnaces),mines:cp(mines)});
+ const cache=()=>{const wasNull=blockedGrid===null&&obstacleBuckets===null;refreshObstacleGrid();const a=people.find(p=>!p.dead),b=people.find(p=>!p.dead&&p!==a);let pathLength=0;if(a&&b)pathLength=findPath(a.x,a.y,b.x+180,b.y+130).length;return{wasNull,gridReady:blockedGrid instanceof Uint8Array&&blockedGrid.length===GW*GH,bucketsReady:Array.isArray(obstacleBuckets)&&obstacleBuckets.length===GW*GH,blockedSig,pathCacheSize:pathCache.size,bucketEntries:obstacleBuckets?.reduce((n,x)=>n+x.length,0)||0,pathLength}};
+ window.__saveLoadAudit={state,hash:()=>hash(state()),geometry,cache,save:()=>saveGame(),offlineMins:()=>window.__offlineMins,
+ advance:async mins=>{let done=0;await new Promise(resolve=>{const slice=()=>{const t=performance.now();while(done<mins&&performance.now()-t<8){const n=Math.min(5,mins-done);advanceTime(n,'offline');done+=n}if(done<mins)requestAnimationFrame(slice);else resolve()};requestAnimationFrame(slice)});return done}};
+\`;
+if(html.split(anchor).length!==2)throw new Error('Runtime instrumentation anchor missing');
+const instrumented=html.replace(anchor,'\n'+telemetry+anchor);
+const server=createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(instrumented)});
+await new Promise(r=>server.listen(4173,'127.0.0.1',r));
+let browser;
+async function boot(){const context=await browser.newContext();await context.addInitScript(()=>{localStorage.clear();localStorage.setItem('npcWorldSeed','73421')});const page=await context.newPage();page.setDefaultTimeout(180000);const errors=[];page.on('pageerror',e=>errors.push(String(e)));await page.goto('http://127.0.0.1:4173',{waitUntil:'load'});await page.waitForFunction(()=>window.__saveLoadAudit&&window.__menuOpen!==undefined);if(await page.evaluate(()=>window.__menuOpen!==false))await page.locator('#menuContinue').click();await page.waitForFunction(()=>window.__menuOpen===false);return{context,page,errors}}
+const diff=(a,b,limit=20)=>{const out=[];const walk=(x,y,p)=>{if(out.length>=limit||Object.is(x,y))return;if(!x||!y||typeof x!=='object'||typeof y!=='object'||Array.isArray(x)!==Array.isArray(y)){out.push(p||'<root>');return}for(const k of new Set([...Object.keys(x),...Object.keys(y)])){if(out.length>=limit)break;walk(x[k],y[k],p?p+'.'+k:k)}};walk(a,b,'');return out};
+try{
+ browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ const reload=await boot();
+ const first=await reload.page.evaluate(async()=>{await window.__saveLoadAudit.advance(1440);const save=window.__saveLoadAudit.save();return{save,geometry:window.__saveLoadAudit.geometry()}});
+ if(!first.save?.ok)throw new Error('First save failed: '+JSON.stringify(first.save));
+ await reload.page.evaluate(n=>{const k='npc-behavior-v2-save',s=JSON.parse(localStorage.getItem(k));s.savedAt=Date.now()-((n-10)/1.5*1000);localStorage.setItem(k,JSON.stringify(s))},1440);
+ await reload.page.reload({waitUntil:'load'});
+ await reload.page.waitForFunction(()=>window.__saveLoadAudit&&Number.isFinite(window.__saveLoadAudit.offlineMins()));
+ const actualOffline=await reload.page.evaluate(()=>window.__saveLoadAudit.offlineMins());
+ const cacheWasInvalidated=await reload.page.evaluate(()=>window.__saveLoadAudit.cache().wasNull);
+ const restoredGeometry=await reload.page.evaluate(()=>window.__saveLoadAudit.geometry());
+ await reload.page.waitForFunction(()=>window.__menuOpen!==false);
+ await reload.page.locator('#menuContinue').click();
+ await reload.page.waitForFunction(()=>!window.__skippingNow&&document.getElementById('liveMsg').textContent.startsWith('While you were away ('),{timeout:180000});
+ const after=await reload.page.evaluate(()=>({state:window.__saveLoadAudit.state(),cache:window.__saveLoadAudit.cache(),save:window.__saveLoadAudit.save(),hash:window.__saveLoadAudit.hash()}));
+ if(reload.errors.length)throw new Error('Reload browser errors: '+reload.errors.join('; '));
+ const geometryDiff=diff(first.geometry,restoredGeometry),cacheValid=cacheWasInvalidated&&after.cache.gridReady&&after.cache.bucketsReady;
+ const uninterrupted=await boot();
+ const reference=await uninterrupted.page.evaluate(async n=>{await window.__saveLoadAudit.advance(1440);const saved=window.__saveLoadAudit.save();await window.__saveLoadAudit.advance(n);const finalSave=window.__saveLoadAudit.save();return{saved,finalSave,state:window.__saveLoadAudit.state(),hash:window.__saveLoadAudit.hash()}},actualOffline);
+ if(uninterrupted.errors.length)throw new Error('Uninterrupted browser errors: '+uninterrupted.errors.join('; '));
+ const paths=diff(reference.state,after.state),identical=reference.hash===after.hash;
+ const report={kind:'save-load-continuity',build:Number(html.match(/const MY_BUILD\s*=\s*(\d+)/)?.[1]||0),offlineMinutes:actualOffline,
+ uninterruptedHash:reference.hash,reloadHash:after.hash,identical,diffPaths:paths,
+ geometry:{generatedVsRestoredIdentical:geometryDiff.length===0,diffPaths:geometryDiff},
+ caches:{invalidatedBeforeRebuild:cacheWasInvalidated,rebuilt:cacheValid,...after.cache},
+ saves:{first:first.save,afterReload:after.save,uninterrupted:reference.finalSave},
+ finalClock:{uninterrupted:reference.state.clock,reloaded:after.state.clock}};
+ console.log('SAVE/LOAD WORLD CONTINUITY REPORT');console.log(JSON.stringify(report,null,2));
+ if(!identical||geometryDiff.length||!cacheValid||!first.save?.ok||!after.save?.ok||!reference.finalSave?.ok){console.error('SAVE/LOAD CONTINUITY NOT MET');process.exitCode=1}
+ await reload.context.close();await uninterrupted.context.close();
+}catch(e){console.error(e);process.exitCode=1}
+finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
