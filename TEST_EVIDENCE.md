@@ -620,3 +620,18 @@ Code commit: 21976b7d428f74bdacb49e0de66f73ff362fa64a
 Limitations:
 - This is code-level and calculated viewport evidence, not an actual browser screenshot. Muse must verify the deployed #0548 build visually, especially the grass/stone/log density and menu proportions.
 - GitHub Pages deployment and Muse acceptance are not claimed until their actual results are available.
+
+
+## BUILD #0549 — founder framing, compact clock and green clearing
+
+Parent HEAD: cd6c036802913f9764b7fb77cc690bb5f6a772fd
+Code commit: cfc157a4bccedb8948ea754bf309c24914f6c6be
+
+- Opening camera: after save loading, fits the first six living founder records plus campfire and message board to the actual viewport. It centres on their actual positions and derives zoom from viewport dimensions. No NPC coordinates or simulation/save state are changed.
+- Phone viewport fixture: PASS — at 320×568, the original six founder positions, fire, and board remain within the calculated viewport with safety margins.
+- Clock: PASS — native collapsed details panel. Date and Expand affordance remain visible; time, skips, and utility buttons are inside the disclosure. Removed old click-anywhere toggle and Hide control.
+- Clearing: PASS — deterministic irregular green meadow ground plane; 230 grass/flower detail candidates, 34 edge-stone candidates, and 12 fallen-log candidates. Fire/board and founder footprints are protected. Visual only.
+- Terrain patches: PASS — removed 18 broad distant meadow ellipses and replaced broad patch ellipses with low-opacity irregular polygons.
+- Build marker/updater: BUILD #0549. JavaScript syntax: PASS (2 embedded script blocks). Deterministic source and 320×568 fit checks: PASS (13/13).
+
+Limitations: source-level and calculated viewport verification only. No browser screenshot, Pages deployment, or Muse acceptance is claimed; Muse must visually verify the deployed opening frame and meadow.
