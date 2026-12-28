@@ -41,7 +41,7 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0699</div>
+<div id="buildNumber">BUILD #0700</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
 <div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0699 · A living world</div>
 <button id="menuContinue">Enter World</button>
@@ -7530,16 +7530,16 @@ const SAVE_SCHEMA=9; // v9 persists per-system deterministic RNG stream position
 // (live state is never pruned). Returns/records __saveStatus.
 // Active conversation persistence uses NPC IDs, never live object references,
 // so the save remains JSON-safe and reload can reconnect the exact participants.
-function serializeActiveConversation(){
- if(!convo||!convo.a||!convo.b||!convo.plan)return null;
+function serializeActiveConversation(c=convo){
+ if(!c||!c.a||!c.b||!c.plan)return null;
  const id=p=>p&&p.id!=null?String(p.id):null;
- const plan=convo.plan;
- return{aId:id(convo.a),bId:id(convo.b),initiatorId:id(convo.initiator),
-  idx:Number.isFinite(convo.idx)?convo.idx:0,
-  timer:Number.isFinite(convo.timer)?convo.timer:0,
-  approachSince:Number.isFinite(convo.approachSince)?convo.approachSince:null,
-  interrupting:!!convo.interrupting,
-  record:Array.isArray(convo.record)?convo.record.map(l=>({speaker:String(l.speaker||''),text:String(l.text||'')})):[],
+ const plan=c.plan;
+ return{aId:id(c.a),bId:id(c.b),initiatorId:id(c.initiator),
+  idx:Number.isFinite(c.idx)?c.idx:0,
+  timer:Number.isFinite(c.timer)?c.timer:0,
+  approachSince:Number.isFinite(c.approachSince)?c.approachSince:null,
+  interrupting:!!c.interrupting,
+  record:Array.isArray(c.record)?c.record.map(l=>({speaker:String(l.speaker||''),text:String(l.text||'')})):[],
   plan:{topic:String(plan.topic||''),outcome:plan.outcome&&typeof plan.outcome==='object'?{...plan.outcome}:{},
    lines:(Array.isArray(plan.lines)?plan.lines:[]).map(l=>({whoId:id(l.who),text:String(l.text||'')})),
    share:plan.share?{teacherId:id(plan.share.teacher),learnerId:id(plan.share.learner),k:plan.share.k,
@@ -7548,8 +7548,12 @@ function serializeActiveConversation(){
    kindnessDrift:plan.kindnessDrift||0,firstMeeting:!!plan.firstMeeting,
    recall:!!plan.recall,directionExchange:!!plan.directionExchange}}
 }
-function restoreActiveConversation(saved){
- convo=null;convos=[];
+function serializeActiveConversations(){
+ const active=convos.length?convos:(convo?[convo]:[]);
+ return active.map(c=>serializeActiveConversation(c)).filter(Boolean)
+}
+function restoreActiveConversation(saved,append=false){
+ if(!append){convo=null;convos=[];}
  if(!saved||typeof saved!=='object'||!saved.plan)return false;
  const byId=id=>people.find(p=>p&&String(p.id)===String(id));
  const a=byId(saved.aId),b=byId(saved.bId),initiator=byId(saved.initiatorId);
@@ -7564,13 +7568,20 @@ function restoreActiveConversation(saved){
   text:String(saved.plan.rumour.text||'')}:null;
  if(rumour&&(!rumour.listener||rumour.listener.dead))return false;
  const idx=Math.max(0,Math.min(lines.length,Math.floor(Number(saved.idx)||0)));
- convo={a,b,initiator,idx,timer:Number.isFinite(saved.timer)?saved.timer:0,
+ const restored={a,b,initiator,idx,timer:Number.isFinite(saved.timer)?saved.timer:0,
   approachSince:Number.isFinite(saved.approachSince)?saved.approachSince:null,
   interrupting:!!saved.interrupting,
   record:Array.isArray(saved.record)?saved.record.map(l=>({speaker:String(l.speaker||''),text:String(l.text||'')})):[],
   plan:{...saved.plan,lines,share,rumour}};
- convos=[convo];
+ if(append)convos.push(restored);else convos=[restored];
+ convo=convos[0]||null;
  return true
+}
+function restoreActiveConversations(saved){
+ convo=null;convos=[];
+ for(const item of(Array.isArray(saved)?saved:[]))restoreActiveConversation(item,true);
+ convo=convos[0]||null;
+ return convos.length>0
 }
 // Group outings are live tasks too: persist participant IDs and progress,
 // then reconnect references after NPC records have been restored.
@@ -7883,7 +7894,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=699
+const MY_BUILD=700
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
