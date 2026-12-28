@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0672</div>
+<div id="buildNumber">BUILD #0673</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0672 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0673 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -5420,7 +5420,7 @@ function goapFoodTick(p,mins){
  const fail=(why)=>{
   const failures=(plan&&plan.failures||0)+1;
   p.goapFood={phase:'replan',failures,replans:(plan&&plan.replans||0)+1,
-   retryAt:totalGameMins+30,lastFailure:why};
+   retryAt:totalGameMins+(why==='travel stalled'?10:30),lastFailure:why};
   p.action='Replanning food: '+why;
   p.thought='That source did not work. I need another way to find food.';
   return true};
@@ -5475,11 +5475,16 @@ function goapFoodTick(p,mins){
     p.memories.push('Gathered berries from a bush');
     refreshTabs(p);return true}
   }
-  const moved=plan.lastX==null?0:Math.hypot(p.x-plan.lastX,p.y-plan.lastY);
-  if(moved>=8){plan.lastProgressAt=totalGameMins}
+  const progressTarget=plan.source==='gather'?
+   {x:plan.bushX,y:plan.bushY}:
+   (plan.shop?{x:merchantShop.x+65,y:merchantShop.y+35}:
+    (()=>{const seller=people.find(q=>q.id===plan.sellerId&&!q.dead);return seller?{x:seller.x+30,y:seller.y+18}:null})());
+  const remaining=progressTarget?Math.hypot(p.x-progressTarget.x,p.y-progressTarget.y):Infinity;
+  if(plan.lastDistance==null||remaining<plan.lastDistance-4)plan.lastProgressAt=totalGameMins;
+  plan.lastDistance=remaining;
   plan.lastX=p.x;plan.lastY=p.y;
   if(plan.lastProgressAt==null)plan.lastProgressAt=totalGameMins;
-  if(totalGameMins-plan.lastProgressAt>=120)return fail('travel stalled');
+  if(totalGameMins-plan.lastProgressAt>=60)return fail('travel stalled');
   return true
  }
  if(plan&&plan.phase==='consume'){
@@ -7024,6 +7029,11 @@ function animalWaterAnchors(){
  }
  return animalWaterAnchorsCache;
 }
+function nearestAnimalWaterAnchor(x,y){
+ const anchors=animalWaterAnchors();let best=anchors[0]||{x:pond.x,y:pond.y},bd=Infinity;
+ for(const w of anchors){const d=Math.hypot(w.x-x,w.y-y);if(d<bd){bd=d;best=w}}
+ return{x:best.x,y:best.y};
+}
 function spawnAnimals(){
  if(animals.length||totalGameMins>5)return;
  const wildPoint=minRadius=>{
@@ -7032,14 +7042,15 @@ function spawnAnimals(){
   const sites=anchors.length?anchors:all;
   const valid=(x,y)=>Math.hypot(x-1100,y-770)>=minRadius&&
    sites.some(w=>Math.hypot(x-w.x,y-w.y)<=520)&&spawnGroundClear(x,y,null,20);
-  let x=600,y=400,tries=0;
+  let x=600,y=400,tries=0,chosenAnchor=sites[0]||{x:pond.x,y:pond.y};
   do{
    const anchor=sites[Math.floor(simRandom('spawnAnimals')*sites.length)]||{x:pond.x,y:pond.y};
+   chosenAnchor=anchor;
    x=anchor.x+(simRandom('spawnAnimals')*2-1)*520;
    y=anchor.y+(simRandom('spawnAnimals')*2-1)*520;
    tries++;
   }while(!valid(x,y)&&tries<200);
-  if(valid(x,y))return{x,y};
+  if(valid(x,y))return{x,y,waterHome:{x:chosenAnchor.x,y:chosenAnchor.y}};
   // Deterministic fallback stays inside existing water-accessible bands.
   for(const anchor of sites)for(let ring=0;ring<=8;ring++){
    const r=ring*64;
@@ -7047,7 +7058,7 @@ function spawnAnimals(){
     if(r&&Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
     const fx=Math.max(80,Math.min(WORLD.w-80,anchor.x+dx));
     const fy=Math.max(80,Math.min(WORLD.h-80,anchor.y+dy));
-    if(valid(fx,fy))return{x:fx,y:fy};
+    if(valid(fx,fy))return{x:fx,y:fy,waterHome:{x:anchor.x,y:anchor.y}};
    }
   }
   return null;
@@ -7080,6 +7091,7 @@ function animalTick(mins){
   if(a.hp<=0)continue;
   const priorHp=a.hp;
   a.food=a.food??8;a.water=a.water??8;a.age=(a.age||1)+mins/518400;
+  if(!a.waterHome)a.waterHome=nearestAnimalWaterAnchor(a.x,a.y);
   a.huntCooldown=Math.max(0,(a.huntCooldown||0)-mins);
   a.reproCooldown=Math.max(0,(a.reproCooldown||0)-mins);
   a.food-=mins/1440*0.8;a.water-=mins/1440*1;
@@ -7115,7 +7127,7 @@ function animalTick(mins){
     if(d<=move+1)path.shift();
    }
    return Math.hypot(tx-a.x,ty-a.y)};
-  if(a.water<=4){
+  if(a.water<=5.5){
    let tp=a.waterTarget;
    if(!tp||totalGameMins>=(a.waterRetryAt||0)){
     const rv=nearestRiver(a.x,a.y),pondPt=targetPoint(a,{pond:true})||{x:pond.x+pond.rx*1.4,y:pond.y};
@@ -7153,14 +7165,14 @@ function animalTick(mins){
     if(d<36&&a.huntCooldown<=0){animalPrey.hp-=1.5;a.huntCooldown=360;
      if(animalPrey.hp<=0){a.food=10;a.huntCooldown=1440;
       chronicleEvent('A wolf killed a '+animalPrey.kind)}}
-   }else wander(a,mins);
+   }else wander(a,mins,a.waterHome);
   }else if(a.kind==='fox'&&a.food<=4.5){
    const rabbit=nearest(rabbitList,a.x,a.y);
    if(rabbit){const d=moveTo(rabbit.x,rabbit.y,16);
     if(d<32&&a.huntCooldown<=0){rabbit.hp-=1.5;a.huntCooldown=360;
      if(rabbit.hp<=0){a.food=10;a.huntCooldown=1440;
       chronicleEvent('A fox killed a rabbit')}}}
-   else wander(a,mins);
+   else wander(a,mins,a.waterHome);
   }else{
    if((a.kind==='rabbit'||a.kind==='horse')&&a.food<=6&&
       ['grass','forest'].includes(biomeAt(a.x,a.y)))
@@ -7174,10 +7186,10 @@ function animalTick(mins){
      moveTo(a.x+Math.cos(ang)*300,a.y+Math.sin(ang)*300,60);
      a.alert=30}
     else if(td<340){a.alert=10} // freeze and watch
-    else wander(a,mins)}
+    else wander(a,mins,a.waterHome)}
    else if(prey&&Math.hypot(prey.x-a.x,prey.y-a.y)<120)
     moveTo(a.x+(a.x-prey.x),a.y+(a.y-prey.y),16);
-   else wander(a,mins)}
+   else wander(a,mins,a.waterHome)}
   const dd=Math.hypot((a.x-pond.x)/pond.rx,(a.y-pond.y)/pond.ry);
   if(dd<1.05&&dd>0){a.x=pond.x+(a.x-pond.x)/dd*pond.rx*1.08;
    a.y=pond.y+(a.y-pond.y)/dd*pond.ry*1.08}
@@ -7198,7 +7210,7 @@ function animalTick(mins){
    simRandom('animalTick')<mins/1440*rate*pressure){
    const mom=eligible[Math.floor(simRandom('animalTick')*eligible.length)];
    const spawn=findWorldSpawn(mom.x+20,mom.y+14,mom,mom,20);
-   if(spawn){mom.reproCooldown=cooldown*1440;animals.push({kind,...spawn,
+   if(spawn){mom.reproCooldown=cooldown*1440;animals.push({kind,...spawn,waterHome:mom.waterHome||nearestAnimalWaterAnchor(spawn.x,spawn.y),
     hp:kind==='wolf'?12:kind==='fox'?5:kind==='horse'?20:3,
     tx:0,ty:0,food:8,water:8,age:0,reproCooldown:0});
     chronicleEvent('A baby '+kind+' was born')}}}
@@ -7210,14 +7222,20 @@ function animalTick(mins){
    const anchor=anchors[Math.floor(simRandom('animalTick')*anchors.length)]||pond;
    const spawn=findWorldSpawn(anchor.x+(simRandom('animalTick')*2-1)*420,
     anchor.y+(simRandom('animalTick')*2-1)*420,null,null,20);
-   if(spawn){animals.push({kind,...spawn,
+   if(spawn){animals.push({kind,...spawn,waterHome:{x:anchor.x,y:anchor.y},
     hp:kind==='wolf'?12:kind==='fox'?5:kind==='horse'?20:3,
     tx:0,ty:0,food:8,water:8,age:2});
     chronicleEvent('A wild '+kind+' wandered into the area')}}}}
-function wander(a,mins){
+function wander(a,mins,home){
+ const h=home&&Number.isFinite(home.x)&&Number.isFinite(home.y)?home:null;
+ const homeDist=h?Math.hypot(a.x-h.x,a.y-h.y):0;
+ const targetHomeDist=h&&a.tx?Math.hypot(a.tx-h.x,a.ty-h.y):0;
+ if(h&&homeDist>600){a.tx=h.x;a.ty=h.y}
+ else if(h&&targetHomeDist>450){a.tx=0;a.ty=0}
  if(!a.tx||Math.hypot(a.tx-a.x,a.ty-a.y)<30){
-  a.tx=Math.max(60,Math.min(WORLD.w-60,a.x+(simRandom('wander')*500-250)));
-  a.ty=Math.max(60,Math.min(WORLD.h-60,a.y+(simRandom('wander')*400-200)))}
+  const cx=h?h.x:a.x,cy=h?h.y:a.y;
+  a.tx=Math.max(60,Math.min(WORLD.w-60,cx+(simRandom('wander')*500-250)));
+  a.ty=Math.max(60,Math.min(WORLD.h-60,cy+(simRandom('wander')*400-200)))}
  const d=Math.hypot(a.tx-a.x,a.ty-a.y)||1;
  const sp=a.kind==='rabbit'?58:a.kind==='fox'?11:9;
  const step=Math.min(d,mins*sp*(riverAt(a.x,a.y)?0.5:1));
@@ -7731,7 +7749,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=672
+const MY_BUILD=673
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
