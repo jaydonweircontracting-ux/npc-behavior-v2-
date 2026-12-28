@@ -375,3 +375,11 @@ gone. Utility plan chains in brainTick: food/water/rest scored,
 explicit plan {goal,source,utility,steps,replans} on the mind,
 urgent needs already interrupt schedules/pastimes. __plan hook.
 Pastime PASS.
+
+## BUILD #0522 — Utility plan chains
+
+Parent #0521 fc31f98 (boundary proxy; utility patch initially
+failed on anchor and was NOT in #0521 — corrected here).
+brainTick scores food/water/rest utility, builds explicit plan
+{goal,source,utility,steps,replans}, clears when satisfied.
+__plan hook. Pastime PASS.

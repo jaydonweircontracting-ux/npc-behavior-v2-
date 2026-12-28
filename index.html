@@ -34,9 +34,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0521</div>
+<div id="buildNumber">BUILD #0522</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0521</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0522</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3781,6 +3781,7 @@ function scheduleBias(p,kind){
  if(now.kind==='sleep')return 0.4;
  return 0.85}
 window.__schedule=p=>({now:scheduleNow(p),blocks:ensureSchedule(p)});
+window.__plan=p=>ensureMind(p).plan||null;
 
 function brainTick(p,mins){
  if(p.dead)return;
@@ -3791,6 +3792,20 @@ function brainTick(p,mins){
    'getting older')}
  if(totalGameMins-b.lastBrain<360)return;
  b.lastBrain=totalGameMins;
+ {const uFood=Math.max(0,(6-p.food))*2,uWater=Math.max(0,(6-p.water))*2.2,
+   uRest=Math.max(0,(5-(b.body?b.body.energy:5)))*1.5;
+  const opts=[['food',uFood],['water',uWater],['rest',uRest]].sort((a,c)=>c[1]-a[1]);
+  const top=opts[0];
+  if(top[1]>2){
+   const src=top[0]==='food'?(p.inventory&&(p.inventory.Berries>0||p.inventory.Bread>0)?'carried food':p.known['berry bush']?'known berry bush':'search for food')
+    :top[0]==='water'?(p.known.pond?'known pond':'search for water'):'safe resting place';
+   if(!b.plan||b.plan.goal!==top[0]||b.plan.source!==src)
+    b.plan={goal:top[0],source:src,utility:Math.round(top[1]*10)/10,
+     steps:['recognise '+top[0]+' need','travel to '+src,
+      top[0]==='rest'?'rest and recover':'collect and consume','resume life'],
+     started:totalGameMins,replans:(b.plan?b.plan.replans||0:0)+1};
+   else b.plan.utility=Math.round(top[1]*10)/10;
+  }else if(b.plan&&top[1]<=0.5)b.plan=null;}
  if(p.memories.length>220)p.memories=p.memories.slice(-200);
  if(p.conversations.length>20)p.conversations=p.conversations.slice(-20);
  const e=b.emotions,t=p.traits;
@@ -4679,7 +4694,7 @@ document.getElementById('savesClose').addEventListener('click',()=>
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
-// ===== central death lifecycle (BUILD #0521) =====
+// ===== central death lifecycle (BUILD #0522) =====
 // One transition owns death: validated killPerson -> immutable record ->
 // exactly-one chronicle entry -> exactly-once family notification.
 // Outcomes: 'invalid' (no mutation), 'already_recorded' (first event wins),
@@ -5454,7 +5469,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=521;
+const MY_BUILD=522;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
