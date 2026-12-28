@@ -1509,6 +1509,19 @@ function draw(){
    ctx.moveTo(gx+16,gy+4);ctx.lineTo(gx+26,gy+18);ctx.lineTo(gx+6,gy+18);
    ctx.closePath();ctx.fill()}}
  drawRivers(vx0,vy0,vx1,vy1);
+
+ // Packed-earth footpath ties the communal fire to the message board.
+
+ if(camera.zoom>0.28){ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+
+  ctx.strokeStyle='rgba(104,82,49,0.42)';ctx.lineWidth=24;
+
+  ctx.beginPath();ctx.moveTo(1080,770);ctx.quadraticCurveTo(1120,720,1160,682);ctx.stroke();
+
+  ctx.strokeStyle='rgba(190,163,108,0.34)';ctx.lineWidth=10;
+
+  ctx.beginPath();ctx.moveTo(1080,770);ctx.quadraticCurveTo(1120,720,1160,682);ctx.stroke();ctx.restore()}
+
  // worn dirt paths where NPCs actually walk
  if(camera.zoom>0.12)for(let gy=Math.floor(vy0/32)*32;gy<vy1;gy+=32)
  for(let gx=Math.floor(vx0/32)*32;gx<vx1;gx+=32){
@@ -1516,7 +1529,7 @@ function draw(){
   ctx.fillStyle=(w>=6?'rgba(128,126,120,':w>=3?'rgba(146,110,66,':'rgba(160,130,84,')+Math.min(0.65,0.15+w*0.06)+')';
   ctx.beginPath();ctx.ellipse(gx+16,gy+16,17,13,0,0,7);ctx.fill()}
  // soft natural variation
- for(const p of patches){ellipse(p.x,p.y,p.rx,p.ry,p.h>.5?'#7db85d35':'#4d994b20')}
+ for(const p of patches){ellipse(p.x,p.y,p.rx,p.ry,p.h>.5?'#7db85d18':'#4d994b12')}
  // distant meadow bands and low rolling clearings
  for(let i=0;i<18;i++){let x=(i*173+seed%97)%WORLD.w,y=(i*281+seed%211)%WORLD.h;ellipse(x,y,90+(i%4)*28,24+(i%3)*13,'#9bc96a18')}
  // infinite procedural detail: trees/rocks/bushes/flowers per cell hash
@@ -1529,6 +1542,9 @@ function draw(){
    const b=biomeAt(gx+45,gy+45);
    if(b==='water')continue;
    const ox=gx+r1*DC,oy=gy+r2*DC;
+
+   if(inStartClearing(ox,oy,470))continue;
+
    const lb=lrBiomeAt(ox/32,oy/32);
    if((lb==='tundra'||lb==='snow'||lb==='mountain')&&r3<0.4){
     ctx.fillStyle='#2a5c3a';ctx.beginPath();
@@ -1592,7 +1608,7 @@ function draw(){
  for(const g of grass){ctx.save();ctx.translate(g.x,g.y);ctx.rotate(g.a);ctx.strokeStyle='#3f873f88';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-g.r,2);ctx.quadraticCurveTo(-g.r*.3,-g.r,g.r*.2,-g.r*.8);ctx.moveTo(0,3);ctx.quadraticCurveTo(g.r*.5,-g.r*.8,g.r,0);ctx.stroke();ctx.restore()}
  // stones, shrubs, trees sorted by depth
  const items=[...rocks.map(o=>({y:o.y,kind:'rock',o})),...bushes.map(o=>({y:o.y,kind:'bush',o})),...trees.map(o=>({y:o.y,kind:'tree',o}))].sort((a,b)=>a.y-b.y);
- for(const it of items){ellipse(it.o.x+6,it.o.y+8,(it.o.s||18)*1.1,7,'rgba(12,26,16,0.35)');if(it.kind==='tree')drawTree(it.o);else if(it.kind==='rock')drawRock(it.o);else{const b=it.o;ellipse(b.x,b.y+3,b.s*1.2,b.s*.55,'#285b35aa');ellipse(b.x,b.y,b.s,b.s*.72,'#397d42');ellipse(b.x-b.s*.5,b.y-2,b.s*.62,b.s*.58,'#478e49');if(b.berries){ctx.fillStyle='#d33';for(let i=0;i<6;i++){ctx.beginPath();ctx.arc(b.x-8+i*3.2,b.y-4+(i%2)*7,2.6,0,7);ctx.fill()}}}}
+ for(const it of items){if(it.kind==='tree')drawTree(it.o);else if(it.kind==='rock')drawRock(it.o);else{const b=it.o;ellipse(b.x,b.y+3,b.s*1.2,b.s*.55,'#285b35aa');ellipse(b.x,b.y,b.s,b.s*.72,'#397d42');ellipse(b.x-b.s*.5,b.y-2,b.s*.62,b.s*.58,'#478e49');if(b.berries){ctx.fillStyle='#d33';for(let i=0;i<6;i++){ctx.beginPath();ctx.arc(b.x-8+i*3.2,b.y-4+(i%2)*7,2.6,0,7);ctx.fill()}}}}
  for(const f of flowers){ellipse(f.x,f.y,2.1,2.1,f.c)}
  // ambient occlusion under hut
  if(hut){ellipse(hut.x,hut.y+26,74,15,'rgba(15,30,18,0.4)')}
@@ -2315,16 +2331,16 @@ function obstacleCollision(p){
  for(const r0 of rocks){const d=Math.hypot(p.x-r0.x,p.y-r0.y),r=r0.s+6;
   if(d<r&&d>0){p.x=r0.x+(p.x-r0.x)/d*r;p.y=r0.y+(p.y-r0.y)/d*r}}}
 function walkTo(p,tp,mins){if(p&&p.dead)return true;if(!tp||!isFinite(tp.x)||!isFinite(tp.y))return true;
- if(!isFinite(p.x)||!isFinite(p.y)){p.x=1000;p.y=800}
+ if(!isFinite(p.x)||!isFinite(p.y)){p.x=1100;p.y=770}
  const distT=Math.hypot(tp.x-p.x,tp.y-p.y);
  if(distT<30){p.path=null;return true}
  const targetMoved=!p.pathTarget||Math.hypot(tp.x-p.pathTarget.x,tp.y-p.pathTarget.y)>70;
  if(!p.path||!p.path.length||(targetMoved&&totalGameMins-(p.pathAt||0)>20)){
   if(p.pathBlockedUntil&&totalGameMins<p.pathBlockedUntil&&!targetMoved)return false;
   p.path=findPath(p.x,p.y,tp.x,tp.y);p.pathTarget={x:tp.x,y:tp.y};p.pathAt=totalGameMins;
-  if(!p.path.length){ // no A* route: steer directly with collision push-out
-   // instead of standing frozen; retry A* in 30 game-minutes
-   p.path=[{x:tp.x,y:tp.y}];p.pathBlockedUntil=totalGameMins+30}}
+  if(!p.path.length){ // no route: stop and retry; never cut through obstacles
+    p.pathBlockedUntil=totalGameMins+30;p.action='Finding a clear way around';
+    p.thought='The way is blocked. I need another route.';return false}}
  if(p.lastPos&&totalGameMins-(p.lastPosAt||0)>=60){
   if(Math.hypot(p.x-p.lastPos.x,p.y-p.lastPos.y)<6){
    p.path=findPath(p.x,p.y,tp.x,tp.y);p.pathAt=totalGameMins}
@@ -2631,14 +2647,17 @@ function preoccupy(p,mins){
  return true}
 window.__pastime=p=>p&&p.pastime;
 function npcTick(mins){prof('runEvents',()=>runEvents());
- // separation: nobody stands on each other
- for(let i=0;i<people.length;i++)for(let j=i+1;j<people.length;j++){
-  const a=people[i],b=people[j];
-  if(a.dead||b.dead)continue;
-  const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
-  if(d>0&&d<26){const push=(26-d)/2;
-   a.x-=dx/d*push;a.y-=dy/d*push;
-   b.x+=dx/d*push;b.y+=dy/d*push}}if(typeof people!=='undefined')people.forEach(p=>{ensurePerson(p);if(p.hp<=0&&!p.dead)(()=>{const nd=needsDeath(p);return killPerson(p,nd.cause,nd.context)})()});if(typeof people==='undefined'||typeof trees==='undefined')return;
+ // Stable deterministic separation, including exact coordinate overlaps.
+  for(let pass=0;pass<3;pass++)for(let i=0;i<people.length;i++)for(let j=i+1;j<people.length;j++){
+   const a=people[i],b=people[j];if(a.dead||b.dead)continue;
+   let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+   if(d<38){
+    if(d<0.001){const h=String(a.id||i)+'|'+String(b.id||j);let v=0;
+     for(let k=0;k<h.length;k++)v=(v*31+h.charCodeAt(k))|0;
+     const ang=((v>>>0)/4294967296)*Math.PI*2;dx=Math.cos(ang);dy=Math.sin(ang);d=1}
+    const push=(38-d)/2+0.5;a.x-=dx/d*push;a.y-=dy/d*push;b.x+=dx/d*push;b.y+=dy/d*push;
+    a.x=Math.max(40,Math.min(WORLD.w-40,a.x));a.y=Math.max(40,Math.min(WORLD.h-40,a.y));
+    b.x=Math.max(40,Math.min(WORLD.w-40,b.x));b.y=Math.max(40,Math.min(WORLD.h-40,b.y))}}if(typeof people!=='undefined')people.forEach(p=>{ensurePerson(p);if(p.hp<=0&&!p.dead)(()=>{const nd=needsDeath(p);return killPerson(p,nd.cause,nd.context)})()});if(typeof people==='undefined'||typeof trees==='undefined')return;
  totalGameMins+=mins;prof('familyTick',()=>familyTick(mins));
  if(!skipping||convo||group||totalGameMins%1440<mins){prof('socialTick',()=>socialTick(mins));prof('groupTick',()=>groupTick(mins))}prof('waterCollision',()=>people.forEach(waterCollision));
  for(const b of bushes)if(!b.berries&&b.regrowAt&&totalGameMins>=b.regrowAt){b.berries=true;b.regrowAt=0}
@@ -3638,7 +3657,7 @@ function endConvo(interrupted){
   learner.discoveries.push(LEARN[k][0]+': learned from '+teacher.name+' — '+LEARN[k][1]);
   learner.memories.push(teacher.name+' told me about the '+k);
   unlockIdeas(learner);refreshTabs(learner)}}
- convoCooldownUntil=totalGameMins+Math.max(360,780-(a.traits.sociability+b.traits.sociability)*20);
+ convoCooldownUntil=totalGameMins; // pair-specific cooldown prevents repeated-pair spam
  if(plan.outcome.romance&&!areKin(a,b)&&!a.partnerId&&!b.partnerId){
   for(const r of[ra,rb]){r.romanceStage=Math.max(1,r.romanceStage||0);r.courting=(r.courting||0)+1}
   if((ra.courting||0)>=3&&!a.partnerId&&!b.partnerId){
@@ -3737,7 +3756,10 @@ function socialTickOne(mins){
   for(let i=0;i<adults.length;i++)for(let j=i+1;j<adults.length;j++){
    const d=Math.hypot(adults[i].x-adults[j].x,adults[i].y-adults[j].y);
    if(d<220){
-    const unmet=!relOf(adults[i],adults[j]).met?4:0;
+     const rab=relOf(adults[i],adults[j]),rba=relOf(adults[j],adults[i]);
+     if((rab.conversations||0)>0&&totalGameMins-(rab.lastTalk||0)<90)continue;
+     if((rba.conversations||0)>0&&totalGameMins-(rba.lastTalk||0)<90)continue;
+     const unmet=!rab.met?4:0;
     const score=adults[i].traits.sociability+
      adults[j].traits.sociability+unmet+Math.random()*6-d/60;
     pairs.push({a:adults[i],b:adults[j],score})}}
@@ -3768,8 +3790,7 @@ function socialTickOne(mins){
    const init=convo.initiator,other=init===a?b:a;
    init.action='Walking to '+knownAs(init,other);
    other.action=knownAs(other,init)==='a stranger'?'A stranger is approaching':'Waiting for '+knownAs(other,init);
-   const step=Math.min(d-45,45*mins);
-   init.x+=(other.x-init.x)/d*step;init.y+=(other.y-init.y)/d*step;waterCollision(init);
+   walkTo(init,{x:other.x+(init===a?-34:34),y:other.y+12},mins);
    return}
   // stopped, facing each other, then talk
   a.action='Talking with '+knownAs(a,b);
@@ -3785,7 +3806,7 @@ function socialTickOne(mins){
    // full name: first names collide (Nina Field vs Nina Fox) and
    // merged speakers fake monologues/turn violations in transcripts
    convo.record.push({speaker:line.who.name,text:line.text});
-   convo.timer+=4}
+   convo.timer+=8}
   return}
  if(a.dead||b.dead)return;
  if(totalGameMins<convoCooldownUntil)return;
