@@ -939,7 +939,10 @@ function merchantShopTick(mins){
 function tradeShopItem(buyer,seller,item){
  const shop=merchantShop;
  if(!shop||shop.ownerId!==seller.id||buyer===seller||buyer.dead||
-  seller.dead||!shop.stock||!(shop.stock[item]>0))return false;
+  seller.dead||!shop.stock||!(shop.stock[item]>0)||
+  !Number.isFinite(buyer.x)||!Number.isFinite(buyer.y)||
+  Math.hypot(buyer.x-shop.x,buyer.y-shop.y)>110||
+  Math.hypot(seller.x-shop.x,seller.y-shop.y)>110)return false;
  const price=Math.max(1,Math.round(marketPrice(item)));
  if(wealth(buyer)<price||(price>wealth(buyer)*0.8&&buyer.food>3))return false;
  if(!pay(buyer,seller,price))return false;
@@ -988,7 +991,9 @@ function settlementPillars(){
   coinEra:coinEra(),trades:tradeLog.length,
   housing:(hut?4:0)+extraHuts.length*4,
   growth:alive.length<((hut?4:0)+extraHuts.length*4)&&food>5?'growing':'housing/food limited'}}
-window.__economy={marketPrice,wealth,tradeItem,mintCoins,coinEra,tradeLog,ITEM_VALUE,ensureMerchant,settlementPillars};
+window.__economy={marketPrice,wealth,tradeItem,mintCoins,coinEra,tradeLog,ITEM_VALUE,
+ ensureMerchant,settlementPillars,shop:()=>merchantShop,
+ restockShop:merchantShopTick,tradeShopItem,merchantSuccession};
 function backpackTick(mins){
  for(const p of people){
   if(p.dead||p.age<10)continue;
@@ -4264,7 +4269,7 @@ function brainTick(p,mins){
   if(Math.hypot(p.x-stand.x,p.y-stand.y)>55){
    p.action='Returning to '+merchantShop.name;walkTo(p,stand,Math.min(mins||5,30))}
   else p.action='Working at '+merchantShop.name;
-  return
+  merchantShopTick(mins);return
  }
  const b=ensureMind(p);ensurePersonality(p);
  if(p.age>=60&&b._condAge!==Math.floor(p.age)){b._condAge=Math.floor(p.age);
