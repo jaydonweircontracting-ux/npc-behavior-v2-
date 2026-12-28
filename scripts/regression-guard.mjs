@@ -99,6 +99,9 @@ const requiredMarkers = [
   'if(!start||!goal)return[]; // no route may start/end in a blocked cell',
   'traversal.dynamicReplan&&traversal.stuckRecovery&&',
   'if(riverBankSeed!==seed){riverBankCandidates=null;riverBankSeed=seed}',
+  'const river=nearestRiver(x,y);',
+  'waterHome:nearestAnimalWaterAnchor(x,y)',
+  'waterHome:nearestAnimalWaterAnchor(spawn.x,spawn.y)',
   ' return null}\nfunction findPath('
 ];
 
