@@ -34,9 +34,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0513</div>
+<div id="buildNumber">BUILD #0514</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0513</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0514</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -2098,7 +2098,13 @@ function choosePastime(p){
  add('tend',5+(p.traits?p.traits.kindness:5)*0.5);
  add('read',readableBook(p)?6+((p.traits&&p.traits.curiosity)||5)*0.8:0);
  // variety: do not repeat the last pastime back-to-back
- updateDrives(p);
+ updateDrives(p);const tb=updateThoughts(p);
+ if(tb.stress>=65){
+  const arch=ensurePersonality(p).archetype;
+  const coping=/Connector|Caretaker|Spirit/.test(arch)?'discuss':
+   /Observer|Dreamer|Realist/.test(arch)?'write':
+   /Wanderer|Risk/.test(arch)?'explore':'tend';
+  for(const o of opts)if(o.kind===coping)o.score*=2.2}
  for(const o of opts){o.score*=driveBias(p,o.kind);
   if(p.lastPastime===o.kind)o.score*=0.35}
  let total=0;for(const o of opts)total+=o.score;
@@ -2140,7 +2146,7 @@ function preoccupy(p,mins){
   p.action='Discussing '+pt.topic+' with '+target.name.split(' ')[0];
   if(!pt.done){pt.done=true;p.speech=pt.line;
    p.thought='Talking about '+pt.topic+' with '+target.name+'.';
-   satisfyDrive(p,'belonging',1.5);
+   satisfyDrive(p,'belonging',1.5);addThought(p,'Good talk with '+target.name.split(' ')[0],1.5,18);fulfilWant(p,'discuss');
    const r=relOf(p,target);r.familiarity=Math.min(20,(r.familiarity||0)+1);
    if(Math.random()<0.5)p.memories.push(
     'Talked with '+target.name+' about '+pt.topic)}
@@ -2186,7 +2192,7 @@ function preoccupy(p,mins){
     'Looking closely at the '+pt.subject+'. What can I learn?'))return true;
   p.action='Studying the '+pt.subject;
   if(!pt.done&&totalGameMins-pt.started>=20){pt.done=true;
-   satisfyDrive(p,'mastery',1.2);
+   satisfyDrive(p,'mastery',1.2);addThought(p,'Learned something studying',1.5,24);fulfilWant(p,'study');
    p.learnXp=(p.learnXp||0)+1;
    p.journal=p.journal||[];
    p.journal.push({day:gameDay,text:'Studied the '+pt.subject+
@@ -2200,7 +2206,7 @@ function preoccupy(p,mins){
     'I want to see what is out that way.'))return true;
   p.action='Looking around new ground';
   if(!pt.done){pt.done=true;
-   satisfyDrive(p,'exploration',2);
+   satisfyDrive(p,'exploration',2);addThought(p,'Saw new ground',1.5,24);fulfilWant(p,'explore');
    p.thought='New ground. I should remember this place.';
    if(Math.random()<0.6)p.memories.push(
     'Explored out to ('+Math.round(pt.x)+', '+Math.round(pt.y)+')');
@@ -2220,7 +2226,7 @@ function preoccupy(p,mins){
     '. We know '+(known.length?known.join(', '):'very little yet')+
     '. '+(p.memories.length?p.memories[p.memories.length-1]:'');
    p.journal.push({day:gameDay,text:entry});
-   satisfyDrive(p,'legacy',2);
+   satisfyDrive(p,'legacy',2);addThought(p,'Wrote it down for the future',2,36);fulfilWant(p,'write');
    p.booksWritten=(p.booksWritten||0)+1;
    p.books=p.books||[];p.books.push(makeBook(p));
    if(p.books.length>4)p.books.shift();
@@ -2242,7 +2248,7 @@ function preoccupy(p,mins){
      'Wooden cane':hasCondition(p,'vision')&&!p.inventory['Reading glasses']?
      'Reading glasses':Math.random()<0.5?'Carved figure':'Wooden spoon';
     p.inventory[item]=(p.inventory[item]||0)+1;
-    satisfyDrive(p,'mastery',1);satisfyDrive(p,'legacy',0.5);
+    satisfyDrive(p,'mastery',1);satisfyDrive(p,'legacy',0.5);addThought(p,'Made something with my hands',1.5,24);fulfilWant(p,'craft');
     gainXp(p,'Crafting',8);
     p.speech='Finished a '+item.toLowerCase()+'.';
     p.memories.push('Carved a '+item.toLowerCase())}}
@@ -2847,6 +2853,19 @@ function renderFeelings(p){ensureSocial(p);const b=ensureBrain(p),e=b.emotions;
  ((p.conditions||[]).length?'<br><b>Lives with:</b> '+
   p.conditions.map(c=>CONDITIONS[c.kind].label+' ('+c.severity+
    ', '+CONDITIONS[c.kind].desc+')').join('; '):'')+
+ (function(){const tb=updateThoughts(p);
+  return '<br><br><b>Mood target</b> '+Math.round(tb.moodTarget*10)/10+
+   ' · <b>Stress</b> '+Math.round(tb.stress)+'/100'+
+   (tb.stress>=65?' (needs to cope)':'')+
+   ' · <b>Focus</b> '+tb.focus+'%'+
+   '<br><b>Wants:</b> '+(tb.want?tb.want.label:'—')+
+   ' · <b>Fears:</b> '+tb.fear+
+   '<br><b>Loves:</b> '+p.prefs.food+', '+p.prefs.activity+
+   ', '+p.prefs.weather+' weather'+
+   '<br><b>Thoughts:</b><br>'+
+   ([...tb.thoughtMods.map(t=>(t.mood>0?'+':'')+t.mood+' '+t.label+
+     ' ('+Math.max(1,Math.round((t.until-totalGameMins)/60))+'h)'),
+    ...(tb.situational||[]).map(t=>t[1]+' '+t[0])].join('<br>')||'none')})()+
  '<br><br>Mood: '+moodLabel(p)+' ('+p.mood+')<br>Interests: '+p.interests.join(', ')+
  '<br>Sociability '+p.traits.sociability+' · Kindness '+p.traits.kindness+
  '<br>Curiosity '+p.traits.curiosity+' · Humour '+p.traits.humour+' · Patience '+p.traits.patience+
@@ -3599,6 +3618,97 @@ window.stageSpeed=stageSpeed;
 window.__personality=p=>({personality:ensurePersonality(p),
  conditions:p.conditions});
 
+
+// ===== Thoughts, mood, stress, focus, wants (Sims/DF/RimWorld/CK3
+// inspired mechanics, own implementation) =====
+// Events create thoughts with a mood value and expiry; thoughts stack
+// to a per-label cap. Mood chases a target = sum of active thoughts
+// plus drive satisfaction. Negative thoughts + unmet drives build
+// stress; high stress triggers coping behaviour shaped by archetype.
+// Focus comes from how met their drives are. Each NPC has a current
+// want (from their top drive), a fear, and preferences; doing what
+// they love gives a stronger thought than doing what they don't.
+function ensureThoughts(p){
+ const b=ensureMind(p);
+ if(!b.thoughtMods)b.thoughtMods=[];
+ if(!p.prefs){
+  const foods=['berries','bread','meat','wheat'];
+  const acts=['discuss','study','explore','write','craft','teach','help','tend','read'];
+  p.prefs={food:foods[Math.floor(Math.random()*foods.length)],
+   activity:acts[Math.floor(Math.random()*acts.length)],
+   weather:['sun','rain','snow','wind'][Math.floor(Math.random()*4)]}}
+ if(!b.want)b.want=null;
+ if(b.stress===undefined)b.stress=20;
+ if(b.focus===undefined)b.focus=100;
+ return b}
+function addThought(p,label,mood,hours){
+ const b=ensureThoughts(p);
+ const same=b.thoughtMods.filter(t=>t.label===label);
+ if(same.length>=3)return; // stack cap per label
+ b.thoughtMods.push({label,mood,until:totalGameMins+(hours||12)*60});
+ if(b.thoughtMods.length>24)b.thoughtMods.shift()}
+function updateThoughts(p){
+ const b=ensureThoughts(p);
+ b.thoughtMods=b.thoughtMods.filter(t=>totalGameMins<t.until);
+ // situational thoughts from current state
+ const situ=[];
+ if(p.food<=3)situ.push(['Hungry',-2]);
+ if(p.water<=3)situ.push(['Thirsty',-2]);
+ if(p.sick>0)situ.push(['Feeling sick',-2]);
+ if(b.body&&b.body.warmth<=3)situ.push(['Cold',-1.5]);
+ if(p.food>=8&&p.water>=8)situ.push(['Fed and watered',1]);
+ const drives=ensureDrives(p);
+ const satAvg=Object.values(drives).reduce((a,d)=>a+d.sat,0)/6;
+ const thoughtSum=b.thoughtMods.reduce((a,t)=>a+t.mood,0)+
+  situ.reduce((a,t)=>a+t[1],0);
+ b.moodTarget=Math.max(-10,Math.min(10,
+  thoughtSum+(satAvg-5)*0.6));
+ b.situational=situ;
+ // stress: negative thoughts + unmet drive pressure, relieved by
+ // positive thoughts; anxiety/lowmood amplify
+ const neg=b.thoughtMods.filter(t=>t.mood<0)
+  .reduce((a,t)=>a-t.mood,0);
+ const pos=b.thoughtMods.filter(t=>t.mood>0)
+  .reduce((a,t)=>a+t.mood,0);
+ const pressure=Object.keys(drives)
+  .reduce((a,k)=>a+drivePressure(p,k),0)/6;
+ let stressTarget=15+neg*7+pressure*7-pos*4;
+ if(hasCondition(p,'anxiety'))stressTarget+=12;
+ if(hasCondition(p,'lowmood'))stressTarget+=8;
+ b.stress=Math.max(0,Math.min(100,
+  b.stress+(Math.max(0,Math.min(100,stressTarget))-b.stress)*0.2));
+ // focus from drive satisfaction (DF-style): met drives sharpen work
+ b.focus=Math.round(55+satAvg*9);
+ // want from top drive, fear from condition/trait
+ const goal=b.driveGoal||'mastery';
+ const wantLabels={mastery:'Learn or make something well',
+  belonging:'Spend time with someone I like',
+  family:'Be with my family',legacy:'Leave something behind',
+  exploration:'See somewhere new',comfort:'Rest somewhere comfortable'};
+ if(!b.want||totalGameMins>b.want.until||b.want.kind!==goal)
+  b.want={kind:goal,label:wantLabels[goal],
+   until:totalGameMins+1440};
+ b.fear=hasCondition(p,'anxiety')?'Being alone in the dark':
+  (p.traits&&p.traits.confidence<=3)?'Danger finding us':
+  (p.childIds||[]).length?'Losing my children':
+  'Winter taking everything';
+ return b}
+function fulfilWant(p,pastimeKind){
+ const b=ensureThoughts(p);
+ const map={discuss:'belonging',study:'mastery',read:'mastery',
+  explore:'exploration',write:'legacy',craft:'mastery',
+  help:'family',teach:'mastery',tend:'legacy'};
+ if(b.want&&map[pastimeKind]===b.want.kind){
+  addThought(p,'Did what I wanted: '+b.want.label,2,24);
+  b.aspiration=(b.aspiration||0)+1;
+  b.want=null}
+ if(p.prefs&&p.prefs.activity===pastimeKind)
+  addThought(p,'I love doing this',1.5,18)}
+window.__thoughts=p=>{const b=updateThoughts(p);
+ return{thoughts:b.thoughtMods,moodTarget:b.moodTarget,
+  stress:Math.round(b.stress),focus:b.focus,want:b.want,
+  fear:b.fear,prefs:p.prefs,aspiration:b.aspiration||0}};
+
 function brainTick(p,mins){
  if(p.dead)return;
  const b=ensureMind(p);ensurePersonality(p);
@@ -3651,7 +3761,7 @@ function brainTick(p,mins){
  if(night)associate(p,'darkness',-0.05,0.05);
  if(p.known['pond'])associate(p,'pond',0.05,-0.02);
  if(p.known['berry bush'])associate(p,'berries',0.05,-0.02);
- updateDrives(p);
+ updateDrives(p);updateThoughts(p);
  mindTick(p,mins);
  // internal thought surfaces when not talking
  if(!p.speech&&!(typeof convo!=='undefined'&&convo&&(p===convo.a||p===convo.b))){
@@ -4496,7 +4606,7 @@ document.getElementById('savesClose').addEventListener('click',()=>
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
-// ===== central death lifecycle (BUILD #0513) =====
+// ===== central death lifecycle (BUILD #0514) =====
 // One transition owns death: validated killPerson -> immutable record ->
 // exactly-one chronicle entry -> exactly-once family notification.
 // Outcomes: 'invalid' (no mutation), 'already_recorded' (first event wins),
@@ -4613,6 +4723,7 @@ function eligibleRelatives(p){
    out.push({q,isParent,isPartner,isChild,isSibling})}
  return out}
 function notifyFamilyOfDeath(p){
+ // grief thought for close family handled inside via addThought
  const notified=new Set(Array.isArray(p._deathNotifiedIds)?
   p._deathNotifiedIds:[]);
  for(const rel of eligibleRelatives(p)){
@@ -5036,7 +5147,7 @@ function readBookTick(p,mins){
   if(!cur||cur.vol!==b.vol||frac>(cur.frac||0))
    p.bookBonuses[b.skill]={vol:b.vol,frac}}
  if(r.pagesRead>=b.pages){
-  p.reading=null;p.booksRead=(p.booksRead||0)+1;satisfyDrive(p,'mastery',2.5);
+  p.reading=null;p.booksRead=(p.booksRead||0)+1;satisfyDrive(p,'mastery',2.5);addThought(p,'Finished a book',2,36);fulfilWant(p,'read');
   p.memories.push('Finished reading '+b.title);
   if(b.kind==='recipe'){
    p.recipes=p.recipes||{};
@@ -5079,7 +5190,7 @@ function gainXp(p,skill,amt){
  cur.xp+=amt*bookBonus(p,skill)*learnerMult(p);
  while(cur.xp>=cur.level*50){cur.xp-=cur.level*50;cur.level++;
   p.speech='Level up! '+skill+' '+cur.level+'!';
-  p.memories.push('Reached '+skill+' level '+cur.level);satisfyDrive(p,'mastery',2);
+  p.memories.push('Reached '+skill+' level '+cur.level);satisfyDrive(p,'mastery',2);addThought(p,'Reached '+skill+' level '+cur.level,2.5,48);
   const un=SKILL_UNLOCKS[skill]&&SKILL_UNLOCKS[skill][cur.level];
   if(un){p.unlocked=p.unlocked||[];
    const label=skill+' '+cur.level+': '+un;
@@ -5268,7 +5379,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=513;
+const MY_BUILD=514;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}

@@ -277,3 +277,24 @@ conditions across founders, drive goal switches to mastery when
 mastery satisfaction is emptied, mobility speed 0.75 -> 0.90 with
 cane, poor vision cannot see at 250px where normal vision can,
 0 page errors. A1-A9 and pastime suites re-run PASS.
+
+## BUILD #0514 — Thoughts/mood/stress/focus/wants
+
+Parent: BUILD #0513 61fe8c5. Gate 1 accepted 9/9 by ChatGPT review
+of #0513 (P0 1/12, checklist 2/18, verified release 1%).
+Study: Sims utility advertisements, Dwarf Fortress thoughts/
+preferences/focus, RimWorld need->thought->mood pipeline, CK3
+stress/coping, Project Zomboid books (development/GAME_STUDY.md).
+Implemented own code: event thoughts with mood value, expiry and
+per-label stack cap; situational thoughts (hungry/thirsty/sick/cold/
+fed); mood target from thought sum + drive satisfaction; stress
+0-100 from negative thoughts + unmet drive pressure (anxiety/low
+spirits amplify); focus % from drive satisfaction; current want
+from top drive + fear + preferences (food/activity/weather);
+fulfilling a want or doing a loved activity gives stronger
+thoughts and aspiration points; high stress biases pastimes toward
+archetype coping behaviour. Feelings tab lists thoughts with
+remaining hours, mood target, stress, focus, want, fear, loves.
+Verified headless: want/fear/prefs present, mood target hungry
+-3.7 vs fed +1.3, focus 104%, stress 23, pastime suite PASS,
+0 page errors.
