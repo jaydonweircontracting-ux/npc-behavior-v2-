@@ -345,8 +345,7 @@ const telemetry = `
    advanceCalls,quantumCount,wallMs,stateHash,stateSize,
    // Persist the complete final-day evidence from inside Chromium before the
    // page.evaluate promise resolves or Node performs any post-run processing.
-   finalReport:{days,mode,chunk,viaUi,wallMs,daily,deaths,trace,
-    memoryTrace:days===90?memoryTrace:undefined,
+   finalReport:{days,mode,chunk,viaUi,wallMs,daily,deaths,
     collisionProbe:{calls:collisionProbeCalls,mismatches:collisionProbeMismatches},
     stateHash,stateSize,end:finalEnd}};
   persistProgress(progress);
