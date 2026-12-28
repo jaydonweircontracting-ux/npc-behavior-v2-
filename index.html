@@ -2379,9 +2379,9 @@ function walkTo(p,tp,mins){if(p&&p.dead)return true;if(!tp||!isFinite(tp.x)||!is
  if(!p.path||!p.path.length||(targetMoved&&totalGameMins-(p.pathAt||0)>20)){
   if(p.pathBlockedUntil&&totalGameMins<p.pathBlockedUntil&&!targetMoved)return false;
   p.path=findPath(p.x,p.y,tp.x,tp.y);p.pathTarget={x:tp.x,y:tp.y};p.pathAt=totalGameMins;
-  if(!p.path.length){ // no A* route: steer directly with collision push-out
-   // instead of standing frozen; retry A* in 30 game-minutes
-   p.path=[{x:tp.x,y:tp.y}];p.pathBlockedUntil=totalGameMins+30}}
+  if(!p.path.length){ // No route means stop safely and retry; never steer through obstacles.
+   p.pathBlockedUntil=totalGameMins+30;p.action='Finding a clear way around';
+   p.thought='The way is blocked. I need another route.';return false}}
  if(p.lastPos&&totalGameMins-(p.lastPosAt||0)>=60){
   if(Math.hypot(p.x-p.lastPos.x,p.y-p.lastPos.y)<6){
    p.path=findPath(p.x,p.y,tp.x,tp.y);p.pathAt=totalGameMins}
@@ -2693,7 +2693,7 @@ function preoccupy(p,mins){
  return true}
 window.__pastime=p=>p&&p.pastime;
 function separatePeople(){
- for(let pass=0;pass<6;pass++)for(let i=0;i<people.length;i++)for(let j=i+1;j<people.length;j++){
+ for(let pass=0;pass<24;pass++)for(let i=0;i<people.length;i++)for(let j=i+1;j<people.length;j++){
   const a=people[i],b=people[j];if(a.dead||b.dead)continue;
   let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
   if(d<38){if(d<0.001){const h=String(a.id||i)+'|'+String(b.id||j);let v=0;
@@ -2703,7 +2703,7 @@ function separatePeople(){
    a.x=Math.max(40,Math.min(WORLD.w-40,a.x));a.y=Math.max(40,Math.min(WORLD.h-40,a.y));
    b.x=Math.max(40,Math.min(WORLD.w-40,b.x));b.y=Math.max(40,Math.min(WORLD.h-40,b.y))}}
  for(const p of people)if(!p.dead)obstacleCollision(p);
- for(let pass=0;pass<2;pass++)for(let i=0;i<people.length;i++)for(let j=i+1;j<people.length;j++){
+ for(let pass=0;pass<8;pass++)for(let i=0;i<people.length;i++)for(let j=i+1;j<people.length;j++){
   const a=people[i],b=people[j];if(a.dead||b.dead)continue;
   let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
   if(d<38){if(d<0.001){dx=1;dy=0;d=1}const push=(38-d)/2+0.5;
