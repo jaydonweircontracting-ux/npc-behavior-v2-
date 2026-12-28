@@ -1964,3 +1964,27 @@ Verification:
 - Isolated executable fixtures validated the seed selection branch.
 
 Limits: no live browser test corrupting primary storage and recovering from backup; no visual resource-by-resource depletion/regrowth round-trip; no live settlement/hut, seasonal clock or individual task persistence matrix; no CI status checks or Muse acceptance claimed.
+
+
+## BUILD #0632 — reconnect restored settlement records to the live scheduler
+
+Parent main HEAD: `cef42a1dfd21c14a724e801525070bdb1dfcfe3f`. Runtime fix: `b6411f04160e2617afc0a0aa0b9b426d10f8c37d`.
+
+Confirmed defect: `loadGame()` restored saved settlement records into `window.__settlements`, but `settlementTick()` and `haulTick()` operate on the separate lexical `settlements` array created before loading. The restored records therefore were not the scheduler's live array. Subsequent settlement processing could see stale/empty records, losing settlement membership-based work and allowing incorrect settlement-cap/founding decisions after reload.
+
+Fix: when a saved settlements array exists, assign it to the lexical `settlements` variable and publish that same array as `window.__settlements`. Legacy saves without the field retain the empty default. No settlement rules, membership rules, construction mechanics, ownership rules or scheduling cadence changed. Runtime identity BUILD #0632.
+
+Verification:
+- 9/9 executable/source-contract checks passed:
+  - Loader reconnects lexical scheduler state.
+  - Restored array identity is shared by local and window references.
+  - Member list and storage data remain present in the restored object.
+  - Legacy missing-settlement field defaults to empty.
+  - Scheduler publishes the same live array.
+  - Save serializes the published settlement records.
+  - Settlement accumulator remains serialized/restored.
+  - Hut and extra-hut arrays remain serialized/restored.
+  - Construction progress and delivered material fields remain on the saved site objects.
+- Re-fetched committed runtime source from main; confirmed BUILD #0632 and the restore assignment.
+
+Limits: no browser save/reload test with populated settlements; no live migration arrival/membership/ownership validation; no in-world construction/material-pile progress round-trip; no accumulator boundary timing test; no CI status checks or Muse acceptance claimed.
