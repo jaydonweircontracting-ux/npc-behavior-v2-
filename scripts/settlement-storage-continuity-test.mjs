@@ -71,8 +71,8 @@ try{
    transferred,hutIndex:w.extraHuts.length-1};
  });
  const expected={Wood:16,Berries:16,Bread:16,Wheat:16};
- if(Object.values(fixture.transferred.inventory).some(v=>v!==2)||
-    Object.keys(expected).some(k=>fixture.transferred.storage[k]!==expected[k]))
+ if(Object.keys(expected).some(k=>fixture.transferred.inventory[k]!==2||
+    fixture.transferred.storage[k]!==expected[k]))
   fail('settlement haul transfer did not conserve exact resources',fixture.transferred);
  await page.reload({waitUntil:'load'});await page.locator('#menuContinue').click();
  const transferCheck=await page.evaluate(({name,ownerId,successorId})=>{
