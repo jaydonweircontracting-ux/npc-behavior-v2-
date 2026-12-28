@@ -518,7 +518,7 @@ if(selected('broadphase-90d')){
  const old90=await baseline90.page.evaluate(()=>window.__runWorld(90,'skip',5,true));
  if(baseline90.errors.length)throw new Error('90-day baseline browser errors: '+baseline90.errors.join('; '));
  reports.push({kind:'performance-before-broadphase-90d',days:90,wallMs:old90.wallMs,hash:old90.stateHash});
- const optimized90=await boot(73421);
+ const optimized90=await boot(73421,'/?collisionProbe=1');
  const new90=await optimized90.page.evaluate(()=>window.__runWorld(90,'skip',5,true));
  if(optimized90.errors.length)throw new Error('90-day optimized browser errors: '+optimized90.errors.join('; '));
  const memoryAt=(events,minute)=>{
@@ -558,7 +558,7 @@ if(selected('broadphase-90d')){
  if(w73421)checks.push({criterion:'seed73421-90d',pass:Object.entries(w73421.animal90.species).every(([k,v])=>v.min>0&&v.max<=caps[k])&&w73421.animal90.founders.alive===6,founders:w73421.animal90.founders,species:w73421.animal90.species});
  if(w42){const structures=w42.animal30.structures||{};const shelter=!!(structures.hut&&structures.hut.stage>=2)||(structures.extraHuts||[]).some(h=>h&&h.stage>=2);const needsOk=w42.animal30.needs.length===6&&w42.animal30.needs.every(p=>p.warmth>0);const pass=Object.entries(w42.animal30.species).every(([k,v])=>v.min>0&&v.max<=caps[k])&&w42.animal30.founders.alive===6&&w42.animal30.humans.alive===6&&needsOk&&(structures.campfires||[]).length>0&&shelter&&(w42.animal30.resources?.wood||0)>0;checks.push({criterion:'seed42-30d',pass,founders:w42.animal30.founders,humans:w42.animal30.humans,species:w42.animal30.species,needs:w42.animal30.needs,resources:w42.animal30.resources,structures});}
  if(eq)checks.push({criterion:'equivalence-30d',pass:eq.exactFullStateIdentical,modes:eq.modes.map(x=>({mode:x.mode,hash:x.hash,diffPaths:x.diffPaths}))});
- if(perf)checks.push({criterion:'broadphase-90d',pass:perf.identicalState,beforeMs:reports.find(r=>r.kind==='performance-before-broadphase-90d')?.wallMs,afterMs:perf.wallMs,speedup:perf.speedup,hash:perf.hash,diffPaths:perf.diffPaths,collisionProbe:perf.collisionProbe});
+ if(perf)checks.push({criterion:'broadphase-90d',pass:perf.identicalState&&perf.collisionProbe.calls>0&&perf.collisionProbe.mismatches.length===0,beforeMs:reports.find(r=>r.kind==='performance-before-broadphase-90d')?.wallMs,afterMs:perf.wallMs,speedup:perf.speedup,hash:perf.hash,diffPaths:perf.diffPaths,collisionProbe:perf.collisionProbe});
  persistReports();console.log('FULL WORLD CRITERION SUMMARY '+JSON.stringify(checks));if(checks.some(x=>!x.pass))process.exitCode=1;
 }finally{
  await closeAuditResources();
