@@ -29,7 +29,7 @@ const requiredFunctions = [
   'learn','readBookTick','experimentTick','associate','internalThought',
   // Birth, death, family, succession and history.
   'birth','familyTick','normalizeLegacyFamily','lodFamilyTick','lifeStage',
-  'personById','personById','homeHutFor','isLivingParentOf','romanceSegment',
+  'personById','homeHutFor','isLivingParentOf','romanceSegment',
   'ensureDeathChronicle','killPerson','recordDeath','reconcileDeath',
   'reconcileAllDeaths','buildDeathRecord','validDeathRecord','chronicleHasDeath',
   'notifyFamilyOfDeath','eligibleRelatives','reconcilePartnerDeath',
@@ -40,7 +40,25 @@ const requiredFunctions = [
   'restoreActiveGroup','buildSaveString','saveGame','loadGame','readSaveSlots',
   'scheduleEvent','runEvents','validEvent','restoreRngStates',
   // Critical UI surfaces retained from the #0655 baseline.
-  'renderFamily','renderSaves','renderPeople','renderHistory','renderDeath'
+  'renderFamily','renderSaves','renderPeople','renderHistory','renderDeath',
+  // Additional foundation functions found in the full 299-function audit.
+  'mkPerson','rngFactory','mulberry32','simRandom','walkDownhill','waterNeighbour',
+  'biomeAt','elevationAt','temperatureAt','rainfallAt','valueNoise','fbm','riverAt',
+  'riverTiles','ensurePerson','ensureSocial','areKin','ancestry','knownAs','relOf',
+  'renderRel','renderConv','endConvo','applyConversationRumour','buildPlan',
+  'drivePressure','satisfyDrive','updateDrives','scheduleNow','scheduleBias',
+  'ensureTraits','settlementTick','haulTick','jobTick','diseaseTick','chronicleEvent',
+  'deathTime','needsDeath','validDeathContext','mapLegacyCause','repairDeathRecord',
+  'spawnAnimals','wander','readableBook','bookUseful','gainXp','seedFromText',
+  'checkBuildConsistency','clockLoop','frameOpeningFounders','findWorldSpawn',
+  'hutFootprintClear','settlementBuildSpot','resourceClearance','resourceSpotClear',
+  'ensureTownResources','obstacleCollision','refreshTabs','renderDiscovery',
+  'renderGoals','choosePastime','preoccupy','separatePeople','stageSpeed','relScore',
+  'relationshipReplyContext','moodLabel','alternateDialogueTurns','needCurve','dream',
+  'compatibility','attractionTo','settlementStage','deathCauses','cloneDeathData',
+  'deepFreezeDeath','warmthOf','isHumanPerson','validDeathRecord','spawnGroundClear',
+  'makeBook','bookUseful','skillLevel','learnerMult','seasonOf','weatherTick',
+  'saveDisplaySettings','checkUpdate','canSee','showMenu'
 ];
 
 const requiredMarkers = [
@@ -105,20 +123,24 @@ function git(args) {
   return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore','pipe','pipe'] }).trim();
 }
 
-function validateOverride(baseCommit, changedPaths) {
+export function validateOverrideEvidence(evidence, baseCommit, changedPaths) {
   if (!changedPaths.includes(OVERRIDE_PATH)) return { valid: false, reason: 'override evidence file was not changed in this commit' };
-  let evidence;
-  try { evidence = readFileSync(resolve(process.cwd(), OVERRIDE_PATH), 'utf8'); }
-  catch { return { valid: false, reason: 'override evidence file is missing' }; }
   const fields = ['reason','scope','reviewer','tests','risk_review'];
   const get = key => evidence.match(new RegExp('^' + key + ':\\s*(.+)$','m'))?.[1]?.trim() || '';
   if (get('override') !== 'approved') return { valid: false, reason: 'override must state override: approved' };
   if (get('base_commit') !== baseCommit) return { valid: false, reason: 'base_commit must match compared parent/base SHA ' + baseCommit };
   for (const key of fields) {
     const value = get(key);
-    if (!value || /^(todo|tbd|n\/a|placeholder|none)$/i.test(value)) return { valid: false, reason: 'override field missing or placeholder: ' + key };
+    if (!value || /^(todo|tbd|n\\/a|placeholder|none)$/i.test(value)) return { valid: false, reason: 'override field missing or placeholder: ' + key };
   }
   return { valid: true, reason: 'explicit same-change evidence override accepted' };
+}
+
+function validateOverride(baseCommit, changedPaths) {
+  let evidence;
+  try { evidence = readFileSync(resolve(process.cwd(), OVERRIDE_PATH), 'utf8'); }
+  catch { return { valid: false, reason: 'override evidence file is missing' }; }
+  return validateOverrideEvidence(evidence, baseCommit, changedPaths);
 }
 
 function auditCommitDelta() {
@@ -187,10 +209,20 @@ if (process.argv.includes('--self-test')) {
     console.error('SELF-TEST FAILED: explicit evidence override not honored'); process.exitCode = 1;
   } else console.log('SELF-TEST PASS: explicit evidence override permits reviewed large refactor');
 
-  const noOverride = validateOverride('base-sha',['index.html']);
+  const noOverride = validateOverrideEvidence('override: approved\\nbase_commit: base-sha\\nreason: valid refactor\\nscope: runtime refactor\\nreviewer: maintainer\\ntests: full suite\\nrisk_review: reviewed\\n','base-sha',['index.html']);
   if (noOverride.valid) {
     console.error('SELF-TEST FAILED: missing same-commit override accepted'); process.exitCode = 1;
   } else console.log('SELF-TEST PASS: override file must change in same commit');
+
+  const validOverride = validateOverrideEvidence('override: approved\\nbase_commit: base-sha\\nreason: refactor required\\nscope: replace obsolete path solver\\nreviewer: maintainer\\ntests: browser and regression suite\\nrisk_review: reviewed and accepted\\n','base-sha',['index.html',OVERRIDE_PATH]);
+  if (!validOverride.valid) {
+    console.error('SELF-TEST FAILED: valid explicit evidence override rejected'); process.exitCode = 1;
+  } else console.log('SELF-TEST PASS: complete same-commit evidence override accepted');
+
+  const wrongBase = validateOverrideEvidence('override: approved\\nbase_commit: wrong-sha\\nreason: refactor required\\nscope: path solver\\nreviewer: maintainer\\ntests: full suite\\nrisk_review: reviewed\\n','base-sha',['index.html',OVERRIDE_PATH]);
+  if (wrongBase.valid) {
+    console.error('SELF-TEST FAILED: stale override base SHA accepted'); process.exitCode = 1;
+  } else console.log('SELF-TEST PASS: stale override base SHA rejected');
 }
 
 if (failures.length) {
