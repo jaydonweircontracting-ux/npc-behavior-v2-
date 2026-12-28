@@ -516,15 +516,18 @@ function ensureWorldLeader(){
  return lead}
 function reconcilePartnerDeath(deceased){
  if(!deceased||!deceased.id)return false;
- const formerId=deceased.partnerId||null;
+ const formerId=deceased.partnerId||
+  (deceased.formerPartnerDeathId===deceased.id?deceased.formerPartnerId:null);
  const mate=formerId?personById(formerId):
-  people.find(q=>q&&q!==deceased&&!q.dead&&q.partnerId===deceased.id)||null;
+  people.find(q=>q&&q!==deceased&&!q.dead&&q.formerPartnerId===deceased.id&&
+   q.formerPartnerDeathId===deceased.id)||null;
  const addHistory=(person,other)=>{
   if(!person||!other)return false;
   person.partnerHistory=Array.isArray(person.partnerHistory)?person.partnerHistory:[];
   // Keep the succession pointer durable even when the death-history event
   // already exists (e.g. replay/reconciliation of a partially migrated save).
   person.formerPartnerId=other.id;person.formerPartnerName=other.name;
+  person.formerPartnerDeathId=deceased.id;
   if(person.partnerHistory.some(h=>h&&h.endedByDeathId===deceased.id))return false;
   person.partnerHistory.push({personId:other.id,name:other.name,
    endedAt:totalGameMins,reason:'death',endedByDeathId:deceased.id});
@@ -593,7 +596,8 @@ function reconcileHutDeath(deceased){
   h.familyAccessIds=[...new Set([...(Array.isArray(h.familyAccessIds)?h.familyAccessIds:[]),
    deceased.id,deceased.partnerId,...(deceased.childIds||[]),...(deceased.parentIds||[])].filter(Boolean))];
   const adults=people.filter(p=>p&&p!==deceased&&!p.dead&&p.age>=18);
-  const partnerId=deceased.partnerId||deceased.formerPartnerId;
+  const partnerId=deceased.partnerId||
+   (deceased.formerPartnerDeathId===deceased.id?deceased.formerPartnerId:null);
   const partner=adults.find(p=>p.id===partnerId);
   const children=adults.filter(p=>(deceased.childIds||[]).includes(p.id))
    .sort((a,b)=>b.age-a.age||String(a.id).localeCompare(String(b.id)));
@@ -6068,6 +6072,7 @@ function normalizeLegacyFamily(p){
     endedAt:totalGameMins,reason:'death',endedByDeathId:deceased.id});
   survivor.formerPartnerId=deceased.id;
   survivor.formerPartnerName=deceased.name;
+  survivor.formerPartnerDeathId=deceased.id;
   survivor.memories=Array.isArray(survivor.memories)?survivor.memories:[];
   const memory='My partner '+deceased.name+' died.';
   if(!survivor.memories.includes(memory))survivor.memories.push(memory);
