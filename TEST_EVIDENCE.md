@@ -2117,3 +2117,23 @@ Tests:
 - 3/3 deterministic boundary fixtures passed: invalid spawn retains pregnancy; valid spawn clears pregnancy and commits one child/labour record; reloaded successful birth is no longer due.
 
 Limits: no live browser save/reload at the due boundary; no injected blocked-spawn browser test; no live child feeding/carrying/caregiving round-trip; no CI status checks or Muse acceptance claimed.
+
+
+## BUILD #0639 — retain death chronicle across compact saves
+
+Parent main HEAD: `bef4326abfb0dc2b85f8eb1cf0b74df50397bda2`. Runtime commit: `83ca15e0e19de3fca1db4a55f21bde6041b6abf6`.
+
+Confirmed defect: death records and `_deathChronicleDone` persisted on each dead NPC, but save fallback level 2 kept only the latest 80 chronicle entries. If an older death entry fell outside that window, reconciliation trusted the persisted completion flag and did not restore the missing history entry.
+
+Fix:
+- Save all death-record chronicle entries alongside the bounded ordinary chronicle window, deduplicated by exact death text.
+- Reconciliation now checks whether the death event actually exists before trusting `_deathChronicleDone`; missing legacy entries are restored once.
+- Death records remain the durable source of event text/year/age/cause. Ordinary non-death chronicle retention remains bounded as before.
+- No death cause, grief intensity, notification eligibility, task cleanup, merchant succession, or survival rules changed.
+- Runtime identity BUILD #0639.
+
+Tests:
+- 9/9 source-contract checks passed.
+- 3/3 deterministic fixtures passed: restore a missing old death entry once; do not duplicate an existing entry; a stale completion flag does not suppress repair.
+
+Limits: no browser reload stress test across compact-save fallback; no live grief/participant cleanup/succession scenario; no CI status checks or Muse acceptance claimed.
