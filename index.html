@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0664</div>
+<div id="buildNumber">BUILD #0665</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0664 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0665 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -2835,7 +2835,7 @@ function nearestFreeCell(cx,cy){
   const nx=cx+dx,ny=cy+dy;
   if(nx<0||ny<0||nx>=GW||ny>=GH)continue;
   if(!blockedAt(nx*CELL+20,ny*CELL+20))return{cx:nx,cy:ny}}
- return{cx,cy}}
+ return null}
 function findPath(sx,sy,tx,ty){
  if(![sx,sy,tx,ty].every(Number.isFinite)||sx<0||sy<0||tx<0||ty<0||
     sx>=WORLD.w||tx>=WORLD.w||sy>=WORLD.h||ty>=WORLD.h)return[];
@@ -2852,6 +2852,7 @@ function findPath(sx,sy,tx,ty){
  const goal=nearestFreeCell(
   Math.min(GW-1,Math.max(0,Math.floor(tx/CELL))),
   Math.min(GH-1,Math.max(0,Math.floor(ty/CELL))));
+ if(!start||!goal)return[]; // no route may start/end in a blocked cell
  const cacheKey=start.cx+','+start.cy+'>'+goal.cx+','+goal.cy+'@'+blockedSig;
  const cached=pathCache.get(cacheKey);
  // Cache keys identify grid cells, but cached paths include exact world-space
@@ -7566,7 +7567,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=664
+const MY_BUILD=665
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
