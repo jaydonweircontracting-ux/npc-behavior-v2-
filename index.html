@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0612</div>
+<div id="buildNumber">BUILD #0613</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0612 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0613 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3869,7 +3869,7 @@ function buildPlan(a,b){
  const ra=relOf(a,b),rb=relOf(b,a),lines=[],firstA=a.name.split(' ')[0],firstB=b.name.split(' ')[0];
  const firstMeeting=!ra.met;
  const say=(who,text)=>lines.push({who,text});
- let topic='getting to know each other',outcome={friend:2,trust:1,tension:0},share=null,rumour=null,kindnessDrift=0;
+ let topic='getting to know each other',outcome={friend:2,trust:1,tension:0},share=null,rumour=null,kindnessDrift=0,apology=false;
  if(!ra.met){
   say(a,pickLine(a,ra,['Hi there. I don\'t think we\'ve met — I\'m '+a.name+'.',
    'Hello. I\'m '+firstA+'. I haven\'t seen you around here before.',
@@ -3898,9 +3898,9 @@ function buildPlan(a,b){
  }else{
   const bond=relScore(ra),cold=ra.tension>=6,parents=(a.childIds||[]).some(id=>(b.childIds||[]).includes(id));
   const greetedRecently=totalGameMins-(ra.lastGreetAt||-99999)<480;
-  const apologise=ra.tension>=3&&(a.traits&&a.traits.kindness>=6)&&
+  apology=ra.tension>=3&&(a.traits&&a.traits.kindness>=6)&&
    totalGameMins-ra.lastTalk>720;
-  if(apologise){
+  if(apology){
    say(a,pickLine(a,ra,['I have been thinking, '+firstB+'. I am sorry for how things went between us.',
     firstB+', I do not want us carrying this tension. I am sorry.',
     'Can we start again, '+firstB+'? I regret the harsh words.']));
@@ -4163,6 +4163,10 @@ function buildPlan(a,b){
    a.partnerId===b.id?'Love you, '+firstA+'. See you at our spot.':
    b.traits.kindness>=6?'Me too, '+firstA+'. See you soon.':'See you, '+firstA+'.');
  }
+ // Topic selection and invitation scoring may assign their own outcomes.
+ // A completed apology is its own social event and must retain its repair
+ // outcome regardless of which ordinary topic was discussed afterward.
+ if(apology)outcome={...outcome,friend:2,trust:2,tension:-3};
  const orderedLines=alternateDialogueTurns(lines,a,b);
  return{lines:orderedLines,topic,outcome,share,rumour,kindnessDrift,firstMeeting,recall:!!recall,
   // Record every direction request, including a failed route, so the
@@ -6870,7 +6874,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=612
+const MY_BUILD=613
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
