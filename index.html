@@ -41,7 +41,7 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0631</div>
+<div id="buildNumber">BUILD #0632</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
 <div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0631 · A living world</div>
 <button id="menuContinue">Enter World</button>
@@ -2997,14 +2997,24 @@ function pastimeTopics(p){
  t.push(['our future','What should this place become? More houses? A real village?']);
  t.push(['learning','Every season we understand this place a little better.']);
  return t}
+// Teaching may be between unrelated people, but any declared direct
+// parent/child link must agree on both sides before a family lesson proceeds.
+function validTeachingPair(teacher,learner){
+ if(!teacher||!learner||teacher===learner||teacher.dead||learner.dead||
+    teacher.hp<=0||learner.hp<=0||teacher.age<13||learner.age<6)return false;
+ const parentSide=(teacher.childIds||[]).some(id=>String(id)===String(learner.id));
+ const childSide=(learner.parentIds||[]).some(id=>String(id)===String(teacher.id));
+ const reverseParent=(learner.childIds||[]).some(id=>String(id)===String(teacher.id));
+ const reverseChild=(teacher.parentIds||[]).some(id=>String(id)===String(learner.id));
+ return parentSide===childSide&&reverseParent===reverseChild}
 function choosePastime(p){
  const b=ensureMind(p),hour=gameMinutes/60,dark=hour>=19||hour<6;
  const others=people.filter(q=>q!==p&&!q.dead&&q.age>=6);
  const near=others.slice().sort((x,y)=>
   Math.hypot(x.x-p.x,x.y-p.y)-Math.hypot(y.x-p.x,y.y-p.y))[0];
  const needy=others.find(q=>q.food<=5||q.water<=5||q.sick>0);
- const learner=others.find(q=>[...INSPECT_ORDER,'fire'].some(k=>
-  p.known[k]&&!q.known[k]));
+ const learner=others.find(q=>validTeachingPair(p,q)&&
+  [...INSPECT_ORDER,'fire'].some(k=>p.known[k]&&!q.known[k]));
  const opts=[];
  const add=(kind,score,extra)=>{if(score>0)opts.push({kind,score,...extra})};
  add('discuss',(p.traits?p.traits.sociability:5)+
@@ -3057,7 +3067,8 @@ function preoccupy(p,mins){
  if(!pt||totalGameMins>=pt.until)pt=choosePastime(p);
  const target=pt.targetId?personById(pt.targetId):null;
  if((pt.kind==='discuss'||pt.kind==='help'||pt.kind==='teach')&&
-    (!target||target.dead)){p.pastime=null;return preoccupy(p,mins)}
+    (!target||target.dead||(pt.kind==='teach'&&!validTeachingPair(p,target)))){
+  p.pastime=null;return preoccupy(p,mins)}
  const goTo=(x,y,action,thought)=>{
   p.action=action;if(thought)p.thought=thought;
   return walkTo(p,{x,y},mins)};
@@ -3099,11 +3110,16 @@ function preoccupy(p,mins){
     'Going to teach '+target.name.split(' ')[0],
     'I should show '+target.name+' the '+k+'.'))return true;
   p.action='Teaching '+target.name.split(' ')[0]+' about the '+k;
-  if(!pt.done){pt.done=true;
+  if(!pt.done){
+   if(!validTeachingPair(p,target)||target.known[k]){p.pastime=null;return preoccupy(p,mins)}
    const known=p.known[k];
+   const inherited=Array.isArray(known.sources)?known.sources:
+    [known.source||'discovered'];
+   const taughtBy='taught by '+p.name;
    target.known[k]={x:known&&known.x!==undefined?known.x:Math.round(p.x),
     y:known&&known.y!==undefined?known.y:Math.round(p.y),
-    source:'taught by '+p.name,sources:['taught by '+p.name]};
+    source:taughtBy,sources:[...new Set([...inherited,taughtBy])]};
+   pt.done=true;
    p.speech='Let me show you the '+k+', '+target.name.split(' ')[0]+'. '+
     (LEARN[k]?LEARN[k][1]:'It matters for surviving here.');
    target.memories.push(p.name+' taught me about the '+k);
@@ -7237,7 +7253,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=631
+const MY_BUILD=632
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
