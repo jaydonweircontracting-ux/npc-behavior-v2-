@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0453</div>
+<div id="buildNumber">BUILD #0454</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0453</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0454</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3656,7 +3656,15 @@ function tradeTick(mins){if(settlements.length<2)return;
   give.storage.Wood-=10;get.storage.Wood=(get.storage.Wood||0)+10;
   get.storage.Berries-=5;give.storage.Berries=(give.storage.Berries||0)+5;
   chronicleEvent('Trade: '+give.name+' sent wood to '+get.name+' for food')}}
-function diseaseTick(mins){civTick(mins);mindTick(mins);tradeTick(mins);happinessTick(mins);jobTick(mins);ignoreTick(mins);feelingTick(mins);lodFamilyTick(mins);settlementTick(mins);haulTick(mins);if(typeof people!=='undefined')people.forEach(ensureTraits);
+function experimentTick(mins){if(Math.random()>mins/(1440*2))return;
+ for(const p of people){if(p.dead||p.sleeping)continue;
+  const unknowns=['fire','pond','berry','tree','rock','grass','flower'].filter(k=>!p.known[k]);
+  if(!unknowns.length)continue;
+  const k=unknowns[Math.floor(Math.random()*unknowns.length)];
+  p.experiments=p.experiments||[];p.experiments.push({k,day:gameDay,result:'tested'});
+  if(p.experiments.length>50)p.experiments.shift();
+  p.thought='I tested '+k+'. Now I understand it better.';break}}
+function diseaseTick(mins){civTick(mins);mindTick(mins);tradeTick(mins);experimentTick(mins);happinessTick(mins);jobTick(mins);ignoreTick(mins);feelingTick(mins);lodFamilyTick(mins);settlementTick(mins);haulTick(mins);if(typeof people!=='undefined')people.forEach(ensureTraits);
  // Plague system (video study): spreads by close contact, sick NPCs
  // weaken, recover with immunity or die; healthy avoid the visibly sick.
  if(typeof people==='undefined')return;
@@ -4129,7 +4137,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=453;
+const MY_BUILD=454;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
