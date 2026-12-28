@@ -1356,7 +1356,7 @@ function bathroomTick(mins){
 function inStartClearing(x,y,radius){return Math.hypot(x-1100,y-770)<radius}
 function generate(){
  rand=rngFactory(seed);trees=[];rocks=[];bushes=[];flowers=[];grass=[];patches=[];
- for(let i=0;i<125;i++){const x=rand()*WORLD.w,y=rand()*WORLD.h;if(!inStartClearing(x,y,600))patches.push({x,y,rx:60+rand()*170,ry:35+rand()*105,h:rand()})}
+ for(let i=0;i<125;i++){const x=rand()*WORLD.w,y=rand()*WORLD.h,rx=60+rand()*170,ry=35+rand()*105;if(!inStartClearing(x,y,850))patches.push({x,y,rx,ry,h:rand()})}
  for(let i=0;i<800;i++){const x=rand()*WORLD.w,y=rand()*WORLD.h;if(!inStartClearing(x,y,600))grass.push({x,y,r:2+rand()*5,a:rand()*6.28})}
  for(let i=0;i<330;i++){let x=rand()*WORLD.w,y=rand()*WORLD.h;if(inStartClearing(x,y,620)||Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.35)continue;trees.push({x,y,s:.68+rand()*.8,h:rand()})}
  for(let i=0;i<150;i++){let x=rand()*WORLD.w,y=rand()*WORLD.h;if(inStartClearing(x,y,600)||Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.2)continue;rocks.push({x,y,s:7+rand()*17,r:rand()})}
@@ -1564,7 +1564,7 @@ function draw(){
  // soft natural variation
  for(const p of patches){ellipse(p.x,p.y,p.rx,p.ry,p.h>.5?'#7db85d35':'#4d994b20')}
  // distant meadow bands and low rolling clearings
- for(let i=0;i<18;i++){let x=(i*173+seed%97)%WORLD.w,y=(i*281+seed%211)%WORLD.h;if(!inStartClearing(x,y,760))ellipse(x,y,90+(i%4)*28,24+(i%3)*13,'#9bc96a18')}
+ for(let i=0;i<18;i++){let x=(i*173+seed%97)%WORLD.w,y=(i*281+seed%211)%WORLD.h;if(!inStartClearing(x,y,820))ellipse(x,y,90+(i%4)*28,24+(i%3)*13,'#9bc96a18')}
  // infinite procedural detail: trees/rocks/bushes/flowers per cell hash
  {const hash=(a,b)=>{let n=Math.sin(a*127.1+b*311.7+seed)*43758.5453;
    return n-Math.floor(n)};
