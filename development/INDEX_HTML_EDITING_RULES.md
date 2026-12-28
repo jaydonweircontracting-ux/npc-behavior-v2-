@@ -45,4 +45,4 @@ risk_review: <regression risks examined and disposition>
 
 The base SHA must match the exact comparison base. A stale override file, a file not changed in the same commit, a mismatched base SHA, or missing/placeholder evidence does not authorize the change. Remove the override file in a later cleanup commit after the refactor is accepted.
 
-The guard also audits the expanded critical function set discovered by scanning all declared runtime functions (the current source contains 299 declared functions). This is a curated critical subset, not a claim that every rendering/helper function is individually protected; the line-deletion and total-function-count checks provide broader structural protection.
+The guard currently checks **all 299 declared runtime functions** in the source snapshot, including world generation, terrain, pathfinding, needs, social behavior, family/death/succession, persistence, rendering, and supporting utility functions. New functions added later should be added to the required list when they are introduced; the parent-commit function-count comparison provides a second, independent regression signal.
