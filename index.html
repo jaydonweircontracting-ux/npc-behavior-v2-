@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0621</div>
+<div id="buildNumber">BUILD #0622</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0621 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0622 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -558,13 +558,15 @@ function upgradeMine(m,p){if(!m||!p||m.level>=3)return false;const cost=m.level=
 function extractOre(p,tile,kind){if(!p||!tile||!kind||!ORE_NAMES[kind])return 0;const m=ensureMine(tile,kind),yieldCount=m.level;p.inventory=p.inventory||(Object.create(null));p.inventory[ORE_NAMES[kind]]=(p.inventory[ORE_NAMES[kind]]||0)+yieldCount;m.extracted=(m.extracted||0)+yieldCount;if((m.level===1&&m.extracted>=10)||(m.level===2&&m.extracted>=30))upgradeMine(m,p);minedOre[m.key]=m.extracted;return yieldCount}
 window.__ensureMine=ensureMine;window.__upgradeMine=upgradeMine;window.__extractOre=extractOre;
 function nearestOreTile(kind,cx,cy){
+ const walkableOre=(x,y)=>oreAtTile(x,y)===kind&&
+  !['water','mountain'].includes(biomeAt(x*32+16,y*32+16));
  const hit=oreTileCache[kind];
- if(hit&&oreAtTile(hit.x,hit.y)===kind)return hit;
+ if(hit&&walkableOre(hit.x,hit.y))return hit;
  for(let r=0;r<=90;r++)
   for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
    if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
    const x=Math.round(cx)+dx,y=Math.round(cy)+dy;
-   if(oreAtTile(x,y)===kind){oreTileCache[kind]={x,y};return oreTileCache[kind]}}
+   if(walkableOre(x,y)){oreTileCache[kind]={x,y};return oreTileCache[kind]}}
  return null}
 function furnaceTick(mins){
  for(const f of furnaces){
@@ -6908,7 +6910,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=621
+const MY_BUILD=622
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
