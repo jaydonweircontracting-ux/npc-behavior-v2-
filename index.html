@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0611</div>
+<div id="buildNumber">BUILD #0612</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0611 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0612 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -94,28 +94,7 @@ applyDisplaySettings();
 function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Energy',(p.brain&&p.brain.body?p.brain.body.energy:10),'#3ddc84'],['Light',(p.brain&&p.brain.body&&p.brain.body.light!==undefined?p.brain.body.light:10),'#ffd94d'],['Warmth',(p.brain&&p.brain.body&&p.brain.body.warmth!==undefined?p.brain.body.warmth:8),'#ff7a45'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+Math.max(0,Math.min(100,b[1]*10))+'%"></div></div>').join('')+'<br>'+(p.sleeping?'Sleeping':'Awake')+' · '+(p.action||'')}
 function drainNeeds(mins,forceStep){if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;let rem=mins,guard=0;const wasSkipping=skipping;if(mins>=60||forceStep||window.__simMode==='skip'||window.__simMode==='offline')skipping=true;
  while(rem>0&&guard++<300000){const step=Math.min(rem,30);rem-=step;gameMinutes+=step;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}const d0=step/(12*60)*10;
-  people.forEach(p=>{if(p.dead)return;const rate=10/(12*60)*(p.age<3?0.15:p.age<13?0.4:1);['food','water'].forEach(k=>{const atZero=p[k]<=0?step:Math.max(0,step-p[k]/rate);p[k]=Math.max(0,p[k]-d0*(p.age<3?0.15:p.age<13?0.4:1));p.hp=Math.max(0,p.hp-atZero/(2*60)*10)});p._lodAcc=(p._lodAcc||0)+step;if(p._lodAcc>=30&&p.hp>0){const lodElapsed=p._lodAcc;p._lodAcc=0; // LOD survival: source must be reachable; food depletes a real bush
-   // LOD survival uses the same obstacle-aware physical movement as normal play.
-   // Nearby resources do not count as reached through a tree, rock, hut or
-   // impassable biome; needs recover only after walkTo confirms arrival.
-   if(p.water<=3.5&&typeof pond!=='undefined'&&pond){
-    const waterTarget=nearestObj(p,'pond');
-    const rv=typeof nearestRiver==='function'?nearestRiver(p.x,p.y):null;
-    const useRiver=!!rv&&(!waterTarget||
-     rv.d<Math.hypot(waterTarget.tp.x-p.x,waterTarget.tp.y-p.y));
-    if(useRiver?(walkTo(p,{x:rv.x,y:rv.y},lodElapsed)||riverAt(p.x,p.y)||
-       Math.hypot(p.x-rv.x,p.y-rv.y)<50)
-     :(waterTarget&&(walkTo(p,waterTarget.tp,lodElapsed)||
-       Math.hypot((p.x-pond.x)/pond.rx,(p.y-pond.y)/pond.ry)<1.35)))p.water=8}
-   if(p.food<=3.5&&p.inventory&&(p.inventory.Berries>0||p.inventory.Bread>0||p.inventory.Meat>0)){
-    const fk=p.inventory.Berries>0?'Berries':p.inventory.Bread>0?'Bread':'Meat';
-    p.inventory[fk]--;if(!p.inventory[fk])delete p.inventory[fk];
-    p.food=Math.min(10,p.food+(fk==='Berries'?4:6))}
-   else if(p.food<=3.5&&typeof bushes!=='undefined'){
-    const berryTarget=nearestObj(p,'berry bush');
-    if(berryTarget&&walkTo(p,berryTarget.tp,lodElapsed)&&
-       consumeBush(berryTarget.t.o))p.food=Math.min(10,p.food+4)}}
-  if(p.food>3&&p.water>3&&p.hp>0)p.hp=Math.min(10,p.hp+step/360);
+  people.forEach(p=>{if(p.dead)return;const rate=10/(12*60)*(p.age<3?0.15:p.age<13?0.4:1);['food','water'].forEach(k=>{const atZero=p[k]<=0?step:Math.max(0,step-p[k]/rate);p[k]=Math.max(0,p[k]-d0*(p.age<3?0.15:p.age<13?0.4:1));p.hp=Math.max(0,p.hp-atZero/(2*60)*10)});if(p.food>3&&p.water>3&&p.hp>0)p.hp=Math.min(10,p.hp+step/360);
   if(p.hp<=0&&!p.dead)(()=>{const nd=needsDeath(p);return killPerson(p,nd.cause,nd.context)})()});
   if(typeof npcTick==='function')npcTick(step)}
  for(const p of people){
@@ -2699,9 +2678,14 @@ function obstacleCollision(p){
   if(d<r&&d>0){p.x=t.x+(p.x-t.x)/d*r;p.y=t.y+(p.y-t.y)/d*r}}
  for(const r0 of rocks){if(r0.depleted)continue;const d=Math.hypot(p.x-r0.x,p.y-r0.y),r=r0.s+6;
   if(d<r&&d>0){p.x=r0.x+(p.x-r0.x)/d*r;p.y=r0.y+(p.y-r0.y)/d*r}}}
-function walkTo(p,tp,mins){if(p&&p.dead)return true;if(!tp||!isFinite(tp.x)||!isFinite(tp.y))return true;
- if(!isFinite(p.x)||!isFinite(p.y)){p.x=1000;p.y=800}
- const arrived=()=>Math.hypot(tp.x-p.x,tp.y-p.y)<30&&lineClear(p.x,p.y,tp.x,tp.y);
+function atApproach(p,tp,radius){
+ return!!p&&!p.dead&&p.hp>0&&!!tp&&Number.isFinite(tp.x)&&Number.isFinite(tp.y)&&
+  Math.hypot(tp.x-p.x,tp.y-p.y)<=(radius==null?30:radius)&&
+  lineClear(p.x,p.y,tp.x,tp.y)}
+function walkTo(p,tp,mins){if(!p||p.dead||p.hp<=0)return false;
+ if(!tp||!Number.isFinite(tp.x)||!Number.isFinite(tp.y))return false;
+ if(!Number.isFinite(p.x)||!Number.isFinite(p.y))return false;
+ const arrived=()=>atApproach(p,tp,30);
  if(arrived()){p.path=null;return true}
  const targetMoved=!p.pathTarget||Math.hypot(tp.x-p.pathTarget.x,tp.y-p.pathTarget.y)>70;
  if(!p.path||!p.path.length||(targetMoved&&totalGameMins-(p.pathAt||0)>20)){
@@ -2730,6 +2714,12 @@ function walkTo(p,tp,mins){if(p&&p.dead)return true;if(!tp||!isFinite(tp.x)||!is
    if(!p.path.length){p.pathBlockedUntil=totalGameMins+30;
     p.action='Finding a clear way around';p.thought='The way is blocked. I need another route.';return false}
    p.pathBlockedUntil=0;wp=p.path[0];
+  }
+  if(!lineClear(p.x,p.y,wp.x,wp.y)){
+   p.path=findPath(p.x,p.y,tp.x,tp.y);p.pathTarget={x:tp.x,y:tp.y};p.pathAt=totalGameMins;
+   if(!p.path.length){p.pathBlockedUntil=totalGameMins+30;
+    p.action='Finding a clear way around';p.thought='The way is blocked. I need another route.';return false}
+   wp=p.path[0];
   }
   const dx=wp.x-p.x,dy=wp.y-p.y,d=Math.hypot(dx,dy);
   if(d<1)break;
@@ -2873,7 +2863,7 @@ function preoccupy(p,mins){
     (!target||target.dead)){p.pastime=null;return preoccupy(p,mins)}
  const goTo=(x,y,action,thought)=>{
   p.action=action;if(thought)p.thought=thought;
-  return walkTo(p,{x,y},mins)||Math.hypot(p.x-x,p.y-y)<55};
+  return walkTo(p,{x,y},mins)};
  if(pt.kind==='discuss'){
   if(!goTo(target.x+28,target.y+10,
     'Going to talk with '+target.name.split(' ')[0],
@@ -3086,9 +3076,8 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
   prof('brainTick',()=>brainTick(p,mins));
   if(p.gender==='Female'&&p.age>=18){
    const baby=(p.childIds||[]).map(personById)
-    .find(c=>c&&!c.dead&&c.age<6&&(c.food<=7||c.water<=7));
-   if(baby){baby.x=p.x+16;baby.y=p.y+12;
-    baby.food=10;baby.water=10;baby.speech=''}}
+    .find(c=>c&&!c.dead&&c.age<3&&c.carriedBy===p.id);
+   if(baby){baby.x=p.x+16;baby.y=p.y+12}}
   if(convos.some(c=>p===c.a||p===c.b))continue;
   if(group&&(p===group.a||p===group.b))continue;
   // First in-world hour is reserved for founders meeting one another.
@@ -3140,6 +3129,12 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
      dream(p)}
     else continue}}
   if(p.age<13){ // children stay near parents and depend on them
+   if(p.age>=3&&p.water<=5){
+    const waterTarget=nearestObj(p,'pond');
+    p.action='Going to drink';p.thought='I am thirsty. I need to reach the pond.';
+    if(waterTarget&&walkTo(p,waterTarget.tp,mins)&&atApproach(p,waterTarget.tp,30)){
+     p.water=10;p.action='Drinking';p.memories.push('Drank from the pond');refreshTabs(p)}
+    continue}
    const parent=(p.parentIds||[]).map(personById).filter(q=>q&&!q.dead)
     .sort((x,y)=>Math.hypot(x.x-p.x,x.y-p.y)-Math.hypot(y.x-p.x,y.y-p.y))[0];
    if(p.food<=6&&(p.inventory.Bread||0)>0){p.inventory.Bread--;
@@ -3155,9 +3150,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
      (p.food<=5?'Mum, Dad, I am hungry.':p.water<=5?'I need a drink.':'');
     p.thought=p.food<=5?'I am hungry.':p.water<=5?'I am thirsty.':
      'Staying close to '+parent.name.split(' ')[0]+'.';
-    if(p.age>=3&&p.age<6){const tx=parent.x+22,ty=parent.y+16,f=Math.min(1,mins/2);
-     p.x+=(tx-p.x)*f;p.y+=(ty-p.y)*f}
-    else if(d>35)walkTo(p,{x:parent.x+20,y:parent.y+15},mins*2);
+    if(d>35)walkTo(p,{x:parent.x+(p.age<6?22:20),y:parent.y+(p.age<6?16:15)},mins*2);
     if(p.water<=5&&parent.known['pond']){/* parent leads to water via own needs */}}
    continue}
   // P0 physical GOAP food chain owns adult hunger before the legacy
@@ -3175,12 +3168,12 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
   // survival: thirst / hunger at 5, lower one first, if they know the source
   const needWater=p.water<=5&&p.known['pond'],needFood=p.food<=5&&p.known['berry bush'];
   if(needWater&&(!needFood||p.water<=p.food)){
-   const n=nearestObj(p,'pond')||{tp:{x:pond.x-pond.rx-30,y:pond.y}};
+   const n=nearestObj(p,'pond');
    const rv=nearestRiver(p.x,p.y);
-   const useRiver=!!rv&&rv.d<Math.hypot(n.tp.x-p.x,n.tp.y-p.y);
-   const drinkTp=useRiver?{x:rv.x,y:rv.y}:n.tp;
+   const useRiver=!!rv&&(!n||rv.d<Math.hypot(n.tp.x-p.x,n.tp.y-p.y));
+   const drinkTp=useRiver?{x:rv.x,y:rv.y}:n&&n.tp;
    {const b=ensureMind(p);if(b.plan)b.plan.step='travel to water'}p.action='Going to drink';p.thought=useRiver?'I am thirsty. The river is closer than the pond.':'I am thirsty. Heading to the water.';
-   if(walkTo(p,drinkTp,mins)||(useRiver?(riverAt(p.x,p.y)||Math.hypot(p.x-rv.x,p.y-rv.y)<50):Math.hypot((p.x-pond.x)/pond.rx,(p.y-pond.y)/pond.ry)<1.35)){p.water=10;{const b=ensureMind(p);if(b.plan){b.plan.step='drank';b.plan=null}}p.action='Drinking';p.thought=useRiver?'Drinking from the river. Better.':'Drinking from the pond. Better.';
+   if(drinkTp&&walkTo(p,drinkTp,mins)&&atApproach(p,drinkTp,30)){p.water=10;{const b=ensureMind(p);if(b.plan){b.plan.step='drank';b.plan=null}}p.action='Drinking';p.thought=useRiver?'Drinking from the river. Better.':'Drinking from the pond. Better.';
     p.memories.push(useRiver?'Drank from the river and recovered thirst':'Drank from the pond and recovered thirst');
     for(const q of people)if(q!==p&&!q.dead&&q.age>=6&&!q.known['pond']&&
      Math.hypot(q.x-p.x,q.y-p.y)<180){
@@ -3192,7 +3185,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
    const n=nearestObj(p,'berry bush');
    if(!n){p.action='Looking for berries';p.thought='Hungry, but the berry bushes are bare.';continue}
    {const b=ensureMind(p);if(b.plan)b.plan.step='travel to berries'}p.action='Going to pick berries';p.thought='I am hungry. Heading to a berry bush.';
-   if((walkTo(p,n.tp,mins)||Math.hypot(p.x-n.t.o.x,p.y-n.t.o.y)<75)&&n.t.o&&consumeBush(n.t.o)){
+   if(walkTo(p,n.tp,mins)&&atApproach(p,n.tp,30)&&n.t.o&&consumeBush(n.t.o)){
     p.inventory.Berries=(p.inventory.Berries||0)+2;
     {const b=ensureMind(p);if(b.plan)b.plan.step='picked berries'}p.action='Picking berries';p.thought='Picked berries.';p.memories.push('Picked berries from a bush');refreshTabs(p)}
    continue}
@@ -4313,7 +4306,8 @@ function groupTick(mins){
    if(dLead>25)walkTo(a,target,mins)}
   if(dFollow>35)walkTo(b,{x:a.x+30,y:a.y+20},mins);
   a.face=Math.atan2(target.y-a.y,target.x-a.x);
-  if(dLead<=30&&dFollow<=70){group.phase='do';group.timer=act==='rest'?60:12;
+  if(atApproach(a,target,30)&&dFollow<=70&&lineClear(b.x,b.y,a.x,a.y)){
+   group.phase='do';group.timer=act==='rest'?60:12;
    a.speech='We made it.';b.speech=''}
   return}
  // doing the activity together
@@ -4323,9 +4317,16 @@ function groupTick(mins){
  a.action=doing;b.action=doing;
  if(group.timer>0)return;
  if(act==='gather'){const n=nearestObj(a,'berry bush');
-  if(n&&n.t.o&&consumeBush(n.t.o)){for(const p of[a,b])p.inventory.Berries=(p.inventory.Berries||0)+2;
+  const sameTarget=n&&Math.hypot(n.tp.x-target.x,n.tp.y-target.y)<1;
+  if(sameTarget&&atApproach(a,target,30)&&Math.hypot(b.x-target.x,b.y-target.y)<=70&&
+     lineClear(b.x,b.y,target.x,target.y)&&n.t.o&&consumeBush(n.t.o)){
+   for(const p of[a,b])p.inventory.Berries=(p.inventory.Berries||0)+2;
    endGroup('Gathered berries')}else endGroup('The berries were gone')}
- else if(act==='pond'){a.water=10;b.water=10;endGroup('Walked to the pond and drank')}
+ else if(act==='pond'){
+  if(atApproach(a,target,30)&&Math.hypot(b.x-target.x,b.y-target.y)<=70&&
+     lineClear(b.x,b.y,target.x,target.y)){
+   a.water=10;b.water=10;endGroup('Walked to the pond and drank')}
+  else endGroup('Could not reach the pond safely')}
  else if(act==='explore'){endGroup('Explored somewhere new')}
  else endGroup('Rested')}
 function socialTick(mins){
@@ -4876,13 +4877,13 @@ function goapFoodTick(p,mins){
     return fail('trade no longer affordable');
    const target=isShop?{x:merchantShop.x+65,y:merchantShop.y+35}:
     {x:seller.x+30,y:seller.y+18};
-   if(Math.hypot(p.x-target.x,p.y-target.y)>65){
+   if(!atApproach(p,target,30)){
     p.action=isShop?'Travelling to '+merchantShop.name:'Travelling to buy food';
     p.thought=isShop?'I will go to the market and buy food.':
      'I know someone with food. I will go and trade fairly.';
     walkTo(p,target,Math.min(mins||5,30));
    }
-   if(Math.hypot(p.x-target.x,p.y-target.y)<=75){
+   if(atApproach(p,target,30)){
     if(isShop?tradeShopItem(p,seller,item):tradeItem(p,seller,item)){
      p.goapFood.phase='consume';p.goapFood.item=item;
      p.action=isShop?'Bought '+item.toLowerCase()+' at the market':'Bought '+item.toLowerCase();
@@ -4893,12 +4894,12 @@ function goapFoodTick(p,mins){
    const bush=bushes.find(b=>!b.depleted&&b.berries&&Math.hypot(b.x-plan.bushX,b.y-plan.bushY)<1);
    if(!bush||!bush.berries)return fail('berry source depleted');
    const target=targetPoint(p,{x:bush.x,y:bush.y});
-   if(Math.hypot(p.x-target.x,p.y-target.y)>75){
+   if(!atApproach(p,target,30)){
     p.action='Travelling to gather berries';
     p.thought='I remember a berry bush. I will go there and gather food.';
     walkTo(p,target,Math.min(mins||5,30));
    }
-   if(Math.hypot(p.x-target.x,p.y-target.y)<=85){
+   if(atApproach(p,target,30)){
     if(!consumeBush(bush))return fail('berry source depleted on arrival');
     inv.Berries=(inv.Berries||0)+2;
     p.goapFood.phase='consume';p.goapFood.item='Berries';
@@ -5605,7 +5606,7 @@ function diseaseTick(mins){mindTick(mins);tradeTick(mins);experimentTick(mins);h
 function familyTick(mins){prof('diseaseTick',()=>diseaseTick(mins));
  if(typeof people==='undefined')return;
  prof('weatherTick',()=>weatherTick());
- if(!skipping||totalGameMins%720<mins)prof('animalTick',()=>animalTick(mins));
+ prof('animalTick',()=>animalTick(mins));
  disasterTick(mins);
  furnaceTick(mins);
  prof('technologyTick',()=>technologyTick(mins));
@@ -5683,11 +5684,6 @@ function familyTick(mins){prof('diseaseTick',()=>diseaseTick(mins));
     Math.hypot(mother.x-p.x,mother.y-p.y)<80){
     p.food=Math.min(10,p.food+4);p.water=Math.min(10,p.water+4);
     mother.food=Math.max(0,mother.food-0.5);mother.water=Math.max(0,mother.water-0.5)}}
-  // young children drink when a parent is at the pond
-  if(p.age>=3&&p.age<13&&p.water<=6){
-   const nearPond=Math.hypot((p.x-pond.x)/pond.rx,(p.y-pond.y)/pond.ry)<1.25;
-   const parent=(p.parentIds||[]).map(personById).find(q=>q&&!q.dead);
-   if(nearPond||(parent&&parent.water>=9&&Math.hypot(parent.x-p.x,parent.y-p.y)<120))p.water=10}
   // parents feed hungry young children
   if(p.age>=18)for(const cid of(p.childIds||[])){
    const c=personById(cid);
@@ -6368,24 +6364,25 @@ function animalTick(mins){
    Math.hypot(x.x-a.x,x.y-a.y)-Math.hypot(y.x-a.x,y.y-a.y))[0];
   const moveTo=(tx,ty,sp)=>{tx=Math.max(40,Math.min(WORLD.w-40,tx));
    ty=Math.max(40,Math.min(WORLD.h-40,ty));
-   const d=Math.hypot(tx-a.x,ty-a.y)||1,step=Math.min(d,mins*sp*(riverAt(a.x,a.y)?0.5:1));
-   // sub-step so a long skip step cannot hop across a lake or peak;
-   // entering water/mountain from land is refused (slide, then stop),
-   // but an animal already there (old save) may walk back out.
-   const ux=(tx-a.x)/d,uy=(ty-a.y)/d,n=Math.max(1,Math.ceil(step/16));
-   for(let i=0;i<n;i++){const inc=step/n,nx=a.x+ux*inc,ny=a.y+uy*inc;
-    const cb=biomeAt(a.x,a.y),nb=biomeAt(nx,ny);
-    if((nb==='water'||nb==='mountain')&&cb!=='water'&&cb!=='mountain'){
-     if(biomeAt(nx,a.y)!=='water'&&biomeAt(nx,a.y)!=='mountain')a.x=nx;
-     else if(biomeAt(a.x,ny)!=='water'&&biomeAt(a.x,ny)!=='mountain')a.y=ny;
-     else break}
-    else{a.x=nx;a.y=ny}}
-   return d};
+   let path=findPath(a.x,a.y,tx,ty),step=Math.max(0,mins*sp*(riverAt(a.x,a.y)?0.5:1)),guard=0;
+   while(step>0&&path.length&&guard++<256){
+    const wp=path[0],dx=wp.x-a.x,dy=wp.y-a.y,d=Math.hypot(dx,dy);
+    if(d<1){path.shift();continue}
+    if(!lineClear(a.x,a.y,wp.x,wp.y)){
+     path=findPath(a.x,a.y,tx,ty);if(!path.length)break;continue}
+    const move=Math.min(step,d);let rem=move,blocked=false;
+    while(rem>0){const inc=Math.min(8,rem),nx=a.x+dx/d*inc,ny=a.y+dy/d*inc;
+     if(blockedAt(nx,ny)&&!blockedAt(a.x,a.y)){blocked=true;break}
+     a.x=nx;a.y=ny;rem-=inc;step-=inc}
+    if(blocked){path=findPath(a.x,a.y,tx,ty);if(!path.length)break;continue}
+    if(d<=move+1)path.shift();
+   }
+   return Math.hypot(tx-a.x,ty-a.y)};
   if(a.water<=4){ // drink at whichever is nearer: river or pond shore
    const rv=nearestRiver(a.x,a.y),pondPt={x:pond.x+pond.rx*1.15,y:pond.y};
    const tp=(rv&&rv.d<Math.hypot(pondPt.x-a.x,pondPt.y-a.y))?rv:pondPt;
    moveTo(tp.x,tp.y,12);
-   if(riverAt(a.x,a.y)||Math.hypot(a.x-tp.x,a.y-tp.y)<60)a.water=10;
+   if(riverAt(a.x,a.y)||atApproach(a,tp,30))a.water=10;
   }else if(a.kind==='wolf'){
    const pack=animals.filter(w=>w.kind==='wolf'&&w.hp>0);
    const animalPrey=animals.filter(o=>o!==a&&o.kind!=='wolf'&&o.hp>0)
@@ -6416,7 +6413,8 @@ function animalTick(mins){
     if(d<32){rabbit.hp-=mins/20;if(rabbit.hp<=0)a.food=10}}
    else wander(a,mins);
   }else{
-   if(a.kind==='rabbit'&&a.food<=6)a.food=Math.min(10,a.food+mins/300);
+   if(a.kind==='rabbit'&&a.food<=6&&['grass','forest'].includes(biomeAt(a.x,a.y)))
+    a.food=Math.min(10,a.food+mins/300);
    if(a.kind==='rabbit'){
     const threat=[...people.filter(p=>!p.dead),
      ...animals.filter(o=>(o.kind==='fox'||o.kind==='wolf')&&o.hp>0)]
@@ -6872,7 +6870,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=611
+const MY_BUILD=612
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
