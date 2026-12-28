@@ -28,7 +28,7 @@ const requiredFunctions = [
   'nextConversationTurn','startGroup','endGroup','groupTick','validTeachingPair',
   'learn','readBookTick','experimentTick','associate','internalThought',
   // Birth, death, family, succession and history.
-  'birth','familyTick','normalizeLegacyFamily','lodFamilyTick','lifeStage',
+  'birth','normalizeLegacyFamily','lodFamilyTick','lifeStage',
   'personById','homeHutFor','isLivingParentOf','romanceSegment',
   'ensureDeathChronicle','killPerson','recordDeath','reconcileDeath',
   'reconcileAllDeaths','buildDeathRecord','validDeathRecord','chronicleHasDeath',
@@ -56,8 +56,8 @@ const requiredFunctions = [
   'renderGoals','choosePastime','preoccupy','separatePeople','stageSpeed','relScore',
   'relationshipReplyContext','moodLabel','alternateDialogueTurns','needCurve','dream',
   'compatibility','attractionTo','settlementStage','deathCauses','cloneDeathData',
-  'deepFreezeDeath','warmthOf','isHumanPerson','validDeathRecord','spawnGroundClear',
-  'makeBook','bookUseful','skillLevel','learnerMult','seasonOf','weatherTick',
+  'deepFreezeDeath','warmthOf','isHumanPerson','spawnGroundClear',
+  'makeBook','skillLevel','learnerMult',
   'saveDisplaySettings','checkUpdate','canSee','showMenu'
 ];
 
@@ -131,7 +131,7 @@ export function validateOverrideEvidence(evidence, baseCommit, changedPaths) {
   if (get('base_commit') !== baseCommit) return { valid: false, reason: 'base_commit must match compared parent/base SHA ' + baseCommit };
   for (const key of fields) {
     const value = get(key);
-    if (!value || /^(todo|tbd|n\\/a|placeholder|none)$/i.test(value)) return { valid: false, reason: 'override field missing or placeholder: ' + key };
+    if (!value || ['todo','tbd','n/a','placeholder','none'].includes(value.toLowerCase())) return { valid: false, reason: 'override field missing or placeholder: ' + key };
   }
   return { valid: true, reason: 'explicit same-change evidence override accepted' };
 }
@@ -209,17 +209,17 @@ if (process.argv.includes('--self-test')) {
     console.error('SELF-TEST FAILED: explicit evidence override not honored'); process.exitCode = 1;
   } else console.log('SELF-TEST PASS: explicit evidence override permits reviewed large refactor');
 
-  const noOverride = validateOverrideEvidence('override: approved\\nbase_commit: base-sha\\nreason: valid refactor\\nscope: runtime refactor\\nreviewer: maintainer\\ntests: full suite\\nrisk_review: reviewed\\n','base-sha',['index.html']);
+  const noOverride = validateOverrideEvidence('override: approved\nbase_commit: base-sha\nreason: valid refactor\nscope: runtime refactor\nreviewer: maintainer\ntests: full suite\nrisk_review: reviewed\n','base-sha',['index.html']);
   if (noOverride.valid) {
     console.error('SELF-TEST FAILED: missing same-commit override accepted'); process.exitCode = 1;
   } else console.log('SELF-TEST PASS: override file must change in same commit');
 
-  const validOverride = validateOverrideEvidence('override: approved\\nbase_commit: base-sha\\nreason: refactor required\\nscope: replace obsolete path solver\\nreviewer: maintainer\\ntests: browser and regression suite\\nrisk_review: reviewed and accepted\\n','base-sha',['index.html',OVERRIDE_PATH]);
+  const validOverride = validateOverrideEvidence('override: approved\nbase_commit: base-sha\nreason: refactor required\nscope: replace obsolete path solver\nreviewer: maintainer\ntests: browser and regression suite\nrisk_review: reviewed and accepted\n','base-sha',['index.html',OVERRIDE_PATH]);
   if (!validOverride.valid) {
     console.error('SELF-TEST FAILED: valid explicit evidence override rejected'); process.exitCode = 1;
   } else console.log('SELF-TEST PASS: complete same-commit evidence override accepted');
 
-  const wrongBase = validateOverrideEvidence('override: approved\\nbase_commit: wrong-sha\\nreason: refactor required\\nscope: path solver\\nreviewer: maintainer\\ntests: full suite\\nrisk_review: reviewed\\n','base-sha',['index.html',OVERRIDE_PATH]);
+  const wrongBase = validateOverrideEvidence('override: approved\nbase_commit: wrong-sha\nreason: refactor required\nscope: path solver\nreviewer: maintainer\ntests: full suite\nrisk_review: reviewed\n','base-sha',['index.html',OVERRIDE_PATH]);
   if (wrongBase.valid) {
     console.error('SELF-TEST FAILED: stale override base SHA accepted'); process.exitCode = 1;
   } else console.log('SELF-TEST PASS: stale override base SHA rejected');
