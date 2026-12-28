@@ -54,7 +54,7 @@ try{
   for(const p of [owner,successor,child,grandchild])p.settlement=name;
   owner.x=st.x;owner.y=st.y;successor.x=st.x+20;successor.y=st.y+20;successor.food=100;successor.water=100;
   owner.inventory={Wood:8,Berries:8,Bread:8,Wheat:8,'Silver coin':100};
-  successor.inventory={'Silver coin':80,Berries:100,Bread:100};child.inventory={'Silver coin':60};
+  successor.inventory={'Silver coin':80};child.inventory={'Silver coin':60};
   grandchild.inventory={'Silver coin':40};
   const merchant=window.__merchantAudit().ensureMerchant();
   if(!merchant||merchant.id!==owner.id)throw new Error('fixture failed to create parent-owned market');
