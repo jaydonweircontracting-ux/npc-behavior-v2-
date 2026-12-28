@@ -4136,9 +4136,11 @@ function goapFoodTick(p,mins){
   return true};
  if(plan&&plan.phase==='travel'){
   if(plan.source==='buy'){
-   const seller=people.find(q=>q.id===plan.sellerId&&!q.dead&&q.age>=18);
+   const seller=people.find(q=>q.id===plan.sellerId&&!q.dead&&q.age>=13);
    if(!seller)return fail('seller unavailable');
-   const isShop=!!plan.shop,stock=isShop&&merchantShop&&merchantShop.ownerId===seller.id?
+   const isShop=!!plan.shop;
+   if(isShop&&seller.age<18)return fail('shop owner is not an adult');
+   const stock=isShop&&merchantShop&&merchantShop.ownerId===seller.id?
     merchantShop.stock:seller.inventory;
    if(!stock||!((stock.Berries||0)>0||(stock.Bread||0)>0))
     return fail('seller or stock unavailable');
@@ -5905,7 +5907,7 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
   const bak=localStorage.getItem(SAVE_KEY+'-backup');
   if(bak)s=JSON.parse(bak);else return}
  if(!s||!Array.isArray(s.people)||s.people.length<2)return;
- if((s.schema||1)<SAVE_SCHEMA)s.schema=SAVE_SCHEMA; // migration v1/v2->v3; missing settlementAcc defaults to zero
+ if((s.schema||1)<SAVE_SCHEMA)s.schema=SAVE_SCHEMA; // migrate legacy saves; absent scheduler/shop fields default safely
  people=s.people;people.forEach(ensureSocial);
  gameMinutes=s.gameMinutes;gameDay=s.gameDay;totalGameMins=s.totalGameMins||0;
  // v1/v2 saves have no settlementAcc; start their scheduler remainder at zero.
