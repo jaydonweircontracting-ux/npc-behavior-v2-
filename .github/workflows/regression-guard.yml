@@ -55,6 +55,7 @@ jobs:
       - name: Test blocked path endpoint handling and movement progress invariants
         run: node scripts/movement-pathfinding-test.mjs
       - name: Install headless browser for generated-world movement audit
+        if: always()
         run: |
           npm install --no-save playwright@1.56.1
           npx playwright install --with-deps chromium
