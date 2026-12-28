@@ -21,7 +21,7 @@ try {
   await page.waitForFunction(() => typeof window.__townWorldAudit === 'function', null, {timeout:30000});
   const report = await page.evaluate(() => window.__townWorldAudit([1,42,73421,20261228,0xdecafbad]));
   console.log('GENERATED WORLD MOVEMENT AUDIT:');
-  console.log(JSON.stringify(report,null,2));
+  console.log(JSON.stringify(report && report.results ? report.results.map(r=>({seed:r.seed,pass:r.pass,movement:r.movement,crossing:r.crossing})) : report,null,2));
   if (pageErrors.length) {
     console.error('BROWSER RUNTIME ERRORS:', JSON.stringify(pageErrors));
     process.exitCode = 1;
