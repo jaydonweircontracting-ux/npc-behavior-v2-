@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 
 let diagnosticFixture = 'runtime-function-extraction';
 let diagnosticPositions = null;
+let checks = 0;
 const reportPath = 'full-world-reports/movement-pathfinding.json';
 try {
 const source = readFileSync('index.html', 'utf8');
