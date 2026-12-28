@@ -25,8 +25,10 @@ try{
   if(adults.length<2)throw new Error('need two adult NPCs');
   const owner=adults[0],successor=adults[1];
   for(const p of w.people){if(p!==owner&&p!==successor){
+   if(p.dead)continue;
    p.settlement=null;p.job=null;p.inventory={};p.age=Math.min(p.age,12);
-   p.food=10;p.water=10;p.hp=10;p.dead=false}}
+   p.food=10;p.water=10;p.hp=10;p.partnerId=null;p.formerPartnerId=null;
+   p.childIds=[];p.parentIds=[]}}
   owner.dead=false;owner.hp=10;owner.age=40;owner.food=10;owner.water=10;
   owner.partnerId=successor.id;owner.childIds=[];owner.parentIds=[];
   successor.dead=false;successor.hp=10;successor.age=35;successor.food=10;successor.water=10;
@@ -75,11 +77,12 @@ try{
  const death=await page.evaluate(({name,ownerId,successorId,ownerName,successorName})=>{
   const w=window.__npc(),owner=w.people.find(q=>q.id===ownerId),successor=w.people.find(q=>q.id===successorId);
   const st=w.settlements.find(s=>s.name===name),hut=w.extraHuts.find(h=>h.ownerId===ownerId);
+  const partnerBefore=owner.partnerId,successorPartnerBefore=successor.partnerId;
   owner.hp=0;
   const context={source:'combat',attackerId:successor.id,attackerName:successor.name,
    victimId:owner.id,victimName:owner.name,damage:100,day:1,totalMins:w.totalGameMins};
   const outcome=window.__death.killPerson(owner,'Combat',context);
-  return{outcome,dead:owner.dead,partnerBefore:owner.partnerId,successorPartnerBefore:successor.partnerId,formerPartnerId:owner.formerPartnerId,inventory:{...owner.inventory},storage:{...st.storage},
+  return{outcome,dead:owner.dead,partnerBefore,successorPartnerBefore,formerPartnerId:owner.formerPartnerId,inventory:{...owner.inventory},storage:{...st.storage},
    mayor:st.mayor,hutOwnerId:hut?.ownerId,formerPartnerId:owner.formerPartnerId,
    successionToId:hut?.successionToId,history:st.history.slice()};
  },{name:fixture.settlement,ownerId:fixture.ownerId,successorId:fixture.successorId,
