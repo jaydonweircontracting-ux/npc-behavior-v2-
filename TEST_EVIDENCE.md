@@ -2157,3 +2157,23 @@ Verification:
 - Re-fetched runtime from `main` and confirmed BUILD #0640 and the committed source blob.
 
 Limits: fixtures execute the extracted `killPerson()` function with controlled state, not a live browser session. No browser save/reload test with death injected during a live conversation, outing, haul, caregiving, migration or construction sequence; no full world integration run; no CI/Muse acceptance claimed.
+
+
+## BUILD #0642 — world mayor succession survives death and reload
+
+Parent main HEAD: `8d14ae9b2c0c64992ab3751ee5984d23f3682a7b`. Runtime commit: `408fe413c4f0eecb919182f54eed9127aed83ed7`. Runtime blob SHA: `de31e74ba94213909f6524ee4602f336d410a6b9`.
+
+Confirmed defect: the world-level mayor was tracked only in `window._leader` by name. That value was not serialized. During a live session, a mayor's death left the stale name set, preventing another leader from being appointed. After reload, the in-memory name was lost, so a surviving existing mayor could be unnecessarily reappointed and receive duplicate leadership history.
+
+Fix:
+- Add `ensureWorldLeader()`, retaining a living leader by stable NPC ID and migrating legacy saves through a living Mayor/name fallback.
+- If the current world leader dies, elect the successor immediately at the death boundary using the existing highest-int adult selection; record the appointment once.
+- Persist and restore `worldLeaderId`; the society scheduler reconciles leadership without repeating an existing appointment.
+- Preserve existing settlement-specific mayor selection, merchant succession, family notification, shop ownership, membership and hut rules. No economy or unrelated features changed. Runtime identity BUILD #0642.
+
+Verification:
+- 10/10 source-contract checks passed.
+- 5 executable leadership fixtures passed: living incumbent retained; dead incumbent replaced; exactly one succession event; repeated reload/reconciliation does not reappoint; legacy save with a living Mayor remains stable.
+- Re-fetched source from `main` and verified committed runtime identity/blob.
+
+Limits: deterministic helper fixtures, not live browser save/reload integration. No live settlement migration, merchant transfer, hut occupancy, partner/family-role, or settlement-mayor scenario was run. No CI/Muse acceptance claimed.
