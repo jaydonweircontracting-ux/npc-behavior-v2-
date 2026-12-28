@@ -1852,3 +1852,23 @@ Verification against committed source:
 - Existing save builder serializes `rocks`; save restore assigns `s.rocks` back to the world. This is source-level persistence verification only.
 
 Limits: no embedded-script compilation run in this cycle, no full live browser/NPC movement simulation, no generated-seed sampling of all 24 permanent boulders, and no actual save/reload playtest. The deterministic route fixture isolates candidate rejection; it does not execute the game's full A* against a generated enclosed-boulder map. CI status returned no reported checks. Muse acceptance is not claimed.
+
+
+## BUILD #0625 — persist active NPC conversations
+
+Parent main HEAD: `6cb010625f35a8c198d6fcb99230c99fea32409e` (BUILD #0624 boulder audit evidence). Runtime change: `b5cca83f624b9677e2b9871b20f54679b925db94`; build-identity change: `6f78eef6194e59de7c3d19a4346d2812e37ef571`.
+
+Confirmed defect: the active conversation was held only in the runtime `convo` object. Save data included completed conversation logs and each NPC's completed conversation history, but omitted the active participants, planned turns, current turn index/timer, and partial transcript. Reload therefore discarded an exchange mid-conversation, even though the participants' saved NPC records could still say they were talking.
+
+Fix:
+- Add a JSON-safe active-conversation snapshot to the existing save, storing participant and line-speaker IDs rather than live NPC object references.
+- Preserve the conversation plan, dialogue turn index/timer, approach timestamp, interruption state, partial transcript, and pending share/rumour references.
+- On load, reconnect IDs to the restored NPC objects and rebuild the live conversation state. Reject malformed snapshots, missing participants/references, and conversations involving dead participants instead of restoring broken references.
+- Preserve completed conversation handling and relationship rewards; no new dialogue or social mechanics. Runtime identity is BUILD #0625.
+
+Verification:
+- 8/8 source-contract checks passed: build identity; snapshot inclusion; restore call; ID-based participant/speaker references; turn-state preservation; pending plan effects; and invalid/dead participant rejection.
+- 5/5 deterministic serialization/restore fixtures passed: JSON-safe snapshot; participant object reconnection; turn index/timer/approach progress; partial transcript retention; and teacher/learner/rumour listener reconnection.
+- The full source file was re-fetched from `main` after the runtime and build-identity commits; the committed source contains the snapshot and restore paths.
+
+Limits: no browser reload with an actual live conversation, no Muse in-world verification, no save-quota stress run, and no end-to-end save/load matrix for all other world state in this cycle. No CI status checks or Muse acceptance are claimed. This is a focused fix for the confirmed active-conversation omission, not certification that all save/load state is consistent.
