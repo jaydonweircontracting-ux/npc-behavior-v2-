@@ -2323,3 +2323,37 @@ Verification:
 Limits:
 - Tests execute extracted production functions and deterministic fixtures, including JSON serialization; they do not exercise actual browser NPC scheduling, active animation/conversation timing, or player saves.
 - Muse must verify candidate generation, completed courtship across multiple conversations, interruption and death mid-conversation, former-partner remarriage, exactly-once partnership, and repeated browser reloads. No Muse acceptance claimed.
+
+## BUILD #0654 — deceased family/activity participants cannot be restored
+
+Confirmed defect:
+- Active conversation restore validated the two primary participants but did not reject a deceased initiator, deceased speaker in saved dialogue lines, deceased teaching participant/learner, or deceased rumour listener.
+- Active group restore validated the two group members but did not validate that the saved speaker was alive or even one of the two participants. A saved family/group activity could therefore reconnect a dead or unrelated speaker after reload.
+
+Fix:
+- Conversation restore now rejects dead primary participants, initiator, any saved dialogue-line speaker, teaching participant/learner, and rumour listener.
+- Group restore now rejects a dead speaker and any speaker not equal to one of the two living group participants.
+- Existing living activity restoration, world-target validation, family lineage IDs, relationship history and death records are unchanged.
+- This is load-boundary stale task cleanup only; no new family activity feature or relationship mutation.
+
+Verification:
+- 11/11 executable extracted-production-function assertions passed:
+  1. valid living conversation restores;
+  2. dead dialogue speaker rejected;
+  3. dead teacher rejected;
+  4. dead learner rejected;
+  5. dead rumour listener rejected;
+  6. dead initiator rejected;
+  7. valid living group outing restores;
+  8. dead group speaker rejected;
+  9. nonparticipant group speaker rejected;
+  10. dead group member rejected;
+  11. out-of-world group target remains rejected.
+- Additional JSON save/reload fixture confirmed a dead parent referenced as teacher cannot be reconnected to a living child after reload.
+- Build header, menu and `MY_BUILD` re-fetched from `main` and all read #0654.
+- No CI statuses reported.
+
+Limits:
+- Extracted restore functions and JSON fixtures were executed; this is not live browser simulation.
+- The fix guards restored active conversations and group outings. Ordinary caregiving, teaching/help target selection already filters dead NPCs at selection and execution time; Muse should verify this in-world, including family ties spanning multiple generations.
+- No Muse acceptance claimed.
