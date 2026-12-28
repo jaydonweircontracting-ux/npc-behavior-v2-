@@ -63,12 +63,15 @@ const checkpointReplay=async()=>{
   walk(before,after,'');return out;
  };
  const checkpoint=async(name,minutes,mode)=>{
+  await Promise.all([a.page.evaluate(()=>window.__saveLoadAudit.resetTrace()),b.page.evaluate(()=>window.__saveLoadAudit.resetTrace())]);
   await Promise.all([advanceMode(a.page,minutes,mode),advanceMode(b.page,minutes,mode)]);
+  const [traceA,traceB]=await Promise.all([a.page.evaluate(()=>window.__saveLoadAudit.trace()),b.page.evaluate(()=>window.__saveLoadAudit.trace())]);
+  const firstBranchDivergence=firstAnimalTraceDivergence(traceA,traceB);
   const snap=await a.page.evaluate(()=>{const saved=window.__saveLoadAudit.save();const raw=JSON.parse(localStorage.getItem('npc-behavior-v2-save'));raw.savedAt=Date.now()+60000;localStorage.setItem('npc-behavior-v2-save',JSON.stringify(raw));const state=window.__saveLoadAudit.state();return{saved,state,hash:window.__saveLoadAudit.hash(),minute:state.clock.totalGameMins+state.clock.gameMinutes,activeActions:state.people.filter(p=>p.action&&!/^(idle|sleeping|resting)$/i.test(p.action)).length,actions:state.people.filter(p=>p.action&&!/^(idle|sleeping|resting)$/i.test(p.action)).slice(0,4).map(p=>({id:p.id,action:p.action,pathLength:p.path?.length||0}))}});
   if(!snap.saved?.ok)throw new Error(name+' checkpoint save failed: '+JSON.stringify(snap.saved));
   const reference=await b.page.evaluate(()=>{const saved=window.__saveLoadAudit.save();return{saved,state:window.__saveLoadAudit.state(),hash:window.__saveLoadAudit.hash()}});
   if(!reference.saved?.ok)throw new Error(name+' uninterrupted checkpoint save failed: '+JSON.stringify(reference.saved));
-  if(reference.hash!==snap.hash)throw new Error(name+' uninterrupted checkpoint state diverged before reload: '+JSON.stringify({savedHash:snap.hash,referenceHash:reference.hash,differences:firstDifferences(snap.state,reference.state)}));
+  if(reference.hash!==snap.hash)throw new Error(name+' uninterrupted checkpoint state diverged before reload: '+JSON.stringify({savedHash:snap.hash,referenceHash:reference.hash,differences:firstDifferences(snap.state,reference.state),firstQuantumDivergence:firstBranchDivergence}));
   await a.page.reload({waitUntil:'load'});
   await a.page.waitForFunction(()=>window.__saveLoadAudit&&window.__menuOpen!==false&&Number.isFinite(window.__saveLoadAudit.offlineMins()));
   const loaded=await a.page.evaluate(()=>({state:window.__saveLoadAudit.state(),hash:window.__saveLoadAudit.hash(),offline:window.__saveLoadAudit.offlineMins()}));
@@ -77,7 +80,7 @@ const checkpointReplay=async()=>{
   await a.page.locator('#menuContinue').click();await a.page.waitForFunction(()=>window.__menuOpen===false);
   const replayed=await a.page.evaluate(()=>({state:window.__saveLoadAudit.state(),hash:window.__saveLoadAudit.hash()}));
   const ah=replayed.hash,bh=reference.hash;
-  points.push({name,mode,minutes,minute:snap.minute,activeActions:snap.activeActions,actionSamples:snap.actions,saveHash:snap.hash,loadedHash:loaded.hash,loadEqual,loadDifferences:firstDifferences(snap.state,loaded.state),uninterruptedHash:bh,replayedHash:ah,replayEqual:ah===bh,replayDifferences:firstDifferences(reference.state,replayed.state)});
+  points.push({name,mode,minutes,minute:snap.minute,activeActions:snap.activeActions,actionSamples:snap.actions,saveHash:snap.hash,loadedHash:loaded.hash,loadEqual,loadDifferences:firstDifferences(snap.state,loaded.state),firstBranchDivergence,uninterruptedHash:bh,replayedHash:ah,replayEqual:ah===bh,replayDifferences:firstDifferences(reference.state,replayed.state)});
   if(!loadEqual||ah!==bh)throw new Error(name+' checkpoint deterministic replay mismatch: '+JSON.stringify(points.at(-1)));
  };
  await checkpoint('early',60,'realtime');
@@ -149,8 +152,8 @@ try{
  const repeatedCacheValid=repeatedCacheInvalidated&&repeatedAfter.cache.gridReady&&repeatedAfter.cache.bucketsReady;
  const targetedValueDifferences=saveRestoreDiff.filter(p=>/^people\.\d+\._wearCell$/.test(p)||/^bushes\.\d+\.(depleted|regrowAt|harvests)$/.test(p)).map(path=>({path,before:valueAt(first.state,path),after:valueAt(loadedState,path)}));
  const firstAnimalTraceDivergence=(a,b)=>{for(let i=0;i<Math.min(a.length,b.length);i++){
-  const ap=diff(canonical(a[i].animals),canonical(b[i].animals),20),rp=diff(canonical(a[i].rngStates),canonical(b[i].rngStates),20),op=diff(canonical(a[i].obstacles),canonical(b[i].obstacles),20),pp=diff(canonical(a[i].people),canonical(b[i].people),20);
-  if(ap.length||rp.length||op.length||pp.length)return{quantum:i+1,clock:a[i].clock,animalDifferences:diffValues(canonical(a[i].animals),canonical(b[i].animals),ap),rngDifferences:diffValues(canonical(a[i].rngStates),canonical(b[i].rngStates),rp),obstacleDifferences:diffValues(canonical(a[i].obstacles),canonical(b[i].obstacles),op),peopleDifferences:diffValues(canonical(a[i].people),canonical(b[i].people),pp),pathCache:{uninterrupted:{blockedSig:a[i].blockedSig,obstacleRev:a[i].obstacleRev,expectedObstacleRev:a[i].obstacleRevExpected,stale:a[i].obstacleRev!==a[i].obstacleRevExpected,grid: a[i].blockedGridPresent,buckets:a[i].obstacleBucketsPresent,checkedAt:a[i].obstacleCheckedAt,size:a[i].pathCacheSize},reloaded:{blockedSig:b[i].blockedSig,obstacleRev:b[i].obstacleRev,expectedObstacleRev:b[i].obstacleRevExpected,stale:b[i].obstacleRev!==b[i].obstacleRevExpected,grid:b[i].blockedGridPresent,buckets:b[i].obstacleBucketsPresent,checkedAt:b[i].obstacleCheckedAt,size:b[i].pathCacheSize}}}
+  const ap=diff(canonical(a[i].animals),canonical(b[i].animals),20),rp=diff(canonical(a[i].rngStates),canonical(b[i].rngStates),20),op=diff(canonical(a[i].obstacles),canonical(b[i].obstacles),20),pp=diff(canonical(a[i].people),canonical(b[i].people),20),cp=diff(canonical(a[i].clock),canonical(b[i].clock),20);
+  if(ap.length||rp.length||op.length||pp.length||cp.length)return{quantum:i+1,clock:a[i].clock,clockDifferences:diffValues(canonical(a[i].clock),canonical(b[i].clock),cp),animalDifferences:diffValues(canonical(a[i].animals),canonical(b[i].animals),ap),rngDifferences:diffValues(canonical(a[i].rngStates),canonical(b[i].rngStates),rp),obstacleDifferences:diffValues(canonical(a[i].obstacles),canonical(b[i].obstacles),op),peopleDifferences:diffValues(canonical(a[i].people),canonical(b[i].people),pp),pathCache:{uninterrupted:{blockedSig:a[i].blockedSig,obstacleRev:a[i].obstacleRev,expectedObstacleRev:a[i].obstacleRevExpected,stale:a[i].obstacleRev!==a[i].obstacleRevExpected,grid: a[i].blockedGridPresent,buckets:a[i].obstacleBucketsPresent,checkedAt:a[i].obstacleCheckedAt,size:a[i].pathCacheSize},reloaded:{blockedSig:b[i].blockedSig,obstacleRev:b[i].obstacleRev,expectedObstacleRev:b[i].obstacleRevExpected,stale:b[i].obstacleRev!==b[i].obstacleRevExpected,grid:b[i].blockedGridPresent,buckets:b[i].obstacleBucketsPresent,checkedAt:b[i].obstacleCheckedAt,size:b[i].pathCacheSize}}}
  }return a.length===b.length?null:{quantum:Math.min(a.length,b.length)+1,uninterruptedTraceLength:a.length,reloadedTraceLength:b.length}};
  const firstChronicleTraceDivergence=(a,b)=>{for(let i=0;i<Math.min(a.length,b.length);i++){
   const cp=diff(canonical(a[i].chronicle),canonical(b[i].chronicle),20),tp=diff(canonical(a[i].clock),canonical(b[i].clock),20);
