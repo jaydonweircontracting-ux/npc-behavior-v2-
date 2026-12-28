@@ -2048,3 +2048,33 @@ Verification:
 - Re-fetched committed runtime source from main.
 
 Limits: no browser save/reload test with live NPCs performing each task; no live crafting/hauling completion test; no reward ledger instrumentation or exactly-once reward stress test; no collision/path reroute visual check; no CI status checks or Muse acceptance claimed. Reading reward completion is performed synchronously with clearing `p.reading`, but live reload-at-completion-boundary remains unverified.
+
+
+## BUILD #0635 — sleep completion handles a valid zero-time start
+
+Parent main HEAD: `246cf30386fcd75b07b42d68e887f1c8e15e050b`. Runtime fix: `c56af58278ff855fe079b6c2946a5c17b27a9b64`.
+
+Confirmed edge defect: wake-up duration used `p.sleepStart||totalGameMins`. A legitimate numeric start time of zero was treated as missing, recording zero sleep duration even when the NPC had slept for a measurable interval. The completion state and dream were still applied; the defect was specifically the persisted/reportable sleep-duration result.
+
+Fix:
+- Use `Number.isFinite(p.sleepStart)` to distinguish a valid zero timestamp from an absent/invalid legacy timestamp.
+- Preserve the existing fallback for legacy saves with no valid start time.
+- No sleep thresholds, energy rates, wake-up rules, reading progress, book rewards, or task selection changed.
+- Runtime identity BUILD #0635.
+
+Verification:
+- 10/10 source-contract checks passed:
+  - BUILD #0635 identity.
+  - Zero-valued sleep start is accepted as a real timestamp.
+  - Sleep state is cleared before the wake-up dream is applied.
+  - Dream remains within the active-sleep completion branch.
+  - Reading completion clears `p.reading` before reward application.
+  - Book count increment is attached to the one active reading completion.
+  - Learned recipe books are no longer eligible.
+  - Fully completed skill volumes are no longer eligible.
+  - Reading/sleep fields are not excluded by the save JSON replacer.
+  - Save serializer includes NPC records.
+- 3 deterministic sleep-duration fixtures passed: zero start (90 minutes => 1.5 hours), nonzero start (same), and missing legacy start (zero inferred duration).
+- Re-fetched committed runtime source from main.
+
+Limits: these are source-contract and arithmetic fixtures, not a live browser save/reload run. No injected crash at a JavaScript instruction boundary; normal browser save and task-completion handlers are synchronous, so a periodic save cannot interleave halfway through the reward sequence. No live book completion/reward duplication test or live sleep wake-up/dream count test. CI/Muse acceptance not claimed.
