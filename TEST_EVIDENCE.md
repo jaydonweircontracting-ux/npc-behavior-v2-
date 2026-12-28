@@ -583,3 +583,23 @@ Number.isFinite (rejects null/string coercion).
 - Verification boundary: deterministic harness validates treasury accounting and payroll rules; JavaScript parse checks are reported separately. Full browser UI interaction, browser save/reload, multi-year economy balance, pathfinding, Pages deployment, and Muse acceptance are not claimed pending independent verification.
 
 - Ordering refinement: government payroll/tax now runs immediately after the daily society tick, so the elected Mayor is established before tax eligibility is evaluated. It remains idempotent by world day and runs on realtime and day-boundary skip progression.
+
+
+### BUILD #0545 start-fix deterministic verification — final corrective SHA 1d511389e6a7fbfe6e6aeabb79ff69ee45103a29
+
+Executed against the exact index.html fetched at this SHA:
+
+- Embedded JavaScript: PASS, both script blocks compile.
+- Founder start layout: PASS, six founders arranged as three separated pairs; minimum pair distance 90px.
+- Separation: PASS, exact coincident two-NPC fixture separates to 39px; minimum intended gap is 38px.
+- Terrain generation: PASS, seeded actual generate() function produced zero trees, rocks, bushes, flowers, grass tufts, or ground patches in the protected starting clearing.
+- Wolf spawn: PASS, all four deterministic wolves remain at least 950px from the starting fire. Test forced the random sampler to its worst-case spawn and exercised the far-side fallback.
+- Movement: PASS, actual walkTo() function with a mocked empty path returns false and leaves coordinates unchanged; a valid one-waypoint route advances the NPC by 45px in the one-minute fixture.
+- First introductions: PASS, actual socialTick() / socialTickOne() functions with six founder fixtures create three simultaneous independent conversations involving all six founders within three one-minute ticks. The movement helper is stubbed in this conversation-scheduling fixture; movement is tested separately above.
+- UI/source invariants: PASS, collision-aware label candidates, collision-aware speech placement, compact scroll-safe menu card, initial fire/board coordinates, no duplicate generic prop shadow, softened ground patches, and reduced winter snow caps.
+- Total deterministic checks: 15/15 PASS. Additional first-hour social fixture: 3 conversations / 6 unique participants.
+
+Limitations remain explicit:
+- No real browser screenshot was captured. Chromium exists in the execution environment, but external network access is unavailable and the GitHub source could not be transferred into a local browser session. No screenshot is fabricated.
+- No live Pages deployment or Muse acceptance is claimed. The GitHub Actions push-run query and commit-status query returned no runs/statuses for the corrective SHA.
+- This is a deterministic code-level start audit, not a substitute for Muse's deployed browser screenshot and first-hour visual inspection.
