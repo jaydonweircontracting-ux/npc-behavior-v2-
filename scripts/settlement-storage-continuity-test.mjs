@@ -174,8 +174,9 @@ try{
  await page.waitForFunction(()=>document.getElementById('liveMsg')?.textContent.includes('population'),
   {timeout:120000});
  const afterOffline=await page.evaluate(({name,ownerId,successorId})=>{
-  const w=window.__npc(),st=w.settlements.find(s=>s.name===name),p=w.people.find(q=>q.id===ownerId);
-  const hut=w.extraHuts.find(h=>h.successionResolvedFromId===ownerId);
+  const w=window.__npc(),st=w.settlements.find(s=>s.name===name),p=w.people.find(q=>q.id===ownerId),
+   successor=w.people.find(q=>q.id===successorId);
+  const hut=w.extraHuts.find(h=>h.continuityFixture==='settlement-storage-test');
   const woodTotal=(st?.storage?.Wood||0)+w.people.filter(q=>q.settlement===name)
    .reduce((sum,q)=>sum+((q.inventory||{}).Wood||0),0);
   const expectedMayor=w.people.filter(q=>!q.dead&&q.age>=16&&q.settlement===name)
@@ -184,8 +185,16 @@ try{
   const mayorEvent=st?.mayor+' became Mayor of '+name;
   return{dead:p?.dead,inventory:p?.inventory,storage:st?.storage,mayor:st?.mayor,
    expectedMayor:expectedMayor?.name,mayorEventCount:(st?.history||[]).filter(x=>x===mayorEvent).length,
-   hutOwnerId:hut?.ownerId,successionToId:hut?.successionToId,woodTotal,
-   offlineMins:window.__offlineMins,offlineError:window.__offlineErr||null};
+   hutOwnerId:hut?.ownerId,successionToId:hut?.successionToId,
+   hutSuccessionResolvedFromId:hut?.successionResolvedFromId,
+   hutSuccessionEventForId:hut?.successionEventForId,
+   successor:{id:successor?.id,name:successor?.name,dead:successor?.dead,hp:successor?.hp,
+    age:successor?.age,food:successor?.food,water:successor?.water,x:successor?.x,y:successor?.y,
+    action:successor?.action,thought:successor?.thought,deathRecord:successor?.deathRecord,
+    inventory:successor?.inventory,settlement:successor?.settlement},
+   settlementMembers:w.people.filter(q=>q.settlement===name).map(q=>({id:q.id,name:q.name,dead:q.dead,
+    hp:q.hp,age:q.age,food:q.food,water:q.water,deathRecord:q.deathRecord})),
+   woodTotal,offlineMins:window.__offlineMins,offlineError:window.__offlineErr||null};
  },{name:fixture.settlement,ownerId:fixture.ownerId,successorId:fixture.successorId});
  if(!afterOffline.dead||afterOffline.hutOwnerId!==fixture.successorId||
     afterOffline.mayor!==afterOffline.expectedMayor||afterOffline.mayorEventCount!==1||
