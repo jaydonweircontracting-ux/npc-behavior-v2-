@@ -43,5 +43,38 @@ if (!unchanged || unchanged.cx !== 7 || unchanged.cy !== 9) {
 }
 checks++;
 
+
+const pathSource = extract('findPath', 'atApproach');
+function runPath(nearestFreeCell, lineClear = () => false) {
+  return new Function('WORLD','refreshObstacleGrid','biomeAt','lineClear',
+    'nearestFreeCell','CELL','GW','GH',
+    pathSource + '\\nreturn findPath;')(
+      {w:3200,h:3200},()=>{},()=>'grass',lineClear,
+      nearestFreeCell,CELL,GW,GH);
+}
+
+// findPath must fail closed when the start cell cannot be resolved.
+const noStart = runPath(() => null);
+if (noStart(80,80,400,400).length !== 0) {
+  throw new Error('A* accepted an unresolved blocked start endpoint');
+}
+checks++;
+
+// A valid start paired with an unresolved destination must also fail closed.
+let endpointCalls = 0;
+const missingGoal = runPath(() => ++endpointCalls === 1 ? {cx:2,cy:2} : null);
+if (missingGoal(80,80,400,400).length !== 0 || endpointCalls !== 2) {
+  throw new Error('A* accepted an unresolved blocked goal endpoint');
+}
+checks++;
+
+// The existing unobstructed direct route remains unchanged.
+const direct = runPath(() => { throw new Error('Direct path should not search cells'); }, () => true);
+const directPath = direct(80,80,400,400);
+if (directPath.length !== 1 || directPath[0].x !== 400 || directPath[0].y !== 400) {
+  throw new Error('Clear direct route changed: ' + JSON.stringify(directPath));
+}
+checks++;
+
 console.log('MOVEMENT PATH ENDPOINT PASS: ' + checks +
-  ' checks; blocked search returns null, nearby recovery and free-cell identity preserved.');
+  ' checks; blocked search returns null, A* rejects blocked endpoints, nearby recovery and direct-route behavior preserved.');
