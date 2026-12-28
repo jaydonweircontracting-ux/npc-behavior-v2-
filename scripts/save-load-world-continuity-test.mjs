@@ -71,12 +71,13 @@ try{
  const repeatedPaths=diff(reference.state,repeatedAfter.state);
  const repeatedIdentical=reference.hash===repeatedAfter.hash;
  const repeatedCacheValid=repeatedCacheInvalidated&&repeatedAfter.cache.gridReady&&repeatedAfter.cache.bucketsReady;
- const report={kind:'save-load-continuity',build:Number(html.match(/const MY_BUILD\s*=\s*(\d+)/)?.[1]||0),offlineMinutes:actualOffline,
+ const report={kind:'save-load-continuity',build:Number(html.match(/const MY_BUILD\\s*=\\s*(\\d+)/)?.[1]||0),offlineMinutes:actualOffline,repeatedReloadOfflineMinutes:repeatedOffline,
  uninterruptedHash:reference.hash,reloadHash:after.hash,identical,diffPaths:paths,
- geometry:{generatedVsRestoredIdentical:geometryDiff.length===0,diffPaths:geometryDiff},
- caches:{invalidatedBeforeRebuild:cacheWasInvalidated,rebuilt:cacheValid,...after.cache},
- saves:{first:first.save,afterReload:after.save,uninterrupted:reference.finalSave},
- finalClock:{uninterrupted:reference.state.clock,reloaded:after.state.clock}};
+ repeatedReloads:2,repeatedReloadHash:repeatedAfter.hash,repeatedReloadIdentical:repeatedIdentical,repeatedReloadDiffPaths:repeatedPaths,
+ geometry:{generatedVsRestoredIdentical:geometryDiff.length===0,diffPaths:geometryDiff,repeatedReloadGeneratedVsRestoredIdentical:repeatedGeometryDiff.length===0,repeatedReloadDiffPaths:repeatedGeometryDiff},
+ caches:{invalidatedBeforeRebuild:cacheWasInvalidated,rebuilt:cacheValid,...after.cache,repeatedReloadInvalidatedBeforeRebuild:repeatedCacheInvalidated,repeatedReloadRebuilt:repeatedCacheValid,...repeatedAfter.cache},
+ saves:{first:first.save,afterReload:after.save,uninterrupted:reference.finalSave,repeatedReload:repeatedAfter.save},
+ finalClock:{uninterrupted:reference.state.clock,reloaded:after.state.clock,repeatedReload:repeatedAfter.state.clock}};
  console.log('SAVE/LOAD WORLD CONTINUITY REPORT');console.log(JSON.stringify(report,null,2));
  if(!identical||!repeatedIdentical||geometryDiff.length||repeatedGeometryDiff.length||!cacheValid||!repeatedCacheValid||!first.save?.ok||!after.save?.ok||!reference.finalSave?.ok||!repeatedAfter.save?.ok){console.error('SAVE/LOAD CONTINUITY NOT MET');process.exitCode=1}
  await reload.context.close();await uninterrupted.context.close();
