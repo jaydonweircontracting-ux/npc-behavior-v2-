@@ -48,7 +48,8 @@ try{
  const cacheWasInvalidated=await reload.page.evaluate(()=>window.__saveLoadAudit.cache().wasNull);
  const restoredGeometry=await reload.page.evaluate(()=>window.__saveLoadAudit.geometry());
  const loadedState=await reload.page.evaluate(()=>window.__saveLoadAudit.state());
- const loadedHash=await reload.page.evaluate(()=>window.__saveLoadAudit.hash());\n const loadTrace=await reload.page.evaluate(()=>window.__saveLoadAudit.loadTrace());
+ const loadedHash=await reload.page.evaluate(()=>window.__saveLoadAudit.hash());
+ const loadTrace=await reload.page.evaluate(()=>window.__saveLoadAudit.loadTrace());
  await reload.page.waitForFunction(()=>window.__menuOpen!==false);
  await reload.page.locator('#menuContinue').click();
  await reload.page.evaluate(()=>{window.__auditPauseOffline=false});
