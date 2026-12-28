@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0460</div>
+<div id="buildNumber">BUILD #0461</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0460</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0461</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3826,7 +3826,7 @@ function renderPeople(){ // population/settlement dashboard from live state
  const hutsBuilding=(hut&&hut.stage<3?1:0)+extraHuts.filter(h=>h.stage<3).length;
  const fires=campfires.filter(f=>f.burning).length;
  const kinds={};for(const a of animals)kinds[a.kind]=(kinds[a.kind]||0)+1;
- const animalLine=Object.keys(kinds).sort().map(k=>kinds[k]+' '+k+(kinds[k]>1?(k==='fox'?'es':k==='wolf'?'ves':'s'):'')).join(' · ');
+ const animalLine=Object.keys(kinds).sort().map(k=>kinds[k]+' '+(kinds[k]>1?(k==='wolf'?'wolves':k+(k==='fox'?'es':'s')):k)).join(' · ');
  const stock=Object.entries(stockpile).filter(([,v])=>v>0)
   .map(([k,v])=>esc(k)+' '+Math.floor(v)).join(' · ');
  document.getElementById('peopleMeta').textContent=
@@ -4179,7 +4179,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=460;
+const MY_BUILD=461;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
@@ -4201,12 +4201,11 @@ document.getElementById('menuContinue').onclick=()=>showMenu(false);
 document.getElementById('menuNew').onclick=()=>{localStorage.removeItem('npc-behavior-v2-save');sessionStorage.setItem('npc-skip-menu','1');location.reload()};
 document.getElementById('menuSave').onclick=()=>{saveGame();document.getElementById('menuMsg').textContent='Saved ✓'};
 document.getElementById('saveBtn').onclick=e=>{saveGame();e.target.textContent='Saved ✓';setTimeout(()=>e.target.textContent='Save',1500)};
-document.getElementById('menuBtn').onclick=()=>showMenu(true);document.getElementById('hideSkip').onclick=e=>{const el=document.getElementById('timeSkips');
- const hidden=el.style.display==='none';el.style.display=hidden?'grid':'none';
- // keep a small show button visible
- if(!hidden){const b=document.createElement('button');b.id='showSkip';b.textContent='Show time';
-  b.style.cssText='position:fixed;top:122px;left:14px;z-index:6;min-height:44px;padding:10px 14px';document.body.appendChild(b);
-  b.onclick=()=>{el.style.display='grid';b.remove()}}};
+document.getElementById('menuBtn').onclick=()=>showMenu(true);document.getElementById('hideSkip').onclick=()=>{document.getElementById('timeSkips').style.display='none'};
+document.getElementById('worldClock').addEventListener('click',e=>{
+ if(e.target.closest('button'))return;
+ const el=document.getElementById('timeSkips');
+ el.style.display=el.style.display==='none'?'grid':'none'});
 </script>
 <script>
 (function(){
