@@ -60,3 +60,24 @@ intelligence-gated survival, drama monolith.
 4. Preference-amplified thoughts; facet/memory drift; dream goals.
 5. Backstories for immigrants; opinion modifiers.
 6. GOAP-style action chains for physical food/water/caregiving (P0).
+
+## Master directive research round (2026-12-27)
+- Oblivion/Skyrim packages: ordered stack first-valid-wins, schedule
+  as condition, sandbox at anchor+radius, interrupt flags, scalars
+  aggression/confidence/responsibility/energy. Shipped Oblivion had
+  no real needs (schedule theatre) — our needs layer above schedule
+  is better. KCD: anchors+occupation+daypart, regional crime news
+  travelling by word of mouth (not psychic guards).
+- Economy: Oblivion base price + Mercantile/disposition haggling,
+  RimWorld 60/140 spread narrowed by Social, RuneScape GE supply/
+  demand with floor/ceiling, Songs of Syx dynamic prices/tariffs,
+  Anno population-tier demand/taxes. Slice: ITEM_VALUE, scarcity
+  price smoothed daily, merchant job, margin by charm/kindness/
+  ambition, conserved gold, wages+5% tax, NPC buying reasons.
+- Roads/settlements: Foundation desire paths as input+output,
+  Banished roads must win in pathfinder cost, Manor Lords physical
+  logistics + reservation counts + housing-gated immigration,
+  Bannerlord prosperity/loyalty/security/food pillars, CK3
+  development spreading along roads. Slices: wear tiers in A*,
+  housing-gated growth+pillars, reservation hauling+handcart,
+  specialization+trade, government+militia, decline/ruins.

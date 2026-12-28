@@ -350,3 +350,10 @@ archetypes evening discuss, others write/help): sleep, morning
 routine, work, midday meal/talk, work, family/neighbours, wind-down.
 Schedule biases pastime choice; survival needs interrupt schedule.
 Priority tab shows current schedule block. Pastime + A1-A9 PASS.
+
+## BUILD #0519 — Realtime accumulator + render interpolation
+
+Parent: BUILD #0518 694af8a. Realtime now routes through the same
+5-game-minute fixed-step accumulator as skip/offline (no bypass);
+drawn positions ease toward authoritative positions each frame
+(render interpolation, snap beyond 400px). A1-A9 14/14, pastime PASS.
