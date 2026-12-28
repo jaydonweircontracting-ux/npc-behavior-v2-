@@ -45,13 +45,13 @@ checks++;
 
 
 const pathStart = source.indexOf('function fineGridPath(');
-const pathEnd = source.indexOf('\\nwindow.__townWorldAudit', pathStart);
+const pathEnd = source.indexOf('\nwindow.__townWorldAudit', pathStart);
 if (pathStart < 0 || pathEnd < 0) throw new Error('Could not isolate runtime fine-grid and A* functions');
 const pathSource = source.slice(pathStart, pathEnd);
 function runPath(nearestFreeCell, lineClear = () => false, blockedAt = () => true) {
   return new Function('WORLD','refreshObstacleGrid','biomeAt','lineClear',
     'nearestFreeCell','blockedAt','CELL','GW','GH','wearAt','riverAt','pathCache','blockedSig','pathWearRev',
-    'let pathWearRev=0; const pathCache=new Map(); const blockedSig="fixture";'+pathSource+'\\nreturn findPath;')(
+    pathSource+'\nreturn findPath;')(
       {w:3200,h:3200},()=>{},()=>'grass',lineClear,
       nearestFreeCell,blockedAt,CELL,GW,GH,()=>0,()=>false,new Map(),'fixture',0);
 }
