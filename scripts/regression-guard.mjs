@@ -74,7 +74,7 @@ export function auditRuntime(text) {
   if (!menu) add('missing build-number menu subtitle');
   if (!runtime) add('missing MY_BUILD runtime constant');
   if (header && menu && runtime) {
-    if (header[1] !== menu[1] || header[1] !== runtime[1]) {
+    if (Number(header[1]) !== Number(menu[1]) || Number(header[1]) !== Number(runtime[1])) {
       add('build identity mismatch: header=' + header[1] +
           ', menu=' + menu[1] + ', MY_BUILD=' + runtime[1]);
     }
@@ -85,7 +85,7 @@ export function auditRuntime(text) {
 const failures = auditRuntime(source);
 if (process.argv.includes('--self-test')) {
   const sentinel = requiredMarkers[0];
-  const damaged = source.replace(sentinel, '/* deliberately removed regression sentinel */');
+  const damaged = source.split(sentinel).join('/* deliberately removed regression sentinel */');
   const negativeFailures = auditRuntime(damaged);
   if (!negativeFailures.some(x => x === 'missing sentinel: ' + sentinel)) {
     console.error('SELF-TEST FAILED: guard did not reject a removed sentinel');
