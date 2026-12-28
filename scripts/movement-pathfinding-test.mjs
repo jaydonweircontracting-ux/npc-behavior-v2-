@@ -45,16 +45,33 @@ checks++;
 
 
 const pathStart = source.indexOf('function fineGridPath(');
-const pathEnd = source.indexOf('\nwindow.__townWorldAudit', pathStart);
+const pathEnd = source.indexOf('\\nwindow.__townWorldAudit', pathStart);
 if (pathStart < 0 || pathEnd < 0) throw new Error('Could not isolate runtime fine-grid and A* functions');
 const pathSource = source.slice(pathStart, pathEnd);
 function runPath(nearestFreeCell, lineClear = () => false, blockedAt = () => true) {
   return new Function('WORLD','refreshObstacleGrid','biomeAt','lineClear',
     'nearestFreeCell','blockedAt','CELL','GW','GH','wearAt','riverAt','pathCache','blockedSig','pathWearRev',
-    pathSource+'\nreturn findPath;')(
+    pathSource+'\\nreturn findPath;')(
       {w:3200,h:3200},()=>{},()=>'grass',lineClear,
       nearestFreeCell,blockedAt,CELL,GW,GH,()=>0,()=>false,new Map(),'fixture',0);
 }
+
+// The coarse path grid samples at +20 while the biome-aligned fallback
+// samples at +16. This 22px passage is visible to the fallback but missed
+// by coarse cell centres; exact segment checks must still pass.
+const fineBlocked=(x,y)=>x>=384&&x<=416&&!(y>=380&&y<=402);
+const fineLine=(x1,y1,x2,y2)=>{
+  const d=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(d/10));
+  for(let i=1;i<n;i++)if(fineBlocked(x1+(x2-x1)*i/n,y1+(y2-y1)*i/n))return false;
+  return true;
+};
+const fineFallback=runPath((cx,cy)=>({cx,cy}),fineLine,fineBlocked);
+const fineFallbackPath=fineFallback(200,300,600,300);
+assertClearRoute('biome-aligned fine-grid fallback',{lineClear:fineLine},fineFallbackPath,200,300,600,300);
+if(!fineFallbackPath.some(p=>p.x>=384&&p.x<=416&&p.y>=380&&p.y<=402))
+  throw new Error('fine-grid fallback did not use the only narrow shoreline opening');
+checks++;
+
 
 function pathFixture(blockedCells) {
   const blockedAt=(x,y)=>{
