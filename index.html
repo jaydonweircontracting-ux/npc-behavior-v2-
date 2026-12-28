@@ -6797,6 +6797,50 @@ const SAVE_SCHEMA=9; // v9 persists per-system deterministic RNG stream position
 // Now: main save first, backup best-effort after, and on quota
 // failure retry with progressively pruned serialized copies
 // (live state is never pruned). Returns/records __saveStatus.
+// Active conversation persistence uses NPC IDs, never live object references,
+// so the save remains JSON-safe and reload can reconnect the exact participants.
+function serializeActiveConversation(){
+ if(!convo||!convo.a||!convo.b||!convo.plan)return null;
+ const id=p=>p&&p.id!=null?String(p.id):null;
+ const plan=convo.plan;
+ return{aId:id(convo.a),bId:id(convo.b),initiatorId:id(convo.initiator),
+  idx:Number.isFinite(convo.idx)?convo.idx:0,
+  timer:Number.isFinite(convo.timer)?convo.timer:0,
+  approachSince:Number.isFinite(convo.approachSince)?convo.approachSince:null,
+  interrupting:!!convo.interrupting,
+  record:Array.isArray(convo.record)?convo.record.map(l=>({speaker:String(l.speaker||''),text:String(l.text||'')})):[],
+  plan:{topic:String(plan.topic||''),outcome:plan.outcome&&typeof plan.outcome==='object'?{...plan.outcome}:{},
+   lines:(Array.isArray(plan.lines)?plan.lines:[]).map(l=>({whoId:id(l.who),text:String(l.text||'')})),
+   share:plan.share?{teacherId:id(plan.share.teacher),learnerId:id(plan.share.learner),k:plan.share.k,
+    direction:plan.share.direction&&typeof plan.share.direction==='object'?{...plan.share.direction}:null}:null,
+   rumour:plan.rumour?{listenerId:id(plan.rumour.listener),text:String(plan.rumour.text||'')}:null,
+   kindnessDrift:plan.kindnessDrift||0,firstMeeting:!!plan.firstMeeting,
+   recall:!!plan.recall,directionExchange:!!plan.directionExchange}}
+}
+function restoreActiveConversation(saved){
+ convo=null;convos=[];
+ if(!saved||typeof saved!=='object'||!saved.plan)return false;
+ const byId=id=>people.find(p=>p&&String(p.id)===String(id));
+ const a=byId(saved.aId),b=byId(saved.bId),initiator=byId(saved.initiatorId);
+ if(!a||!b||!initiator||a.dead||b.dead)return false;
+ const lines=Array.isArray(saved.plan.lines)?saved.plan.lines.map(l=>({who:byId(l.whoId),text:String(l.text||'')})):[];
+ if(!lines.length||lines.some(l=>!l.who))return false;
+ const share=saved.plan.share?{teacher:byId(saved.plan.share.teacherId),
+  learner:byId(saved.plan.share.learnerId),k:saved.plan.share.k,
+  direction:saved.plan.share.direction&&typeof saved.plan.share.direction==='object'?{...saved.plan.share.direction}:null}:null;
+ if(share&&(!share.teacher||!share.learner))return false;
+ const rumour=saved.plan.rumour?{listener:byId(saved.plan.rumour.listenerId),
+  text:String(saved.plan.rumour.text||'')}:null;
+ if(rumour&&!rumour.listener)return false;
+ const idx=Math.max(0,Math.min(lines.length,Math.floor(Number(saved.idx)||0)));
+ convo={a,b,initiator,idx,timer:Number.isFinite(saved.timer)?saved.timer:0,
+  approachSince:Number.isFinite(saved.approachSince)?saved.approachSince:null,
+  interrupting:!!saved.interrupting,
+  record:Array.isArray(saved.record)?saved.record.map(l=>({speaker:String(l.speaker||''),text:String(l.text||'')})):[],
+  plan:{...saved.plan,lines,share,rumour}};
+ convos=[convo];
+ return true
+}
 function buildSaveString(level){
  const savePeople=people.map(p=>{
   if(p.dead){const rels={};for(const k in(p.rels||{})){
@@ -6815,6 +6859,7 @@ function buildSaveString(level){
  return JSON.stringify({schema:SAVE_SCHEMA,seed,savedAt:Date.now(),
  rngStates:{...rngStates},people:savePeople,gameMinutes,gameDay,totalGameMins,deathSeq,simRemainder,settlementAcc,convoCooldownUntil,
  conversationLog:conversationLog.slice(level===0?-300:level===1?-100:-30),
+ activeConversation:serializeActiveConversation(),
  weather,campfires,beds,stockpile,hut,extraHuts,merchantShop,governmentTreasury,settlements:window.__settlements||[],
  chronicle:chronicle.slice(level===0?-300:level===1?-150:-80),crops,animals,furnaces,minedOre,
  board:{...board,posts:(board.posts||[]).slice(level===0?-50:level===1?-25:-10)},
@@ -6876,6 +6921,7 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  simRemainder=(typeof s.simRemainder==='number'&&isFinite(s.simRemainder))?
   Math.max(0,Math.min(29.999,s.simRemainder)):0;
  convoCooldownUntil=s.convoCooldownUntil||0;conversationLog=Array.isArray(s.conversationLog)?s.conversationLog:[];
+ restoreActiveConversation(s.activeConversation);
  if(s.weather)weather=s.weather;
  if(s.campfires)campfires=s.campfires;
  if(s.beds)beds=s.beds;
