@@ -692,3 +692,21 @@ Code commit: b883b134f7daf508a78643d0a6658ed83a26c199
   - Avery Reed: "Thank you."
 - Exact-source checks: PASS — both embedded JavaScript blocks compile; build display/menu and updater markers agree at #0554; single-turn scheduler wired into socialTickOne; landmark directions wired into buildPlan; same-speaker alternation normalization wired into buildPlan; transcript analyzer includes first-meeting and direction failure counters.
 - Verification boundary: the deterministic fixture exercises the conversation helper functions, not the full running NPC world. No real in-game conversation transcript, live browser screenshot, Pages deployment, or Muse acceptance is claimed for #0554. Muse must verify first introductions, contextual replies, and a genuine ask/give landmark exchange in the deployed game.
+
+
+## BUILD #0555 — real campfire landmark fallback and direction-request audit
+
+Code commit: 7864d90de33c94f026cf7f23cd56e8cdfcc34f92
+
+- Defect found during #0554 review: landmark direction calculation only searched an NPC's personal `known` map. A guide could know a destination but lack a separately recorded landmark, even when the world had a real shared campfire.
+- Fix: direction calculation now includes actual campfire coordinates as candidate landmarks, while excluding any landmark coincident with the requested destination. It still prefers the closest known landmark to the listener and uses the existing eight-way compass and approximate distance band.
+- Audit correction: every knowledge-sharing direction request is now tagged as a direction exchange, even when the route calculation fails. The transcript analyzer therefore flags missing landmark instructions instead of silently omitting those attempts.
+- Regression fixture: PASS — eight compass directions (E, SE, S, SW, W, NW, N, NE); campfire fallback chosen as origin; eastward campfire-to-pond route; alternating speakers; first-meeting fixture order; one emitted line per eligible conversation tick; all planned fixture lines delivered.
+- Exact source: both embedded JavaScript blocks compile. The fixture is executed against the helper source extracted from the exact #0555 HTML, with a campfire fixture at (100,100).
+- Synthetic fixture transcript:
+  - Avery Reed: "Hello, I am Avery."
+  - Morgan Vale: "I understand. I had not considered it that way."
+  - Avery Reed: "Do you know where the pond is?"
+  - Morgan Vale: "I can help you find it."
+  - Avery Reed: "Thank you."
+- Verification boundary: this is deterministic helper-level regression evidence. It does not prove a real NPC has yet initiated and completed a direction exchange in the live browser. Muse screenshot/transcript verification remains required. No Pages deployment is claimed.
