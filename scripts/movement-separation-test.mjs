@@ -128,6 +128,11 @@ const sameQuantum={x:705,y:700};
 makeDynamicCollision(null)(sameQuantum);
 if(sameQuantum.x<721.99||sameQuantum.x>722.01)
  throw new Error('Broadphase cache did not refresh after same-quantum invalidation: '+JSON.stringify(sameQuantum));
-console.log('BROADPHASE CACHE PASS: new obstacles detected after time advance and same-quantum invalidation.');
+const loadStart=source.indexOf('function loadGame');
+const loadEnd=source.indexOf('generate();loadGame();',loadStart);
+const loadBody=loadStart>=0&&loadEnd>loadStart?source.slice(loadStart,loadEnd):'';
+if(!loadBody.includes('blockedGrid=null;obstacleBuckets=null;obstacleCheckedAt=-1;'))
+ throw new Error('Saved-world restore did not invalidate generated collision caches');
+console.log('BROADPHASE CACHE PASS: new obstacles detected after time advance, same-quantum invalidation and saved-world restore.');
 console.log('MOVEMENT SEPARATION PASS: '+scenarios+
   ' crossing/overlap scenarios; zero terrain penetrations; zero residual actor overlaps.');
