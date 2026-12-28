@@ -49,6 +49,19 @@ async function boot(){const context=await browser.newContext();await context.add
 const advanceMode=async(page,mins,mode)=>page.evaluate(async({mins,mode})=>{let done=0;await new Promise(resolve=>{const slice=()=>{const t=performance.now();while(done<mins&&performance.now()-t<8){const n=Math.min(5,mins-done);advanceTime(n,mode);done+=n}if(done<mins)requestAnimationFrame(slice);else resolve()};requestAnimationFrame(slice)});return done},{mins,mode});
 const checkpointReplay=async()=>{
  const a=await boot(),b=await boot(),points=[];
+ const firstDifferences=(before,after,limit=20)=>{
+  const out=[];
+  const walk=(x,y,path)=>{
+   if(out.length>=limit||Object.is(x,y))return;
+   if(!x||!y||typeof x!=='object'||typeof y!=='object'||Array.isArray(x)!==Array.isArray(y)){
+    out.push({path:path||'<root>',before:x,after:y});return;
+   }
+   for(const k of new Set([...Object.keys(x),...Object.keys(y)])){
+    if(out.length>=limit)break;walk(x[k],y[k],path?path+'.'+k:k);
+   }
+  };
+  walk(before,after,'');return out;
+ };
  const checkpoint=async(name,minutes,mode)=>{
   await Promise.all([advanceMode(a.page,minutes,mode),advanceMode(b.page,minutes,mode)]);
   const snap=await a.page.evaluate(()=>{const saved=window.__saveLoadAudit.save();const raw=JSON.parse(localStorage.getItem('npc-behavior-v2-save'));raw.savedAt=Date.now();localStorage.setItem('npc-behavior-v2-save',JSON.stringify(raw));const state=window.__saveLoadAudit.state();return{saved,state,hash:window.__saveLoadAudit.hash(),minute:state.clock.totalGameMins+state.clock.gameMinutes,activeActions:state.people.filter(p=>p.action&&!/^(idle|sleeping|resting)$/i.test(p.action)).length,actions:state.people.filter(p=>p.action&&!/^(idle|sleeping|resting)$/i.test(p.action)).slice(0,4).map(p=>({id:p.id,action:p.action,pathLength:p.path?.length||0}))}});
@@ -59,8 +72,9 @@ const checkpointReplay=async()=>{
   if(loaded.offline>0)throw new Error(name+' checkpoint unexpectedly accrued offline minutes: '+loaded.offline);
   const loadEqual=loaded.hash===snap.hash;
   await a.page.locator('#menuContinue').click();await a.page.waitForFunction(()=>window.__menuOpen===false);
-  const ah=await a.page.evaluate(()=>window.__saveLoadAudit.hash()),bh=await b.page.evaluate(()=>window.__saveLoadAudit.hash());
-  points.push({name,mode,minutes,minute:snap.minute,activeActions:snap.activeActions,actionSamples:snap.actions,saveHash:snap.hash,loadedHash:loaded.hash,loadEqual,uninterruptedHash:bh,replayedHash:ah,replayEqual:ah===bh});
+  const [replayed,reference]=await Promise.all([a.page.evaluate(()=>({state:window.__saveLoadAudit.state(),hash:window.__saveLoadAudit.hash()})),b.page.evaluate(()=>({state:window.__saveLoadAudit.state(),hash:window.__saveLoadAudit.hash()}))]);
+  const ah=replayed.hash,bh=reference.hash;
+  points.push({name,mode,minutes,minute:snap.minute,activeActions:snap.activeActions,actionSamples:snap.actions,saveHash:snap.hash,loadedHash:loaded.hash,loadEqual,loadDifferences:firstDifferences(snap.state,loaded.state),uninterruptedHash:bh,replayedHash:ah,replayEqual:ah===bh,replayDifferences:firstDifferences(reference.state,replayed.state)});
   if(!loadEqual||ah!==bh)throw new Error(name+' checkpoint deterministic replay mismatch: '+JSON.stringify(points.at(-1)));
  };
  await checkpoint('early',60,'realtime');
