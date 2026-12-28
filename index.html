@@ -34,9 +34,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0510</div>
+<div id="buildNumber">BUILD #0511</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0510</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0511</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -99,7 +99,7 @@ function drainNeeds(mins,forceStep){if(typeof people==='undefined'||(typeof menu
     const bush=(typeof bushes!=='undefined'?bushes:[]).find(b=>b.berries>0&&Math.hypot(b.x-p.x,b.y-p.y)<=reach);
     if(bush){bush.berries=false;bush.regrowAt=totalGameMins+12*60;p.food=Math.min(10,p.food+4)}}}
   if(p.food>3&&p.water>3&&p.hp>0)p.hp=Math.min(10,p.hp+step/360);
-  if(p.hp<=0&&!p.dead)killPerson(p,p.food<=0&&p.water<=0?'Starved and dehydrated':p.food<=0?'Starved':p.water<=0?'Died of thirst':'Died (HP reached 0)',{source:'needs',food:p.food,water:p.water})});
+  if(p.hp<=0&&!p.dead)(()=>{const nd=needsDeath(p);return killPerson(p,nd.cause,nd.context)})()});
   if(typeof npcTick==='function')npcTick(step)}
  for(const p of people){
   if(p.memories&&p.memories.length>200)p.memories=p.memories.slice(-200);
@@ -842,8 +842,8 @@ function relationshipTick(mins){
     p.memories.push('Fought '+q.name);
     q.memories.push(p.name+' attacked me');
     r.tension=Math.max(0,r.tension-3);
-    if(q.hp<=0){killPerson(q,'Combat',{source:'combat',attacker:p.name,victim:q.name});
-     p.memories.push('I killed '+q.name);
+    if(q.hp<=0){const outcome=killPerson(q,'Combat',{source:'combat',attackerId:p.id,attackerName:p.name,victimId:q.id,victimName:q.name,damage:Math.round(dmg*10)/10,...deathTime()});
+     if(outcome==='recorded')p.memories.push('I killed '+q.name);
      }
     continue}
    // cheating: partnered but attracted, secret affair
@@ -922,6 +922,10 @@ function ensurePerson(p){
  if(p.gold===undefined)p.gold=0;
  if(p.xp===undefined)p.xp=0;
  if(p.mood===undefined)p.mood=0;
+ if(p.gender!=='Male'&&p.gender!=='Female')
+  p.gender=(typeof FEMALE!=='undefined'&&FEMALE.includes(
+   String(p.name||'').split(' ')[0]))?'Female':'Male';
+ if(!isFinite(p.age))p.age=30;
  if(p.hp===undefined)p.hp=10;
  if(p.food===undefined)p.food=10;
  if(p.water===undefined)p.water=10;
@@ -1959,7 +1963,7 @@ function obstacleCollision(p){
   if(d<r&&d>0){p.x=t.x+(p.x-t.x)/d*r;p.y=t.y+(p.y-t.y)/d*r}}
  for(const r0 of rocks){const d=Math.hypot(p.x-r0.x,p.y-r0.y),r=r0.s+6;
   if(d<r&&d>0){p.x=r0.x+(p.x-r0.x)/d*r;p.y=r0.y+(p.y-r0.y)/d*r}}}
-function walkTo(p,tp,mins){if(!tp||!isFinite(tp.x)||!isFinite(tp.y))return true;
+function walkTo(p,tp,mins){if(p&&p.dead)return true;if(!tp||!isFinite(tp.x)||!isFinite(tp.y))return true;
  if(!isFinite(p.x)||!isFinite(p.y)){p.x=1000;p.y=800}
  const distT=Math.hypot(tp.x-p.x,tp.y-p.y);
  if(distT<30){p.path=null;return true}
@@ -1967,7 +1971,9 @@ function walkTo(p,tp,mins){if(!tp||!isFinite(tp.x)||!isFinite(tp.y))return true;
  if(!p.path||!p.path.length||(targetMoved&&totalGameMins-(p.pathAt||0)>20)){
   if(p.pathBlockedUntil&&totalGameMins<p.pathBlockedUntil&&!targetMoved)return false;
   p.path=findPath(p.x,p.y,tp.x,tp.y);p.pathTarget={x:tp.x,y:tp.y};p.pathAt=totalGameMins;
-  if(!p.path.length){p.pathBlockedUntil=totalGameMins+120;p.action='Cannot find a way there';return false}}
+  if(!p.path.length){ // no A* route: steer directly with collision push-out
+   // instead of standing frozen; retry A* in 30 game-minutes
+   p.path=[{x:tp.x,y:tp.y}];p.pathBlockedUntil=totalGameMins+30}}
  if(p.lastPos&&totalGameMins-(p.lastPosAt||0)>=60){
   if(Math.hypot(p.x-p.lastPos.x,p.y-p.lastPos.y)<6){
    p.path=findPath(p.x,p.y,tp.x,tp.y);p.pathAt=totalGameMins}
@@ -2039,6 +2045,204 @@ const __prof={};window.__profile=()=>__prof;window.__profileReset=()=>{for(const
 function prof(name,fn){const t=performance.now();const r=fn();
  const e=__prof[name]||(__prof[name]={ms:0,calls:0,max:0});
  const d=performance.now()-t;e.ms+=d;e.calls++;if(d>e.max)e.max=d;return r}
+
+// ---------- preoccupation: content NPCs keep living ----------
+// When survival/construction branches run dry, an NPC picks a pastime by
+// utility (personality, loneliness, knowledge, who/what is near) and
+// commits to it for a while: discuss/philosophise, study, explore, write,
+// craft, teach, help, or tend the settlement. Real movement, real speech,
+// real effects (knowledge taught, food given, items crafted, journal
+// written) — never standing idle because needs happen to be met.
+function pastimeTopics(p){
+ const t=[];
+ if(p.known.fire)t.push(['the fire','Fire changed everything for us. Light, warmth, cooked food. What else is waiting to be discovered?']);
+ if(p.known.pond)t.push(['the pond','The pond gives us water every day and asks nothing back.']);
+ if(p.known['berry bush'])t.push(['the berry bushes','The bushes feed us if we leave enough berries to regrow. Taking everything would starve us later.']);
+ if(hut&&hut.stage>=3)t.push(['our home','We built a home out of trees and effort. It still feels strange that it stands.']);
+ if((p.childIds||[]).length)t.push(['the children','Watching the children grow makes me think about what we are building here.']);
+ const b=p.brain;
+ if(b&&b.beliefs&&b.beliefs.death)t.push(['what comes after',b.beliefs.death]);
+ if(b&&b.beliefs&&b.beliefs.origin)t.push(['how this began',b.beliefs.origin]);
+ t.push(['the weather','The weather decides so much of our lives. I wonder if it follows rules we could learn.']);
+ t.push(['our future','What should this place become? More houses? A real village?']);
+ t.push(['learning','Every season we understand this place a little better.']);
+ return t}
+function choosePastime(p){
+ const b=ensureMind(p),hour=gameMinutes/60,dark=hour>=19||hour<6;
+ const others=people.filter(q=>q!==p&&!q.dead&&q.age>=6);
+ const near=others.slice().sort((x,y)=>
+  Math.hypot(x.x-p.x,x.y-p.y)-Math.hypot(y.x-p.x,y.y-p.y))[0];
+ const needy=others.find(q=>q.food<=5||q.water<=5||q.sick>0);
+ const learner=others.find(q=>[...INSPECT_ORDER,'fire'].some(k=>
+  p.known[k]&&!q.known[k]));
+ const opts=[];
+ const add=(kind,score,extra)=>{if(score>0)opts.push({kind,score,...extra})};
+ add('discuss',(p.traits?p.traits.sociability:5)+
+  (b.emotions.loneliness||0)+(near?3:0),{targetId:near&&near.id});
+ add('study',(p.traits?p.traits.curiosity:5)+(p.int||5)*0.6);
+ add('explore',dark?0:(p.traits?p.traits.curiosity:5)*1.2+
+  (b.body.energy>6?3:0));
+ add('write',p.age>=16?(p.int||5)+(p.traits?p.traits.curiosity:5)*0.5:0);
+ add('craft',(p.inventory.Wood||0)>=1?6+(p.traits?p.traits.kindness:5)*0.4:0);
+ add('help',needy?14+(p.traits?p.traits.kindness:5):0,
+  {targetId:needy&&needy.id});
+ add('teach',learner&&p.age>=13?10+(p.traits?p.traits.kindness:5)*0.6:0,
+  {targetId:learner&&learner.id});
+ add('tend',5+(p.traits?p.traits.kindness:5)*0.5);
+ // variety: do not repeat the last pastime back-to-back
+ for(const o of opts)if(p.lastPastime===o.kind)o.score*=0.35;
+ let total=0;for(const o of opts)total+=o.score;
+ let roll=Math.random()*total,pick=opts[opts.length-1];
+ for(const o of opts){roll-=o.score;if(roll<=0){pick=o;break}}
+ const dur=45+Math.random()*75;
+ const pt={kind:pick.kind,until:totalGameMins+dur,started:totalGameMins,
+  targetId:pick.targetId||null,done:false};
+ if(pick.kind==='explore'){
+  const ang=Math.random()*Math.PI*2,dist=300+Math.random()*350;
+  const spot=drySpot(Math.max(60,Math.min(WORLD.w-60,p.x+Math.cos(ang)*dist)),
+   Math.max(60,Math.min(WORLD.h-60,p.y+Math.sin(ang)*dist)));
+  pt.x=spot.x;pt.y=spot.y}
+ if(pick.kind==='study'){
+  const kinds=['tree','pond','rock','flower','berry bush','grass']
+   .filter(k=>p.known[k]);
+  pt.subject=kinds.length?kinds[Math.floor(Math.random()*kinds.length)]:'grass'}
+ if(pick.kind==='discuss'){
+  const topics=pastimeTopics(p);
+  const t=topics[Math.floor(Math.random()*topics.length)];
+  pt.topic=t[0];pt.line=t[1]}
+ p.pastime=pt;p.lastPastime=pick.kind;
+ return pt}
+function preoccupy(p,mins){
+ if(p.dead||p.sleeping||p.age<6)return false;
+ let pt=p.pastime;
+ if(!pt||totalGameMins>=pt.until)pt=choosePastime(p);
+ const target=pt.targetId?personById(pt.targetId):null;
+ if((pt.kind==='discuss'||pt.kind==='help'||pt.kind==='teach')&&
+    (!target||target.dead)){p.pastime=null;return preoccupy(p,mins)}
+ const goTo=(x,y,action,thought)=>{
+  p.action=action;if(thought)p.thought=thought;
+  return walkTo(p,{x,y},mins)||Math.hypot(p.x-x,p.y-y)<55};
+ if(pt.kind==='discuss'){
+  if(!goTo(target.x+28,target.y+10,
+    'Going to talk with '+target.name.split(' ')[0],
+    'I want to talk about '+pt.topic+'.'))return true;
+  p.face=Math.atan2(target.y-p.y,target.x-p.x);
+  p.action='Discussing '+pt.topic+' with '+target.name.split(' ')[0];
+  if(!pt.done){pt.done=true;p.speech=pt.line;
+   p.thought='Talking about '+pt.topic+' with '+target.name+'.';
+   const r=relOf(p,target);r.familiarity=Math.min(20,(r.familiarity||0)+1);
+   if(Math.random()<0.5)p.memories.push(
+    'Talked with '+target.name+' about '+pt.topic)}
+  return true}
+ if(pt.kind==='help'){
+  if(!goTo(target.x+28,target.y+10,
+    'Going to help '+target.name.split(' ')[0],
+    target.name+' needs help. I should check on them.'))return true;
+  p.action='Helping '+target.name.split(' ')[0];
+  if(!pt.done){pt.done=true;
+   if(target.food<=5&&(p.inventory.Berries||0)>0){
+    p.inventory.Berries--;if(!p.inventory.Berries)delete p.inventory.Berries;
+    target.food=Math.min(10,target.food+5);
+    p.speech='Here, eat these berries, '+target.name.split(' ')[0]+'.';
+    target.memories.push(p.name+' shared berries with me when I was hungry');
+    p.memories.push('Shared berries with hungry '+target.name)}
+   else if(target.sick>0){
+    p.speech='Rest. I will stay nearby, '+target.name.split(' ')[0]+'.';
+    target.thought=p.name+' is looking after me.'}
+   else{p.speech='Are you alright, '+target.name.split(' ')[0]+'?';
+    p.thought='Checking on '+target.name+'.'}}
+  return true}
+ if(pt.kind==='teach'){
+  const k=[...INSPECT_ORDER,'fire'].find(k2=>p.known[k2]&&!target.known[k2]);
+  if(!k){p.pastime=null;return preoccupy(p,mins)}
+  if(!goTo(target.x+28,target.y+10,
+    'Going to teach '+target.name.split(' ')[0],
+    'I should show '+target.name+' the '+k+'.'))return true;
+  p.action='Teaching '+target.name.split(' ')[0]+' about the '+k;
+  if(!pt.done){pt.done=true;
+   const known=p.known[k];
+   target.known[k]={x:known&&known.x!==undefined?known.x:Math.round(p.x),
+    y:known&&known.y!==undefined?known.y:Math.round(p.y),
+    source:'taught by '+p.name,sources:['taught by '+p.name]};
+   p.speech='Let me show you the '+k+', '+target.name.split(' ')[0]+'. '+
+    (LEARN[k]?LEARN[k][1]:'It matters for surviving here.');
+   target.memories.push(p.name+' taught me about the '+k);
+   p.memories.push('Taught '+target.name+' about the '+k)}
+  return true}
+ if(pt.kind==='study'){
+  const n=nearestObj(p,pt.subject);
+  if(n&&!goTo(n.tp.x,n.tp.y,'Studying the '+pt.subject,
+    'Looking closely at the '+pt.subject+'. What can I learn?'))return true;
+  p.action='Studying the '+pt.subject;
+  if(!pt.done&&totalGameMins-pt.started>=20){pt.done=true;
+   p.learnXp=(p.learnXp||0)+1;
+   p.journal=p.journal||[];
+   p.journal.push({day:gameDay,text:'Studied the '+pt.subject+
+    '. Noted how it changes with the season.'});
+   if(Math.random()<0.4)p.speech='Interesting. The '+pt.subject+
+    ' is not as simple as it looks.';
+   p.thought='Studying the '+pt.subject+' teaches me patience.'}
+  return true}
+ if(pt.kind==='explore'){
+  if(!goTo(pt.x,pt.y,'Exploring',
+    'I want to see what is out that way.'))return true;
+  p.action='Looking around new ground';
+  if(!pt.done){pt.done=true;
+   p.thought='New ground. I should remember this place.';
+   if(Math.random()<0.6)p.memories.push(
+    'Explored out to ('+Math.round(pt.x)+', '+Math.round(pt.y)+')');
+   if(Math.random()<0.4)p.speech='There is more out here than I thought.'}
+  return true}
+ if(pt.kind==='write'){
+  const home=homeHutFor(p);
+  const spot=home?{x:home.x+40,y:home.y+45}:
+   campfires[0]?{x:campfires[0].x+45,y:campfires[0].y+30}:{x:board.x+30,y:board.y+30};
+  if(!goTo(spot.x,spot.y,'Going to write',
+    'I should write down what I have learned.'))return true;
+  p.action='Writing in a journal';
+  if(!pt.done&&totalGameMins-pt.started>=25){pt.done=true;
+   p.journal=p.journal||[];
+   const known=Object.keys(p.known||{});
+   const entry='Day '+gameDay+': I am '+p.name+', age '+Math.floor(p.age)+
+    '. We know '+(known.length?known.join(', '):'very little yet')+
+    '. '+(p.memories.length?p.memories[p.memories.length-1]:'');
+   p.journal.push({day:gameDay,text:entry});
+   p.booksWritten=(p.booksWritten||0)+1;
+   if(p.booksWritten===1){p.speech='I wrote it down. Our story, so far.';
+    chronicleEvent(p.name+' started writing a journal')}
+   p.thought='Writing helps me think.'}
+  return true}
+ if(pt.kind==='craft'){
+  const home=homeHutFor(p);
+  const spot=home?{x:home.x-45,y:home.y+45}:
+   campfires[0]?{x:campfires[0].x-45,y:campfires[0].y+30}:{x:p.x,y:p.y};
+  if(!goTo(spot.x,spot.y,'Going to craft',
+    'I could carve something useful from this wood.'))return true;
+  p.action='Carving wood';
+  if(!pt.done&&totalGameMins-pt.started>=30){pt.done=true;
+   if((p.inventory.Wood||0)>=1){
+    p.inventory.Wood--;if(!p.inventory.Wood)delete p.inventory.Wood;
+    const item=Math.random()<0.5?'Carved figure':'Wooden spoon';
+    p.inventory[item]=(p.inventory[item]||0)+1;
+    gainXp(p,'Crafting',8);
+    p.speech='Finished a '+item.toLowerCase()+'.';
+    p.memories.push('Carved a '+item.toLowerCase())}}
+  return true}
+ // tend the settlement
+ const fire=campfires.find(f=>f.burning);
+ const spot=fire?{x:fire.x+50,y:fire.y+35}:{x:board.x+30,y:board.y+30};
+ if(!goTo(spot.x,spot.y,'Tending the settlement',
+   'There is always something to look after here.'))return true;
+ p.action=fire?'Tending the fire and camp':'Checking the town board';
+ if(!pt.done){pt.done=true;
+  if(fire&&fire.until-totalGameMins<240&&(p.inventory.Wood||0)>=1){
+   p.inventory.Wood--;if(!p.inventory.Wood)delete p.inventory.Wood;
+   fire.until+=240;p.speech='Added wood to the fire.';
+   p.memories.push('Tended the communal fire')}
+  else if(Math.random()<0.4)
+   p.speech='This place is becoming a real home.'}
+ return true}
+window.__pastime=p=>p&&p.pastime;
 function npcTick(mins){prof('runEvents',()=>runEvents());
  // separation: nobody stands on each other
  for(let i=0;i<people.length;i++)for(let j=i+1;j<people.length;j++){
@@ -2047,12 +2251,12 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
   const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
   if(d>0&&d<26){const push=(26-d)/2;
    a.x-=dx/d*push;a.y-=dy/d*push;
-   b.x+=dx/d*push;b.y+=dy/d*push}}if(typeof people!=='undefined')people.forEach(p=>{ensurePerson(p);if(p.hp<=0&&!p.dead)killPerson(p,p.food<=0&&p.water<=0?'Starved and dehydrated':p.food<=0?'Starved':p.water<=0?'Died of thirst':'Died (HP reached 0)',{source:'needs',food:p.food,water:p.water})});if(typeof people==='undefined'||typeof trees==='undefined')return;
+   b.x+=dx/d*push;b.y+=dy/d*push}}if(typeof people!=='undefined')people.forEach(p=>{ensurePerson(p);if(p.hp<=0&&!p.dead)(()=>{const nd=needsDeath(p);return killPerson(p,nd.cause,nd.context)})()});if(typeof people==='undefined'||typeof trees==='undefined')return;
  totalGameMins+=mins;prof('familyTick',()=>familyTick(mins));
  if(!skipping||convo||group||totalGameMins%1440<mins){prof('socialTick',()=>socialTick(mins));prof('groupTick',()=>groupTick(mins))}prof('waterCollision',()=>people.forEach(waterCollision));
  for(const b of bushes)if(!b.berries&&b.regrowAt&&totalGameMins>=b.regrowAt){b.berries=true;b.regrowAt=0}
  for(const p of people){
-  if(!p.dead&&p.hp<=0){killPerson(p,p.food<=0&&p.water<=0?'Starved and dehydrated':p.food<=0?'Starved':p.water<=0?'Died of thirst':'Died (HP reached 0)',{source:'needs',food:p.food,water:p.water})}
+  if(!p.dead&&p.hp<=0){(()=>{const nd=needsDeath(p);return killPerson(p,nd.cause,nd.context)})()}
   if(p.dead)continue;
   if(p.action&&p.action!==p._lastAction){
    p._lastAction=p.action;
@@ -2528,16 +2732,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
       p.inventory.Berries=(p.inventory.Berries||0)+2;
       p.memories.push('Collected extra berries to store');refreshTabs(p)}
      continue}}
-   if(p.ideas.find(i=>i.id==='settle')&&p.known['berry bush']){
-    const kb=p.known['berry bush'],spot={x:(pond.x-pond.rx+(kb&&kb.x!==undefined?kb.x:p.x))/2+(p.gender==='Female'?-50:50),y:(pond.y+(kb&&kb.y!==undefined?kb.y:p.y))/2};
-    if(Math.hypot(spot.x-p.x,spot.y-p.y)>30){p.action='Heading to settle spot';
-     p.thought='A spot near food and water.';walkTo(p,spot,mins);continue}
-    p.action='Resting at settle spot';p.thought='Food stored, water close. Good spot.';continue}
-   const other=people.find(q=>q!==p);
-   if(other&&!other.dead&&p.traits&&p.traits.sociability>=6&&
-    totalGameMins-(relOf(p,other).lastTalk||0)>720){
-    p.action='Seeking company';p.thought='I could use some company.';
-    walkTo(p,{x:other.x,y:other.y},mins);continue}
+   if(preoccupy(p,mins))continue;
    p.action='Idle';continue}
   const n=nearestObj(p,next);
   if(!n)continue;
@@ -3164,6 +3359,7 @@ function internalThought(p){
    'I still do not know how any of this began.';
  return null}
 function brainTick(p,mins){
+ if(p.dead)return;
  const b=ensureMind(p);
  if(totalGameMins-b.lastBrain<(skipping?1440:30))return;
  b.lastBrain=totalGameMins;
@@ -3476,32 +3672,6 @@ function birth(mother,father){
  const rf=relOf(child,father);rf.met=true;rf.familiarity=10;rf.friendship=20;rf.trust=20;
  child.memories.push('Born to '+mother.name+' and '+father.name);
  saveGame();return child}
-function griefTick(){
- for(const p of people){
-  if(!p.dead||p.deathHandled)continue;
-  p.deathHandled=true;
-  for(const q of people){
-   if(q===p||q.dead)continue;
-   const isParent=(q.childIds||[]).includes(p.id);
-   const isPartner=q.partnerId===p.id;
-   const isChild=(q.parentIds||[]).includes(p.id);
-   const isSibling=(q.parentIds||[]).some(id=>(p.parentIds||[]).includes(id));
-   if(!isParent&&!isPartner&&!isChild&&!isSibling)continue;
-   const b=ensureMind(q);
-   q.mood=Math.max(-10,q.mood-(isParent?9:isPartner?8:6));
-   b.emotions.sadness=10;b.emotions.joy=0;
-   b.grief={forName:p.name,until:totalGameMins+30*1440,
-    relation:isParent?'child':isPartner?'partner':isChild?'parent':'sibling'};
-   q.memories.push(isParent?
-    'My child '+p.name+' died at '+Math.floor(p.age)+'. I will carry this forever.':
-    p.name+' died. I miss them every day.');
-   q.thought=!q.witnessedDeath?'They are not moving anymore. What happened to them?':
-    isParent?'My child is gone. '+p.name.split(' ')[0]+
-    ' should still be here.':'I miss '+p.name.split(' ')[0]+'.';
-   if(Math.hypot(q.x-p.x,q.y-p.y)<300)
-    q.speech=isParent?'No... not my baby. Not '+p.name.split(' ')[0]+'.':
-     p.name.split(' ')[0]+'... please wake up.';
-   q.witnessedDeath=true;refreshTabs(q)}}}
 function ensureTraits(p){if(p.traits8)return;
  const h=[...p.name].reduce((a,c)=>a+c.charCodeAt(0),0);
  const r=n=>{const x=Math.sin(h*12.9898+n*78.233)*43758.5453;
@@ -3728,7 +3898,6 @@ function familyTick(mins){diseaseTick(mins);
   deepTimeTick(mins);affectionTick(mins);clothingTick(mins);
   backpackTick(mins);relationshipTick(mins);bathroomTick(mins)}
  prof('farmTick',()=>farmTick(mins));
- griefTick();
  campfires=campfires.filter(f=>{if(f.burning&&totalGameMins>f.until)f.burning=false;
   return totalGameMins<f.until+7*1440});
  if(campfires.length>1)campfires=[campfires[0]];
@@ -3738,7 +3907,7 @@ function familyTick(mins){diseaseTick(mins);
   if(p.dead)continue;
   ensureSocial(p);
   p.age+=mins/(YEAR_DAYS*1440);
-  if(p.age>=(p.lifespan||80)){p.hp=0;killPerson(p,'Old age',{source:'lifespan',age:p.age,lifespan:p.lifespan||80,day:gameDay});p.action='Died of old age';p.speech='';
+  if(p.age>=(p.lifespan||80)){p.hp=0;killPerson(p,'Old age',{source:'lifespan',age:p.age,lifespan:p.lifespan||80,...deathTime()});p.action='Died of old age';p.speech='';
    continue}
   // pregnancy and birth
   if(p.gender==='Female'&&p.partnerId&&p.age>=19&&p.age<=45&&
@@ -4071,23 +4240,338 @@ document.getElementById('savesClose').addEventListener('click',()=>
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
-function killPerson(p,cause,context){if(!p||typeof cause!=='string'||p.dead||p.deathRecord)return;p._deathContext=context;p.dead=true;p._deathCause=cause;recordDeath(p)}
-function recordDeath(p){
- if(p.deathRecord)return;
- const warm=p.brain&&p.brain.body?p.brain.body.warmth:10;
- const cause=p._deathCause||((p.age>=65&&p.food>0&&p.water>0)?'Old age':
-  p.food<=0&&p.water<=0?'Starvation and thirst — ran out of food and water':
-  p.food<=0?'Starvation — ran out of food':
-  p.water<=0?'Thirst — ran out of water':
-  warm<=0?'Froze — warmth hit 0':'Died (HP reached 0)');
- p.deathRecord=Object.freeze({eventId:(p.id||p.name)+'-'+gameDay,cause,context:Object.freeze(p._deathContext||{}),age:Math.floor(p.age),
-  year:Math.floor((gameDay-1)/360)+1,day:gameDay,
-  lastAction:p.action||'',lastThought:p.thought||'',
-  lastSpeech:p.speech||'',
-  food:Math.round(p.food*10)/10,water:Math.round(p.water*10)/10,
-  warmth:Math.round(warm*10)/10,
-  moments:(p.lastMoments||[]).slice(-8)});
- chronicleEvent(p.name+' died at age '+Math.floor(p.age)+' — '+cause)}
+// ===== central death lifecycle (BUILD #0511) =====
+// One transition owns death: validated killPerson -> immutable record ->
+// exactly-one chronicle entry -> exactly-once family notification.
+// Outcomes: 'invalid' (no mutation), 'already_recorded' (first event wins),
+// 'reconciled' (legacy repair), 'recorded' (new death).
+var deathSeq=0;
+function deathCauses(){return['Starved','Died of thirst','Starved and dehydrated',
+ 'Froze','Died of sickness','Combat','Old age','Killed by a wolf pack',
+ 'Unknown','Unknown (recorded before death tracking)']}
+function cloneDeathData(v,seen){
+ if(v===null||typeof v==='string'||typeof v==='boolean')return v;
+ if(typeof v==='number'){if(!isFinite(v))throw new Error('non-finite');return v}
+ if(Array.isArray(v)||(typeof v==='object'&&
+   Object.getPrototypeOf(v)===Object.prototype)){
+  seen=seen||new Set();
+  if(seen.has(v))throw new Error('cycle');
+  seen.add(v);
+  const out=Array.isArray(v)?[]:{};
+  for(const k of Object.keys(v))out[k]=cloneDeathData(v[k],seen);
+  seen.delete(v);return out}
+ throw new Error('not plain data')}
+function deepFreezeDeath(v,seen){
+ if(!v||typeof v!=='object')return v;
+ seen=seen||new Set();
+ if(seen.has(v))return v;
+ seen.add(v);
+ for(const k of Object.keys(v))deepFreezeDeath(v[k],seen);
+ return Object.freeze(v)}
+function warmthOf(p){
+ if(p&&p.brain&&p.brain.body&&isFinite(p.brain.body.warmth))
+  return p.brain.body.warmth;
+ if(p&&isFinite(p.warmth))return p.warmth;
+ return 10}
+function deathTime(){return{day:gameDay,minute:Math.floor(gameMinutes),
+ totalMins:Math.floor(totalGameMins),year:Math.floor((gameDay-1)/360)+1}}
+function needsDeath(p){ // explicit lethal need from final state; hp<=0 only
+ const warm=warmthOf(p);let lethalNeed,cause;
+ if(p.food<=0&&p.water<=0){lethalNeed='food+water';cause='Starved and dehydrated'}
+ else if(p.food<=0){lethalNeed='food';cause='Starved'}
+ else if(p.water<=0){lethalNeed='water';cause='Died of thirst'}
+ else if(warm<=0){lethalNeed='warmth';cause='Froze'}
+ else if(p.sick>0){lethalNeed='sickness';cause='Died of sickness'}
+ else{lethalNeed='unknown';cause='Unknown'}
+ return{cause,context:{source:'needs',lethalNeed,hp:p.hp,food:p.food,
+  water:p.water,warmth:warm,sick:!!p.sick,...deathTime()}}}
+function isHumanPerson(p){
+ return!!p&&typeof p==='object'&&!p.kind&&
+  typeof p.name==='string'&&p.name.length>0&&
+  typeof p.id==='string'&&p.id.length>0&&
+  isFinite(p.age)&&isFinite(p.hp)&&isFinite(p.food)&&isFinite(p.water)&&
+  (p.gender==='Male'||p.gender==='Female')&&
+  typeof people!=='undefined'&&people.includes(p)}
+function validDeathContext(p,cause,ctx,allowUpgraded){
+ if(!ctx||typeof ctx!=='object'||Array.isArray(ctx))return false;
+ try{cloneDeathData(ctx)}catch(e){return false}
+ const num=k=>isFinite(ctx[k]);
+ const str=k=>typeof ctx[k]==='string'&&ctx[k].length>0;
+ if(num('day')&&(ctx.day<1||ctx.day>gameDay+1))return false;
+ if(num('totalMins')&&(ctx.totalMins<0||
+    ctx.totalMins>totalGameMins+1))return false;
+ if(ctx.source==='needs'){
+  const map={food:'Starved',water:'Died of thirst',
+   'food+water':'Starved and dehydrated',warmth:'Froze',
+   sickness:'Died of sickness',unknown:'Unknown'};
+  return map[ctx.lethalNeed]===cause&&num('hp')&&num('food')&&
+   num('water')&&num('warmth')&&num('day')&&num('totalMins')&&
+   Math.abs(ctx.food-p.food)<0.11&&Math.abs(ctx.water-p.water)<0.11&&
+   Math.abs(ctx.warmth-warmthOf(p))<0.11}
+ if(ctx.source==='combat'){
+  const atk=people.find(q=>q.id===ctx.attackerId);
+  return cause==='Combat'&&str('attackerId')&&str('attackerName')&&
+   ctx.victimId===p.id&&ctx.victimName===p.name&&num('damage')&&
+   (allowUpgraded?ctx.damage>=0:
+    !!atk&&atk!==p&&atk.name===ctx.attackerName&&ctx.damage>0)&&
+   num('day')&&num('totalMins')}
+ if(ctx.source==='lifespan')
+  return cause==='Old age'&&num('age')&&num('lifespan')&&
+   ctx.age>=ctx.lifespan-0.01&&Math.abs(ctx.age-p.age)<1.01&&
+   num('day')&&num('totalMins');
+ if(ctx.source==='wolf')
+  return cause==='Killed by a wolf pack'&&ctx.victimId===p.id&&
+   ctx.victimName===p.name&&num('packSize')&&
+   (allowUpgraded?ctx.packSize>=0:
+    Number.isInteger(ctx.packSize)&&ctx.packSize>=1)&&
+   num('day')&&num('totalMins');
+ if(ctx.source==='legacy')
+  return cause==='Unknown (recorded before death tracking)'&&
+   str('legacyReason');
+ return false}
+function buildDeathRecord(p,cause,ctx,eventId,legacy){
+ const t=deathTime(),r1=v=>Math.round(v*10)/10;
+ return deepFreezeDeath({eventId,personId:p.id,name:p.name,cause,
+  legacy:!!legacy,
+  context:cloneDeathData(ctx),
+  age:Math.floor(p.age),ageExact:Math.round(p.age*100)/100,
+  lifespan:p.lifespan||80,year:t.year,day:t.day,minute:t.minute,
+  totalMins:t.totalMins,hp:r1(Math.min(p.hp,0)),food:r1(p.food),
+  water:r1(p.water),warmth:r1(warmthOf(p)),
+  lastAction:String(p.action||''),lastThought:String(p.thought||''),
+  lastSpeech:String(p.speech||''),
+  moments:(Array.isArray(p.lastMoments)?p.lastMoments:[])
+   .slice(-8).map(String)})}
+function eligibleRelatives(p){
+ const out=[];
+ for(const q of people){
+  if(q===p||q.dead||!q.id)continue;
+  const isParent=(q.childIds||[]).includes(p.id);
+  const isPartner=q.partnerId===p.id;
+  const isChild=(q.parentIds||[]).includes(p.id);
+  const isSibling=(q.parentIds||[]).some(id=>(p.parentIds||[]).includes(id));
+  if(isParent||isPartner||isChild||isSibling)
+   out.push({q,isParent,isPartner,isChild,isSibling})}
+ return out}
+function notifyFamilyOfDeath(p){
+ const notified=new Set(Array.isArray(p._deathNotifiedIds)?
+  p._deathNotifiedIds:[]);
+ for(const rel of eligibleRelatives(p)){
+  const q=rel.q;
+  if(notified.has(q.id))continue;
+  ensurePerson(q);
+  const b=ensureMind(q);
+  if(!b.emotions)b.emotions={fear:0,joy:0,sadness:0,anger:0,
+   curiosity:0,loneliness:0};
+  q.mood=Math.max(-10,(q.mood||0)-(rel.isParent?9:rel.isPartner?8:6));
+  b.emotions.sadness=10;b.emotions.joy=0;
+  b.grief={forName:p.name,until:totalGameMins+30*1440,
+   relation:rel.isParent?'child':rel.isPartner?'partner':
+    rel.isChild?'parent':'sibling'};
+  q.memories=q.memories||[];
+  q.memories.push(rel.isParent?
+   'My child '+p.name+' died at '+Math.floor(p.age)+
+   '. I will carry this forever.':
+   p.name+' died. I miss them every day.');
+  q.thought=!q.witnessedDeath?
+   'They are not moving anymore. What happened to them?':
+   rel.isParent?'My child is gone. '+p.name.split(' ')[0]+
+   ' should still be here.':'I miss '+p.name.split(' ')[0]+'.';
+  if(Math.hypot(q.x-p.x,q.y-p.y)<300)
+   q.speech=rel.isParent?
+    'No... not my baby. Not '+p.name.split(' ')[0]+'.':
+    p.name.split(' ')[0]+'... please wake up.';
+  q.witnessedDeath=true;refreshTabs(q);
+  notified.add(q.id);
+  p._deathNotifiedIds=[...notified]} // ledger written per relative
+ p._deathNotifiedIds=[...notified];
+ p.deathHandled=true;
+ return notified.size}
+function chronicleHasDeath(p,cause){
+ return chronicle.some(e=>{
+  const text=e&&e.text?e.text:String(e||'');
+  return text.startsWith(p.name+' died at age ')&&
+   text.endsWith(' — '+cause)})}
+function ensureDeathChronicle(p,cause,force){
+ if(p._deathChronicleDone)return;
+ if(force||!chronicleHasDeath(p,cause))
+  chronicleEvent(p.name+' died at age '+Math.floor(p.age)+' — '+cause);
+ p._deathChronicleDone=true}
+function killPerson(p,cause,context){
+ if(!isHumanPerson(p))return'invalid';
+ if(p.dead&&p.deathRecord)return'already_recorded';
+ if(p.dead||p.deathRecord)return reconcileDeath(p);
+ if(!deathCauses().includes(cause)||
+    !validDeathContext(p,cause,context))return'invalid';
+ const eventId='death-'+(++deathSeq)+'-'+p.id;
+ const record=buildDeathRecord(p,cause,context,eventId);
+ p.hp=Math.min(p.hp,0);
+ p.dead=true;p.deathRecord=record;
+ p._deathCause=cause;p._deathContext=record.context;
+ p.speech='';
+ ensureDeathChronicle(p,cause,true);
+ notifyFamilyOfDeath(p);
+ return'recorded'}
+function mapLegacyCause(c){
+ const map={'Starvation and thirst — ran out of food and water':
+   'Starved and dehydrated',
+  'Starvation — ran out of food':'Starved',
+  'Thirst — ran out of water':'Died of thirst',
+  'Froze — warmth hit 0':'Froze',
+  'Died (HP reached 0)':'Unknown'};
+ if(map[c])return map[c];
+ return deathCauses().includes(c)?c:
+  'Unknown (recorded before death tracking)'}
+function repairDeathRecord(p){
+ const old=p.deathRecord&&typeof p.deathRecord==='object'?
+  p.deathRecord:{};
+ const cause=mapLegacyCause(old.cause);
+ const day=isFinite(old.day)?old.day:gameDay;
+ const totalMins=isFinite(old.totalMins)?old.totalMins:(day-1)*1440;
+ let ctx=null;
+ try{ctx=old.context?cloneDeathData(old.context):null}catch(e){ctx=null}
+ if(!ctx||typeof ctx!=='object'||Array.isArray(ctx))ctx=null;
+ if(ctx&&!validDeathContext(p,cause,ctx,true)){
+  // upgrade pre-#0511 contexts from the record's own fields; explicit
+  // unknowns where the old record never stored the detail.
+  const base={...ctx,day:isFinite(ctx.day)?ctx.day:day,
+   totalMins:isFinite(ctx.totalMins)?ctx.totalMins:totalMins,
+   upgradedFromLegacy:true};
+  if(ctx.source==='needs'){
+   const rev={'Starved':'food','Died of thirst':'water',
+    'Starved and dehydrated':'food+water','Froze':'warmth',
+    'Died of sickness':'sickness','Unknown':'unknown'};
+   ctx={...base,lethalNeed:ctx.lethalNeed||rev[cause]||'unknown',
+    hp:isFinite(ctx.hp)?ctx.hp:0,
+    food:isFinite(ctx.food)?ctx.food:(isFinite(old.food)?old.food:p.food),
+    water:isFinite(ctx.water)?ctx.water:
+     (isFinite(old.water)?old.water:p.water),
+    warmth:isFinite(ctx.warmth)?ctx.warmth:
+     (isFinite(old.warmth)?old.warmth:warmthOf(p))}}
+  else if(ctx.source==='combat')
+   ctx={...base,attackerId:ctx.attackerId||'unknown (legacy)',
+    attackerName:ctx.attackerName||ctx.attacker||'unknown',
+    victimId:p.id,victimName:p.name,
+    damage:isFinite(ctx.damage)?ctx.damage:0};
+  else if(ctx.source==='lifespan')
+   ctx={...base,age:isFinite(ctx.age)?ctx.age:p.age,
+    lifespan:isFinite(ctx.lifespan)?ctx.lifespan:(p.lifespan||80)};
+  else if(ctx.source==='wolf')
+   ctx={...base,victimId:p.id,victimName:p.name,
+    packSize:isFinite(ctx.packSize)?ctx.packSize:0,
+    predatorKind:ctx.predatorKind||'wolf'};
+  else ctx=null}
+ if(!ctx||!validDeathContext(p,cause,ctx,true))
+  ctx={source:'legacy',legacyReason:'incomplete-or-malformed-record',
+   reconciledDay:gameDay};
+ const finalCause=ctx.source==='legacy'?
+  'Unknown (recorded before death tracking)':cause;
+ const r1=v=>Math.round(v*10)/10;
+ return deepFreezeDeath({
+  eventId:typeof old.eventId==='string'&&old.eventId?old.eventId:
+   'death-'+(++deathSeq)+'-'+p.id,
+  personId:p.id,name:p.name,cause:finalCause,legacy:true,context:ctx,
+  age:isFinite(old.age)?old.age:Math.floor(p.age),
+  ageExact:isFinite(old.ageExact)?old.ageExact:
+   Math.round(p.age*100)/100,
+  lifespan:isFinite(old.lifespan)?old.lifespan:(p.lifespan||80),
+  year:isFinite(old.year)?old.year:Math.floor((day-1)/360)+1,
+  day,minute:isFinite(old.minute)?old.minute:0,totalMins,
+  hp:isFinite(old.hp)?old.hp:0,
+  food:r1(isFinite(old.food)?old.food:p.food),
+  water:r1(isFinite(old.water)?old.water:p.water),
+  warmth:r1(isFinite(old.warmth)?old.warmth:warmthOf(p)),
+  lastAction:typeof old.lastAction==='string'?old.lastAction:'',
+  lastThought:typeof old.lastThought==='string'?old.lastThought:'',
+  lastSpeech:typeof old.lastSpeech==='string'?old.lastSpeech:'',
+  moments:Array.isArray(old.moments)?
+   old.moments.slice(-8).map(String):[]})}
+function validDeathRecord(p,r){
+ if(!r||typeof r!=='object'||Array.isArray(r))return false;
+ try{cloneDeathData(r)}catch(e){return false}
+ return typeof r.eventId==='string'&&r.eventId.length>0&&
+  r.personId===p.id&&r.name===p.name&&
+  deathCauses().includes(r.cause)&&
+  validDeathContext(p,r.cause,r.context,true)&&
+  isFinite(r.age)&&isFinite(r.day)&&isFinite(r.totalMins)&&
+  isFinite(r.year)&&isFinite(r.minute)&&isFinite(r.lifespan)&&
+  isFinite(r.hp)&&isFinite(r.food)&&isFinite(r.water)&&
+  isFinite(r.warmth)&&Array.isArray(r.moments)&&
+  r.moments.every(m=>typeof m==='string')&&
+  typeof r.lastAction==='string'&&typeof r.lastThought==='string'&&
+  typeof r.lastSpeech==='string'}
+function reconcileDeath(p){
+ if(!p||typeof p!=='object'||p.kind||typeof p.name!=='string')
+  return'invalid';
+ ensurePerson(p);
+ if(p.deathRecord){
+  // final bars belong to the record, not whatever the save left behind
+  if(isFinite(p.deathRecord.food))p.food=p.deathRecord.food;
+  if(isFinite(p.deathRecord.water))p.water=p.deathRecord.water;
+  if(isFinite(p.deathRecord.warmth)&&p.brain&&p.brain.body)
+   p.brain.body.warmth=p.deathRecord.warmth;
+  const wasValid=validDeathRecord(p,p.deathRecord);
+  p.dead=true;p.hp=Math.min(p.hp,0);
+  // defensive copy + deep re-freeze (JSON load drops frozen state)
+  p.deathRecord=wasValid?
+   deepFreezeDeath(cloneDeathData(p.deathRecord)):
+   repairDeathRecord(p);
+  p._deathCause=p.deathRecord.cause;
+  p._deathContext=p.deathRecord.context;
+  if(p.deathHandled&&!Array.isArray(p._deathNotifiedIds))
+   p._deathNotifiedIds=eligibleRelatives(p).map(r=>r.q.id);
+  ensureDeathChronicle(p,p.deathRecord.cause);
+  if(!p.deathHandled)notifyFamilyOfDeath(p);
+  return wasValid?'already_recorded':'reconciled'}
+ if(p.dead){ // dead without a record: explicit unknown, no invented cause
+  const ctx={source:'legacy',legacyReason:'dead-without-record',
+   reconciledDay:gameDay};
+  p.hp=Math.min(p.hp,0);
+  p.deathRecord=buildDeathRecord(p,
+   'Unknown (recorded before death tracking)',ctx,
+   'death-'+(++deathSeq)+'-'+p.id,true);
+  p._deathCause=p.deathRecord.cause;
+  p._deathContext=p.deathRecord.context;
+  if(p.deathHandled&&!Array.isArray(p._deathNotifiedIds))
+   p._deathNotifiedIds=eligibleRelatives(p).map(r=>r.q.id);
+  ensureDeathChronicle(p,p.deathRecord.cause);
+  if(!p.deathHandled)notifyFamilyOfDeath(p);
+  return'reconciled'}
+ if(p.hp<=0){ // lethal state never transitioned (e.g. disease, old save)
+  const nd=needsDeath(p);
+  return killPerson(p,nd.cause,nd.context)==='recorded'?
+   'reconciled':'invalid'}
+ return'alive'}
+function recordDeath(p){return reconcileDeath(p)}
+function reconcileAllDeaths(){
+ const counts={recorded:0,already_recorded:0,reconciled:0,invalid:0,
+  alive:0};
+ const seenIds=new Set();
+ people.forEach((p,i)=>{
+  if(!p||typeof p!=='object')return;
+  if(typeof p.id!=='string'||!p.id)p.id='legacy-person-'+i;
+  if(seenIds.has(p.id))p.id=p.id+'-dup'+i;
+  seenIds.add(p.id)});
+ for(const p of people){
+  const m=p&&p.deathRecord&&typeof p.deathRecord.eventId==='string'&&
+   p.deathRecord.eventId.match(/^death-(\d+)-/);
+  if(m)deathSeq=Math.max(deathSeq,+m[1])}
+ for(const p of people){
+  const outcome=reconcileDeath(p);
+  if(counts[outcome]!==undefined)counts[outcome]++}
+ const seenEvents=new Set();
+ for(const p of people){
+  if(!p||typeof p!=='object'||!p.deathRecord)continue;
+  if(seenEvents.has(p.deathRecord.eventId)){
+   const copy=cloneDeathData(p.deathRecord);
+   copy.eventId='death-'+(++deathSeq)+'-'+p.id;
+   p.deathRecord=deepFreezeDeath(copy);
+   p._deathContext=p.deathRecord.context}
+  seenEvents.add(p.deathRecord.eventId)}
+ return counts}
+window.__death={killPerson,reconcileDeath,reconcileAllDeaths,needsDeath,
+ validDeathContext,validDeathRecord,causes:deathCauses,
+ get deathSeq(){return deathSeq}};
 function renderDeath(p){
  if(!p.dead)return 'Alive — age '+Math.floor(p.age)+
   '<br>HP '+Math.round(p.hp)+' · Food '+Math.round(p.food)+
@@ -4095,6 +4579,7 @@ function renderDeath(p){
  const d=p.deathRecord;
  if(!d)return 'Dead — cause not recorded (died before this tab existed)';
  return '<b>Cause of death:</b> '+d.cause+
+  (d.legacy?'<br><i>Recorded later from an old save; exact day and final bars may be approximate.</i>':'')+
   '<br><b>Age:</b> '+d.age+' · <b>Year</b> '+d.year+' (day '+d.day+')'+
   '<br><b>Final bars:</b> Food '+d.food+' · Water '+d.water+
   ' · Warmth '+d.warmth+
@@ -4143,7 +4628,7 @@ function animalTick(mins){
     const d=moveTo(prey.x+Math.cos(ang)*30,prey.y+Math.sin(ang)*30,15);
     if(d<50){prey.hp=Math.max(0,prey.hp-mins/40);
      prey.thought='Wolves! They are surrounding me!';
-     if(prey.hp<=0&&!prey.dead){killPerson(prey,'Killed by a wolf pack',{source:'wolf',victim:prey.name,day:gameDay});
+     if(prey.hp<=0&&!prey.dead){killPerson(prey,'Killed by a wolf pack',{source:'wolf',victimId:prey.id,victimName:prey.name,packSize:pack.length,predatorKind:'wolf',...deathTime()});
       }}
    }else if(animalPrey&&(a.food<=6||
      Math.hypot(animalPrey.x-a.x,animalPrey.y-a.y)<260)){
@@ -4283,7 +4768,7 @@ function saveGame(){if(skipping||window.__importingSave)return;try{
  const prev=localStorage.getItem(SAVE_KEY);
  if(prev)localStorage.setItem(SAVE_KEY+'-backup',prev);
  localStorage.setItem(SAVE_KEY,JSON.stringify({schema:SAVE_SCHEMA,seed,savedAt:Date.now(),
- people:savePeople,gameMinutes,gameDay,totalGameMins,convoCooldownUntil,conversationLog:conversationLog.slice(-300),
+ people:savePeople,gameMinutes,gameDay,totalGameMins,deathSeq,convoCooldownUntil,conversationLog:conversationLog.slice(-300),
  weather,campfires,beds,stockpile,hut,extraHuts,settlements:window.__settlements||[],
  chronicle:chronicle.slice(-300),crops,animals,furnaces,minedOre,
  board:{...board,posts:(board.posts||[]).slice(-50)},
@@ -4333,6 +4818,8 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  if(hut){const d=drySpot(hut.x,hut.y);hut.x=d.x;hut.y=d.y}
  if(s.trees&&s.trees.length)trees=s.trees;
  if(s.bushes)s.bushes.forEach((sb,i)=>{if(bushes[i]){bushes[i].berries=sb.berries;bushes[i].regrowAt=sb.regrowAt}});
+ deathSeq=isFinite(s.deathSeq)?s.deathSeq:0;
+ reconcileAllDeaths(); // after people+chronicle restore, before offline progression
 }catch(e){}}
 generate();loadGame();resize();
 // Offline progression: world kept living while closed. Elapsed real time
@@ -4396,7 +4883,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=510;
+const MY_BUILD=511;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}

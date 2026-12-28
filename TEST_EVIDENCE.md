@@ -1,0 +1,204 @@
+# TEST_EVIDENCE — NPC Behavior V2
+
+## BUILD #0511 — Complete Central Death Transition (Gate 1) + Preoccupation
+
+- Parent: BUILD #0510 `66e4a83334d03df7b671ff01808ab02b75c4de42`
+- Tested commit: the commit containing this file and BUILD #0511
+  `index.html` (a file cannot contain its own commit SHA; the SHA is
+  recorded in the relay report after push and must match this build).
+- `index.html` md5 at test time: `fccf60584f1de59504bc7a0eb4948e45`
+  (5,034 lines; diff vs #0510: 621 changed lines)
+- Environment: headless Chromium (Playwright), viewport 390×844,
+  local server `python3 -m http.server 8917`, fresh localStorage per
+  scenario unless stated. Syntax: both script blocks `new Function` OK.
+- Phone (Jaydon's iPhone): NOT RUN. GitHub Actions: no runs configured
+  for this repo (0). Pages deployed SHA: UNVERIFIED until checked after
+  push; phone cache may lag.
+
+### What changed
+
+One transition owns human death. `killPerson(person, cause, context)`
+validates before any mutation and returns an explicit outcome:
+`invalid` (no mutation), `already_recorded` (first valid event wins),
+`reconciled` (legacy repair via `reconcileDeath`), `recorded`.
+
+- Controlled causes: Starved / Died of thirst / Starved and dehydrated /
+  Froze / Died of sickness / Combat / Old age / Killed by a wolf pack /
+  Unknown / Unknown (recorded before death tracking). Cause inference in
+  `recordDeath` removed; `recordDeath(p)` is now a reconcile shim.
+- Route context schemas validated per source (needs / combat / lifespan /
+  wolf / legacy), including victim identity match and cause↔lethal-need
+  consistency. Context must be plain serializable data; cycles, functions
+  and non-finite numbers are rejected.
+- Record is a defensive deep copy, recursively frozen (record, context,
+  nested context, moments); the caller's object is never frozen.
+  Record holds eventId (`death-<seq>-<personId>`, seq persisted in save),
+  personId, name, cause, context, age/ageExact, lifespan, year/day/
+  minute/totalMins, final hp/food/water/warmth, last action/thought/
+  speech, moments.
+- Six lethal callsites supply meaningful context: needs ×3 via
+  `needsDeath(p)` (lethalNeed, hp, food, water, warmth, sick, time),
+  combat (attacker/victim id+name, damage, time; killer memory only on
+  `recorded`), old age (age, lifespan, time), wolf (victim id+name,
+  packSize, predatorKind, time). The #0502 duplicate combat chronicle
+  removal and killer memory are preserved.
+- Exactly-once side effects: one chronicle owner
+  (`ensureDeathChronicle`, guarded by persisted `_deathChronicleDone`
+  plus existing-entry check); family notification moved out of the
+  periodic `griefTick` (deleted, function and call) into the transition
+  (`notifyFamilyOfDeath`), with a persisted per-relative ledger
+  `_deathNotifiedIds`. Parent/partner/child/sibling effects, mood,
+  grief, memory, thought, speech and UI refresh preserved from
+  `griefTick`; overlap (e.g. partner+sibling) notifies once; deceased
+  and dead relatives excluded.
+- Legacy reconciliation (`reconcileAllDeaths`) runs in `loadGame` after
+  people/chronicle restore and before offline progression: assigns
+  missing/duplicate person ids, restores `deathSeq` from save and
+  existing eventIds, repairs dead-without-record (explicit
+  `Unknown (recorded before death tracking)`, no invented cause),
+  hp≤0-but-alive (explicit needs cause from final state),
+  incomplete/malformed records (legacy cause strings mapped to the
+  controlled vocabulary; pre-#0511 contexts upgraded from the record's
+  own fields with `upgradedFromLegacy:true` and explicit unknowns),
+  duplicate eventIds, and deep-copies + re-freezes loaded records
+  (JSON drops frozen state). Idempotent across repeated loads.
+- Dead guards: `walkTo` and `brainTick` now return immediately for the
+  dead; existing dead filters across AI/social/family/combat/offline
+  paths audited (106 `.dead` guard/filter sites). Animal prey/wildlife
+  stays in the animal lifecycle; `killPerson` rejects animals.
+
+### Source audit (exact counts at #0511)
+
+- `killPerson(`: 8 = definition + 6 lethal callsites + 1 reconcile call.
+- `.dead=true`: 2, both inside the lifecycle (`killPerson`,
+  `reconcileDeath`). No direct assignment elsewhere.
+- `recordDeath`: 1 (reconcile shim definition), 0 external callsites.
+- `griefTick`: 0. Death chronicle text owner: 1
+  (`ensureDeathChronicle`); the other `died at age` hit is the
+  existing-entry check.
+- `typeof killPerson` guards: 0. `&&true` dummy guards: 0.
+- `hp<=0` sites classified: human needs ×3 (102, 2050, 2055), human
+  combat (845), wolf→human (4408), reconcile hp≤0 (4318), animal hunt
+  target (2410), animal skip (4380), wolf→animal prey (4414),
+  fox→rabbit (4421), 1 comment (4083). No unclassified lethal path.
+
+### Gate 1 A1–A9 — executed headless, 14/14 checks PASS, 0 page errors
+
+Fixtures are synthetic people cloned from a founder and pushed into
+`people`, driven through the same `needsDeath`/`killPerson` the
+callsites use, plus one real +1 Day skip integration run.
+
+- A1 starvation: PASS — outcome `recorded`, cause `Starved`,
+  lethalNeed `food`, chronicle 1, repeat `already_recorded`, record
+  deep-frozen, eventId `death-1-t1`.
+- A2 dehydration: PASS — `Died of thirst`, lethalNeed `water`,
+  chronicle 1, repeat `already_recorded`.
+- A3 combined: PASS — `Starved and dehydrated`, lethalNeed
+  `food+water`, chronicle 1.
+- A4 freezing: PASS — food/water full, warmth 0 → `Froze`,
+  lethalNeed `warmth`, context warmth 0, chronicle 1.
+- A5 combat: PASS — cause `Combat`, attackerId/damage in context,
+  chronicle exactly 1, killer memory exactly 1 (gated on `recorded`),
+  repeat `already_recorded`. Wolf route also PASS (packSize 3,
+  chronicle 1).
+- A6 old age + family: PASS — parent/partner/child/sibling/overlap
+  each exactly 1 memory, dead relative 0, unrelated 0; moods
+  [-9,-8,-6,-6,-8] unchanged after repeat call; notified ledger 5 ids;
+  grief relations child/partner/parent/sibling/partner; chronicle 1.
+- A7 invalid/mutation: PASS — null, undefined, animal, bogus cause,
+  empty cause, null context, cyclic context, function in context,
+  cause↔lethal-need mismatch, combat victim mismatch: all `invalid`,
+  person untouched (alive, hp unchanged, no record, chronicle
+  unchanged). Valid kill: caller context mutated afterwards does not
+  affect record (nested `[1,2]` preserved), caller object not frozen,
+  record/context/nested/moments frozen, mutation attempts blocked,
+  cause is a string (comma-expression regression covered).
+- A8 save/load/legacy: PASS — save with dead-without-record,
+  hp≤0-alive, malformed pre-#0511 record, valid-but-unfrozen record
+  with colliding eventId; after reload: legacy cause explicit unknown
+  + chronicle 1 + partner notified once, hp≤0 → dead `Starved`,
+  malformed → `Starved` with lethalNeed `food` and
+  `upgradedFromLegacy:true`, valid record preserved, all records
+  deep-frozen, eventIds unique, deathSeq restored (4). Repeated load
+  after persisting: chronicle/memory counts unchanged, new death gets
+  `death-5-…` (sequence continues, no collision).
+- A9 audit/guards: PASS (runtime part) — dead person `walkTo` returns
+  without moving; animal passed to `killPerson` → `invalid`, no human
+  record. Source classification above.
+
+### Simulation / performance (headless only)
+
+- Normal fresh +1 Day skip: 6/6 alive, wall 603 ms, 0 page errors.
+- Integration lethal-needs +1 Day: victim died `Starved and
+  dehydrated`, chronicle 1, 5/6 alive, wall 760 ms.
+- Offline: savedAt backdated 960 real s (= 1,440 game mins), reload +
+  Continue: offlineMins 1440, no offline error, 6/6 alive, world
+  advanced one game day.
+- Frame sample headless: 119 frames, avg 18.07 ms, p95 33.4 ms,
+  max 50 ms, `__fps` 58. This is headless Chromium, NOT Jaydon's
+  phone; 60 FPS on device remains UNVERIFIED.
+- NOT RUN: 1-year / 10-year / 100-year skips, long-horizon population,
+  pathfinding call cost, path-cache hit rate, path-wear cost, memory
+  profile, 1% low frame time, tick avg/p95. No numbers claimed for
+  these.
+
+### Honest limits
+
+- Gate 1 evidence is headless + source audit. Independent exact-SHA
+  review by ChatGPT and on-phone visibility are still pending at push
+  time; implemented ≠ deployed ≠ visible.
+- Family notification for relatives who become family after the death
+  (e.g. a child born later) does not occur; same behaviour as the old
+  `deathHandled` flag.
+- `Unknown` remains possible when hp reaches 0 with food, water and
+  warmth all above 0 and no sickness (no current route produces this
+  except legacy/disease edge cases); it is explicit, not inferred.
+
+### Preoccupation system (Jaydon 2026-12-27 19:52–19:56 MST)
+
+Jaydon reported NPCs on BUILD #0510 (Jan 6, Year 2) "aren't moving or
+talking", then diagnosed it himself: they were content, and asked for a
+system to keep them preoccupied — priorities/additional tasks to advance,
+survive, discuss/philosophise, learn/study, explore, write books, craft,
+help others. Reproduced headless: after +1 Year +6 days, most NPCs were
+in `Resting at settle spot` (the old content-idle branch), one was
+path-blocked (`pathBlockedUntil` in the future), speech stale, movement
+~0 px in 5 s realtime while game time advanced.
+
+Fix in this build:
+- The settle-rest / seeking-company / Idle tail is replaced by
+  `preoccupy(p, mins)`: utility-weighted pastime choice (personality,
+  loneliness, curiosity, intelligence, kindness, energy, darkness, who
+  is needy/unknowing nearby), committed for 45–120 game-minutes, no
+  back-to-back repeat of the same kind.
+- Pastimes: discuss/philosophise (walks to a person, topic grounded in
+  what the NPC actually knows/believes — fire, pond, berries, home,
+  children, origin/death beliefs, weather, future; familiarity gain,
+  memory), study (walks to a known object, journal entry, learnXp),
+  explore (walks 300–650 px to new ground, memory), write (journal/book
+  entry from known topics + latest memory at home/fire/board,
+  `booksWritten`, first-book chronicle), craft (consumes 1 wood, real
+  carved figure/wooden spoon inventory item, Crafting XP), teach (walks
+  to someone missing knowledge the NPC has, transfers it with
+  `taught by <name>` provenance), help (walks to hungry/sick person,
+  gives real berries or stays with them), tend settlement (fire/board,
+  adds real wood to a dying fire).
+- `walkTo` no-path fallback: steer directly with collision push-out and
+  retry A* in 30 game-minutes instead of standing frozen for 120.
+
+Verified headless 390×844, content-state fixture (fed, housed, industry
+finished): pastimes chosen explore/study/craft within 10 s realtime,
+movement 59–382 px per NPC in 10 s, 0 idle/resting; after +10 h skip:
+discuss/study/explore active, 3 NPCs with journal entries, 3 with
+`booksWritten=1`, fresh speech lines, 0 page errors. Gate 1 suite
+re-run after all changes: 14/14 PASS.
+
+Independent source audit (read-only subagent) findings were fixed before
+push: per-relative ledger writes + `ensurePerson` before family
+notification, chronicle dedupe no longer suppresses a new same-name
+death, context bound to actual person state (needs bars, lifespan age,
+real non-self attacker, integer packSize, no future timestamps),
+inconsistent dead/record states repaired by `killPerson`, legacy records
+flagged `legacy:true` and labelled approximate in the Death tab,
+gender/age repair prevents unkillable legacy NPCs, record field
+coercion, stricter `validDeathRecord`, null-entry guard in event dedupe.
