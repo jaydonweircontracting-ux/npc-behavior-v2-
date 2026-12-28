@@ -88,7 +88,8 @@ const requiredMarkers = [
   'window.__loadedSaveAt=Number.isFinite(s.savedAt)?s.savedAt:0',
   'blockedGrid=null;obstacleBuckets=null;obstacleCheckedAt=-1;',
   'const savedAt=window.__loadedSaveAt','p.pathTarget={x:tp.x,y:tp.y}',
-  'p.pathAt=totalGameMins','Number.isFinite(p.sleepStart)?p.sleepStart:totalGameMins',
+  'p.pathAt=totalGameMins','const start=!blockedAt(sx,sy)?{cx:startCx,cy:startCy}:nearestFreeCell(startCx,startCy);',
+  'if(!lineClear(from.x,from.y,pts[i].x,pts[i].y))return[];','Number.isFinite(p.sleepStart)?p.sleepStart:totalGameMins',
   'p.pathBlockedUntil=0;p.lastPos=null;p.lastPosAt=totalGameMins;p.stuck=0',
   'eventQueue,eventSeq','executedEvents:[...executedEvents]',
   // Family/death/succession and interaction integrity.
@@ -242,6 +243,18 @@ if (process.argv.includes('--self-test')) {
   if (!auditRuntime(endpointRegression).some(x => x === 'missing sentinel: ' + endpointMarker)) {
     console.error('SELF-TEST FAILED: blocked path endpoint regression accepted'); process.exitCode = 1;
   } else console.log('SELF-TEST PASS: missing blocked-endpoint rejection sentinel rejected');
+
+  const shorelineStartMarker = requiredMarkers.find(marker => marker.startsWith('const start=!blockedAt(sx,sy)?'));
+  const shorelineRegression = source.replace(shorelineStartMarker,'const start=nearestFreeCell(startCx,startCy);');
+  if (!auditRuntime(shorelineRegression).some(x => x === 'missing sentinel: ' + shorelineStartMarker)) {
+    console.error('SELF-TEST FAILED: conservative shoreline cell rejected exact walkable path origin'); process.exitCode = 1;
+  } else console.log('SELF-TEST PASS: exact walkable shoreline path origin is protected');
+
+  const shorelineEdgeMarker = requiredMarkers.find(marker => marker.startsWith('if(!lineClear(from.x,from.y,pts[i].x,pts[i].y))'));
+  const shorelineEdgeRegression = source.replace(shorelineEdgeMarker,'/* exact first-edge and smoothed-segment validation removed */');
+  if (!auditRuntime(shorelineEdgeRegression).some(x => x === 'missing sentinel: ' + shorelineEdgeMarker)) {
+    console.error('SELF-TEST FAILED: shoreline route edge validation removal accepted'); process.exitCode = 1;
+  } else console.log('SELF-TEST PASS: shoreline route edge validation is protected');
 
   const riverMarker = requiredMarkers.find(marker => marker.startsWith('if(riverBankSeed!==seed)'));
   const riverRegression = source.replace(riverMarker,'/* stale river bank cache guard removed */');
