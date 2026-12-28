@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0653</div>
+<div id="buildNumber">BUILD #0654</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0653 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0654 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -7196,16 +7196,16 @@ function restoreActiveConversation(saved){
  if(!saved||typeof saved!=='object'||!saved.plan)return false;
  const byId=id=>people.find(p=>p&&String(p.id)===String(id));
  const a=byId(saved.aId),b=byId(saved.bId),initiator=byId(saved.initiatorId);
- if(!a||!b||!initiator||a.dead||b.dead)return false;
+ if(!a||!b||!initiator||a.dead||b.dead||initiator.dead)return false;
  const lines=Array.isArray(saved.plan.lines)?saved.plan.lines.map(l=>({who:byId(l.whoId),text:String(l.text||'')})):[];
- if(!lines.length||lines.some(l=>!l.who))return false;
+ if(!lines.length||lines.some(l=>!l.who||l.who.dead))return false;
  const share=saved.plan.share?{teacher:byId(saved.plan.share.teacherId),
   learner:byId(saved.plan.share.learnerId),k:saved.plan.share.k,
   direction:saved.plan.share.direction&&typeof saved.plan.share.direction==='object'?{...saved.plan.share.direction}:null}:null;
- if(share&&(!share.teacher||!share.learner))return false;
+ if(share&&(!share.teacher||!share.learner||share.teacher.dead||share.learner.dead))return false;
  const rumour=saved.plan.rumour?{listener:byId(saved.plan.rumour.listenerId),
   text:String(saved.plan.rumour.text||'')}:null;
- if(rumour&&!rumour.listener)return false;
+ if(rumour&&(!rumour.listener||rumour.listener.dead))return false;
  const idx=Math.max(0,Math.min(lines.length,Math.floor(Number(saved.idx)||0)));
  convo={a,b,initiator,idx,timer:Number.isFinite(saved.timer)?saved.timer:0,
   approachSince:Number.isFinite(saved.approachSince)?saved.approachSince:null,
@@ -7233,7 +7233,7 @@ function restoreActiveGroup(saved){
  const a=byId(saved.aId),b=byId(saved.bId),speaker=byId(saved.speakerId);
  const acts=['gather','pond','explore','rest'];
  const t=saved.target;
- if(!a||!b||!speaker||a===b||a.dead||b.dead||!acts.includes(saved.act)||
+ if(!a||!b||!speaker||a===b||a.dead||b.dead||speaker.dead||(speaker!==a&&speaker!==b)||!acts.includes(saved.act)||
   !t||!Number.isFinite(t.x)||!Number.isFinite(t.y)||
   t.x<0||t.y<0||t.x>=WORLD.w||t.y>=WORLD.h)return false;
  group={a,b,speaker,act:saved.act,label:String(saved.label||saved.act),
@@ -7485,7 +7485,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=653
+const MY_BUILD=654
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
