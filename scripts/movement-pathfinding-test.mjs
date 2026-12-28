@@ -48,12 +48,12 @@ const pathStart = source.indexOf('function findPath(');
 const pathEnd = source.indexOf('\nwindow.__townWorldAudit', pathStart);
 if (pathStart < 0 || pathEnd < 0) throw new Error('Could not isolate runtime findPath function');
 const pathSource = source.slice(pathStart, pathEnd);
-function runPath(nearestFreeCell, lineClear = () => false) {
+function runPath(nearestFreeCell, lineClear = () => false, blockedAt = () => true) {
   return new Function('WORLD','refreshObstacleGrid','biomeAt','lineClear',
-    'nearestFreeCell','CELL','GW','GH',
+    'nearestFreeCell','blockedAt','CELL','GW','GH',
     pathSource + '\nreturn findPath;')(
       {w:3200,h:3200},()=>{},()=>'grass',lineClear,
-      nearestFreeCell,CELL,GW,GH);
+      nearestFreeCell,blockedAt,CELL,GW,GH);
 }
 
 // findPath must fail closed when the start cell cannot be resolved.
@@ -83,6 +83,23 @@ checks++;
 // Exercise the actual A* implementation on deterministic fixture maps. The
 // blocked-cell predicate models the runtime's 40px obstacle grid; lineClear
 // samples it at the runtime's 10px interval.
+
+// A shoreline point can be walkable even when the centre of its 40px
+// broadphase cell overlaps a water biome tile. A* must start from the exact
+// walkable point rather than ejecting it to a neighbouring cell.
+let shorelineNearestCalls=[];
+const shorelineNearest=(cx,cy)=>{shorelineNearestCalls.push({cx,cy});return{cx,cy}};
+const shorelineBlocked=(x,y)=>
+  Math.floor(x/CELL)===2&&Math.floor(y/CELL)===2&&!(x===100&&y===100);
+const shorelineLine=(x1,y1,x2,y2)=>
+  !(x1===100&&y1===100&&x2===700&&y2===100)&&Math.hypot(x2-x1,y2-y1)<=300;
+const shorelinePath=runPath(shorelineNearest,shorelineLine,shorelineBlocked)(100,100,700,100);
+if(!shorelinePath.length)throw new Error('walkable shoreline origin was rejected as blocked');
+if(shorelineNearestCalls.length!==1||shorelineNearestCalls[0].cx!==17||shorelineNearestCalls[0].cy!==2)
+  throw new Error('shoreline start was incorrectly snapped to a neighbouring cell: '+JSON.stringify(shorelineNearestCalls));
+assertClearRoute('shoreline exact origin',{lineClear:shorelineLine},shorelinePath,100,100,700,100);
+checks++;
+
 function pathFixture(blockedCells) {
   const blockedAt=(x,y)=>{
     if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0||x>=800||y>=800)return true;
