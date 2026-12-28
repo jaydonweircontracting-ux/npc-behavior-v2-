@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0704</div>
+<div id="buildNumber">BUILD #0705</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0704 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0705 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3211,13 +3211,14 @@ function walkTo(p,tp,mins){if(!p||p.dead||p.hp<=0)return false;
     tp.x<0||tp.y<0||tp.x>=WORLD.w||tp.y>=WORLD.h)return false;
  if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||
     p.x<0||p.y<0||p.x>=WORLD.w||p.y>=WORLD.h)return false;
+ if(Array.isArray(p.path)&&p.path.length===0)p.path=null;
  const arrived=()=>atApproach(p,tp,30);
  if(arrived()){p.path=null;return true}
  const targetMoved=!p.pathTarget||Math.hypot(tp.x-p.pathTarget.x,tp.y-p.pathTarget.y)>70;
  if(!p.path||!p.path.length||(targetMoved&&totalGameMins-(p.pathAt||0)>20)){
   if(p.pathBlockedUntil&&totalGameMins<p.pathBlockedUntil&&!targetMoved)return false;
   p.path=findPath(p.x,p.y,tp.x,tp.y);p.pathTarget={x:tp.x,y:tp.y};p.pathAt=totalGameMins;
-  if(!p.path.length){ // No route means stop safely and retry; never steer through obstacles.
+  if(!p.path.length){p.path=null; // No route means stop safely and retry; never steer through obstacles.
    p.pathBlockedUntil=totalGameMins+30;p.action='Finding a clear way around';
    p.thought='The way is blocked. I need another route.';return false}}
  if(p.lastPos&&totalGameMins-(p.lastPosAt||0)>=60){
@@ -3263,14 +3264,14 @@ function walkTo(p,tp,mins){if(!p||p.dead||p.hp<=0)return false;
     else{p.x=sx;p.y=sy}
     p.face=Math.atan2(tp.y-p.y,tp.x-p.x);break}
    p.path=findPath(p.x,p.y,tp.x,tp.y);p.pathTarget={x:tp.x,y:tp.y};p.pathAt=totalGameMins;
-   if(!p.path.length){p.pathBlockedUntil=totalGameMins+30;
+   if(!p.path.length){p.path=null;p.pathBlockedUntil=totalGameMins+30;
     p.action='Finding a clear way around';p.thought='The way is blocked. I need another route.';return false}
    p.pathBlockedUntil=0;wp=p.path[0];
    if(Math.hypot(wp.x-p.x,wp.y-p.y)<12)break;
   }
   if(!lineClear(p.x,p.y,wp.x,wp.y)){
    p.path=findPath(p.x,p.y,tp.x,tp.y);p.pathTarget={x:tp.x,y:tp.y};p.pathAt=totalGameMins;
-   if(!p.path.length){p.pathBlockedUntil=totalGameMins+30;
+   if(!p.path.length){p.path=null;p.pathBlockedUntil=totalGameMins+30;
     p.action='Finding a clear way around';p.thought='The way is blocked. I need another route.';return false}
    wp=p.path[0];
   }
@@ -3283,6 +3284,7 @@ function walkTo(p,tp,mins){if(!p||p.dead||p.hp<=0)return false;
    p.x+=dx/d*inc;p.y+=dy/d*inc;obstacleCollision(p);depositWear(p)}
   step-=move;
   if(wp===tp)break}
+ if(Array.isArray(p.path)&&p.path.length===0)p.path=null;
  return arrived()}
 function refreshTabs(p){if(skipping||selectedPerson!==p)return;
  document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';
@@ -7908,7 +7910,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=704
+const MY_BUILD=705
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
