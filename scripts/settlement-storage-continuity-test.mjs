@@ -52,7 +52,7 @@ try{
    storage:{Wood:10,Berries:10,Bread:10,Wheat:10},history:['Test settlement founded']};
   w.settlements.push(st);window.__settlements=w.settlements;
   for(const p of [owner,successor,child,grandchild])p.settlement=name;
-  owner.x=st.x;owner.y=st.y;successor.x=st.x+20;successor.y=st.y+20;successor.food=100;successor.water=100;
+  owner.x=st.x;owner.y=st.y;successor.x=st.x+20;successor.y=st.y+20;
   owner.inventory={Wood:8,Berries:8,Bread:8,Wheat:8,'Silver coin':100};
   successor.inventory={'Silver coin':80};child.inventory={'Silver coin':60};
   grandchild.inventory={'Silver coin':40};
@@ -67,6 +67,10 @@ try{
   const audit=window.__settlementAudit();
   audit.haulTick(5);
   const transferred={inventory:{...owner.inventory},storage:{...st.storage}};
+  // The continuity fixture is about ownership/ledger transfer, not food access.
+  // Feed the successor after the ledger snapshot so natural starvation cannot
+  // invalidate the succession assertion during the two-day offline interval.
+  successor.food=100;successor.water=100;successor.inventory.Berries=100;successor.inventory.Bread=100;
   const saved=window.saveGame();if(!saved?.ok)throw new Error('save after storage transfer failed');
   return{ownerId:owner.id,successorId:successor.id,childId:child.id,
    grandchildId:grandchild.id,ownerName:owner.name,successorName:successor.name,
