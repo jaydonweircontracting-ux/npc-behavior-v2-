@@ -1061,3 +1061,17 @@ Deterministic tests executed against the exact #0570 `constructionStep` helper:
 - Both embedded JavaScript blocks compile; source audit confirms first and family huts share the helper, material delivery precedes work, and old instant-inventory-deduction branches are absent.
 
 Remaining: live browser/Muse verification of NPC pathing, hauling, visible piles, cooperation, and save/load. No deployment or Muse acceptance claimed.
+
+
+## BUILD #0572 — reciprocal conversation memory and follow-up
+
+Parent HEAD: daebd05373689ed4f6240b6607111fc560f668f5
+
+Implementation:
+- Each completed or interrupted conversation stores, on both participants' relationship records, the last line each person actually heard the other say, each person's own last line, topic, timestamp, and interruption status.
+- Planner can select a continuity follow-up on every third conversation when the previous exchange is within three in-game days. Each participant recalls the other's actual recorded words rather than inventing a prior statement, then asks a follow-up question.
+- Follow-up response varies with listener curiosity, kindness, and confidence; relationship outcome is modest (+2 friendship/+2 trust, no tension).
+- Conversation log marks continuity callbacks with `recall`, allowing transcript analysis to measure them.
+- Relationship data already persists through existing save/load; save schema advanced to v8.
+
+Verification: both embedded JavaScript blocks compile; source audit confirms reciprocal actual-line storage, three-conversation cadence, three-day expiry, planner integration, transcript logging, and relationship save serialization. Deterministic callback and save/load fixtures still to run. No live browser/Muse acceptance claimed.

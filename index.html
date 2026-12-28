@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0570</div>
+<div id="buildNumber">BUILD #0572</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0570 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0572 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3594,6 +3594,30 @@ window.__conversationAnalysis=()=>{const topics={},lines={},speakers={};let tota
   transcriptChecks:chk,
   topTopics:top(topics),mostRepeatedLines:top(lines),topSpeakers:top(speakers)}};
 window.__transcriptCheck=()=>window.__conversationAnalysis().transcriptChecks;
+function rememberConversationExchange(p,other,r,record,topic,interrupted){
+ const own=[...record].reverse().find(line=>line.speaker===p.name);
+ const theirs=[...record].reverse().find(line=>line.speaker===other.name);
+ r.lastExchange={topic:String(topic||''),at:totalGameMins,
+  myLine:String(own&&own.text||'').slice(0,180),
+  otherLine:String(theirs&&theirs.text||'').slice(0,180),
+  interrupted:!!interrupted};
+}
+function conversationRecall(a,b,ra,rb,say){
+ const x=ra.lastExchange,y=rb.lastExchange;
+ if(!x||!y||!x.topic||!x.otherLine||!y.otherLine||
+  totalGameMins<x.at||totalGameMins-x.at>3*1440||
+  (ra.conversations||0)%3!==1)return null;
+ const firstA=a.name.split(' ')[0],firstB=b.name.split(' ')[0];
+ say(a,firstB+', last time you said “'+x.otherLine+'” I kept thinking about it.');
+ say(b,'I remember. You told me “'+y.otherLine+'”. I have been thinking about that too.');
+ say(a,'Has anything changed your mind since then, '+firstB+'?');
+ const response=b.traits.curiosity>=7?'I have noticed a little more since we spoke. I am still working it out.':
+  b.traits.kindness>=7?'I am glad you remembered. It means something that you listened.':
+  b.traits.confidence<=3?'I am not sure yet. I need more time to think about it.':
+  'I still feel much the same, but I understand it a little better now.';
+ say(b,response);
+ return{topic:'following up on '+x.topic,outcome:{friend:2,trust:2,tension:0}};
+}
 function pickLine(p,rel,options){
  rel.recentLines=(rel.recentLines||[]).filter(
   x=>totalGameMins-x.at<720);
@@ -3797,7 +3821,8 @@ function buildPlan(a,b){
  const sharedKids=(a.childIds||[]).filter(id=>(b.childIds||[]).includes(id))
   .map(personById).filter(Boolean);
  const youngest=sharedKids.sort((x,y)=>x.age-y.age)[0];
- if(topic!=='getting to know each other'){}
+ const recall=topic==='getting to know each other'?conversationRecall(a,b,ra,rb,say):null;
+ if(topic!=='getting to know each other'){} else if(recall){topic=recall.topic;outcome=recall.outcome}
  else if(pregnant&&a.partnerId===b.id){
   topic='the baby coming';
   const mother=pregnant,father=mother===a?b:a;
@@ -3986,7 +4011,7 @@ function buildPlan(a,b){
    b.traits.kindness>=6?'Me too, '+firstA+'. See you soon.':'See you, '+firstA+'.');
  }
  const orderedLines=alternateDialogueTurns(lines,a,b);
- return{lines:orderedLines,topic,outcome,share,firstMeeting,
+ return{lines:orderedLines,topic,outcome,share,firstMeeting,recall:!!recall,
   // Record every direction request, including a failed route, so the
   // transcript audit cannot hide a missing landmark explanation.
   directionExchange:!!share}}
@@ -3996,6 +4021,7 @@ function endConvo(interrupted){
  const ra=relOf(a,b),rb=relOf(b,a);
  for(const[p,other,r]of[[a,b,ra],[b,a,rb]]){
   r.met=true;r.conversations++;r.lastTopic=plan.topic;r.lastTalk=totalGameMins;
+  rememberConversationExchange(p,other,r,record,plan.topic,interrupted);
   r.familiarity+=2;r.friendship+=plan.outcome.friend;r.trust+=plan.outcome.trust;
   r.tension=Math.max(0,r.tension+plan.outcome.tension-(plan.outcome.friend>=3?1:0));
   if(plan.outcome.tension>=2&&r.tension>=6)
@@ -4020,6 +4046,7 @@ function endConvo(interrupted){
   state:{a:{food:Math.round(a.food),water:Math.round(a.water),hp:Math.round(a.hp),mood:a.mood,x:Math.round(a.x),y:Math.round(a.y)},
          b:{food:Math.round(b.food),water:Math.round(b.water),hp:Math.round(b.hp),mood:b.mood,x:Math.round(b.x),y:Math.round(b.y)}},
   firstMeeting:!!plan.firstMeeting,directionExchange:!!plan.directionExchange,
+  recall:!!plan.recall,
   lines:record});
  if(conversationLog.length>500)conversationLog=conversationLog.slice(-500);
  if(plan.share&&!plan.share.learner.known[plan.share.k]&&!interrupted){
@@ -6378,7 +6405,7 @@ function weatherTick(){
 }
 const SAVE_KEY='npc-behavior-v2-save';
 let skipping=false;
-const SAVE_SCHEMA=7; // v7 persists construction-site delivered timber and work progress
+const SAVE_SCHEMA=8; // v8 persists reciprocal conversational recall and settlement logistics
 // Quota-safe save (BUILD #0553): the old order wrote the backup
 // BEFORE the main save inside one try/catch, so once backup+main
 // exceeded the localStorage quota (~5MB; a year-old world was
@@ -6603,7 +6630,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=570;
+const MY_BUILD=572;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
