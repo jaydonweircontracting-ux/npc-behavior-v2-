@@ -2477,3 +2477,12 @@ Verification:
 Limits:
 - Tests use extracted production functions and deterministic fixtures, not browser NPC scheduling, localStorage crash injection or in-world movement. A save request during time-skip can still be skipped by the existing save policy; Muse should verify normal-speed death cleanup and offline/skip transitions.
 - No Muse acceptance claimed.
+
+
+## BUILD #0658 — runtime regression reconciliation verification addendum
+
+- Runtime commit: `99c648f9b14a031f5ffff7f3067b1daff439d685`.
+- Runtime blob: `14b537af641b1587c3fb83f81845768b301afdf5`.
+- Follow-up verification re-fetched `main` and passed **32/32** checks. This includes inline-script compilation; build identity; #0631 survival; #0632 scheduler; #0633–#0655 restoration markers; #0656/#0657 retention; and executable fixtures for hut succession/vacancy, partner-death history, legacy dead-spouse cleanup, parent-lineage validation, leader stable-ID selection, merchant succession, and death-chronicle deduplication.
+- Remaining function-level differences from the #0655 source snapshot are intentionally retained current implementations: `nearestRiver`, `targetPoint`, `walkTo`, `choosePastime`, `preoccupy`, `npcTick`, `goapFoodTick`, `endGroup`, `groupTick`, and `restoreActiveGroup`. These preserve #0631 survival behavior and/or #0656/#0657 work. The `renderFamily` and `renderSaves` UI regions also differ from the snapshot and were not treated as core runtime regressions in this pass; no claim is made that those UI differences were reconciled.
+- No browser automation, localStorage crash injection, generated-world long-run, or live in-world Muse run was executed. GitHub Actions/status and Muse acceptance remain separate verification gates.
