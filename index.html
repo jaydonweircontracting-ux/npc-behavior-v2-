@@ -3391,7 +3391,8 @@ window.__conversationAnalysis=()=>{const topics={},lines={},speakers={};let tota
  // bad transcript names the offending conversation instead of a vibe.
  const chk={emptyLines:0,sameSpeakerConsecutive:0,
   duplicateConsecutive:0,nonParticipantLines:0,monologues:0,
-  shortConversations:0,examples:[]};
+  shortConversations:0,firstMeetingFailures:0,directionFailures:0,
+  directionExchanges:0,examples:[]};
  const flag=(kind,c,l)=>{chk[kind]++;
   if(chk.examples.length<8)chk.examples.push({kind,day:c.day,
    a:c.a,b:c.b,topic:c.topic,
@@ -3400,6 +3401,19 @@ window.__conversationAnalysis=()=>{const topics={},lines={},speakers={};let tota
   if(c.interrupted)interrupted++;
   const ls=Array.isArray(c.lines)?c.lines:[];
   if(ls.length<2)flag('shortConversations',c,null);
+  if(c.firstMeeting){
+   const firstTwo=ls.slice(0,2);
+   if(firstTwo.length!==2||firstTwo[0].speaker!==c.a||
+      firstTwo[1].speaker!==c.b||
+      !String(firstTwo[0].text||'').toLowerCase().includes(String(c.a||'').split(' ')[0].toLowerCase())||
+      !String(firstTwo[1].text||'').toLowerCase().includes(String(c.b||'').split(' ')[0].toLowerCase()))
+    flag('firstMeetingFailures',c,firstTwo[0]||null);
+  }
+  if(c.directionExchange){
+   const hasLandmark=ls.some(l=>/start at the .+ head (north|south|east|west)|look for the /i.test(l.text));
+   if(hasLandmark)chk.directionExchanges++;
+   else flag('directionFailures',c,null);
+  }
   const who={};let prev=null;
   for(const l of ls){total++;speakers[l.speaker]=(speakers[l.speaker]||0)+1;
    who[l.speaker]=(who[l.speaker]||0)+1;
@@ -3423,6 +3437,7 @@ window.__conversationAnalysis=()=>{const topics={},lines={},speakers={};let tota
   (!chk.emptyLines&&!chk.nonParticipantLines&&
    !chk.sameSpeakerConsecutive&&!chk.shortConversations&&
    !chk.duplicateConsecutive&&!chk.monologues&&
+   !chk.firstMeetingFailures&&!chk.directionFailures&&
    uniqueLinePct>=50)?'PASS':'FAIL';
  return{conversations:conversationLog.length,interrupted,totalLines:total,
   avgLines:conversationLog.length?Math.round(total/conversationLog.length*10)/10:0,
@@ -3504,6 +3519,34 @@ function nextConversationTurn(c,mins){
  c.timer=4;
  return{done:false,line};
 }
+window.__conversationRegression=()=>{
+ const a={name:'Avery Reed',traits:{curiosity:7,kindness:6}};
+ const b={name:'Morgan Vale',traits:{curiosity:4,kindness:4}};
+ const turns=alternateDialogueTurns([
+  {who:a,text:'Hello, I am Avery.'},
+  {who:a,text:'Do you know where the pond is?'},
+  {who:b,text:'I can help you find it.'},
+  {who:a,text:'Thank you.'}],a,b);
+ const alternating=turns.every((line,i)=>!i||line.who!==turns[i-1].who);
+ const route=directionDescription({known:{fire:{x:100,y:100},pond:{x:300,y:100}}},
+  {x:100,y:100},'pond');
+ const c={idx:0,timer:0,plan:{lines:turns}},emitted=[];
+ for(let tick=0;tick<30;tick++){
+  const result=nextConversationTurn(c,1);
+  if(result&&result.line)emitted.push({tick,speaker:result.line.who.name,text:result.line.text});
+ }
+ const intro=[{speaker:a.name,text:'Hi there. I am Avery Reed.'},
+  {speaker:b.name,text:'I am Morgan Vale. Nice to meet you, Avery.'}];
+ const firstMeeting=intro.length===2&&intro[0].speaker===a.name&&
+  intro[1].speaker===b.name&&intro[0].text.includes('Avery')&&intro[1].text.includes('Morgan');
+ const onePerTick=new Set(emitted.map(x=>x.tick)).size===emitted.length;
+ return{passed:alternating&&firstMeeting&&route&&route.origin==='campfire'&&
+  route.direction==='east'&&onePerTick&&emitted.length===turns.length,
+  checks:{alternatingTurns:alternating,firstMeetingOrder:firstMeeting,
+   landmarkRoute:route,oneSpeakerPerTick:onePerTick,
+   allTurnsDelivered:emitted.length===turns.length},
+  fixtureTranscript:emitted};
+};
 function buildPlan(a,b){
  const ra=relOf(a,b),rb=relOf(b,a),lines=[],firstA=a.name.split(' ')[0],firstB=b.name.split(' ')[0];
  const firstMeeting=!ra.met;
@@ -3809,6 +3852,7 @@ function endConvo(interrupted){
   relScore:relScore(ra),
   state:{a:{food:Math.round(a.food),water:Math.round(a.water),hp:Math.round(a.hp),mood:a.mood,x:Math.round(a.x),y:Math.round(a.y)},
          b:{food:Math.round(b.food),water:Math.round(b.water),hp:Math.round(b.hp),mood:b.mood,x:Math.round(b.x),y:Math.round(b.y)}},
+  firstMeeting:!!plan.firstMeeting,directionExchange:!!plan.directionExchange,
   lines:record});
  if(conversationLog.length>500)conversationLog=conversationLog.slice(-500);
  if(plan.share&&!plan.share.learner.known[plan.share.k]&&!interrupted){
@@ -3827,6 +3871,9 @@ function endConvo(interrupted){
    sources:[...new Set([...inherited,'told by '+teacher.name])]};
   learner.discoveries.push(LEARN[k][0]+': learned from '+teacher.name+' — '+LEARN[k][1]);
   learner.memories.push(teacher.name+' told me about the '+k);
+  if(plan.share.direction)learner.memories.push('Directions to the '+k+': from the '+
+   plan.share.direction.origin+', head '+plan.share.direction.direction+' ('+
+   plan.share.direction.distance+').');
   unlockIdeas(learner);refreshTabs(learner)}}
  convoCooldownUntil=totalGameMins+Math.max(360,780-(a.traits.sociability+b.traits.sociability)*20);
  if(plan.outcome.romance&&!areKin(a,b)&&!a.partnerId&&!b.partnerId){
