@@ -713,3 +713,30 @@ Code commit: 7864d90de33c94f026cf7f23cd56e8cdfcc34f92
 
 
 - Build-marker follow-up: the first #0555 code commit retained the prior #0554 visible/updater labels. Corrected immediately in marker-only commit 2642910f3478abc0dc76a4dd75f7375e56925d27. Both visible labels and `MY_BUILD` now report #0555; both embedded scripts compile after the marker correction.
+
+
+## BUILD #0556 — floating action emojis and animated resource feedback
+
+Code commits:
+- bc09a7f90afd8f6275c391b4e8af8de08639b5e7 — first renderer integration
+- 908d007bd5967d43959e3e42744a75113791b1dd — actual action coverage, meeting precedence, all-NPC display
+- 5b6350d1140a3aaa8afa93ccc197bc229fe9b2d2 — visible and update-checker markers set to #0556
+
+Implemented in the existing canvas renderer; this is presentation only and does not create a new action/AI system:
+- Floating emoji medallion above each visible, non-dead, non-inside NPC, with a gentle vertical bob.
+- Action mapping: 🪓 woodcutting/tree strikes; ⛏️ mining/stone gathering; 🫐 berry gathering; 🔍 inspecting/exploring; 🎣 fishing; 🔥 fire tending/relighting; 💬 talking/introductions; 😴 sleeping/resting; 🍞 eating/cooking; 💧 drinking; 🏠 building/construction.
+- Tool/arm swing is animated for tree, rock and bush harvesting actions.
+- The corresponding nearby tree, rock or berry bush receives a small temporary shake while a matching worker is close enough. Resource state and authoritative coordinates are not modified by the visual effect.
+- First-hour “Meeting the others at the campfire” maps to 💬 (conversation precedence over fire).
+- Idle walking has no action icon. Icons are drawn for all NPCs, not only the selected person.
+
+Regression fixture run against the exact #0556 action-emote helper source:
+- PASS: chopping wood, walking to harvest wood, hitting tree, mining, gathering stone, gathering berries, inspecting, fishing, tending fire, meeting at campfire, talking, sleeping, eating, drinking, building, and idle walking.
+- 15 expected icon mappings matched; idle walking correctly returns no icon.
+- Both embedded JavaScript blocks compile.
+- Build labels and updater marker all report #0556.
+- Resource shake is visual-only and limited to nearby workers whose action category matches the resource category.
+
+Screenshot description for Muse (design description, NOT a captured screenshot): in the normal world view, a small dark circular badge with the relevant emoji floats roughly 49 world-pixels above each NPC and bobs gently. During chopping/mining/berry harvesting, a short tool-arm swing is visible and the nearby matching tree/rock/bush trembles subtly. The icon changes when the NPC's action changes; idle NPCs show no badge. At the campfire introduction, founders show 💬 rather than 🔥.
+
+Verification boundary: no live browser screenshot or Pages deployment was captured in this run. Muse must inspect the deployed #0556 build for icon readability, positioning, animation smoothness, action-to-icon correctness, and whether shaking is visible without making resources look unstable.
