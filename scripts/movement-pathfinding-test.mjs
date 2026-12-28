@@ -48,7 +48,7 @@ const pathSource = extract('findPath', 'atApproach');
 function runPath(nearestFreeCell, lineClear = () => false) {
   return new Function('WORLD','refreshObstacleGrid','biomeAt','lineClear',
     'nearestFreeCell','CELL','GW','GH',
-    pathSource + '\\nreturn findPath;')(
+    pathSource + '\nreturn findPath;')(
       {w:3200,h:3200},()=>{},()=>'grass',lineClear,
       nearestFreeCell,CELL,GW,GH);
 }
