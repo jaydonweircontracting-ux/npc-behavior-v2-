@@ -34,9 +34,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0541</div>
+<div id="buildNumber">BUILD #0542</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0541</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0542</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3125,6 +3125,7 @@ window.__conversationAnalysis=()=>{const topics={},lines={},speakers={};let tota
  const uniqueLinePct=total?Math.round(uniq/total*100):0;
  chk.verdict=conversationLog.length<3?'INSUFFICIENT DATA':
   (!chk.emptyLines&&!chk.nonParticipantLines&&
+   !chk.sameSpeakerConsecutive&&!chk.shortConversations&&
    !chk.duplicateConsecutive&&!chk.monologues&&
    uniqueLinePct>=50)?'PASS':'FAIL';
  return{conversations:conversationLog.length,interrupted,totalLines:total,
@@ -5624,7 +5625,7 @@ function weatherTick(){
 }
 const SAVE_KEY='npc-behavior-v2-save';
 let skipping=false;
-const SAVE_SCHEMA=2;
+const SAVE_SCHEMA=3; // v3 persists the settlement scheduler remainder
 function saveGame(){if(skipping||window.__importingSave)return;try{
  for(const p of people){
   if(p.memories&&p.memories.length>120){
@@ -5654,7 +5655,7 @@ function saveGame(){if(skipping||window.__importingSave)return;try{
  const prev=localStorage.getItem(SAVE_KEY);
  if(prev)localStorage.setItem(SAVE_KEY+'-backup',prev);
  localStorage.setItem(SAVE_KEY,JSON.stringify({schema:SAVE_SCHEMA,seed,savedAt:Date.now(),
- people:savePeople,gameMinutes,gameDay,totalGameMins,deathSeq,simRemainder,convoCooldownUntil,conversationLog:conversationLog.slice(-300),
+ people:savePeople,gameMinutes,gameDay,totalGameMins,deathSeq,simRemainder,settlementAcc,convoCooldownUntil,conversationLog:conversationLog.slice(-300),
  weather,campfires,beds,stockpile,hut,extraHuts,settlements:window.__settlements||[],
  chronicle:chronicle.slice(-300),crops,animals,furnaces,minedOre,
  board:{...board,posts:(board.posts||[]).slice(-50)},
@@ -5677,6 +5678,9 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  if((s.schema||1)<SAVE_SCHEMA)s.schema=SAVE_SCHEMA; // migration v1->v2
  people=s.people;people.forEach(ensureSocial);
  gameMinutes=s.gameMinutes;gameDay=s.gameDay;totalGameMins=s.totalGameMins||0;
+ // v1/v2 saves have no settlementAcc; start their scheduler remainder at zero.
+ settlementAcc=(typeof s.settlementAcc==='number'&&Number.isFinite(s.settlementAcc))?
+  Math.max(0,Math.min(1439.999,s.settlementAcc)):0;
  simRemainder=(typeof s.simRemainder==='number'&&isFinite(s.simRemainder))?
   Math.max(0,Math.min(4.999,s.simRemainder)):0;
  convoCooldownUntil=s.convoCooldownUntil||0;conversationLog=Array.isArray(s.conversationLog)?s.conversationLog:[];
@@ -5783,7 +5787,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=541;
+const MY_BUILD=542;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
