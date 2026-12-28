@@ -34,9 +34,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0542</div>
+<div id="buildNumber">BUILD #0543</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0542</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0543</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -2557,6 +2557,9 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
     else if(d>35)walkTo(p,{x:parent.x+20,y:parent.y+15},mins*2);
     if(p.water<=5&&parent.known['pond']){/* parent leads to water via own needs */}}
    continue}
+  // P0 physical GOAP food chain owns adult hunger before the legacy
+  // survival branch: travel -> gather/buy -> consume -> clear/replan.
+  if(goapFoodTick(p,mins))continue;
   // eat from inventory first
   if(p.food<=5&&(p.inventory.Berries||0)>0){p.inventory.Berries--;if(!p.inventory.Berries)delete p.inventory.Berries;
    p.food=Math.min(10,p.food+5);p.action='Eating berries';p.thought='Eating berries. That helps.';
@@ -3980,8 +3983,8 @@ window.__plan=p=>ensureMind(p).plan||null;
 // GOAP-lite planner (own code, pattern from goap-js/crashkonijn)
 const GOAP_ACTIONS=[
  {name:'eat carried food',pre:s=>s.hasFood&&s.hungry,eff:{hungry:false},cost:1},
- {name:'pick berries',pre:s=>s.knowsBush,eff:{hasFood:true},cost:3},
- {name:'buy food',pre:s=>s.hasWealth,eff:{hasFood:true},cost:2},
+ {name:'pick berries',pre:s=>s.knowsBush&&s.hasBush,eff:{hasFood:true},cost:3},
+ {name:'buy food',pre:s=>s.hasWealth&&s.hasSeller,eff:{hasFood:true},cost:2},
  {name:'drink at pond',pre:s=>s.knowsPond&&s.thirsty,eff:{thirsty:false},cost:2},
  {name:'search for water',pre:s=>s.thirsty,eff:{knowsPond:true},cost:5},
  {name:'search for food',pre:s=>s.hungry,eff:{knowsBush:true},cost:5},
@@ -3989,9 +3992,14 @@ const GOAP_ACTIONS=[
 function goapPlan(p){
  const st={hungry:p.food<=5,thirsty:p.water<=5,
   tired:(ensureMind(p).body?ensureMind(p).body.energy:5)<=3,
-  hasFood:!!(p.inventory&&(p.inventory.Berries>0||p.inventory.Bread>0)),
-  knowsBush:!!p.known['berry bush'],knowsPond:!!p.known.pond,
-  hasWealth:wealth(p)>=1};
+  hasFood:!!(p.inventory&&((p.inventory.Berries||0)>0||
+   (p.inventory.Bread||0)>0||(p.inventory.Meat||0)>0)),
+  knowsBush:!!p.known['berry bush'],
+  hasBush:typeof bushes!=='undefined'&&bushes.some(b=>b.berries),
+  hasSeller:typeof people!=='undefined'&&people.some(q=>q!==p&&!q.dead&&
+   q.age>=13&&((q.inventory&&q.inventory.Berries)||0)+
+    ((q.inventory&&q.inventory.Bread)||0)>0),
+  knowsPond:!!p.known.pond,hasWealth:wealth(p)>=1};
  const goal=s=>!s.hungry&&!s.thirsty&&!s.tired;
  if(goal(st))return[];
  // BFS forward search, cheapest first
@@ -4010,6 +4018,122 @@ function goapPlan(p){
   if(!frontier.length)break}
  return null}
 window.__goap=goapPlan;
+
+// Physical GOAP food executor. Every success requires a real inventory,
+// trade, bush-depletion, or food-state mutation; travel alone never
+// satisfies the goal. Failed targets/timeouts discard the plan and replan.
+function goapFoodTick(p,mins){
+ if(!p||p.dead||p.age<13)return false;
+ if(p.food>5){if(p.goapFood)delete p.goapFood;return false}
+ const inv=p.inventory||(p.inventory={});
+ const eatCarried=()=>{
+  const item=['Berries','Bread','Meat'].find(k=>(inv[k]||0)>0);
+  if(!item)return false;
+  inv[item]--;if(!inv[item])delete inv[item];
+  const gain=item==='Berries'?5:6;
+  p.food=Math.min(10,p.food+gain);
+  p.action='Eating '+item.toLowerCase();
+  p.thought='I found food and ate it. That helps.';
+  p.memories.push('Ate '+item.toLowerCase()+' and recovered food');
+  delete p.goapFood;refreshTabs(p);return true};
+ if(eatCarried())return true;
+ let plan=p.goapFood;
+ const fail=(why)=>{
+  const failures=(plan&&plan.failures||0)+1;
+  p.goapFood={phase:'replan',failures,replans:(plan&&plan.replans||0)+1,
+   retryAt:totalGameMins+30,lastFailure:why};
+  p.action='Replanning food: '+why;
+  p.thought='That source did not work. I need another way to find food.';
+  return true};
+ if(plan&&plan.phase==='travel'){
+  if(plan.source==='buy'){
+   const seller=people.find(q=>q.id===plan.sellerId&&!q.dead&&q.age>=13);
+   if(!seller||!seller.inventory||
+      !((seller.inventory.Berries||0)>0||(seller.inventory.Bread||0)>0))
+    return fail('seller or stock unavailable');
+   const item=(seller.inventory.Bread||0)>0?'Bread':'Berries';
+   const price=Math.max(1,Math.round(marketPrice(item)));
+   if(wealth(p)<price||(price>wealth(p)*0.8&&p.food>3))
+    return fail('trade no longer affordable');
+   const target={x:seller.x+30,y:seller.y+18};
+   if(Math.hypot(p.x-target.x,p.y-target.y)>65){
+    p.action='Travelling to buy food';
+    p.thought='I know someone with food. I will go and trade fairly.';
+    walkTo(p,target,Math.min(mins||5,30));
+   }
+   if(Math.hypot(p.x-target.x,p.y-target.y)<=75){
+    if(tradeItem(p,seller,item)){
+     p.goapFood.phase='consume';p.goapFood.item=item;
+     p.action='Bought '+item.toLowerCase();
+     p.memories.push('Bought food from '+seller.name);
+     return true}
+    return fail('trade rejected')}
+  }else if(plan.source==='gather'){
+   const bush=bushes.find(b=>b._goapId===plan.bushId);
+   if(!bush||!bush.berries)return fail('berry source depleted');
+   const target=targetPoint(p,{x:bush.x,y:bush.y});
+   if(Math.hypot(p.x-target.x,p.y-target.y)>75){
+    p.action='Travelling to gather berries';
+    p.thought='I remember a berry bush. I will go there and gather food.';
+    walkTo(p,target,Math.min(mins||5,30));
+   }
+   if(Math.hypot(p.x-target.x,p.y-target.y)<=85){
+    if(!bush.berries)return fail('berry source depleted on arrival');
+    bush.berries=false;bush.regrowAt=totalGameMins+12*60;
+    inv.Berries=(inv.Berries||0)+2;
+    p.goapFood.phase='consume';p.goapFood.item='Berries';
+    p.action='Gathered berries';
+    p.thought='I picked real berries from the bush.';
+    p.memories.push('Gathered berries from a bush');
+    refreshTabs(p);return true}
+  }
+  const moved=plan.lastX==null?0:Math.hypot(p.x-plan.lastX,p.y-plan.lastY);
+  if(moved>=8){plan.lastProgressAt=totalGameMins}
+  plan.lastX=p.x;plan.lastY=p.y;
+  if(plan.lastProgressAt==null)plan.lastProgressAt=totalGameMins;
+  if(totalGameMins-plan.lastProgressAt>=120)return fail('travel stalled');
+  return true
+ }
+ if(plan&&plan.phase==='consume'){
+  if(eatCarried())return true;
+  return fail('food missing before consumption')
+ }
+ if(plan&&plan.phase==='replan'&&totalGameMins<(plan.retryAt||0)){
+  p.action='Looking for another food source';
+  return true}
+ const failures=plan&&plan.failures||0,replans=plan&&plan.replans||0;
+ const sellers=people.filter(q=>q!==p&&!q.dead&&q.age>=13&&
+  (((q.inventory&&q.inventory.Berries)||0)>0||
+   ((q.inventory&&q.inventory.Bread)||0)>0)&&
+  wealth(p)>=Math.max(1,Math.round(marketPrice(
+   (q.inventory.Bread||0)>0?'Bread':'Berries')))&&
+  !(Math.max(1,Math.round(marketPrice(
+   (q.inventory.Bread||0)>0?'Bread':'Berries')))>wealth(p)*0.8&&p.food>3))
+  .sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-
+   Math.hypot(b.x-p.x,b.y-p.y));
+ const bush=nearestObj(p,'berry bush');
+ // Prefer a nearby affordable seller; otherwise gather from a live bush.
+ if(sellers.length&&(!bush||Math.hypot(sellers[0].x-p.x,sellers[0].y-p.y)<Math.hypot(bush.tp.x-p.x,bush.tp.y-p.y))){
+  plan={phase:'travel',source:'buy',sellerId:sellers[0].id,
+   failures,replans:replans+1,started:totalGameMins,
+   lastX:p.x,lastY:p.y,lastProgressAt:totalGameMins};
+  p.goapFood=plan;return goapFoodTick(p,mins)}
+ if(bush&&bush.t&&bush.t.o&&bush.t.o.berries){
+  plan={phase:'travel',source:'gather',bushId:(bush.t.o._goapId||
+   (bush.t.o._goapId='food-bush-'+Math.round(bush.t.o.x)+'-'+Math.round(bush.t.o.y))),
+   failures,replans:replans+1,started:totalGameMins,
+   lastX:p.x,lastY:p.y,lastProgressAt:totalGameMins};
+  p.goapFood=plan;return goapFoodTick(p,mins)}
+ if(p.known&&p.known['berry bush']){
+  p.goapFood={phase:'replan',failures,replans:replans+1,
+   retryAt:totalGameMins+60,lastFailure:'no ripe bush or available seller'};
+  p.action='Searching for food';
+  p.thought='The bushes are bare and nobody nearby has food to trade.';
+  return true}
+ return false
+}
+// Expose read-only executor diagnostics for Muse's deterministic fixtures.
+window.__goapFood=p=>p&&p.goapFood?{...p.goapFood}:null;
 // IAUS response curve: flat until critical, then spikes
 function needCurve(v){const x=Math.max(0,Math.min(1,(6-v)/6));
  return x*x*(3-2*x)*10}
@@ -5787,7 +5911,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=542;
+const MY_BUILD=543;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
