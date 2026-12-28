@@ -12,6 +12,7 @@ on:
       - 'scripts/full-world-simulation-test.mjs'
       - 'scripts/task-continuity-test.mjs'
       - 'scripts/construction-continuity-test.mjs'
+      - 'scripts/settlement-storage-continuity-test.mjs'
       - 'development/INDEX_HTML_EDITING_RULES.md'
       - 'development/INDEX_HTML_CHANGE_OVERRIDE.md'
       - '.github/workflows/regression-guard.yml'
@@ -25,6 +26,7 @@ on:
       - 'scripts/full-world-simulation-test.mjs'
       - 'scripts/task-continuity-test.mjs'
       - 'scripts/construction-continuity-test.mjs'
+      - 'scripts/settlement-storage-continuity-test.mjs'
       - 'development/INDEX_HTML_EDITING_RULES.md'
       - 'development/INDEX_HTML_CHANGE_OVERRIDE.md'
       - '.github/workflows/regression-guard.yml'
@@ -58,6 +60,8 @@ jobs:
         run: node scripts/task-continuity-test.mjs
       - name: Audit gathering, hauling and construction continuity
         run: node scripts/construction-continuity-test.mjs
+      - name: Audit settlement storage and succession continuity
+        run: node scripts/settlement-storage-continuity-test.mjs
       - name: Run full generated-world wildlife, equivalence and performance audit
         timeout-minutes: 60
         run: node scripts/full-world-simulation-test.mjs
