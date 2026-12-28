@@ -1,113 +1,211 @@
 #!/usr/bin/env node
-// Core runtime regression guard. No third-party dependencies.
+// Core runtime regression guard. Node.js built-ins only.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
 
 const sourcePath = process.argv.slice(2).find(arg => !arg.startsWith('--')) || 'index.html';
 const htmlPath = resolve(process.cwd(), sourcePath);
 const source = readFileSync(htmlPath, 'utf8');
+const OVERRIDE_PATH = 'development/INDEX_HTML_CHANGE_OVERRIDE.md';
 
 const requiredFunctions = [
-  'advanceTime', 'walkTo', 'npcTick', 'goapFoodTick',
-  'birth', 'ensureDeathChronicle', 'killPerson',
-  'ensureWorldLeader', 'merchantSuccession', 'reconcileHutDeath',
-  'homeHutFor', 'normalizeLegacyFamily', 'romanceSegment',
-  'restoreActiveConversation', 'isLivingParentOf',
-  'validTeachingPair', 'restoreActiveGroup', 'groupTick', 'endGroup',
-  'renderFamily', 'renderSaves'
+  // Simulation, needs, deterministic time and movement.
+  'advanceTime','drainNeeds','updateClock','walkTo','targetPoint','npcTick',
+  'goapFoodTick','brainTick','bodyTick','mindTick','civTick','socialTick',
+  'socialTickOne','familyTick','relationshipTick','feelingTick','happinessTick',
+  'bathroomTick','clothingTick','weatherTick','seasonOf','farmTick','animalTick',
+  // Terrain, collision, pathfinding and resources.
+  'generate','riverSystem','nearestRiver','waterCollision','refreshObstacleGrid',
+  'blockedAt','lineClear','nearestFreeCell','findPath','worldReachabilityMap',
+  'resourceApproachReachable','pruneUnreachableResources','atApproach',
+  'nearestObj','nearestOreTile','extractOre','fellTree','gatherRock','consumeBush',
+  'plantSapling','growSaplings','constructionStep',
+  // Social cognition, dialogue, learning and memory.
+  'ensureBrain','ensureMind','ensureDrives','ensurePersonality','ensureThoughts',
+  'updateThoughts','ensureSchedule','goapPlan','perceive','peopleContextLine',
+  'conversationRecall','rememberConversationExchange','pickLine','genLine',
+  'nextConversationTurn','startGroup','endGroup','groupTick','validTeachingPair',
+  'learn','readBookTick','experimentTick','associate','internalThought',
+  // Birth, death, family, succession and history.
+  'birth','familyTick','normalizeLegacyFamily','lodFamilyTick','lifeStage',
+  'personById','personById','homeHutFor','isLivingParentOf','romanceSegment',
+  'ensureDeathChronicle','killPerson','recordDeath','reconcileDeath',
+  'reconcileAllDeaths','buildDeathRecord','validDeathRecord','chronicleHasDeath',
+  'notifyFamilyOfDeath','eligibleRelatives','reconcilePartnerDeath',
+  'reconcileSettlementDeath','reconcileHutDeath','ensureWorldLeader',
+  'merchantSuccession','ensureMerchant','hutOwner','shopOwner',
+  // Persistence, recovery, scheduler, travel and sleep.
+  'serializeActiveConversation','restoreActiveConversation','serializeActiveGroup',
+  'restoreActiveGroup','buildSaveString','saveGame','loadGame','readSaveSlots',
+  'scheduleEvent','runEvents','validEvent','restoreRngStates',
+  // Critical UI surfaces retained from the #0655 baseline.
+  'renderFamily','renderSaves','renderPeople','renderHistory','renderDeath'
 ];
 
 const requiredMarkers = [
-  // Family tree rendering: ancestry, generations, partner and child links.
+  // Family and save UI.
   'const parents=(p.parentIds||[]).map(personById).filter(Boolean);',
   'const kids=(p.childIds||[]).map(personById).filter(Boolean);',
-  'gens.map(g=>',
-  'people.filter(p=>genOf.get(p.id)===g)',
-  // Save UI: named slots, import/export, and explicit load/delete actions.
-  'const slots=readSaveSlots();',
-  'Export save file',
-  'Import save file',
-  'data-slot-load=',
-  'data-slot-del=',
-  // Survival and fixed-step invariants.
+  'gens.map(g=>','people.filter(p=>genOf.get(p.id)===g)',
+  'const slots=readSaveSlots();','Export save file','Import save file',
+  'data-slot-load=','data-slot-del=',
+  // Survival and movement.
   'const atWaterEdge=',
   'const base=Math.atan2(tp.y-p.y,tp.x-p.x),move=Math.min(step,td+24)',
   'p.food>2&&p.water<=5&&p.water<=p.food',
-  'const q=5',
-  'while(quanta-->0)drainNeeds(q)',
-  // Save recovery, scheduler and sleep/travel continuity.
+  'const q=5','while(quanta-->0)drainNeeds(q)',
+  // Recovery, scheduler, travel and sleep.
   'window.__loadedSaveAt=Number.isFinite(s.savedAt)?s.savedAt:0',
-  'const savedAt=window.__loadedSaveAt',
-  'p.pathTarget={x:tp.x,y:tp.y}',
-  'p.pathAt=totalGameMins',
-  'Number.isFinite(p.sleepStart)?p.sleepStart:totalGameMins',
-  'eventQueue,eventSeq',
-  'executedEvents:[...executedEvents]',
-  // Death, succession, family and knowledge integrity.
-  'if(!childSpawn)return null',
-  'chronicleHasDeath(p,cause)',
-  'successionResolvedFromId',
-  'vacancyRecordedForId',
-  'familyAccessIds',
-  'child.parentIds',
-  'teacher.hp<=0',
-  'speaker.hp<=0',
-  'speaker.dead||speaker.hp<=0'
+  'const savedAt=window.__loadedSaveAt','p.pathTarget={x:tp.x,y:tp.y}',
+  'p.pathAt=totalGameMins','Number.isFinite(p.sleepStart)?p.sleepStart:totalGameMins',
+  'eventQueue,eventSeq','executedEvents:[...executedEvents]',
+  // Family/death/succession and interaction integrity.
+  'if(!childSpawn)return null','chronicleHasDeath(p,cause)',
+  'successionResolvedFromId','vacancyRecordedForId','familyAccessIds',
+  'child.parentIds','teacher.hp<=0','speaker.hp<=0','speaker.dead||speaker.hp<=0'
 ];
+
+export function countDeclaredFunctions(text) {
+  return [...text.matchAll(/^\s*(?:async\s+)?function\s+[A-Za-z_$][\w$]*\s*\(/gm)].length;
+}
+
+export function evaluateChange({ deletedLines, previousLines, previousFunctions, currentFunctions, overrideValid }) {
+  const deletionLimit = Math.max(200, Math.ceil(previousLines * 0.025));
+  const functionDropLimit = Math.max(3, Math.ceil(previousFunctions * 0.02));
+  const functionDrop = previousFunctions - currentFunctions;
+  const reasons = [];
+  if (deletedLines > deletionLimit) reasons.push('deleted lines ' + deletedLines + ' exceed limit ' + deletionLimit);
+  if (functionDrop > functionDropLimit) reasons.push('function count dropped by ' + functionDrop + ' (limit ' + functionDropLimit + ')');
+  return { reasons, blocked: reasons.length > 0 && !overrideValid, overrideRequired: reasons.length > 0 };
+}
 
 export function auditRuntime(text) {
   const failures = [];
-  const add = message => failures.push(message);
-
   for (const name of requiredFunctions) {
-    if (!new RegExp('\\bfunction\\s+' + name + '\\s*\\(').test(text)) {
-      add('missing function: ' + name);
-    }
+    if (!new RegExp('\\bfunction\\s+' + name + '\\s*\\(').test(text)) failures.push('missing function: ' + name);
   }
   for (const marker of requiredMarkers) {
-    if (!text.includes(marker)) add('missing sentinel: ' + marker);
+    if (!text.includes(marker)) failures.push('missing sentinel: ' + marker);
   }
-
   const header = text.match(/id="buildNumber">BUILD #(\d+)/);
   const menu = text.match(/class="sub">BUILD #(\d+)\s*·\s*A living world/);
   const runtime = text.match(/const MY_BUILD\s*=\s*(\d+)/);
-  if (!header) add('missing build-number header');
-  if (!menu) add('missing build-number menu subtitle');
-  if (!runtime) add('missing MY_BUILD runtime constant');
-  if (header && menu && runtime) {
-    if (Number(header[1]) !== Number(menu[1]) || Number(header[1]) !== Number(runtime[1])) {
-      add('build identity mismatch: header=' + header[1] +
-          ', menu=' + menu[1] + ', MY_BUILD=' + runtime[1]);
-    }
+  if (!header) failures.push('missing build-number header');
+  if (!menu) failures.push('missing build-number menu subtitle');
+  if (!runtime) failures.push('missing MY_BUILD runtime constant');
+  if (header && menu && runtime &&
+      (Number(header[1]) !== Number(menu[1]) || Number(header[1]) !== Number(runtime[1]))) {
+    failures.push('build identity mismatch: header=' + header[1] + ', menu=' + menu[1] + ', MY_BUILD=' + runtime[1]);
   }
   return failures;
+}
+
+function git(args) {
+  return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore','pipe','pipe'] }).trim();
+}
+
+function validateOverride(baseCommit, changedPaths) {
+  if (!changedPaths.includes(OVERRIDE_PATH)) return { valid: false, reason: 'override evidence file was not changed in this commit' };
+  let evidence;
+  try { evidence = readFileSync(resolve(process.cwd(), OVERRIDE_PATH), 'utf8'); }
+  catch { return { valid: false, reason: 'override evidence file is missing' }; }
+  const fields = ['reason','scope','reviewer','tests','risk_review'];
+  const get = key => evidence.match(new RegExp('^' + key + ':\\s*(.+)$','m'))?.[1]?.trim() || '';
+  if (get('override') !== 'approved') return { valid: false, reason: 'override must state override: approved' };
+  if (get('base_commit') !== baseCommit) return { valid: false, reason: 'base_commit must match compared parent/base SHA ' + baseCommit };
+  for (const key of fields) {
+    const value = get(key);
+    if (!value || /^(todo|tbd|n\/a|placeholder|none)$/i.test(value)) return { valid: false, reason: 'override field missing or placeholder: ' + key };
+  }
+  return { valid: true, reason: 'explicit same-change evidence override accepted' };
+}
+
+function auditCommitDelta() {
+  let baseCommit;
+  if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
+    const branch = process.env.GITHUB_BASE_REF;
+    if (!branch) throw new Error('GITHUB_BASE_REF missing for pull request comparison');
+    baseCommit = git(['merge-base','HEAD','origin/' + branch]);
+  } else {
+    baseCommit = git(['rev-parse','HEAD^']);
+  }
+  const headCommit = git(['rev-parse','HEAD']);
+  const changedPaths = git(['diff','--name-only',baseCommit,headCommit]).split('\n').filter(Boolean);
+  if (!changedPaths.includes(sourcePath)) return { skipped: true, message: sourcePath + ' unchanged in compared commit range' };
+
+  const oldSource = git(['show',baseCommit + ':' + sourcePath]);
+  const oldLines = oldSource.split('\n').length;
+  const newLines = source.split('\n').length;
+  const oldFunctions = countDeclaredFunctions(oldSource);
+  const newFunctions = countDeclaredFunctions(source);
+  const numstat = git(['diff','--numstat',baseCommit,headCommit,'--',sourcePath]).split('\t');
+  const deletedLines = Number(numstat[1] || 0);
+  const assessment = evaluateChange({
+    deletedLines, previousLines: oldLines,
+    previousFunctions: oldFunctions, currentFunctions: newFunctions,
+    overrideValid: false
+  });
+  if (!assessment.overrideRequired) {
+    return { skipped: false, passed: true, deletedLines, oldLines, oldFunctions, newFunctions,
+      deletionLimit: Math.max(200,Math.ceil(oldLines*0.025)),
+      functionDropLimit: Math.max(3,Math.ceil(oldFunctions*0.02)) };
+  }
+  const override = validateOverride(baseCommit, changedPaths);
+  if (!override.valid) {
+    throw new Error('LARGE index.html CHANGE BLOCKED: ' + assessment.reasons.join('; ') +
+      '. Explicit same-commit evidence override required (' + override.reason + ').');
+  }
+  return { skipped: false, passed: true, override: override.reason, deletedLines, oldLines, oldFunctions, newFunctions };
 }
 
 const failures = auditRuntime(source);
 if (process.argv.includes('--self-test')) {
   const sentinel = requiredMarkers[0];
-  const damaged = source.split(sentinel).join('/* deliberately removed regression sentinel */');
-  const negativeFailures = auditRuntime(damaged);
-  if (!negativeFailures.some(x => x === 'missing sentinel: ' + sentinel)) {
-    console.error('SELF-TEST FAILED: guard did not reject a removed sentinel');
-    process.exitCode = 1;
-  } else {
-    console.log('SELF-TEST PASS: deliberately removed sentinel was rejected');
-  }
+  const damaged = source.split(sentinel).join('/* deliberately removed sentinel */');
+  if (!auditRuntime(damaged).some(x => x === 'missing sentinel: ' + sentinel)) {
+    console.error('SELF-TEST FAILED: missing sentinel accepted'); process.exitCode = 1;
+  } else console.log('SELF-TEST PASS: missing sentinel rejected');
+
   const badIdentity = source.replace(/const MY_BUILD\s*=\s*\d+/, 'const MY_BUILD=0');
   if (!auditRuntime(badIdentity).some(x => x.startsWith('build identity mismatch:'))) {
-    console.error('SELF-TEST FAILED: guard did not reject inconsistent build identity');
-    process.exitCode = 1;
-  } else {
-    console.log('SELF-TEST PASS: inconsistent build identity was rejected');
-  }
+    console.error('SELF-TEST FAILED: inconsistent build identity accepted'); process.exitCode = 1;
+  } else console.log('SELF-TEST PASS: inconsistent build identity rejected');
+
+  const deletion = evaluateChange({deletedLines:450,previousLines:7722,previousFunctions:299,currentFunctions:299,overrideValid:false});
+  if (!deletion.blocked || !deletion.overrideRequired) {
+    console.error('SELF-TEST FAILED: large deletion was not blocked'); process.exitCode = 1;
+  } else console.log('SELF-TEST PASS: large deletion requires evidence override');
+
+  const drop = evaluateChange({deletedLines:0,previousLines:7722,previousFunctions:299,currentFunctions:280,overrideValid:false});
+  if (!drop.blocked || !drop.overrideRequired) {
+    console.error('SELF-TEST FAILED: function-count drop was not blocked'); process.exitCode = 1;
+  } else console.log('SELF-TEST PASS: function-count drop requires evidence override');
+
+  const approved = evaluateChange({deletedLines:450,previousLines:7722,previousFunctions:299,currentFunctions:299,overrideValid:true});
+  if (approved.blocked || !approved.overrideRequired) {
+    console.error('SELF-TEST FAILED: explicit evidence override not honored'); process.exitCode = 1;
+  } else console.log('SELF-TEST PASS: explicit evidence override permits reviewed large refactor');
+
+  const noOverride = validateOverride('base-sha',['index.html']);
+  if (noOverride.valid) {
+    console.error('SELF-TEST FAILED: missing same-commit override accepted'); process.exitCode = 1;
+  } else console.log('SELF-TEST PASS: override file must change in same commit');
 }
+
 if (failures.length) {
   console.error('RUNTIME REGRESSION GUARD FAILED');
   for (const failure of failures) console.error(' - ' + failure);
   process.exitCode = 1;
 } else {
-  console.log('RUNTIME REGRESSION GUARD PASS: ' +
-    requiredFunctions.length + ' functions, ' + requiredMarkers.length +
-    ' sentinels, and consistent build identity.');
+  console.log('RUNTIME REGRESSION GUARD PASS: ' + requiredFunctions.length +
+    ' function checks, ' + requiredMarkers.length + ' sentinels, consistent build identity.');
+  try {
+    const delta = auditCommitDelta();
+    if (delta.skipped) console.log('COMMIT DELTA CHECK: ' + delta.message);
+    else console.log('COMMIT DELTA CHECK PASS: ' + JSON.stringify(delta));
+  } catch (error) {
+    console.error(String(error.message || error));
+    process.exitCode = 1;
+  }
 }
