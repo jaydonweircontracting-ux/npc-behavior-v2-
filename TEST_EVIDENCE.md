@@ -383,3 +383,11 @@ failed on anchor and was NOT in #0521 — corrected here).
 brainTick scores food/water/rest utility, builds explicit plan
 {goal,source,utility,steps,replans}, clears when satisfied.
 __plan hook. Pastime PASS.
+
+## BUILD #0523 — Boundary hardening + plan executor state
+
+Parent #0522 3cd1206. Display proxy now blocks x/y writes with a
+console warning. Plan executor state wired into existing physical
+survival branches: travel to water -> drank -> plan cleared;
+travel to berries -> picked berries (real bush depletion, +2
+inventory, regrow timer). Pastime PASS.

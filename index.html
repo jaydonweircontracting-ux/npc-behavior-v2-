@@ -34,9 +34,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0522</div>
+<div id="buildNumber">BUILD #0523</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0522</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0523</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -969,22 +969,38 @@ function ensurePerson(p){
  ensureMind(p);
  return p}
 window.ensurePerson=ensurePerson;window.__test={get buildPlan(){return buildPlan},get endConvo(){return endConvo},setConvo(c){convo=c;convos=[c]}};
-// event scheduler: fixed-time future events, deterministic order
+// event scheduler: fixed-time future events, deterministic order.
+// Exactly-once: an id runs at most once across save/reload. Malformed
+// entries are dropped, never allowed to block the head of the queue.
 let eventQueue=[];let eventSeq=0;let executedEvents=new Set();
+function validEvent(e){return!!e&&typeof e==='object'&&
+ isFinite(e.at)&&typeof e.kind==='string'&&e.kind.length>0}
 function scheduleEvent(atMins,kind,data){
- eventQueue.push({id:'ev'+(++eventSeq),at:atMins,kind,data,
-  status:'pending'});
- eventQueue.sort((a,b)=>a.at-b.at)}
+ if(!isFinite(atMins)||typeof kind!=='string'||!kind)return null;
+ const id='ev'+(++eventSeq);
+ eventQueue.push({id,at:atMins,kind,data,status:'pending'});
+ eventQueue.sort((a,b)=>a.at-b.at);
+ return id}
 function runEvents(){
- while(eventQueue.length&&eventQueue[0].at<=totalGameMins){
+ while(eventQueue.length){
+  const head=eventQueue[0];
+  if(!validEvent(head)){eventQueue.shift();continue}
+  if(head.at>totalGameMins)break;
   const e=eventQueue.shift();
   if(e.id&&executedEvents.has(e.id))continue;
-  if(e.id)executedEvents.add(e.id);
+  if(e.id){executedEvents.add(e.id);
+   if(executedEvents.size>1000){ // bound memory; ids are never reused
+    let drop=executedEvents.size-1000;
+    for(const old of executedEvents){if(drop--<=0)break;
+     executedEvents.delete(old)}}}
   e.status='done';
   if(e.kind==='chronicle')chronicleEvent(e.data);
-  if(e.kind==='memory'){const p=personById(e.data.id);
+  if(e.kind==='memory'&&e.data){const p=personById(e.data.id);
    if(p)p.memories.push(e.data.text)}}}
 window.scheduleEvent=scheduleEvent;
+window.__events=()=>({pending:eventQueue.length,seq:eventSeq,
+ executed:executedEvents.size,
+ queue:eventQueue.map(e=>({id:e.id,at:e.at,kind:e.kind}))});
 function ancestry(p,depth){
  depth=depth||0;
  if(depth>4||!p)return'';
@@ -1394,7 +1410,7 @@ function draw(){
   p._rx+=(p.x-p._rx)*0.08;p._ry+=(p.y-p._ry)*0.08}
  const placedBoxes=[]; // speech/thought bubble collision registry, reset each frame
  const insideSeen={}; // per-hut occupant label offsets, reset each frame
- for(const p0 of people){const p=new Proxy(p0,{get:(t,k)=>k==='x'?t._rx:k==='y'?t._ry:t[k],set:(t,k,v)=>{t[k]=v;return true}});
+ for(const p0 of people){const p=new Proxy(p0,{get:(t,k)=>k==='x'?t._rx:k==='y'?t._ry:t[k],set:(t,k,v)=>{if(k==='x'||k==='y'){console.warn('display proxy blocked authoritative write',k);return true}t[k]=v;return true}});
   if(p0===followPerson&&!p.dead){
    ctx.strokeStyle='#ffd91a';ctx.lineWidth=3;
    ctx.beginPath();ctx.ellipse(p.x,p.y+12,26,11,0,0,7);ctx.stroke();
@@ -2412,8 +2428,8 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
   // survival: thirst / hunger at 5, lower one first, if they know the source
   const needWater=p.water<=5&&p.known['pond'],needFood=p.food<=5&&p.known['berry bush'];
   if(needWater&&(!needFood||p.water<=p.food)){
-   const n=nearestObj(p,'pond')||{tp:{x:pond.x-pond.rx-30,y:pond.y}};p.action='Going to drink';p.thought='I am thirsty. Heading to the water.';
-   if(walkTo(p,n.tp,mins)||Math.hypot((p.x-pond.x)/pond.rx,(p.y-pond.y)/pond.ry)<1.35){p.water=10;p.action='Drinking';p.thought='Drinking from the pond. Better.';
+   const n=nearestObj(p,'pond')||{tp:{x:pond.x-pond.rx-30,y:pond.y}};{const b=ensureMind(p);if(b.plan)b.plan.step='travel to water'}p.action='Going to drink';p.thought='I am thirsty. Heading to the water.';
+   if(walkTo(p,n.tp,mins)||Math.hypot((p.x-pond.x)/pond.rx,(p.y-pond.y)/pond.ry)<1.35){p.water=10;{const b=ensureMind(p);if(b.plan){b.plan.step='drank';b.plan=null}}p.action='Drinking';p.thought='Drinking from the pond. Better.';
     p.memories.push('Drank from the pond and recovered thirst');
     for(const q of people)if(q!==p&&!q.dead&&q.age>=6&&!q.known['pond']&&
      Math.hypot(q.x-p.x,q.y-p.y)<180){
@@ -2424,10 +2440,10 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
   if(needFood){
    const n=nearestObj(p,'berry bush');
    if(!n){p.action='Looking for berries';p.thought='Hungry, but the berry bushes are bare.';continue}
-   p.action='Going to pick berries';p.thought='I am hungry. Heading to a berry bush.';
+   {const b=ensureMind(p);if(b.plan)b.plan.step='travel to berries'}p.action='Going to pick berries';p.thought='I am hungry. Heading to a berry bush.';
    if((walkTo(p,n.tp,mins)||Math.hypot(p.x-n.t.o.x,p.y-n.t.o.y)<75)&&n.t.o&&n.t.o.berries){n.t.o.berries=false;n.t.o.regrowAt=totalGameMins+12*60;
     p.inventory.Berries=(p.inventory.Berries||0)+2;
-    p.action='Picking berries';p.thought='Picked berries.';p.memories.push('Picked berries from a bush');refreshTabs(p)}
+    {const b=ensureMind(p);if(b.plan)b.plan.step='picked berries'}p.action='Picking berries';p.thought='Picked berries.';p.memories.push('Picked berries from a bush');refreshTabs(p)}
    continue}
   // parents care for children who cannot feed themselves yet
   if(p.age>=18){
@@ -4694,7 +4710,7 @@ document.getElementById('savesClose').addEventListener('click',()=>
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
-// ===== central death lifecycle (BUILD #0522) =====
+// ===== central death lifecycle (BUILD #0523) =====
 // One transition owns death: validated killPerson -> immutable record ->
 // exactly-one chronicle entry -> exactly-once family notification.
 // Outcomes: 'invalid' (no mutation), 'already_recorded' (first event wins),
@@ -5390,11 +5406,23 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  if(s.animals)animals=s.animals;
  if(s.furnaces)furnaces=s.furnaces;
  if(s.minedOre)minedOre=s.minedOre;
- if(Array.isArray(s.eventQueue))eventQueue=s.eventQueue
-  .filter(e=>e&&e.status!=='done');
- if(s.eventSeq)eventSeq=s.eventSeq;
  if(Array.isArray(s.executedEvents))
-  executedEvents=new Set(s.executedEvents);
+  executedEvents=new Set(s.executedEvents.filter(
+   id=>typeof id==='string'));
+ if(Array.isArray(s.eventQueue)){const seen=new Set();
+  eventQueue=s.eventQueue.filter(e=>{ // drop malformed, done,
+   if(!validEvent(e)||e.status==='done')return false; // dupes and
+   if(e.id&&(seen.has(e.id)||executedEvents.has(e.id)))
+    return false; // already-executed ids: exactly-once on reload
+   if(e.id)seen.add(e.id);return true})
+   .sort((a,b)=>a.at-b.at)}
+ // never reuse an id: seq must exceed every id already issued, even
+ // if the saved counter is stale or the executed list was capped.
+ eventSeq=isFinite(s.eventSeq)?s.eventSeq:0;
+ const bumpSeq=id=>{const m=/^ev(\d+)$/.exec(id||'');
+  if(m)eventSeq=Math.max(eventSeq,+m[1])};
+ eventQueue.forEach(e=>bumpSeq(e.id));
+ executedEvents.forEach(bumpSeq);
  if(s.pathWear&&typeof s.pathWear==='object'){pathWear={};
   for(const k in s.pathWear){const v=+s.pathWear[k];
    if(isFinite(v)&&v>=0.35)pathWear[k]=Math.min(10,v)}}
@@ -5469,7 +5497,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=522;
+const MY_BUILD=523;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
