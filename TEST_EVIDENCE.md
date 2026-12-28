@@ -2177,3 +2177,24 @@ Verification:
 - Re-fetched source from `main` and verified committed runtime identity/blob.
 
 Limits: deterministic helper fixtures, not live browser save/reload integration. No live settlement migration, merchant transfer, hut occupancy, partner/family-role, or settlement-mayor scenario was run. No CI/Muse acceptance claimed.
+
+
+## BUILD #0643 — remove dead settlement members and reconcile mayor exactly once
+
+Parent main HEAD: `3c93e4045344380aeac81f4a2a0a391511266d9c`. Runtime commit: `114400243d3d590a1849071e537751b47e940334`. Runtime blob SHA: `fcb6cd5e20a1d2728b60f75a56877903f582f382`.
+
+Confirmed defect: settlement rosters stored member names and the settlement mayor name independently of NPC death. Death marked the NPC dead, but did not remove its name from `st.members` or reconcile `st.mayor`. The normal job scheduler only replaced a mayor when at least one living member existed; an empty settlement could therefore retain a dead mayor indefinitely. The same stale state survived reload because death reconciliation did not repair settlement records.
+
+Fix:
+- At the death boundary, remove the deceased from active settlement membership when no living same-name member remains.
+- If the deceased was settlement mayor, immediately elect the highest-ranked living adult member using the existing jobTick ordering, or clear the mayor when no eligible member remains.
+- Record successor/vacancy history once; repeated death reconciliation does not repeat appointment or vacancy events.
+- Run the same idempotent settlement cleanup after all saved death records are reconciled on load.
+- Preserve the deceased NPC's historical `settlement` field, settlement history, merchant ownership/succession, world leadership, hut and family rules. No unrelated systems changed. Runtime identity BUILD #0643.
+
+Verification:
+- 10/10 source-contract checks passed.
+- 6 executable helper fixture assertions passed: living successor elected; dead roster entry removed; repeated reconciliation does not duplicate appointment; empty settlement mayor cleared; vacancy recorded once; living same-name member retained.
+- Re-fetched runtime and evidence from `main` after commits.
+
+Limits: deterministic helper fixtures and source-contract checks, not live browser integration. Merchant, hut occupancy/ownership, partner/family, active participant and repeated browser save/reload cases still require Muse verification. No CI/Muse acceptance claimed.
