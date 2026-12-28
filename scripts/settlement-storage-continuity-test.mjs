@@ -177,12 +177,13 @@ try{
   const hut=w.extraHuts.find(h=>h.continuityFixture==='settlement-storage-test');
   const woodTotal=(st?.storage?.Wood||0)+w.people.filter(q=>q.settlement===name)
    .reduce((sum,q)=>sum+((q.inventory||{}).Wood||0),0);
+  const ranking=w.people.filter(q=>!q.dead&&q.age>=16&&q.settlement===name).map(q=>({id:q.id,name:q.name,genius:q.traits8?.genius||0,charm:q.traits8?.charm||0,loyalty:q.traits8?.loyalty||0,scoreWithLoyalty:(q.traits8?.genius||0)+(q.traits8?.charm||0)+(q.traits8?.loyalty||0)/10,scoreWithoutLoyalty:(q.traits8?.genius||0)+(q.traits8?.charm||0)}));
   const expectedMayor=w.people.filter(q=>!q.dead&&q.age>=16&&q.settlement===name)
    .sort((a,b)=>((b.traits8?b.traits8.genius+b.traits8.charm+b.traits8.loyalty/10:0)-
     (a.traits8?a.traits8.genius+a.traits8.charm+a.traits8.loyalty/10:0)))[0];
   const mayorEvent=st?.mayor+' became Mayor of '+name;
   return{dead:p?.dead,inventory:p?.inventory,storage:st?.storage,mayor:st?.mayor,
-   expectedMayor:expectedMayor?.name,mayorEventCount:(st?.history||[]).filter(x=>x===mayorEvent).length,
+   expectedMayor:expectedMayor?.name,ranking,mayorEventCount:(st?.history||[]).filter(x=>x===mayorEvent).length,
    hutOwnerId:hut?.ownerId,successionToId:hut?.successionToId,
    hutSuccessionResolvedFromId:hut?.successionResolvedFromId,
    hutSuccessionEventForId:hut?.successionEventForId,
