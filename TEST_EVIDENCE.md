@@ -1268,3 +1268,14 @@ Defect: `happinessTick()` read `p.energy` and `p.warmth`, but current energy and
 Fix: read energy from `ensureMind(p).body.energy` (safe fallback 10) and warmth from `warmthOf(p)`, then use those authoritative values in the fulfilment score. Partner happiness already uses canonical partnerId from #0583.
 
 Verification: both embedded JavaScript blocks compile. Extracted happinessTick fixture confirms a fully cold/exhausted NPC scores lower than a fully rested/warm NPC using actual body values. Live long-run happiness/loyalty and immigration tests remain pending. No economy changes.
+
+
+## BUILD #0587 — use authoritative warmth in feelings and society
+
+Parent HEAD: 62deec3b0a5f5a23e0d63e702692e2be1fc9eb30
+
+Defect: two remaining consumers (`feelingTick()` and the settlement message selector) read legacy `p.warmth`, although live warmth is stored in `p.brain.body.warmth` and exposed by `warmthOf(p)`. Cold/warm NPCs therefore failed to generate the correct thoughts or settlement warnings.
+
+Fix: route both consumers through `warmthOf(p)`, keeping one authoritative body-temperature/warmth source.
+
+Verification: both embedded JavaScript blocks compile. Extracted `feelingTick()` fixture confirms a warm NPC in freezing weather recognizes being warm while a cold NPC thinks about freezing; source audit confirms no remaining `p.warmth` gameplay reads outside the compatibility fallback in `warmthOf()`. Live weather/needs/Muse verification pending. No economy changes.

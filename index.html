@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0586</div>
+<div id="buildNumber">BUILD #0587</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0586 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0587 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -435,7 +435,7 @@ function boardTick(mins){
   if(Math.random()>mins/1440*0.5)continue;
   let msg=null;
   if(p.food<=4)msg='We need more food stored. Berries run out fast.';
-  else if(p.warmth<=4)msg='It gets too cold at night. We need better shelter.';
+  else if(warmthOf(p)<=4)msg='It gets too cold at night. We need better shelter.';
   else if(!hut||hut.stage<3)msg='We should finish building a proper hut.';
   else if(p.inventory&&!p.inventory['Stone axe']&&p.known.rock)
    msg='A better tool would help. Stone on wood, maybe?';
@@ -5403,8 +5403,8 @@ function feelingTick(mins){if(typeof people==='undefined')return;
   const near=people.find(q=>q!==p&&!q.dead&&Math.hypot(q.x-p.x,q.y-p.y)<200);
   let th=null;
   if(p.sick)th='I feel awful. I hope this sickness passes.';
-  else if(p.warmth>7&&weather.temp<0)th='I am so glad to be warm now.';
-  else if(p.warmth<3)th='I am freezing. I need a fire.';
+  else if(warmthOf(p)>7&&weather.temp<0)th='I am so glad to be warm now.';
+  else if(warmthOf(p)<3)th='I am freezing. I need a fire.';
   else if(p.food<3)th='I feel weak with hunger.';
   else if(p.food>8)th='I feel full and content.';
   else if(p.happiness>0.7)th='Life here is good. I feel happy.';
@@ -5863,7 +5863,7 @@ document.getElementById('savesClose').addEventListener('click',()=>
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
-// ===== central death lifecycle (BUILD #0586) =====
+// ===== central death lifecycle (BUILD #0587) =====
 // One transition owns death: validated killPerson -> immutable record ->
 // exactly-one chronicle entry -> exactly-once family notification.
 // Outcomes: 'invalid' (no mutation), 'already_recorded' (first event wins),
@@ -6516,7 +6516,7 @@ function weatherTick(){
 const SAVE_KEY='npc-behavior-v2-save';
 let skipping=false;
 const SAVE_SCHEMA=8; // v8 persists reciprocal conversational recall and settlement logistics
-// Quota-safe save (BUILD #0586): the old order wrote the backup
+// Quota-safe save (BUILD #0587): the old order wrote the backup
 // BEFORE the main save inside one try/catch, so once backup+main
 // exceeded the localStorage quota (~5MB; a year-old world was
 // measured at 2.7MB before pruning) the backup write threw, the
@@ -6740,7 +6740,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=586
+const MY_BUILD=587
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
