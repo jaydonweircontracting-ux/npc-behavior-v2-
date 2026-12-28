@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0688</div>
+<div id="buildNumber">BUILD #0689</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0688 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0689 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -4088,7 +4088,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
       p.chopTimer=(p.chopTimer||0)+mins;
       p.thought='Hitting the tree... it is starting to give.';
       if(p.chopTimer>=12){p.chopTimer=0;
-       if(fellTree(p,n.t)){
+       if(fellTree(p,n.t.o)){
         p.action='Collected 3 wood and 1 sapling';
         p.speech='The tree fell. Got 3 wood and a sapling to plant!';
         p.thought='Wood for now, and a seedling to grow another tree.';
@@ -7837,7 +7837,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=688
+const MY_BUILD=689
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
