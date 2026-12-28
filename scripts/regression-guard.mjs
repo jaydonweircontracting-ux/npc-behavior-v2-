@@ -99,6 +99,9 @@ const requiredMarkers = [
   'if(!overlap)return;\n // Exact legacy order is authoritative whenever a collision occurs. This',
   // Merchant role must yield to critical hunger, thirst, exhaustion and cold.
   'const merchantNeedsSurvival=p.food<=7||p.water<=6||',
+  // Unreachable sleep targets must time out into safe rest instead of permanent travel.
+  'p.sleepSpot=spot;p.sleepSpotStartedAt=totalGameMins;',
+  'else if(totalGameMins-p.sleepSpotStartedAt>=120){',
   // Path endpoints must never fall back to a blocked cell after bounded search.
   'if(!start||!goal)return[]; // no route may start/end in a blocked cell',
   'traversal.dynamicReplan&&traversal.stuckRecovery&&',
@@ -240,6 +243,12 @@ if (process.argv.includes('--self-test')) {
   if (!auditRuntime(merchantPriorityRegression).some(x => x === 'missing sentinel: ' + merchantPriorityMarker)) {
     console.error('SELF-TEST FAILED: merchant survival priority removal accepted'); process.exitCode = 1;
   } else console.log('SELF-TEST PASS: merchant survival priority removal rejected');
+
+  const sleepRecoveryMarker = requiredMarkers.find(marker => marker.startsWith('else if(totalGameMins-p.sleepSpotStartedAt>=120)'));
+  const sleepRecoveryRegression = source.replace(sleepRecoveryMarker,'else if(false){');
+  if (!auditRuntime(sleepRecoveryRegression).some(x => x === 'missing sentinel: ' + sleepRecoveryMarker)) {
+    console.error('SELF-TEST FAILED: unreachable sleep recovery removal accepted'); process.exitCode = 1;
+  } else console.log('SELF-TEST PASS: unreachable sleep recovery removal rejected');
 
   const badIdentity = source.replace(/const MY_BUILD\s*=\s*\d+/, 'const MY_BUILD=0');
   if (!auditRuntime(badIdentity).some(x => x.startsWith('build identity mismatch:'))) {
