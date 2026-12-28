@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0557</div>
+<div id="buildNumber">BUILD #0558</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0557 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0558 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3109,10 +3109,10 @@ function npcTick(mins){prof('runEvents',()=>runEvents());separatePeople();
        p.inventory.Stone=(p.inventory.Stone||0)+2;
        p.action='Gathering stone';p.thought='These sharp stones will do.'}
       continue}}}
-   if(p.age>=13&&p.inventory['Stone axe']&&(!hut||hut.stage<3)){
+   if(totalGameMins>=30*1440&&p.age>=13&&p.inventory['Stone axe']&&(!hut||hut.stage<3)){
     const costs=[6,8,8],names=['hut floor','hut walls','hut roof'];
-    if(!hut){const f=campfires[0];
-     {const hs=drySpot((f?f.x:p.x)+150,(f?f.y:p.y)-40);hut={x:hs.x,y:hs.y,stage:0,by:p.name}}
+    if(!hut){const f=campfires[0]||{x:p.x,y:p.y};
+     {const hs=settlementBuildSpot(f.x,f.y,extraHuts,230);hut={x:hs.x,y:hs.y,stage:0,by:p.name}}
      p.thought='We need shelter from rain and snow. I will build a hut here, piece by piece.';
      p.memories.push('Started building a wooden hut at camp')}
     if((p.inventory.Wood||0)>=costs[hut.stage]){
@@ -3142,15 +3142,12 @@ function npcTick(mins){prof('runEvents',()=>runEvents());separatePeople();
       p.inventory.Wood=(p.inventory.Wood||0)+(p.job==='Woodcutter'?8:5);
       if(Math.random()<0.4)p.inventory.Sapling=(p.inventory.Sapling||0)+1}
      continue}}
-   if(p.age>=18&&p.inventory['Stone axe']&&hut&&hut.stage>=3&&
+   if(totalGameMins>=30*1440&&p.age>=18&&p.inventory['Stone axe']&&hut&&hut.stage>=3&&
     people.filter(q=>!q.dead).length>=6&&
     !extraHuts.some(h=>h.by===p.name&&h.stage>=3)&&extraHuts.length<6){
     let nh=extraHuts.find(h=>h.stage<3); // cooperate on oldest site first
     if(!nh&&extraHuts.filter(h=>h.stage<3).length<2){const ang=Math.random()*Math.PI*2;
-     let spot=drySpot(hut.x+Math.cos(ang)*420,hut.y+Math.sin(ang)*320);
-     for(let t2=0;t2<12&&[hut,...extraHuts].some(h2=>h2&&Math.hypot(h2.x-spot.x,h2.y-spot.y)<260);t2++){
-      const a2=Math.random()*Math.PI*2;
-      spot=drySpot(hut.x+Math.cos(a2)*(380+t2*60),hut.y+Math.sin(a2)*(300+t2*50))}
+     let spot=settlementBuildSpot(hut.x,hut.y,[hut,...extraHuts],390);
      nh={x:spot.x,y:spot.y,stage:0,by:p.name,progress:0};
      extraHuts.push(nh);
      p.memories.push('Our family is growing. I will build our own hut nearby.');
@@ -5101,7 +5098,7 @@ function settlementTick(mins){
  mins=settlementAcc;settlementAcc=0;
  window.__settlements=settlements;
  const alive=people.filter(p=>!p.dead).length;
- if(alive>=12&&settlements.length<3&&Math.random()<mins/(1440*90)){
+ if(totalGameMins>=30*1440&&alive>=12&&settlements.length<3&&Math.random()<mins/(1440*90)){
   const founder=people.find(p=>!p.dead&&p.age>=20&&p.partner&&
    p.traits8&&p.traits8.ambition>=6&&!p.settlement);
   if(founder){const ang=Math.random()*Math.PI*2;
@@ -5355,6 +5352,31 @@ function drySpot(x,y){ // never build/place in the pond
  if(Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.35)
   return{x:pond.x-pond.rx-140,y:pond.y+80};
  return{x,y}}
+function settlementBuildSpot(anchorX,anchorY,existing,ring){
+ // Prefer a compact ring around the campfire, outside its working apron,
+ // the board approach, water, world edges, and every existing building.
+ const fire=campfires[0]||{x:anchorX,y:anchorY};
+ const angles=[2.55,3.55,1.55,0.55,4.55,5.55,2.0,4.0,0.9,5.3];
+ const structures=(existing||[]).filter(Boolean);
+ const pointSegmentDistance=(x,y,ax,ay,bx,by)=>{
+  const dx=bx-ax,dy=by-ay,len=dx*dx+dy*dy;
+  const t=len?Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/len)):0;
+  return Math.hypot(x-(ax+t*dx),y-(ay+t*dy))};
+ for(const radius of [ring||230,(ring||230)+70,(ring||230)+140]){
+  for(const angle of angles){
+   const x=anchorX+Math.cos(angle)*radius,y=anchorY+Math.sin(angle)*radius;
+   if(x<150||y<150||x>WORLD.w-150||y>WORLD.h-150)continue;
+   if(Math.hypot(x-fire.x,y-fire.y)<165)continue;
+   if(Math.hypot(x-board.x,y-board.y)<150)continue;
+   if(pointSegmentDistance(x,y,fire.x,fire.y,board.x,board.y)<88)continue;
+   if(Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.35)continue;
+   if(structures.some(h=>Math.hypot(x-h.x,y-h.y)<260))continue;
+   return{x,y}
+  }
+ }
+ return drySpot(Math.max(150,Math.min(WORLD.w-150,anchorX-220)),
+  Math.max(150,Math.min(WORLD.h-150,anchorY+180)))
+}
 function chronicleEvent(text){const year=Math.floor((gameDay-1)/360)+1;
  chronicle.push({year,text});if(chronicle.length>300)chronicle=chronicle.slice(-300)}
 function renderHistory(){ // chronicle was recorded+saved but had no way to read it
@@ -6470,7 +6492,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=557;
+const MY_BUILD=558;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
