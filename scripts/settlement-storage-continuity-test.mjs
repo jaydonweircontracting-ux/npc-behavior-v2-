@@ -35,7 +35,7 @@ try{
   const st={name,x:owner.x,y:owner.y,founder:owner.name,foundedDay:1,
    members:[owner.name,successor.name],mayor:owner.name,
    storage:{Wood:10,Berries:10,Bread:10,Wheat:10},history:['Test settlement founded']};
-  w.settlements.push(st);owner.settlement=name;successor.settlement=name;
+  w.settlements.push(st);window.__settlements=w.settlements;owner.settlement=name;successor.settlement=name;
   owner.x=st.x;owner.y=st.y;successor.x=st.x+20;successor.y=st.y+20;
   owner.inventory={Wood:8,Berries:8,Bread:8,Wheat:8};
   successor.inventory={};
