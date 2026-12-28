@@ -15,9 +15,9 @@ function extractFunction(source,name){
  let brace=source.indexOf('{',start),depth=0,quote='',escape=false,lineComment=false,blockComment=false;
  for(let i=brace;i<source.length;i++){
   const c=source[i],n=source[i+1];
-  if(lineComment){if(c==='\\n')lineComment=false;continue}
+  if(lineComment){if(c==='\n')lineComment=false;continue}
   if(blockComment){if(c==='*'&&n==='/'){blockComment=false;i++}continue}
-  if(quote){if(escape)escape=false;else if(c==='\\\\')escape=true;else if(c===quote)quote='';continue}
+  if(quote){if(escape)escape=false;else if(c==='\\')escape=true;else if(c===quote)quote='';continue}
   if(c==='/'&&n==='/'){lineComment=true;i++;continue}
   if(c==='/'&&n==='*'){blockComment=true;i++;continue}
   if(c==="'"||c==='"'||c==='`'){quote=c;continue}
@@ -113,6 +113,7 @@ const telemetry = `
     })
    }
   }finally{npcTick=oldNpc;killPerson=oldKill}
+  if(!viaUi)saveGame();
   const wallMs=performance.now()-start,state=snapshot(),alive=people.filter(p=>!p.dead);
   return {days,mode,chunk,viaUi,wallMs,daily,deaths,stateHash:hash(state),
    stateSize:JSON.stringify(state).length,
