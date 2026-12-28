@@ -122,9 +122,9 @@ function advanceTime(mins,mode){
  // remainder carries over (and persists in saves) instead of being
  // applied with caller-dependent step sizes.
  simRemainder+=mins;
- let quanta=Math.floor(simRemainder/5);
- if(quanta>0){simRemainder-=quanta*5;
-  while(quanta-->0)drainNeeds(5,mode==='offline'?60:undefined)}
+ let quanta=Math.floor(simRemainder/1);
+ if(quanta>0){simRemainder-=quanta*1;
+  while(quanta-->0)drainNeeds(1,mode==='offline'?60:undefined)}
  window.__simMode='realtime';
  return mins}
 window.__simRemainder=()=>simRemainder;
