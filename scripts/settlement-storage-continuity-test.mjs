@@ -24,12 +24,15 @@ try{
   const w=window.__npc(),adults=w.people.filter(p=>!p.dead&&p.age>=18);
   if(adults.length<4)throw new Error('need four adult NPCs for three-generation succession');
   const owner=adults[0],successor=adults[1],child=adults[2],grandchild=adults[3];
+  let reserveAdults=0;
   for(const p of w.people){if(p===owner||p===successor||p===child||p===grandchild)continue;
    if(p.dead)continue;
    p.settlement=null;p.job=null;p.inventory={};p.food=10;p.water=10;p.hp=10;
    p.partnerId=null;p.formerPartnerId=null;p.childIds=[];p.parentIds=[];
-   if(adults.indexOf(p)>=4&&adults.indexOf(p)<6)p.age=18;
+   if(reserveAdults<2){p.age=Math.max(18,p.age);reserveAdults++}
    else p.age=Math.min(p.age,12)}
+  if(w.people.filter(p=>p&&!p.dead&&p.age>=18).length<6)
+   throw new Error('merchant succession fixture needs six living adults')
   for(const p of [owner,successor,child,grandchild]){
    p.dead=false;p.hp=10;p.food=10;p.water=10;p.age=40;p.partnerId=null;
    p.formerPartnerId=null;p.formerPartnerDeathId=null;p.childIds=[];p.parentIds=[];
