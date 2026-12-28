@@ -72,14 +72,18 @@ const telemetry = `
  };
  const snapshot=()=>{
   const simPeople=clone(people);
-  // Rendering updates animation/label timestamps on NPC objects. Those are
-  // presentation-only and must not make simulation equivalence frame-rate dependent.
-  for(const p of simPeople)for(const key of['_shownAction','_actionAt','_shownMono','_monoAt','_shownSpeech','_speechAt','_px','_py','speechUntil'])delete p[key];
+  // Proven render-only fields: canvas interpolation, animation/speech display
+  // timestamps and bubble expiry. None are read by simulation systems.
+  for(const p of simPeople)for(const key of['_shownAction','_actionAt','_shownMono','_monoAt','_shownSpeech','_speechAt','_px','_py','_rx','_ry','speechUntil'])delete p[key];
+  const simWeather=clone(weather);
+  // weather.intensity is eased only inside the canvas draw loop; weather kind
+  // and temperature remain in the authoritative hash.
+  delete simWeather.intensity;
   return {
   clock:{gameMinutes,gameDay,totalGameMins,simRemainder},
   people:simPeople,animals:clone(animals),trees:clone(trees),rocks:clone(rocks),
   bushes:clone(bushes),crops:clone(crops),flowers:clone(flowers),mines:clone(mines),
-  settlements:clone(settlements),weather:clone(weather),campfires:clone(campfires),
+  settlements:clone(settlements),weather:simWeather,campfires:clone(campfires),
   beds:clone(beds),stockpile:clone(stockpile),hut:clone(hut),extraHuts:clone(extraHuts),
   furnaces:clone(furnaces),minedOre:clone(minedOre),board:clone(board),
   governmentTreasury,chronicle:clone(chronicle),pathWear:clone(pathWear),
