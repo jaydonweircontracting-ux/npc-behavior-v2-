@@ -38,7 +38,10 @@ const peopleAssignNew=" people=s.people;window.__auditLoadTrace.push({stage:'peo
 const bushRestore=" if(s.bushes)s.bushes.forEach((sb,i)=>{if(bushes[i]){bushes[i].berries=!!sb.berries;bushes[i].regrowAt=sb.regrowAt||0;bushes[i].harvests=sb.harvests||0;bushes[i].depleted=!!sb.depleted}});";
 const bushRestoreNew=bushRestore+"window.__auditLoadTrace.push({stage:'bushes-restored',savedBushes:(s.bushes||[]).map((b,i)=>({i,berries:b.berries,regrowAt:b.regrowAt||0,harvests:b.harvests||0,depleted:!!b.depleted})),restoredBushes:bushes.map((b,i)=>({i,berries:b.berries,regrowAt:b.regrowAt||0,harvests:b.harvests||0,depleted:!!b.depleted}))});";
 const tracedHtml=quantumTracedHtml.replace(loadEnter,loadEnterNew).replace(peopleAssign,peopleAssignNew).replace(bushRestore,bushRestoreNew);
-const instrumented=tracedHtml.replace(anchor,'\n'+telemetry+anchor);
+const chronicleEventAnchor='function chronicleEvent(text){const year=Math.floor((gameDay-1)/360)+1;';
+const chronicleEventReplacement='function chronicleEvent(text){window.__auditChronicleEmissions=window.__auditChronicleEmissions||[];window.__auditChronicleEmissions.push({minute:totalGameMins+gameMinutes,insertionOrder:window.__auditChronicleEmissions.length+1,text:String(text),beforeLength:chronicle.length});const year=Math.floor((gameDay-1)/360)+1;';
+const chronicleInstrumented=tracedHtml.replace(chronicleEventAnchor,chronicleEventReplacement);
+const instrumented=chronicleInstrumented.replace(anchor,'\n'+telemetry+anchor);
 const server=createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(instrumented)});
 await new Promise(r=>server.listen(4173,'127.0.0.1',r));
 let browser;
