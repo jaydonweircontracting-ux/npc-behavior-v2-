@@ -7252,10 +7252,15 @@ function animalTick(mins){
  for(const kind of['rabbit','fox','wolf','horse']){
   const count=animals.filter(a=>a.kind===kind&&a.hp>0).length;
   if(count===0||(count===1&&simRandom('animalTick')<mins/1440*1.0)){
-   const anchors=animalWaterAnchors();
-   const anchor=anchors[Math.floor(simRandom('animalTick')*anchors.length)]||pond;
-   const spawn=findWorldSpawn(anchor.x+(simRandom('animalTick')*2-1)*420,
-    anchor.y+(simRandom('animalTick')*2-1)*420,null,null,20);
+   const anchors=animalWaterAnchors(),start=Math.floor(simRandom('animalTick')*anchors.length);
+   let spawn=null;
+   // Try every water anchor before conceding a species recovery. A single
+   // random point can land in water/rock/forest blockage and leave a species
+   // absent for days even though other reachable banks have open ground.
+   for(let n=0;n<anchors.length&&!spawn;n++){
+    const anchor=anchors[(start+n)%anchors.length];
+    spawn=findWorldSpawn(anchor.x,anchor.y,null,null,20);
+   }
    if(spawn){animals.push({kind,...spawn,waterHome:nearestAnimalWaterAnchor(spawn.x,spawn.y),
     hp:kind==='wolf'?12:kind==='fox'?5:kind==='horse'?20:3,
     tx:0,ty:0,food:8,water:8,age:2});
