@@ -788,3 +788,6 @@ Code commit: c25b0a536979838d969c54dceed4373bd4417ab2
 - Existing NPC construction/material/progress rules and visual structure stages are unchanged. This build does not introduce roads or new settlement systems; existing path wear continues to emerge from NPC movement.
 - Exact-source invariant checks: PASS — all three first-month gates, campfire ring placement, family-hut spacing, board-corridor avoidance, pond avoidance, existing-building clearance, and visible/updater build markers (#0558) verified.
 - Verification boundary: source/invariant checks only. No live browser simulation, browser screenshot, Pages deployment, or Muse #0558 acceptance is claimed. Muse should inspect the first month (no houses), then advance beyond day 30 and verify that the first hut sits near the campfire without blocking the fire-to-board approach, and that later family huts are sensibly spaced.
+
+- Deterministic placement fixture: PASS — with the actual campfire (1080,770), board (1160,650), and pond geometry, the first hut candidate resolves to (889.1,898.3). It clears the fire apron (230px), board (380px), fire-to-board approach corridor, pond exclusion, and world bounds. A family-hut candidate resolves 390px from the first hut and also clears the fire and board approach.
+- JavaScript syntax: PASS — both embedded script blocks compile from the committed #0558 source.
