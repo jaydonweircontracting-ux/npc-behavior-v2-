@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0609</div>
+<div id="buildNumber">BUILD #0610</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0609 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0610 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3591,6 +3591,11 @@ function relOf(p,other){ensureSocial(p);
 function driftKindness(p,delta){if(!p.traits)return;
  p.traits.kindness=Math.max(1,Math.min(10,
   (p.traits.kindness||5)+delta))}
+function relationshipReplyContext(r){
+ return{lastTopic:typeof r.lastTopic==='string'?r.lastTopic:'',
+  hostile:(r.tension||0)>=6,
+  acceptance:(r.friendship+r.trust)/4-(r.tension||0)*2};
+}
 function moodLabel(p){return p.mood>=4?'Happy':p.mood>=1?'Content':p.mood<=-4?'Upset':p.mood<=-1?'Low':'Calm'}
 function renderFeelings(p){ensureSocial(p);const b=ensureBrain(p),e=b.emotions;
  const bar=(label,v,color)=>label+' '+Math.round(v*10)/10+'/10<div style="background:#333;height:8px"><div style="background:'+color+';height:8px;width:'+(v*10)+'%"></div></div>';
@@ -3913,7 +3918,8 @@ function buildPlan(a,b){
    say(a,pickLine(a,ra,[firstB+', back again. Where were we?',
     'Oh, '+firstB+' — I was just thinking about what you said.',
     firstB+'. Still thinking about earlier, honestly.']));
-   say(b,ra.lastTopic?'We were talking about '+ra.lastTopic+', '+firstA+'.':
+   const replyContext=relationshipReplyContext(rb);
+   say(b,replyContext.lastTopic?'We were talking about '+replyContext.lastTopic+', '+firstA+'.':
     'Good to see you again so soon, '+firstA+'.')}
   else{ra.lastGreetAt=totalGameMins;
   if(cold)say(a,pickLine(a,ra,[firstB+'.','Oh. It is you, '+firstB+'.',
@@ -4137,7 +4143,8 @@ function buildPlan(a,b){
   say(b,b.known['berry bush']?'I was thinking of looking for food. We could search together.':
    'Nowhere in particular. I\'m still learning this place.');
   say(a,'Then let\'s '+actText2+'. It\'s better with company.')}
- const acceptScore=(ra.friendship+ra.trust)/4+b.traits.sociability+b.traits.kindness-ra.tension*2;
+ const replyContext=relationshipReplyContext(rb);
+ const acceptScore=replyContext.acceptance+b.traits.sociability+b.traits.kindness;
  if(acceptScore>=7||ra.conversations===0){
   say(b,pickLine(b,rb,['Sure, let\'s go together.','I\'d like that. Lead the way, '+firstA+'.',
    'Yes — company sounds good.']));
@@ -4156,7 +4163,7 @@ function buildPlan(a,b){
   say(a,pickLine(a,ra,['I\'m glad we ran into each other, '+firstB+'.',
    'This was nice. We should talk more often.',
    'Take care, '+firstB+'. I\'ll see you soon.']));
-  say(b,ra.tension>=6?'Whatever, '+firstA+'.':
+  say(b,relationshipReplyContext(rb).hostile?'Whatever, '+firstA+'.':
    a.partnerId===b.id?'Love you, '+firstA+'. See you at our spot.':
    b.traits.kindness>=6?'Me too, '+firstA+'. See you soon.':'See you, '+firstA+'.');
  }
