@@ -2265,3 +2265,27 @@ Verification:
 - Build header, menu and `MY_BUILD` re-fetched from `main` and all read #0651.
 
 Limits: extracted helper fixtures and source-contract checks, not a live browser simulation or user-save integration test. Muse must verify actual relationship eligibility, happiness, social pairing, marriage history, multi-generation family/kinship and repeated reloads. No CI/Muse acceptance claimed.
+
+## BUILD #0652 — stale deceased partner references no longer block romance eligibility
+
+Confirmed defect:
+- `normalizeLegacyFamily()` migrated legacy spouse links without checking whether the referenced NPC was dead. A deceased NPC's legacy `partner` name could recreate reciprocal `partnerId` links after death reconciliation.
+- A living survivor could retain a dead partner ID, which excluded them from the LOD singles pool and blocked later remarriage.
+- Dead NPC records could retain a live partner pointer during legacy normalization.
+
+Fix:
+- Dead NPCs are never migrated from legacy spouse names; normalization clears their current `partnerId` and legacy `partner` field.
+- Living NPCs with a missing/dead partner target have the stale current link cleared. When the dead record is available, stable-ID partner history, former-partner metadata and the survivor's death memory are retained exactly once.
+- Legacy name-based migration now resolves only living NPCs and does not overwrite an existing different partner.
+- Existing attraction/relationship records, memories, parent IDs, child IDs and partner history are left intact. Former-partner metadata is not treated as a current partner and does not block the LOD singles pool.
+- No changes to attraction scoring, marriage thresholds, pregnancy, family creation or economy.
+
+Verification:
+- 11/11 executable extracted-function assertions passed: clear survivor's dead partner pointer; preserve stable deceased ID in history; preserve attraction/friendship values; idempotent repeated normalization; remove deceased legacy spouse field; former partner no longer blocks single eligibility; refuse legacy name migration to dead NPC; retain former-partner metadata/history; preserve valid living legacy reciprocal migration; LOD candidates exclude dead/already-partnered NPCs; retain relationship/attraction source data.
+- 3/3 JSON round-trip assertions passed: cleared link and history survive save/reload; multi-generation parent/child lineage survives; repeated post-reload normalization does not restore dead links.
+- Build header, menu label and `MY_BUILD` re-fetched from `main` and all read #0652.
+- No CI statuses reported.
+
+Limits:
+- Tests execute the extracted production normalizer with deterministic fixtures and JSON serialization; they are not a live browser simulation or integration test against a player's existing save.
+- Muse must verify actual LOD romance selection, conversation-based courtship, attraction, remarriage, history display, family-tree lineage and repeated real browser reloads. No Muse acceptance claimed.
