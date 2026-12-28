@@ -1123,3 +1123,15 @@ Implementation:
 - Added `socialPairBuild` profiler bucket and expanded developer benchmark to report 100 social-pair scans and candidate count alongside biome/spatial benchmarks.
 
 Verification: both embedded JavaScript blocks compile; source audit confirms old nested all-pairs loop is removed, local query retains strict distance boundary and candidate ordering, and benchmark/profiler output is wired. Exact candidate equivalence and microbenchmark fixtures still to run. No live browser/deployment claim.
+
+
+## BUILD #0576 — preserve small-population performance
+
+Parent HEAD: 525978fc4adfac38ee4af526f69ffc9936dfec89
+
+The #0575 microbenchmark showed the spatial candidate builder is not worthwhile for very small populations: helper overhead dominated at 6–30 actors, while indexed search improved at 100+ and scaled better beyond that. Added a 64-adult threshold:
+- Fewer than 64 adults: retain the original nested loop exactly, avoiding spatial-index allocation/ordering overhead for the founding camp and small settlements.
+- 64+ adults: use #0575 spatial candidates, restored to original pair order before random scoring.
+- Developer benchmark now measures the production threshold/fallback path, not the indexed helper unconditionally.
+
+Verification: both embedded JavaScript blocks compile; threshold and profiler wiring audited. Equivalence and threshold benchmark rerun required. No live browser/deployment claim.
