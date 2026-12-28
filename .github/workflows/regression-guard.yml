@@ -48,3 +48,6 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Validate real NPC traversal in generated worlds
         run: node scripts/generated-world-movement-test.mjs
+      - name: Run full generated-world wildlife, equivalence and performance audit
+        timeout-minutes: 25
+        run: node scripts/full-world-simulation-test.mjs
