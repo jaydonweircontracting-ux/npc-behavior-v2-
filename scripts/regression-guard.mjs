@@ -105,6 +105,7 @@ const requiredMarkers = [
   'waterHomeValid=homeLand&&findPath(origin.x,origin.y,waterHome.x,waterHome.y).length>0&&',
   "prof('socialTick',()=>socialTick(mins));prof('groupTick',()=>groupTick(mins));prof('waterCollision',()=>people.forEach(waterCollision));",
   'boardTick(mins);societyTick(mins);knowledgeTick(mins);',
+  'if(convos.length<3){',
   'for(let n=0;n<anchors.length&&!spawn;n++){',
   'spawn=findWorldSpawn(anchor.x,anchor.y,null,null,20);',
   ' return null}\nfunction findPath('
