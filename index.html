@@ -41,7 +41,7 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0650</div>
+<div id="buildNumber">BUILD #0651</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
 <div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0650 · A living world</div>
 <button id="menuContinue">Enter World</button>
@@ -6446,6 +6446,42 @@ function eligibleRelatives(p){
   if(isParent||isPartner||isChild||isSibling)
    out.push({q,isParent,isPartner,isChild,isSibling})}
  return out}
+function reconcilePartnerDeath(deceased){
+ if(!deceased||!deceased.id)return false;
+ const formerId=deceased.partnerId||deceased.formerPartnerId||null;
+ const mate=formerId?personById(formerId):null;
+ const addHistory=(person,other)=>{
+  if(!person||!other)return false;
+  person.partnerHistory=Array.isArray(person.partnerHistory)?person.partnerHistory:[];
+  if(person.partnerHistory.some(h=>h&&h.endedByDeathId===deceased.id))return false;
+  person.partnerHistory.push({personId:other.id,name:other.name,
+   endedAt:totalGameMins,reason:'death',endedByDeathId:deceased.id});
+  person.formerPartnerId=other.id;person.formerPartnerName=other.name;
+  return true};
+ let changed=false;
+ if(mate){
+  changed=addHistory(deceased,mate)||changed;
+  if(mate.partnerId===deceased.id){
+   changed=addHistory(mate,deceased)||changed;
+   mate.partnerId=null;
+   if(!mate.memories.some(m=>m==='My partner '+deceased.name+' died.'))
+    mate.memories.push('My partner '+deceased.name+' died.');
+   mate.thought='I have lost my partner, '+deceased.name+'.';
+   refreshTabs(mate);
+   changed=true;
+  }
+ }
+ if(deceased.partnerId){
+  deceased.partnerId=null;changed=true;
+ }
+ if(mate&&mate.partnerId===deceased.id)mate.partnerId=null;
+ if(!Array.isArray(deceased.partnerHistory))deceased.partnerHistory=[];
+ deceased.partnerDeathReconciledIds=Array.isArray(deceased.partnerDeathReconciledIds)?
+  deceased.partnerDeathReconciledIds:[];
+ if(!deceased.partnerDeathReconciledIds.includes(deceased.id))
+  deceased.partnerDeathReconciledIds.push(deceased.id);
+ return changed
+}
 function notifyFamilyOfDeath(p){
  // grief thought for close family handled inside via addThought
  const notified=new Set(Array.isArray(p._deathNotifiedIds)?
@@ -6561,6 +6597,7 @@ function killPerson(p,cause,context){
  convo=convos[0]||null;
  ensureDeathChronicle(p,cause,true);
  notifyFamilyOfDeath(p);
+ reconcilePartnerDeath(p);
  reconcileHutDeath(p);
  reconcileSettlementDeath(p);
  if((window._leaderId&&window._leaderId===p.id)||
@@ -6729,6 +6766,7 @@ function reconcileAllDeaths(){
  // death records are restored. This covers saves captured before a death
  // transfer as well as legacy saves whose loader already cleared ownerId.
  for(const p of people)if(p&&p.dead){
+  reconcilePartnerDeath(p);
   reconcileHutDeath(p);
   reconcileSettlementDeath(p);
   if(merchantShop&&(merchantShop.ownerId===p.id||
@@ -7421,7 +7459,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=650
+const MY_BUILD=651
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
