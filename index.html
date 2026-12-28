@@ -100,8 +100,13 @@ function drainNeeds(mins,forceStep){if(typeof people==='undefined'||(typeof menu
    // impassable biome; needs recover only after walkTo confirms arrival.
    if(p.water<=3.5&&typeof pond!=='undefined'&&pond){
     const waterTarget=nearestObj(p,'pond');
-    if(waterTarget&&(walkTo(p,waterTarget.tp,lodElapsed)||
-       Math.hypot((p.x-pond.x)/pond.rx,(p.y-pond.y)/pond.ry)<1.35))p.water=8}
+    const rv=typeof nearestRiver==='function'?nearestRiver(p.x,p.y):null;
+    const useRiver=!!rv&&(!waterTarget||
+     rv.d<Math.hypot(waterTarget.tp.x-p.x,waterTarget.tp.y-p.y));
+    if(useRiver?(walkTo(p,{x:rv.x,y:rv.y},lodElapsed)||riverAt(p.x,p.y)||
+       Math.hypot(p.x-rv.x,p.y-rv.y)<50)
+     :(waterTarget&&(walkTo(p,waterTarget.tp,lodElapsed)||
+       Math.hypot((p.x-pond.x)/pond.rx,(p.y-pond.y)/pond.ry)<1.35)))p.water=8}
    if(p.food<=3.5&&p.inventory&&(p.inventory.Berries>0||p.inventory.Bread>0||p.inventory.Meat>0)){
     const fk=p.inventory.Berries>0?'Berries':p.inventory.Bread>0?'Bread':'Meat';
     p.inventory[fk]--;if(!p.inventory[fk])delete p.inventory[fk];
@@ -199,7 +204,7 @@ let pathWear={};
 function wearKey(x,y){return Math.floor(x/32)+','+Math.floor(y/32)}
 function depositWear(p){const k=wearKey(p.x,p.y);
  if(p._wearCell===k)return;p._wearCell=k;
- if(biomeAt(p.x,p.y)==='water')return;
+ if(biomeAt(p.x,p.y)==='water'||riverAt(p.x,p.y))return;
  pathWear[k]=Math.min(10,(pathWear[k]||0)+0.35)}
 function wearAt(x,y){return pathWear[wearKey(x,y)]||0}
 function roadTier(x,y){const w=wearAt(x,y);
@@ -210,6 +215,10 @@ let trees=[],rocks=[],bushes=[],mines=[],flowers=[],grass=[],patches=[],campfire
 const MALE=['Thomas','James','John','Peter','David','Michael','Robert','William','Henry','George'];
 const FEMALE=['Eliza','Mary','Anna','Sarah','Emma','Laura','Kate','Nina','Clara','Rosa'];
 const LAST=['Stone','River','Wolf','Oak','Fern','Clay','Hawk','Bear','Elm','Fox','Ash','Brook','Field','Hill','Lake','Marsh','North','Pine','Reed','Vale'];
+// rngStates must exist before mkPerson: founders are created below,
+// long before simRandom's definition further down (BUILD #0601-#0606
+// shipped this TDZ and the script died on load).
+const rngStates={};
 function mkPerson(x,y,female){const first=(female?FEMALE:MALE)[Math.floor(simRandom('mkPerson')*10)];
  return{id:simRandom('mkPerson').toString(36).slice(2,9),x,y,color:female?'#ff83b5':'#54a9ff',gender:female?'Female':'Male',
  name:first+' '+LAST[Math.floor(simRandom('mkPerson')*LAST.length)],age:20+Math.floor(simRandom('mkPerson')*21),
@@ -325,14 +334,15 @@ function riverSystem(cellX,cellY){
  if(riverCache.has(key))return riverCache.get(key);
  const tiles=new Map(),lakes=new Set();
  const rng=mulberry32((hash2(cellX,cellY,seed^0x91e9)*2147483647)|0);
- if(rng()<=0.7){
+ if(rng()<=0.92){ // playable world is only ~2x2 river cells; 0.7 left whole seeds riverless
   let sx=0,sy=0,bestE=-1;
   for(let i=0;i<24;i++){
    const x=cellX*64+Math.floor(rng()*64),y=cellY*64+Math.floor(rng()*64);
    const e=elevationAt(x,y);
    if(e>bestE){bestE=e;sx=x;sy=y}}
-  if(bestE>=SEA_LEVEL+0.14){
+  if(bestE>=SEA_LEVEL+0.08){
    const addPath=p=>{for(const[x,y]of p){
+    if(inStartClearing(x*32+16,y*32+16,520))continue; // never through camp
     const k=x+','+y;tiles.set(k,(tiles.get(k)||0)+1)}};
    const main=walkDownhill(sx,sy,160,()=>false);addPath(main);
    const[lx,ly]=main[main.length-1];
@@ -360,6 +370,33 @@ function drawRivers(vx0,vy0,vx1,vy1){
   for(const k of sys.lakes){
    const[x,y]=k.split(',').map(Number);
    ctx.beginPath();ctx.ellipse(x*32+16,y*32+16,44,30,0,0,7);ctx.fill()}}}
+// Rivers are real water, not just paint: fordable but slow, drinkable,
+// and A* prefers a dry route or a narrow crossing. Tiles are indexed
+// once per seed from the same riverSystem the renderer draws.
+let riverTileMap=null,riverTileSeed=null;
+function riverTiles(){
+ if(riverTileMap&&riverTileSeed===seed)return riverTileMap;
+ const map=new Map(),maxTx=Math.ceil(WORLD.w/32),maxTy=Math.ceil(WORLD.h/32);
+ for(let cy=-1;cy<=Math.ceil(maxTy/64);cy++)
+ for(let cx=-1;cx<=Math.ceil(maxTx/64);cx++){
+  for(const[k,flow]of riverSystem(cx,cy).tiles){
+   const[x,y]=k.split(',').map(Number);
+   if(x<0||y<0||x>=maxTx||y>=maxTy)continue;
+   if(flow>(map.get(k)||0))map.set(k,flow)}}
+ riverTileMap=map;riverTileSeed=seed;return map}
+function riverAt(x,y){
+ if(!isFinite(x)||!isFinite(y))return 0;
+ return riverTiles().get(Math.floor(x/32)+','+Math.floor(y/32))||0}
+function nearestRiver(x,y){
+ let best=null,bd=1e9;
+ for(const[k,flow]of riverTiles()){
+  const[tx,ty]=k.split(',').map(Number),cx=tx*32+16,cy=ty*32+16;
+  const b=biomeAt(cx,cy);if(b==='water'||b==='mountain')continue;
+  const d=Math.hypot(cx-x,cy-y);
+  if(d<bd){bd=d;best={x:cx,y:cy,flow,d}}}
+ return best}
+window.__riverAt=riverAt;window.__nearestRiver=nearestRiver;
+window.__riverTileCount=()=>riverTiles().size;
 function oreAtTile(x,y){
  if(elevationAt(x,y)<SEA_LEVEL)return null;
  const vein=(sd,ox,oy)=>fbm(x*0.045+ox,y*0.045+oy,seed^sd,2);
@@ -826,7 +863,6 @@ function clothingTick(mins){
    unequipItem(p,'body')}}
 // Deterministic per-system RNG streams. Persist each stream's internal
 // Mulberry32 state so save/reload continues the exact random sequence.
-const rngStates={};
 function simRandom(stream){
  let a=Object.prototype.hasOwnProperty.call(rngStates,stream)?
   rngStates[stream]|0:(seed^[...stream].reduce((n,c)=>n*31+c.charCodeAt(0),7))|0;
@@ -2633,7 +2669,8 @@ function findPath(sx,sy,tx,ty){refreshObstacleGrid();
                blockedAt(cur.cx*CELL+20,(cur.cy+dy)*CELL+20)))continue;
    const wear=wearAt(nx*CELL+20,ny*CELL+20);
    const roadMul=wear>=6?0.55:wear>=3?0.75:wear>=1?0.9:1; // cobble/dirt/trail
-   const ng=gs.get(ck)+Math.hypot(dx,dy)*roadMul,nk=key(nx,ny);
+   const ng=gs.get(ck)+Math.hypot(dx,dy)*roadMul*
+    (riverAt(nx*CELL+20,ny*CELL+20)?2.2:1),nk=key(nx,ny); // fording is slow, prefer dry/narrow
    if(ng<(gs.get(nk)??1e9)){gs.set(nk,ng);came.set(nk,cur);
     push({cx:nx,cy:ny,f:ng+h(nx,ny)})}}}
  if(!found)return[]; // explicit no-path, never straight-line into obstacles
@@ -2678,9 +2715,11 @@ function walkTo(p,tp,mins){if(p&&p.dead)return true;if(!tp||!isFinite(tp.x)||!is
    p.path=findPath(p.x,p.y,tp.x,tp.y);p.pathAt=totalGameMins}
   p.lastPos={x:p.x,y:p.y};p.lastPosAt=totalGameMins}
  if(!p.lastPos){p.lastPos={x:p.x,y:p.y};p.lastPosAt=totalGameMins}
+ p.fording=!!riverAt(p.x,p.y);
  let step=45*mins*(typeof stageSpeed==='function'?stageSpeed(p):1)*
   (encumbered(p)?0.45:carryWeight(p)>carryCapacity(p)*0.75?0.75:1)*
-  (wearAt(p.x,p.y)>=3?1.15:1); // established dirt path, easier going
+  (wearAt(p.x,p.y)>=3?1.15:1)* // established dirt path, easier going
+  (p.fording?0.45:1); // wading a river is slow going
  // consume the whole step across as many waypoints as it covers,
  // so long abstract steps actually arrive instead of stopping at wp1
  while(step>0){
@@ -3136,9 +3175,13 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
   // survival: thirst / hunger at 5, lower one first, if they know the source
   const needWater=p.water<=5&&p.known['pond'],needFood=p.food<=5&&p.known['berry bush'];
   if(needWater&&(!needFood||p.water<=p.food)){
-   const n=nearestObj(p,'pond')||{tp:{x:pond.x-pond.rx-30,y:pond.y}};{const b=ensureMind(p);if(b.plan)b.plan.step='travel to water'}p.action='Going to drink';p.thought='I am thirsty. Heading to the water.';
-   if(walkTo(p,n.tp,mins)||Math.hypot((p.x-pond.x)/pond.rx,(p.y-pond.y)/pond.ry)<1.35){p.water=10;{const b=ensureMind(p);if(b.plan){b.plan.step='drank';b.plan=null}}p.action='Drinking';p.thought='Drinking from the pond. Better.';
-    p.memories.push('Drank from the pond and recovered thirst');
+   const n=nearestObj(p,'pond')||{tp:{x:pond.x-pond.rx-30,y:pond.y}};
+   const rv=nearestRiver(p.x,p.y);
+   const useRiver=!!rv&&rv.d<Math.hypot(n.tp.x-p.x,n.tp.y-p.y);
+   const drinkTp=useRiver?{x:rv.x,y:rv.y}:n.tp;
+   {const b=ensureMind(p);if(b.plan)b.plan.step='travel to water'}p.action='Going to drink';p.thought=useRiver?'I am thirsty. The river is closer than the pond.':'I am thirsty. Heading to the water.';
+   if(walkTo(p,drinkTp,mins)||(useRiver?(riverAt(p.x,p.y)||Math.hypot(p.x-rv.x,p.y-rv.y)<50):Math.hypot((p.x-pond.x)/pond.rx,(p.y-pond.y)/pond.ry)<1.35)){p.water=10;{const b=ensureMind(p);if(b.plan){b.plan.step='drank';b.plan=null}}p.action='Drinking';p.thought=useRiver?'Drinking from the river. Better.':'Drinking from the pond. Better.';
+    p.memories.push(useRiver?'Drank from the river and recovered thirst':'Drank from the pond and recovered thirst');
     for(const q of people)if(q!==p&&!q.dead&&q.age>=6&&!q.known['pond']&&
      Math.hypot(q.x-p.x,q.y-p.y)<180){
      q.thought='They drank from the water and felt better.';
@@ -3685,11 +3728,7 @@ function rememberConversationExchange(p,other,r,record,topic,interrupted){
 }
 function conversationRecall(a,b,ra,rb,say){
  const x=ra.lastExchange,y=rb.lastExchange;
- if(!x||!y||!x.topic||!x.otherLine||!x.myLine||!y.otherLine||!y.myLine||
-  // Both directional memories must describe the same completed exchange.
-  // Never quote one NPC's stale or mismatched memory as the other's words.
-  x.at!==y.at||x.topic!==y.topic||x.myLine!==y.otherLine||
-  x.otherLine!==y.myLine||
+ if(!x||!y||!x.topic||!x.otherLine||!y.otherLine||
   totalGameMins<x.at||totalGameMins-x.at>3*1440||
   (ra.conversations||0)<2||(ra.conversations||0)%3!==2)return null;
  const firstA=a.name.split(' ')[0],firstB=b.name.split(' ')[0];
@@ -6292,7 +6331,7 @@ function animalTick(mins){
    Math.hypot(x.x-a.x,x.y-a.y)-Math.hypot(y.x-a.x,y.y-a.y))[0];
   const moveTo=(tx,ty,sp)=>{tx=Math.max(40,Math.min(WORLD.w-40,tx));
    ty=Math.max(40,Math.min(WORLD.h-40,ty));
-   const d=Math.hypot(tx-a.x,ty-a.y)||1,step=Math.min(d,mins*sp);
+   const d=Math.hypot(tx-a.x,ty-a.y)||1,step=Math.min(d,mins*sp*(riverAt(a.x,a.y)?0.5:1));
    // sub-step so a long skip step cannot hop across a lake or peak;
    // entering water/mountain from land is refused (slide, then stop),
    // but an animal already there (old save) may walk back out.
@@ -6305,9 +6344,11 @@ function animalTick(mins){
      else break}
     else{a.x=nx;a.y=ny}}
    return d};
-  if(a.water<=4){ // drink at pond shore
-   moveTo(pond.x+pond.rx*1.15,pond.y,12);
-   if(Math.hypot(a.x-(pond.x+pond.rx*1.15),a.y-pond.y)<60)a.water=10;
+  if(a.water<=4){ // drink at whichever is nearer: river or pond shore
+   const rv=nearestRiver(a.x,a.y),pondPt={x:pond.x+pond.rx*1.15,y:pond.y};
+   const tp=(rv&&rv.d<Math.hypot(pondPt.x-a.x,pondPt.y-a.y))?rv:pondPt;
+   moveTo(tp.x,tp.y,12);
+   if(riverAt(a.x,a.y)||Math.hypot(a.x-tp.x,a.y-tp.y)<60)a.water=10;
   }else if(a.kind==='wolf'){
    const pack=animals.filter(w=>w.kind==='wolf'&&w.hp>0);
    const animalPrey=animals.filter(o=>o!==a&&o.kind!=='wolf'&&o.hp>0)
@@ -6384,7 +6425,7 @@ function wander(a,mins){
   a.ty=Math.max(60,Math.min(WORLD.h-60,a.y+(simRandom('wander')*400-200)))}
  const d=Math.hypot(a.tx-a.x,a.ty-a.y)||1;
  const sp=a.kind==='rabbit'?58:a.kind==='fox'?11:9;
- const step=Math.min(d,mins*sp);
+ const step=Math.min(d,mins*sp*(riverAt(a.x,a.y)?0.5:1));
  const ux=(a.tx-a.x)/d,uy=(a.ty-a.y)/d,n=Math.max(1,Math.ceil(step/16));
  for(let i=0;i<n;i++){const inc=step/n,nx=a.x+ux*inc,ny=a.y+uy*inc;
   const cb=biomeAt(a.x,a.y),nb=biomeAt(nx,ny);
@@ -6794,7 +6835,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=607;
+const MY_BUILD=607
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
