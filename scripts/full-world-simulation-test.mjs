@@ -109,8 +109,8 @@ const telemetry = `
   visit(a,b,'');return out
  };
  window.__runWorld=async(days,mode,chunk,viaUi=false)=>{
-  const total=days*1440,daily=[sample(Math.floor(totalGameMins/1440))],deaths=[];
-  let captured=Math.floor(totalGameMins/1440);
+  const total=days*1440,daily=[sample(Math.floor(totalGameMins/1440))],deaths=[],trace=[];
+  let captured=Math.floor(totalGameMins/1440),lastTraceHour=Math.floor(totalGameMins/60);
   const oldNpc=npcTick,oldKill=killPerson;
   killPerson=function(p,cause,context){
    deaths.push({name:p.name,cause,day:gameDay,minute:totalGameMins,
@@ -121,6 +121,31 @@ const telemetry = `
    oldNpc(mins);
    const day=Math.floor(totalGameMins/1440);
    if(day>captured){captured=day;daily.push(sample(day))}
+   const hour=Math.floor(totalGameMins/60);
+   if(hour>lastTraceHour&&totalGameMins>=20*1440&&totalGameMins<=30*1440){
+    lastTraceHour=hour;
+    const agents=people.map(p=>{
+     const nearestBush=bushes.filter(b=>!b.depleted&&b.berries).reduce((best,b)=>{
+      const d=Math.hypot(p.x-b.x,p.y-b.y);return !best||d<best.d?{d,x:b.x,y:b.y}:best},null);
+     const river=nearestRiver(p.x,p.y);
+     const body=p.brain&&p.brain.body||{};
+     return {id:p.id,name:p.name,dead:!!p.dead,job:p.job,x:+p.x.toFixed(1),y:+p.y.toFixed(1),
+      food:+(p.food||0).toFixed(3),water:+(p.water||0).toFixed(3),hp:+(p.hp||0).toFixed(3),
+      energy:+(body.energy||0).toFixed(3),warmth:+(body.warmth||0).toFixed(3),
+      action:p.action,thought:p.thought,sleeping:!!p.sleeping,sleepSpot:p.sleepSpot||null,
+      inside:!!p.inside,insideHut:p.insideHut||null,pathTarget:p.pathTarget||null,
+      pathLength:p.path&&p.path.length||0,pathBlockedUntil:p.pathBlockedUntil||0,
+      lastPos:p.lastPos||null,lastPosAt:p.lastPosAt||0,
+      inventory:clone(p.inventory||{}),goapFood:clone(p.goapFood||null),
+      brainPlan:clone(p.brain&&p.brain.plan||null),known:Object.keys(p.known||{}),
+      nearestBush:nearestBush?{d:+nearestBush.d.toFixed(1),x:nearestBush.x,y:nearestBush.y}:null,
+      nearestRiver:river?{d:+river.d.toFixed(1),x:river.x,y:river.y}:null};
+    });
+    trace.push({minute:totalGameMins,day:gameDay,hour:Math.floor((totalGameMins%1440)/60),
+     weather:clone(weather),hut:clone(hut),extraHuts:clone(extraHuts),
+     campfires:clone(campfires),pond:clone(pond),bushes:{total:bushes.length,ripe:bushes.filter(b=>!b.depleted&&b.berries).length},
+     agents});
+   }
   };
   const start=performance.now();
   try{
@@ -144,7 +169,7 @@ const telemetry = `
   }finally{npcTick=oldNpc;killPerson=oldKill}
   if(!viaUi)saveGame();
   const wallMs=performance.now()-start,state=snapshot(),alive=people.filter(p=>!p.dead);
-  return {days,mode,chunk,viaUi,wallMs,daily,deaths,stateHash:hash(state),
+  return {days,mode,chunk,viaUi,wallMs,daily,deaths,trace,stateHash:hash(state),
    stateSize:JSON.stringify(state).length,
    end:{clock:state.clock,founders:{total:founderIds.length,alive:founderIds.filter(id=>people.some(p=>p.id===id&&!p.dead)).length,
     dead:founderIds.filter(id=>people.some(p=>p.id===id&&p.dead)).length,
@@ -227,7 +252,7 @@ try{
  const seed42=await second.page.evaluate(()=>window.__runWorld(30,'skip',5,true));
  if(second.errors.length)throw new Error('seed42 browser errors: '+second.errors.join('; '));
  reports.push({kind:'wildlife-seed-42',animal30:stats(seed42,30),
-  fullDaily:seed42.daily,deaths:seed42.deaths,hash:seed42.stateHash,wallMs:seed42.wallMs});
+  fullDaily:seed42.daily,trace:seed42.trace,deaths:seed42.deaths,hash:seed42.stateHash,wallMs:seed42.wallMs});
  // Same seed/state/duration across the actual 5-minute accumulator using
  // 1-minute realtime calls, 5-minute accelerated calls, the UI skip path,
  // and the offline catch-up call-size (60-minute outer chunks).
@@ -252,6 +277,22 @@ try{
    needs:x.end.humans.agents.map(p=>({name:p.name,food:p.food,water:p.water,hp:p.hp,energy:p.energy,warmth:p.warmth}))},
   animals:x.end.animals,resources:x.end.resources,wallMs:x.wallMs})),
   exactFullStateIdentical:eq.every(x=>x.hash===reference)});
+ // Longer complete-state equivalence: repeat the exact four modes for 30 days.
+ const eq30=[];
+ for(const m of modes){
+  const x=await boot(73421);
+  const r=await x.page.evaluate(args=>window.__runWorld(30,args.name,args.chunk,args.ui),m);
+  if(x.errors.length)throw new Error(m.name+' 30-day browser errors: '+x.errors.join('; '));
+  eq30.push({mode:m.name,hash:r.stateHash,state:r.state,end:r.end,wallMs:r.wallMs});
+  await x.context.close();
+ }
+ const ref30=eq30[0].hash;
+ reports.push({kind:'equivalence-seed-73421-30day',modes:eq30.map(x=>({
+  mode:x.mode,hash:x.hash,identical:x.hash===ref30,diffPaths:diffPaths(eq30[0].state,x.state),
+  clock:x.state.clock,humans:{alive:x.end.humans.alive,dead:x.end.humans.dead,
+   needs:x.end.humans.agents.map(p=>({name:p.name,food:p.food,water:p.water,hp:p.hp,energy:p.energy,warmth:p.warmth}))},
+  animals:x.end.animals,resources:x.end.resources,wallMs:x.wallMs})),
+  exactFullStateIdentical:eq30.every(x=>x.hash===ref30)});
  // Performance comparison: same seed and same actual UI skip, old collision
  // scan from immediately before the verified broadphase commit vs current.
  const baseline=await boot(73421,'/baseline');
@@ -264,6 +305,17 @@ try{
  reports.push({kind:'performance-after-broadphase',days:30,wallMs:newPerf.wallMs,hash:newPerf.stateHash,
   speedup:oldPerf.wallMs/newPerf.wallMs,identicalState:oldPerf.stateHash===newPerf.stateHash,
   diffPaths:diffPaths(oldPerf.state,newPerf.state)});
+ // Long-horizon broadphase comparison: 90-day UI skip on both collision paths.
+ const baseline90=await boot(73421,'/baseline');
+ const old90=await baseline90.page.evaluate(()=>window.__runWorld(90,'skip',5,true));
+ if(baseline90.errors.length)throw new Error('90-day baseline browser errors: '+baseline90.errors.join('; '));
+ reports.push({kind:'performance-before-broadphase-90d',days:90,wallMs:old90.wallMs,hash:old90.stateHash});
+ const optimized90=await boot(73421);
+ const new90=await optimized90.page.evaluate(()=>window.__runWorld(90,'skip',5,true));
+ if(optimized90.errors.length)throw new Error('90-day optimized browser errors: '+optimized90.errors.join('; '));
+ reports.push({kind:'performance-after-broadphase-90d',days:90,wallMs:new90.wallMs,hash:new90.stateHash,
+  speedup:old90.wallMs/new90.wallMs,identicalState:old90.stateHash===new90.stateHash,
+  diffPaths:diffPaths(old90.state,new90.state)});
  console.log('FULL GENERATED-WORLD SIMULATION REPORT');
  console.log(JSON.stringify(reports.map(r=>r.kind==='wildlife-seed-73421'?{
   ...r,fullDaily:r.fullDaily.map(x=>({day:x.day,rabbit:x.rabbit,fox:x.fox,wolf:x.wolf,horse:x.horse,
@@ -275,10 +327,16 @@ try{
  if(!wildlifePass)console.error('WILDLIFE STABILITY NOT MET: at least one species reached zero or exceeded its cap.');
  if(!reports.find(r=>r.kind==='equivalence-seed-73421-1day').exactFullStateIdentical)
   console.error('FULL-STATE EQUIVALENCE NOT MET.');
+ if(!reports.find(r=>r.kind==='equivalence-seed-73421-30day').exactFullStateIdentical)
+  console.error('30-DAY FULL-STATE EQUIVALENCE NOT MET.');
  if(!reports.find(r=>r.kind==='performance-after-broadphase').identicalState)
   console.error('BROADPHASE CHANGED THE FULL-WORLD OUTCOME.');
+ if(!reports.find(r=>r.kind==='performance-after-broadphase-90d').identicalState)
+  console.error('90-DAY BROADPHASE CHANGED THE FULL-WORLD OUTCOME.');
  if(!wildlifePass||!reports.find(r=>r.kind==='equivalence-seed-73421-1day').exactFullStateIdentical||
-    !reports.find(r=>r.kind==='performance-after-broadphase').identicalState)process.exitCode=1;
+    !reports.find(r=>r.kind==='equivalence-seed-73421-30day').exactFullStateIdentical||
+    !reports.find(r=>r.kind==='performance-after-broadphase').identicalState||
+    !reports.find(r=>r.kind==='performance-after-broadphase-90d').identicalState)process.exitCode=1;
 }finally{
  if(browser)await browser.close();
  await new Promise(resolve=>server.close(resolve));
