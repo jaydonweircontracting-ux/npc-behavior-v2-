@@ -7,6 +7,7 @@ on:
       - 'index.html'
       - 'scripts/full-world-simulation-test.mjs'
       - '.github/workflows/full-world-core-audit.yml'
+      - '.github/workflows/regression-guard.yml'
   workflow_dispatch:
 
 concurrency:
