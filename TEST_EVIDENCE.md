@@ -569,3 +569,15 @@ Number.isFinite (rejects null/string coercion).
   world stockpile, and chronicle helpers. Full browser storefront rendering,
   actual browser save/reload, pathfinding obstacles, offline progression,
   live Pages deployment, and Muse acceptance are NOT claimed.
+
+
+## BUILD #0545 — Public treasury, tax revenue, and guard payroll
+
+- Settlement leadership now appoints the elected leader as Mayor. A once-per-world-day government tick collects one actual Silver coin from each living non-Mayor citizen with wealth of at least 10 who physically holds a Silver coin. Tax coins transfer into the public treasury; no abstract balance is created.
+- The treasury tracks its Silver coin balance, cumulative tax receipts, cumulative guard wages paid, shortage days, daily idempotency markers, rotation cursor, and a bounded 240-entry ledger. Each tax deposit, wage payment, and wage shortage records day, person, coin delta, resulting balance, and reason.
+- Every living Guard/Soldier aged 13+ is owed one Silver coin per world day. Payroll transfers real Silver coins from the treasury into the guard's inventory. Unfunded wages become per-guard coin arrears; partial payments are recorded, arrears carry forward, and the next daily payroll rotates its starting guard to reduce fixed-order starvation. Treasury exhaustion never creates coins or drives the balance negative.
+- Removed the former mayor-personal tax transfer and guard food/upkeep pseudo-wage branch. Taxes now belong to the settlement, not the Mayor; guard pay is a real inventory transfer. The Settlement panel displays treasury balance, receipts, wages, shortage days, and the latest ledger entries.
+- Save schema advanced to v5. Treasury and ledger persist; load sanitizes balance/counters/day markers and filters malformed ledger rows. Older saves default to an empty treasury.
+- Deterministic treasury harness: PASS — tax deposits transfer exactly one existing Silver coin per eligible citizen; no coin is minted for citizens with no Silver coin; full payroll transfers actual coins; exhausted treasury leaves zero balance and creates arrears; partial payroll preserves unpaid arrears; next-day payroll clears arrears when funded; daily idempotency prevents duplicate collection/pay; rotating order changes the first recipient; ledger balance arithmetic remains conserved.
+- Source checks: build/menu labels #0545, updater build 545, save schema v5, treasury save/load/sanitation, government tick wired into simulation tick, legacy Mayor tax and Guard upkeep branches removed, and Settlement ledger UI present.
+- Verification boundary: deterministic harness validates treasury accounting and payroll rules; JavaScript parse checks are reported separately. Full browser UI interaction, browser save/reload, multi-year economy balance, pathfinding, Pages deployment, and Muse acceptance are not claimed pending independent verification.
