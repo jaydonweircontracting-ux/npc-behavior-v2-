@@ -41,7 +41,7 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0645</div>
+<div id="buildNumber">BUILD #0646</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
 <div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0644 · A living world</div>
 <button id="menuContinue">Enter World</button>
@@ -6768,7 +6768,7 @@ function animalTick(mins){
    const animalPrey=animals.filter(o=>o!==a&&o.kind!=='wolf'&&o.hp>0)
     .sort((x,y)=>Math.hypot(x.x-a.x,x.y-a.y)-Math.hypot(y.x-a.x,y.y-a.y))[0];
    // group of people scares wolves off unless pack outnumbers + starving
-   const bold=pack.length>=2&&near.length<=1&&a.food<=3;
+   const bold=pack.length>=2&&near.length<=1&&a.food<=2.5;
    if(near.length>=2&&!bold){
     moveTo(a.x+(a.x-prey.x),a.y+(a.y-prey.y),16);
    }else if(bold&&prey&&Math.hypot(prey.x-a.x,prey.y-a.y)<500){
@@ -6779,18 +6779,18 @@ function animalTick(mins){
      prey.thought='Wolves! They are surrounding me!';
      if(prey.hp<=0&&!prey.dead){killPerson(prey,'Killed by a wolf pack',{source:'wolf',victimId:prey.id,victimName:prey.name,packSize:pack.length,predatorKind:'wolf',...deathTime()});
       }}
-   }else if(animalPrey&&a.food<=3){
+   }else if(animalPrey&&a.food<=2.5){
     const d=moveTo(animalPrey.x,animalPrey.y,16);
-    if(d<36&&a.huntCooldown<=0){animalPrey.hp-=1.5;a.huntCooldown=180;
-     if(animalPrey.hp<=0){a.food=10;a.huntCooldown=720;
+    if(d<36&&a.huntCooldown<=0){animalPrey.hp-=1.5;a.huntCooldown=360;
+     if(animalPrey.hp<=0){a.food=10;a.huntCooldown=1440;
       chronicleEvent('A wolf killed a '+animalPrey.kind)}}
    }else wander(a,mins);
-  }else if(a.kind==='fox'&&a.food<=3){
+  }else if(a.kind==='fox'&&a.food<=2.5){
    const rabbit=animals.filter(o=>o.kind==='rabbit'&&o.hp>0)
     .sort((x,y)=>Math.hypot(x.x-a.x,x.y-a.y)-Math.hypot(y.x-a.x,y.y-a.y))[0];
    if(rabbit){const d=moveTo(rabbit.x,rabbit.y,16);
-    if(d<32&&a.huntCooldown<=0){rabbit.hp-=1.5;a.huntCooldown=180;
-     if(rabbit.hp<=0){a.food=10;a.huntCooldown=720;
+    if(d<32&&a.huntCooldown<=0){rabbit.hp-=1.5;a.huntCooldown=360;
+     if(rabbit.hp<=0){a.food=10;a.huntCooldown=1440;
       chronicleEvent('A fox killed a rabbit')}}}
    else wander(a,mins);
   }else{
@@ -6823,16 +6823,19 @@ function animalTick(mins){
  const caps={rabbit:28,fox:14,wolf:10,horse:12};
  for(const kind of['rabbit','fox','wolf','horse']){
   const list=animals.filter(a=>a.kind===kind&&a.hp>0);
-  const chance=kind==='rabbit'?0.25:kind==='horse'?0.05:0.08;
-  if(list.length>=2&&list.length<caps[kind]&&
-   simRandom('animalTick')<mins/1440*chance){
-   const mom=list.find(a=>a.food>5&&a.water>5&&(a.age||1)>=1&&
-    (a.reproCooldown||0)<=0);
-   if(mom){const spawn=findWorldSpawn(mom.x+20,mom.y+14,mom,mom,20);
-    if(spawn){mom.reproCooldown=30*1440;animals.push({kind,...spawn,
-     hp:kind==='wolf'?12:kind==='fox'?5:kind==='horse'?20:3,
-     tx:0,ty:0,food:8,water:8,age:0,reproCooldown:0});
-     chronicleEvent('A baby '+kind+' was born')}}}}
+  const rate=kind==='rabbit'?0.25:kind==='fox'?0.10:kind==='wolf'?0.08:0.06;
+  const cooldown=kind==='rabbit'?7:kind==='fox'?14:kind==='wolf'?21:30;
+  const eligible=list.filter(a=>a.food>5&&a.water>5&&(a.age||1)>=1&&
+   (a.reproCooldown||0)<=0);
+  const pressure=Math.min(8,eligible.length);
+  if(list.length>=2&&list.length<caps[kind]&&eligible.length&&
+   simRandom('animalTick')<mins/1440*rate*pressure){
+   const mom=eligible[Math.floor(simRandom('animalTick')*eligible.length)];
+   const spawn=findWorldSpawn(mom.x+20,mom.y+14,mom,mom,20);
+   if(spawn){mom.reproCooldown=cooldown*1440;animals.push({kind,...spawn,
+    hp:kind==='wolf'?12:kind==='fox'?5:kind==='horse'?20:3,
+    tx:0,ty:0,food:8,water:8,age:0,reproCooldown:0});
+    chronicleEvent('A baby '+kind+' was born')}}}
  // last-resort immigration so species never fully die out
  for(const kind of['rabbit','fox','wolf','horse']){
   if(!animals.some(a=>a.kind===kind&&a.hp>0)&&simRandom('animalTick')<mins/1440*0.2){
@@ -7359,7 +7362,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=645
+const MY_BUILD=646
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
