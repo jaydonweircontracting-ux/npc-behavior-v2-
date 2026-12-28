@@ -1257,3 +1257,14 @@ Defect: `familyTick()` already runs the civilization system once under the `civT
 Fix: removed the nested `civTick()` call from `diseaseTick()`; the profiled call in `familyTick()` is now the single owner. No other cadence or system calls changed.
 
 Verification: both embedded JavaScript blocks compile; extracted `diseaseTick()` fixture confirms it no longer invokes civTick while each other contained system tick is called once; source audit confirms exactly one `civTick(mins)` invocation remains, in `familyTick()`. Long-run world-history probability regression and live browser/Muse verification pending.
+
+
+## BUILD #0586 — happiness reads authoritative body needs
+
+Parent HEAD: 61e5eddc90c1d23e999c158dd6457503a0979f12
+
+Defect: `happinessTick()` read `p.energy` and `p.warmth`, but current energy and warmth live in `p.brain.body.energy` and `warmthOf(p)`. As a result, actual exhaustion was treated as zero energy and actual warmth was replaced with a constant fallback of 5. Happiness/loyalty/immigration decisions could ignore real body conditions.
+
+Fix: read energy from `ensureMind(p).body.energy` (safe fallback 10) and warmth from `warmthOf(p)`, then use those authoritative values in the fulfilment score. Partner happiness already uses canonical partnerId from #0583.
+
+Verification: both embedded JavaScript blocks compile. Extracted happinessTick fixture confirms a fully cold/exhausted NPC scores lower than a fully rested/warm NPC using actual body values. Live long-run happiness/loyalty and immigration tests remain pending. No economy changes.
