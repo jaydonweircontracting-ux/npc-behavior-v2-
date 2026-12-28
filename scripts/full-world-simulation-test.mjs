@@ -367,7 +367,22 @@ await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0
 const serverAddress=server.address();
 if(!serverAddress||typeof serverAddress==='string')throw new Error('Full-world audit server failed to bind an ephemeral port');
 const baseUrl='http://127.0.0.1:'+serverAddress.port;
-let browser;
+let browser,resourcesClosing=false;
+async function closeAuditResources(){
+ if(resourcesClosing)return;resourcesClosing=true;
+ try{if(browser)await browser.close()}finally{
+  server.closeAllConnections?.();server.closeIdleConnections?.();
+  if(server.listening)await new Promise(resolve=>server.close(resolve));
+ }
+}
+function handleTermination(signal,exitCode){
+ progress={...progress,stage:'terminated',termination:signal,elapsedWallMs:progress.elapsedWallMs||0};
+ try{durableReport()}catch(error){process.stderr.write('Could not persist termination report: '+String(error)+'\\n')}
+ closeAuditResources().catch(error=>process.stderr.write('Audit cleanup error: '+String(error)+'\\n'))
+  .finally(()=>process.exit(exitCode));
+}
+process.once('SIGTERM',()=>handleTermination('SIGTERM',124));
+process.once('SIGINT',()=>handleTermination('SIGINT',130));
 const persistReports=()=>durableReport();const originalPush=reports.push.bind(reports);reports.push=(...items)=>{const n=originalPush(...items);persistReports();return n};
 async function boot(seed,route='/'){
  const context=await browser.newContext();
@@ -525,8 +540,5 @@ if(selected('broadphase-90d')){
  if(perf)checks.push({criterion:'broadphase-90d',pass:perf.identicalState,beforeMs:reports.find(r=>r.kind==='performance-before-broadphase-90d')?.wallMs,afterMs:perf.wallMs,speedup:perf.speedup,hash:perf.hash,diffPaths:perf.diffPaths,collisionProbe:perf.collisionProbe});
  persistReports();console.log('FULL WORLD CRITERION SUMMARY '+JSON.stringify(checks));if(checks.some(x=>!x.pass))process.exitCode=1;
 }finally{
- try{if(browser)await browser.close()}finally{
-  server.closeAllConnections?.();server.closeIdleConnections?.();
-  if(server.listening)await new Promise(resolve=>server.close(resolve));
- }
+ await closeAuditResources();
 }
