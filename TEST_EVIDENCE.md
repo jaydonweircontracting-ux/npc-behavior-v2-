@@ -2486,3 +2486,28 @@ Limits:
 - Follow-up verification re-fetched `main` and passed **32/32** checks. This includes inline-script compilation; build identity; #0631 survival; #0632 scheduler; #0633–#0655 restoration markers; #0656/#0657 retention; and executable fixtures for hut succession/vacancy, partner-death history, legacy dead-spouse cleanup, parent-lineage validation, leader stable-ID selection, merchant succession, and death-chronicle deduplication.
 - Remaining function-level differences from the #0655 source snapshot are intentionally retained current implementations: `nearestRiver`, `targetPoint`, `walkTo`, `choosePastime`, `preoccupy`, `npcTick`, `goapFoodTick`, `endGroup`, `groupTick`, and `restoreActiveGroup`. These preserve #0631 survival behavior and/or #0656/#0657 work. The `renderFamily` and `renderSaves` UI regions also differ from the snapshot and were not treated as core runtime regressions in this pass; no claim is made that those UI differences were reconciled.
 - No browser automation, localStorage crash injection, generated-world long-run, or live in-world Muse run was executed. GitHub Actions/status and Muse acceptance remain separate verification gates.
+
+
+## BUILD #0659 — prevent stale-snapshot runtime overwrite
+
+### #0655 UI reconciliation
+- Compared the complete `renderFamily()` region (through its close-button bindings) and complete `renderSaves()` region (through its final seed action) against the pre-overwrite #0655 snapshot `652f686c9ad762cbc8c31b52b1390c2d48c1cba1`.
+- Both regions are byte-for-byte identical to #0655. `readSaveSlots()` is also byte-for-byte identical. No UI transplant was necessary or performed; replacing identical code would add risk without restoring behavior.
+
+### Durable regression guard
+- Added `scripts/regression-guard.mjs` (Node.js built-ins only). It checks 21 critical function declarations, 30 behavior sentinels spanning family/save UI, survival, fixed-step timing, recovered-save/offline progression, travel/sleep persistence, scheduler state, death/succession, caregiving, teaching, and group outings. It also checks that HTML header, menu subtitle, and `MY_BUILD` identify the same build.
+- Added `.github/workflows/regression-guard.yml` to run `node scripts/regression-guard.mjs --self-test` on relevant pushes to `main` and pull requests.
+- The self-test removes every occurrence of a required sentinel in a temporary in-memory source string and requires the audit to fail; it also changes `MY_BUILD` to zero and requires the build-identity check to fail.
+- Added `development/INDEX_HTML_EDITING_RULES.md`: never wholesale-replace canonical `index.html` with a stale snapshot; fetch latest main, edit targeted blocks, preserve current fixes, run guard, then re-fetch and verify the commit/blob/build.
+
+### Verification performed in this turn
+- Guard source syntax parsed successfully.
+- Current #0659 runtime passed all **21 function checks + 30 sentinel checks + build identity consistency**.
+- Negative test: deliberately removed required sentinel was rejected.
+- Negative test: mismatched `MY_BUILD` was rejected.
+- `renderFamily()`, `renderSaves()`, and `readSaveSlots()` compared byte-for-byte equal to #0655.
+- Header, menu, and runtime constant all report #0659.
+
+### Not yet verified
+- The workflow was just added/updated; do not claim GitHub Actions passed until a run reports success.
+- No browser/Muse session was available in this turn. Muse must open the cache-busted #0659 page and inspect family tree generations/partner/parent/child display, named save slots, import/export, slot load/delete confirmation, and seed start. Also confirm the guard's CI run is green.
