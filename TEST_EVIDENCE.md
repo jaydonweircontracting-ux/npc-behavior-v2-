@@ -859,3 +859,32 @@ Regression and performance evidence (exact committed drainNeeds and advanceTime 
 Verification boundary:
 - The benchmark executes the exact committed drainNeeds and advanceTime code, actual seeded world resource generation, and actual berry-depletion/regrowth schedule. Its npcTick test stub only advances totalGameMins and regrows depleted bushes. It does NOT execute the full npcTick/brainTick/pathfinding/conversation/family/government/event systems, browser rendering, requestAnimationFrame scheduling, or actual localStorage save cost. The compute timings above are survival-kernel timings, not claimed live game +1 Year wall-clock timings.
 - No live browser +1 Year run, Pages deployment confirmation, screenshot, or Muse #0560 acceptance is claimed. Muse must test #0560 live with fresh worlds and report population/deaths, in-game elapsed time, wall-clock time, save size/save completion, and whether the page remains responsive throughout the year skip.
+
+
+## BUILD #0561 — year-skip hot-path optimization and live profiling
+
+Parent HEAD: 83d034e112095ab6983783c4eaa0282e10843303
+
+Code commits:
+- 13a21009d2881b924f4601038a7620c192337be3 — optimize the 32-pass NPC separation solver without changing its 24 + obstacle-collision + 8 pass sequence; visit spatial-hash buckets directly, avoiding per-NPC neighbour-array allocations and the duplicate distance calculation. Move the existing six-hour brain-decision throttle ahead of repeated mind/personality initialization while preserving migration, merchant, and age-triggered condition checks. Add a dedicated separation profiler sample.
+- 80eda55b52b299212782bc1707c4400eb9e785d6 — add a dedicated diseaseTick profiler sample inside familyTick so Muse can distinguish the disease/needs/society subsystem bundle from the rest of family simulation.
+
+Muse live baseline supplied by Jaydon:
+- #0560 +1 Year: 8/8 alive, two births, approximately 40 seconds headless. Survival is accepted; performance is the outstanding defect.
+- Target: under 10 seconds for the same one-year simulation, with no systems, elapsed-time quanta, life events, survival processing, or simulation outcomes removed or skipped.
+
+Optimization details:
+1. Separation keeps all 24 relaxation passes, obstacle collision for every living NPC, and all 8 final relaxation passes. The spatial grid is still rebuilt each pass because positions change. Only the query path changed: direct cell-bucket traversal preserves cell order, bucket insertion order, pair order, the strict 38px collision threshold, and the same displacement/clamping math. It avoids constructing a temporary neighbour array and avoids the extra Math.hypot in spatialHash.near() before the solver computes the same distance again.
+2. Brain decisions still execute on the original six-hour cadence. Migration travel and merchant behavior remain before the throttle. Age-triggered condition checks still run when an NPC crosses an age-year boundary. For ordinary NPCs, the code now checks the existing brain.lastBrain before repeatedly calling ensureMind and ensurePersonality on every 30-minute skip quantum.
+3. Added separation and diseaseTick profiler buckets to the existing in-game developer profiler. Existing brainTick, familyTick, socialTick, groupTick, runEvents, weather, animal, civ, and farm measurements remain available. This provides the next live bottleneck breakdown rather than guessing at a single dominant system.
+
+Source-level microbenchmark:
+- Compared the exact old and new separation solver logic in V8 with 8 clustered NPCs, 2,000 consecutive separation calls, and obstacle collision stubbed identically in both runs.
+- Old solver: 1,332ms. New direct-bucket solver: 1,086ms. Measured improvement: 18.5% less time (1.23x throughput).
+- Final NPC coordinates were exactly identical between old and new solvers for this fixture. The full 24 + obstacle + 8 pass count was retained.
+- JavaScript syntax: PASS — both embedded script blocks compile after the changes.
+- Source checks: PASS — separation pass counts remain 24 and 8; obstacle collision remains between the two passes; direct bucket traversal is present; brain six-hour cadence remains 360 minutes; migration/merchant branches remain before the throttle; age-condition roll remains; separation and diseaseTick profiler buckets present; two visible #0561 labels and updater MY_BUILD=561 verified.
+
+Verification boundary / next live measurement:
+- The 1,332ms → 1,086ms result is a focused separation microbenchmark, not a full one-year world benchmark. The brain-throttle change has not yet been measured in a live world. No claim is made that #0561 has reached the under-10-second target, preserved the exact #0560 births/deaths under a live year, or passed Muse.
+- Muse must run the same three fresh-world +1 Year workload and report wall-clock time, final population/deaths/births, in-game year elapsed, save completion/size, and profiler totals (especially separation, diseaseTick, brainTick, familyTick, socialTick, and groupTick). Reset profiler before each year run. Compare against the #0560 ~40s baseline. If still above 10s, use the measured hottest subsystem for the next narrow optimization.
