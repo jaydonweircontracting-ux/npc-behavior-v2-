@@ -1704,3 +1704,27 @@ Verification:
 - Six deterministic threshold fixtures passed; includes food and water at threshold, just above threshold, full-energy wake, morning wake, and healthy night sleep continuation.
 
 Limits: source-contract and isolated threshold fixtures. No full browser day/night simulation, no real save/reload test, and no live NPC movement observation. CI and Muse acceptance are not claimed.
+
+
+## BUILD #0615 — hut occupant collision exemption
+
+Parent main HEAD: `7bf4ee2bab24c76240bb6bf062ec8618c9ad416f`.
+
+Confirmed defect: sleep/home entry stores `insideHut` as a coordinate snapshot (`{x,y,by}`), but `obstacleCollision()` exempted an occupant only when `p.insideHut===hh` (object identity). The snapshot is not the live hut object, so collision resolution could treat the NPC's own hut as a solid obstacle during movement/separation and push the occupant out of the structure.
+
+Fix: retain the existing live-reference exemption and additionally exempt a person who is explicitly `inside` when their stored hut coordinates match the hut being checked. This does not exempt a person outside, nor an occupant record pointing at a different hut. The existing door approach and all other obstacle collision remain unchanged. The build marker is #0615. No gathering, economy or new systems added.
+
+Verification:
+- reference exemption retained — PASS
+- coordinate snapshot exemption requires inside flag — PASS
+- sleep stores coordinate snapshot — PASS
+- build identity #0615 — PASS
+- solid collision still pushes outsiders — PASS
+- snapshot occupant exempt — PASS (collision=false)
+- live-reference occupant exempt — PASS (collision=false)
+- outsider in hut footprint blocked — PASS (collision=true)
+- occupant record for another hut blocked — PASS (collision=true)
+- south door approach clear — PASS (collision=false)
+- Five deterministic collision-condition fixtures passed: snapshot occupant, live-reference occupant, outsider in footprint, wrong-hut occupant, and south door approach.
+
+Limits: source-contract checks and isolated collision-condition fixtures. No live browser movement/separation run, no visual inspection of campfire/board gathering, and no save/reload simulation. CI and Muse acceptance are not claimed.
