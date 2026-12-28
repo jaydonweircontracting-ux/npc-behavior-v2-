@@ -34,9 +34,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0530</div>
+<div id="buildNumber">BUILD #0531</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0530</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0531</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -794,7 +794,7 @@ function carryWeight(p){
 function carryCapacity(p){
  const base=18+(p.str||5)*2;
  return Math.round(base*(p.age<6?0.25:p.age<13?0.5:p.age<18?0.8:1))+
-  (p.equipped&&p.equipped.back==='Backpack'?15:0)}
+  (p.equipped&&p.equipped.back==='Backpack'?15:0)+(p.cart?40:0)}
 function encumbered(p){return carryWeight(p)>carryCapacity(p)}
 window.carryWeight=carryWeight;window.carryCapacity=carryCapacity;
 // ---- economy: mined chunks first, coins after multi-community society
@@ -2972,6 +2972,7 @@ function stageSpeed(p){let v={Baby:0,Toddler:.45,Child:.7,Teenager:.9,Adult:1,'M
  if(hasCondition(p,'pain'))v*=0.92;
  if(hasCondition(p,'breathing'))v*=0.94;
  if(p.horse)v*=1.8;
+ if(p.cart)v*=0.9;
  return v}
 function relScore(r){if(!r||!r.met)return 0;
  return Math.max(0,Math.min(10,Math.round(((r.friendship/25)*5+(r.trust/20)*3+
@@ -4012,6 +4013,22 @@ function brainTick(p,mins){
      p.memories.push('Tamed a wild horse');
      chronicleEvent(p.name+' tamed a horse');
      p.speech='You trust me now. We will travel together.'}}}
+  {if(p.horse&&!p.cart&&(stockpile.Wood||0)>=10&&p.age>=18){
+    stockpile.Wood-=10;p.cart=true;
+    p.memories.push('Built a cart for my horse');
+    chronicleEvent(p.name+' built the first horse cart')}}
+  {const day=Math.floor(totalGameMins/1440);
+   if(p.job==='Mayor'&&p._taxDay!==day&&day>0){p._taxDay=day;
+    let tax=0;for(const q of people)if(!q.dead&&q!==p&&wealth(q)>=10&&q.inventory['Silver coin']>0){
+     q.inventory['Silver coin']--;if(!q.inventory['Silver coin'])delete q.inventory['Silver coin'];
+     p.inventory['Silver coin']=(p.inventory['Silver coin']||0)+1;tax++}
+    if(tax){p.memories.push('Collected '+tax+' silver coins in tax');
+     chronicleEvent('Tax collected: '+tax+' silver coins')}}
+   if((p.job==='Guard'||p.job==='Soldier')&&p._upkeepDay!==day){p._upkeepDay=day;
+    if((p.inventory.Bread||0)>0){p.inventory.Bread--;
+     if(!p.inventory.Bread)delete p.inventory.Bread;p.food=Math.min(10,p.food+3)}
+    else if(wealth(p)>=1){/* wage spent on food via merchant */}
+    else p.thought='No pay and no food. Guarding on an empty stomach.'}}
   {const m=ensureMerchant();
    if(m&&p.age>=13){
     // merchant buys surplus berries/bread from neighbours
@@ -4913,7 +4930,7 @@ document.getElementById('savesClose').addEventListener('click',()=>
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
-// ===== central death lifecycle (BUILD #0530) =====
+// ===== central death lifecycle (BUILD #0531) =====
 // One transition owns death: validated killPerson -> immutable record ->
 // exactly-one chronicle entry -> exactly-once family notification.
 // Outcomes: 'invalid' (no mutation), 'already_recorded' (first event wins),
@@ -5703,7 +5720,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=530;
+const MY_BUILD=531;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}

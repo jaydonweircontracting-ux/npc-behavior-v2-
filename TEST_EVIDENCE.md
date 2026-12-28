@@ -445,3 +445,10 @@ inventory in GAME_STUDY. ECON + PASTIME PASS.
 Parent #0529 d0afb2a. 6 wild horses spawn, drawn large brown.
 Adults feed berries to build trust; trust>=3 tames (owner, chronicle,
 memory). Riding speed x1.8. Pastime PASS.
+
+## BUILD #0531 — Carts, tax, militia upkeep
+
+Parent #0530 74852e2. Horse+10 wood builds cart (+40 carry).
+Mayor collects daily silver-coin tax from wealthy. Guards/soldiers
+eat upkeep bread daily (Cossacks lesson). REA third run exit 0.
+ECON + PASTIME PASS.
