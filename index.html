@@ -1731,6 +1731,9 @@ function generate(){
  for(let i=0;i<500;i++){const x=rand()*WORLD.w,y=rand()*WORLD.h;if(!inStartClearing(x,y,630))flowers.push({x,y,c:['#f4df8a','#f5f1e7','#e9a6bd','#b8c9f1'][Math.floor(rand()*4)]})}
  pruneUnreachableResources();
  ensureTownResources();
+ // Keep the complete bush state shape stable before the first save.
+ for(const b of bushes){b.regrowAt=Number.isFinite(b.regrowAt)?b.regrowAt:0;
+  b.harvests=Number.isFinite(b.harvests)?b.harvests:0;b.depleted=!!b.depleted}
 }
  // Guarantee the founding town has reachable food, timber and stone even
  // when seeded scatter leaves its local area sparse or on isolated land.
@@ -7676,6 +7679,9 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  window.__loadedExistingSave=true;
  if((s.schema||1)<SAVE_SCHEMA)s.schema=SAVE_SCHEMA; // migrate legacy saves; absent scheduler/shop fields default safely
  people=s.people;
+ // _wearCell is a derived 32px path-grid coordinate. Rebuild it from the
+ // restored position so the first post-load movement does not deposit wear twice.
+ for(const p of people)p._wearCell=wearKey(p.x,p.y);
  window._leaderId=typeof s.worldLeaderId==='string'?s.worldLeaderId:null;
  window._leader=window._leaderId?
   (people.find(p=>p.id===window._leaderId)||{}).name||null:null;
