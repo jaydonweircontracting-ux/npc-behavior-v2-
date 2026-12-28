@@ -157,7 +157,7 @@ const telemetry = `
 `;
 function instrument(html){
  if(html.split(anchor).length!==2)throw new Error('Could not locate runtime instrumentation point');
- return html.replace(anchor,'\\n'+telemetry+'\\n})();\\n\\nconst MY_BUILD=');
+ return html.replace(anchor,'\n'+telemetry+'\n})();\n\nconst MY_BUILD=');
 }
 function diffPaths(a,b,limit=12){
  const out=[];
