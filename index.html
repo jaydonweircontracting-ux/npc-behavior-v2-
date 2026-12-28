@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0601</div>
+<div id="buildNumber">BUILD #0602</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0601 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0602 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -4098,6 +4098,11 @@ function buildPlan(a,b){
   directionExchange:!!share}}
 function endConvo(interrupted){
  if(!convo)return;const{a,b,plan,record}=convo;
+ // An interrupted exchange is a clean exit, not a completed social reward.
+ // Keep its transcript/memory, but do not award full relationship outcomes,
+ // promises, romance progression or a follow-on group activity.
+ if(interrupted){plan.outcome={...plan.outcome,friend:0,trust:0,tension:0,
+  promise:null,romance:false,group:null}}
  a.speech='';b.speech='';
  const ra=relOf(a,b),rb=relOf(b,a);
  for(const[p,other,r]of[[a,b,ra],[b,a,rb]]){
@@ -4280,7 +4285,7 @@ function socialTickOne(mins,busyActors){
  if(convo){
   if(a.dead||b.dead){a.speech='';b.speech='';convo=null;return}
   const urgent=[a,b].find(p=>!p.dead&&(p.food<=2||p.water<=2));
-  if(urgent&&convo.idx>1&&!convo.interrupting){
+  if(urgent&&!convo.interrupting){
    convo.interrupting=true;
    convo.plan.lines=convo.plan.lines.slice(0,convo.idx);
    convo.plan.lines.push({who:urgent,text:urgent.food<=2?
