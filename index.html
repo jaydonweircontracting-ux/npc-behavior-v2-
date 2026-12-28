@@ -41,7 +41,7 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0641</div>
+<div id="buildNumber">BUILD #0642</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
 <div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0641 · A living world</div>
 <button id="menuContinue">Enter World</button>
@@ -486,13 +486,24 @@ function boardTick(mins){
    p.memories.push('Posted a note on the town board');
    p.thought='I left a note on the board. Maybe someone will see it.'}}}
 // kingdom/society: leader, faith, justice, markets (Long Run port)
-function societyTick(mins){
+function ensureWorldLeader(){
  const adults=people.filter(p=>!p.dead&&p.age>=18);
- if(adults.length>=6&&!window._leader){
-  const lead=adults.reduce((a,b)=>(b.int>a.int?b:a));
-  window._leader=lead.name;lead.job='Mayor';
+ let lead=window._leaderId?
+  adults.find(p=>p.id===window._leaderId)||null:null;
+ if(!lead&&!window._leaderId)
+  lead=adults.find(p=>p.name===window._leader)||
+   adults.find(p=>p.job==='Mayor')||null;
+ if(!lead&&adults.length>=6){
+  lead=adults.reduce((a,b)=>(b.int>a.int?b:a));
+  lead.job='Mayor';
   chronicleEvent(lead.name+' became leader of the settlement');
   lead.memories.push('Became leader and mayor of the settlement')}
+ if(lead){window._leader=lead.name;window._leaderId=lead.id}
+ else{window._leader=null;window._leaderId=null}
+ return lead}
+function societyTick(mins){
+ const adults=people.filter(p=>!p.dead&&p.age>=18);
+ ensureWorldLeader();
  if(adults.length>=10&&simRandom('society')<mins/1440*0.1){
   const a=adults[Math.floor(simRandom('societyTick')*adults.length)],b=adults[Math.floor(simRandom('societyTick')*adults.length)];
   if(a!==b&&(a.inventory['Silver coin']||0)>=3){a.inventory['Silver coin']-=3;if(!a.inventory['Silver coin'])delete a.inventory['Silver coin'];
@@ -6454,6 +6465,10 @@ function killPerson(p,cause,context){
  convo=convos[0]||null;
  ensureDeathChronicle(p,cause,true);
  notifyFamilyOfDeath(p);
+ if((window._leaderId&&window._leaderId===p.id)||
+    (!window._leaderId&&window._leader===p.name)){
+  window._leader=null;window._leaderId=null;
+  ensureWorldLeader()}
  merchantSuccession(p);
  return'recorded'}
 function mapLegacyCause(c){
@@ -7067,7 +7082,7 @@ function buildSaveString(level){
   if(!savedChronicle.some(e=>{const t=e&&e.text?e.text:String(e||'');return t===text}))
    savedChronicle.push({year:p.deathRecord.year||1,text})}
  return JSON.stringify({schema:SAVE_SCHEMA,seed,savedAt:Date.now(),
- rngStates:{...rngStates},people:savePeople,gameMinutes,gameDay,totalGameMins,deathSeq,simRemainder,settlementAcc,convoCooldownUntil,
+ rngStates:{...rngStates},people:savePeople,worldLeaderId:window._leaderId||null,gameMinutes,gameDay,totalGameMins,deathSeq,simRemainder,settlementAcc,convoCooldownUntil,
  conversationLog:conversationLog.slice(level===0?-300:level===1?-100:-30),
  activeConversation:serializeActiveConversation(),
  activeGroup:serializeActiveGroup(),
@@ -7128,6 +7143,9 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  window.__loadedExistingSave=true;
  if((s.schema||1)<SAVE_SCHEMA)s.schema=SAVE_SCHEMA; // migrate legacy saves; absent scheduler/shop fields default safely
  people=s.people;
+ window._leaderId=typeof s.worldLeaderId==='string'?s.worldLeaderId:null;
+ window._leader=window._leaderId?
+  (people.find(p=>p.id===window._leaderId)||{}).name||null:null;
  restoreRngStates(s.rngStates);
  // Restore RNG before migrations: ensureSocial may make seeded decisions.
  people.forEach(p=>{ensureSocial(p);migrateLegacyGold(p)});
@@ -7281,7 +7299,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=641
+const MY_BUILD=642
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
