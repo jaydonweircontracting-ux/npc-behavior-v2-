@@ -489,3 +489,8 @@ walkTo uses actual elapsed mins capped 30 (was hard 360 =
 
 Settlement members empty until each founder independently arrives;
 arrival adds member exactly once + history entry.
+
+## BUILD #0539 — Migration invalid-target outcome
+
+Non-finite migration target clears goal with memory, no false
+arrival/membership.

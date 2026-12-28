@@ -34,9 +34,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0538</div>
+<div id="buildNumber">BUILD #0539</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0538</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0539</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -4016,6 +4016,9 @@ window.__needCurve=needCurve;
 
 function brainTick(p,mins){
  if(p.dead)return;
+ if(p.migrateTo&&(!isFinite(p.migrateTo.x)||!isFinite(p.migrateTo.y))){
+  p.migrateTo=null;p.pendingSettlement=null;
+  p.memories.push('The place I meant to settle does not exist')}
  if(p.migrateTo&&p.food>3&&p.water>3){
   p.action='Travelling to found '+(p.settlement||'a new settlement');
   if(walkTo(p,p.migrateTo,Math.min(mins||30,30))||
@@ -5780,7 +5783,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=538;
+const MY_BUILD=539;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
