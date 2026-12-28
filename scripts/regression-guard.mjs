@@ -94,7 +94,10 @@ const requiredMarkers = [
   'successionResolvedFromId','vacancyRecordedForId','familyAccessIds',
   'child.parentIds','teacher.hp<=0','speaker.hp<=0','speaker.dead||speaker.hp<=0',
   // NPC separation must re-resolve terrain collisions after every relaxation pass.
-  'for(const p of alive)obstacleCollision(p);\n }};\n relax(24);\n relax(8);'
+  'for(const p of alive)obstacleCollision(p);\n }};\n relax(24);\n relax(8);',
+  // Path endpoints must never fall back to a blocked cell after bounded search.
+  'if(!start||!goal)return[]; // no route may start/end in a blocked cell',
+  ' return null}\nfunction findPath('
 ];
 
 export function countDeclaredFunctions(text) {
@@ -205,8 +208,8 @@ if (process.argv.includes('--self-test')) {
   const movementMarker = requiredMarkers[requiredMarkers.length-1];
   const movementRegression = source.replace(movementMarker,'/* terrain correction removed */');
   if (!auditRuntime(movementRegression).some(x => x === 'missing sentinel: ' + movementMarker)) {
-    console.error('SELF-TEST FAILED: separation terrain-collision regression accepted'); process.exitCode = 1;
-  } else console.log('SELF-TEST PASS: missing post-separation terrain correction rejected');
+    console.error('SELF-TEST FAILED: blocked path endpoint regression accepted'); process.exitCode = 1;
+  } else console.log('SELF-TEST PASS: missing blocked-endpoint rejection sentinel rejected');
 
   const badIdentity = source.replace(/const MY_BUILD\s*=\s*\d+/, 'const MY_BUILD=0');
   if (!auditRuntime(badIdentity).some(x => x.startsWith('build identity mismatch:'))) {
