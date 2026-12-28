@@ -1231,3 +1231,18 @@ Fix:
 - Existing canonical partner IDs are preserved. No economy changes.
 
 Verification: both embedded JavaScript blocks compile; source audit confirms remaining legacy spouse-field references are confined to the migration helper, and LOD family logic no longer reads/writes legacy spouse/pregnancy fields. Deterministic legacy-save/pairing/pregnancy fixtures and live browser/Muse verification remain pending.
+
+
+## BUILD #0584 — family state regression fixture results
+
+Parent HEAD: b1fe274e728289557718acacb17d7afec7b70c7b
+Evidence-only commit; no runtime source changes.
+
+Deterministic fixtures extracted from exact #0583 runtime source:
+- Reciprocal legacy spouse-name migration: PASS — two old `partner` names become reciprocal IDs and old fields are removed.
+- Legacy pregnancy migration: PASS — 1,000 remaining minutes at world minute 400,000 becomes `pregnantUntil=401000` and elapsed `pregnantSince=12200`; old countdown removed.
+- Canonical ID precedence: PASS — existing partnerId is preserved, missing reciprocal link repaired, conflicting legacy name field discarded.
+- LOD pairing: PASS — eligible unrelated adults form reciprocal partnerId links and reciprocal relationship records; no legacy spouse field is created.
+- Both embedded JavaScript blocks compile; source audit shows LOD has no separate pregnancy countdown and all remaining `p.partner` references are migration-only.
+
+Helper fixtures do not replace full simulation/browser testing. Long-run relationship, pregnancy, birth, death and save/load tests remain pending. No economy changes.
