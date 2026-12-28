@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0635</div>
+<div id="buildNumber">BUILD #0636</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0628 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0636 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -5647,7 +5647,8 @@ function settlementTick(mins){
  const alive=people.filter(p=>!p.dead).length;
  if(totalGameMins>=30*1440&&alive>=12&&settlements.length<3&&simRandom('settlementTick')<mins/(1440*90)){
   const founder=people.find(p=>!p.dead&&p.age>=20&&p.partnerId&&
-   p.traits8&&p.traits8.ambition>=6&&!p.settlement);
+   p.traits8&&p.traits8.ambition>=6&&!p.settlement&&
+    !p.pendingSettlement&&!p.migrateTo);
   if(founder){const ang=simRandom('settlementTick')*Math.PI*2;
    const sx=Math.max(300,Math.min(4100,(hut?hut.x:1100)+Math.cos(ang)*1400));
    const sy=Math.max(300,Math.min(2700,(hut?hut.y:760)+Math.sin(ang)*1000));
@@ -7203,7 +7204,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=635
+const MY_BUILD=636
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
