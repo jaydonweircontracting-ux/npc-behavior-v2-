@@ -18,6 +18,7 @@ on:
       - 'scripts/regression-guard.mjs'
       - 'scripts/movement-separation-test.mjs'
       - 'scripts/movement-pathfinding-test.mjs'
+      - 'scripts/generated-world-movement-test.mjs'
       - 'development/INDEX_HTML_EDITING_RULES.md'
       - 'development/INDEX_HTML_CHANGE_OVERRIDE.md'
       - '.github/workflows/regression-guard.yml'
