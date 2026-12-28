@@ -1246,3 +1246,14 @@ Deterministic fixtures extracted from exact #0583 runtime source:
 - Both embedded JavaScript blocks compile; source audit shows LOD has no separate pregnancy countdown and all remaining `p.partner` references are migration-only.
 
 Helper fixtures do not replace full simulation/browser testing. Long-run relationship, pregnancy, birth, death and save/load tests remain pending. No economy changes.
+
+
+## BUILD #0585 — remove duplicate civilization simulation tick
+
+Parent HEAD: efa16df550376023452c2a1adc4a37dee2cf4591
+
+Defect: `familyTick()` already runs the civilization system once under the `civTick` profiler, but `diseaseTick()` also called `civTick()` at its entry. Every simulation quantum therefore ran the civilization population/decline logic twice. The duplicate could double the probability of low-population knowledge-loss events and duplicated memory/chronicle effects.
+
+Fix: removed the nested `civTick()` call from `diseaseTick()`; the profiled call in `familyTick()` is now the single owner. No other cadence or system calls changed.
+
+Verification: both embedded JavaScript blocks compile; extracted `diseaseTick()` fixture confirms it no longer invokes civTick while each other contained system tick is called once; source audit confirms exactly one `civTick(mins)` invocation remains, in `familyTick()`. Long-run world-history probability regression and live browser/Muse verification pending.
