@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0661</div>
+<div id="buildNumber">BUILD #0662</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0661 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0662 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -367,13 +367,30 @@ function riverAt(x,y){
  if(!isFinite(x)||!isFinite(y))return 0;
  return riverTiles().get(Math.floor(x/32)+','+Math.floor(y/32))||0}
 function nearestRiver(x,y){
- let best=null,bd=1e9;
- for(const[k,flow]of riverTiles()){
-  const[tx,ty]=k.split(',').map(Number),cx=tx*32+16,cy=ty*32+16;
-  const b=biomeAt(cx,cy);if(b==='water'||b==='mountain')continue;
-  const d=Math.hypot(cx-x,cy-y);
-  if(d<bd){bd=d;best={x:cx,y:cy,flow,d}}}
- return best}
+ const tiles=riverTiles(),candidates=[];
+ for(const[k,flow]of tiles){
+  const[tx,ty]=k.split(',').map(Number);
+  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+   const rx=tx+dx,ry=ty+dy;
+   if(tiles.has(rx+','+ry))continue;
+   const wx=rx*32+16,wy=ry*32+16,b=biomeAt(wx,wy);
+   if(b==='water'||b==='mountain')continue;
+   const gx=Math.floor(wx/CELL),gy=Math.floor(wy/CELL);
+   if(gx<0||gy<0||gx>=GW||gy>=GH)continue;
+   const px=gx*CELL+CELL/2,py=gy*CELL+CELL/2;
+   if(blockedAt(px,py)||riverAt(px,py))continue;
+   const d=Math.hypot(px-x,py-y);
+   if(d>30&&gx===Math.floor(x/CELL)&&gy===Math.floor(y/CELL))continue;
+   candidates.push({x:px,y:py,flow,d});
+  }
+ }
+ candidates.sort((a,b)=>a.d-b.d);
+ for(const c of candidates.slice(0,16)){
+  const path=findPath(x,y,c.x,c.y),last=path[path.length-1];
+  if(path.length&&last&&Math.hypot(last.x-c.x,last.y-c.y)<=30&&
+     (Math.hypot(last.x-x,last.y-y)>12||c.d<=30)&&lineClear(last.x,last.y,c.x,c.y))return c;
+ }
+ return null}
 window.__riverAt=riverAt;window.__nearestRiver=nearestRiver;
 window.__riverTileCount=()=>riverTiles().size;
 function oreAtTile(x,y){
@@ -2701,7 +2718,21 @@ function objsOf(k){
  if(k==='flower')return flowers.map(o=>({k,x:o.x,y:o.y,o}));
  return[]}
 function targetPoint(p,t){
- if(t.pond){const a=Math.atan2(p.y-pond.y,p.x-pond.x),shore=1.12;return{x:pond.x+Math.cos(a)*pond.rx*shore,y:pond.y+Math.sin(a)*pond.ry*shore}}
+ if(t.pond){
+  const dx=(p.x-pond.x)/pond.rx,dy=(p.y-pond.y)/pond.ry,d=Math.hypot(dx,dy)||1;
+  const sx=Math.floor(p.x/CELL),sy=Math.floor(p.y/CELL);
+  for(let shore=Math.max(1.25,Math.min(d,1.7));shore<=2.4;shore+=0.08){
+   const raw={x:pond.x+dx/d*pond.rx*shore,y:pond.y+dy/d*pond.ry*shore};
+   const cx=Math.floor(raw.x/CELL),cy=Math.floor(raw.y/CELL);
+   if(cx<0||cy<0||cx>=GW||cy>=GH)continue;
+   const pt={x:cx*CELL+CELL/2,y:cy*CELL+CELL/2},b=biomeAt(pt.x,pt.y);
+   const edge=Math.hypot((pt.x-pond.x)/pond.rx,(pt.y-pond.y)/pond.ry);
+   if(edge<1.12||b==='water'||b==='mountain'||blockedAt(pt.x,pt.y))continue;
+   if(cx===sx&&cy===sy&&Math.hypot(pt.x-p.x,pt.y-p.y)>30)continue;
+   return pt;
+  }
+  return null
+ }
  const size=t.o?t.o.s:t.s;
  const radius=t.k==='tree'&&t.o?Math.max(40,22*(size||1)+18):
   t.k==='rock'&&t.o?Math.max(36,(size||10)+18):
@@ -6850,7 +6881,7 @@ function renderDeath(p){
   '<br><br><b>Last moments:</b><br>'+
   (d.moments.length?d.moments.join('<br>'):'—')}
 function spawnAnimals(){
- if(animals.length)return;
+ if(animals.length||totalGameMins>5)return;
  const wildPoint=minRadius=>{
   const valid=(x,y)=>Math.hypot(x-1100,y-770)>=minRadius&&
    spawnGroundClear(x,y,null,20);
@@ -7006,9 +7037,10 @@ function animalTick(mins){
     hp:kind==='wolf'?12:kind==='fox'?5:kind==='horse'?20:3,
     tx:0,ty:0,food:8,water:8,age:0,reproCooldown:0});
     chronicleEvent('A baby '+kind+' was born')}}}
- // last-resort immigration so species never fully die out
+ // restore a breeding pair at low population; caps still bound growth
  for(const kind of['rabbit','fox','wolf','horse']){
-  if(!animals.some(a=>a.kind===kind&&a.hp>0)&&simRandom('animalTick')<mins/1440*0.2){
+  const count=animals.filter(a=>a.kind===kind&&a.hp>0).length;
+  if(count<2&&simRandom('animalTick')<mins/1440*0.5){
    const origin=campfires[0]||{x:1100,y:770};
    const spawn=findWorldSpawn(100+simRandom('animalTick')*2000,
     100+simRandom('animalTick')*1300,origin,null,20);
@@ -7533,7 +7565,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=661
+const MY_BUILD=662
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
