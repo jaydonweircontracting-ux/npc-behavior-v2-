@@ -189,5 +189,29 @@ if(sealedFixture.find(100,420,700,420).length!==0)
   throw new Error('sealed destination: A* returned a route into an enclosed region');
 checks++;
 
+// The 60-minute stuck-recovery branch must canonicalize an empty A* route
+// before movement continues into the next path-exhaustion/replan branch.
+const walkSource=extract('walkTo','refreshTabs');
+let stuckRepathCalls=0;
+const stuckPerson={x:100,y:100,dead:false,hp:100,
+ path:[{x:120,y:100}],pathTarget:{x:500,y:500},pathAt:0,
+ lastPos:{x:100,y:100},lastPosAt:0,pathBlockedUntil:0};
+const walkTo=new Function('WORLD','atApproach','lineClear','totalGameMins',
+ 'findPath','stageSpeed','encumbered','carryWeight','carryCapacity','wearAt',
+ 'riverAt','biomeAt','obstacleCollision','depositWear',
+ walkSource+'\\nreturn walkTo;')(
+ {w:800,h:800},()=>false,()=>true,60,
+ ()=>{
+  stuckRepathCalls++;
+  if(stuckRepathCalls===2&&stuckPerson.path!==null)
+   throw new Error('stuck recovery carried path [] into the next movement branch');
+  return [];
+ },()=>1,()=>false,()=>0,()=>10,()=>0,()=>false,()=>'grass',()=>{},()=>{});
+const stuckResult=walkTo(stuckPerson,{x:500,y:500},1);
+if(stuckResult||stuckPerson.path!==null||stuckRepathCalls!==2)
+ throw new Error('empty stuck-repath route was not normalized in movement: '+JSON.stringify({
+  stuckResult,path:stuckPerson.path,stuckRepathCalls}));
+checks++;
+
 console.log('MOVEMENT PATH ENDPOINT PASS: ' + checks +
   ' checks; blocked endpoint rejection, direct routes, narrow corridors, water avoidance, hut doorway reachability and sealed-region failure preserved.');
