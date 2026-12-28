@@ -512,3 +512,29 @@ Number.isFinite (rejects null/string coercion).
 - Transcript verdict now includes both `sameSpeakerConsecutive` and `shortConversations` as FAIL conditions, in addition to the existing empty-line, non-participant, duplicate-consecutive, monologue and unique-line checks. Fewer than three conversations remains INSUFFICIENT DATA.
 - Source-level verification: save payload contains `settlementAcc`; load restores finite values and applies the legacy default; verdict predicate references both counters. JavaScript syntax and runtime round-trip scenarios require independent headless verification by Muse before acceptance.
 - Not claimed here: browser-executed save/reload tests, transcript fixture tests, phone testing, or Pages deployment verification.
+
+## BUILD #0543 — Physical GOAP food executor
+
+- GOAP food preconditions now distinguish a live berry source and an
+  affordable food-holding seller. The planner chooses purchase before
+  gathering when both are available because purchase has lower action cost.
+- Adult hunger now runs through a physical executor: travel to seller or
+  berry bush, transfer actual stock or deplete the bush, add inventory,
+  consume a real carried serving, restore food, and clear the plan.
+  A completed travel step alone never satisfies the food goal.
+- Failed/missing seller, depleted bush, rejected trade, and stalled travel
+  invalidate the current target and schedule a retry/replan. A failed
+  purchase can select gathering on the next plan. Gathering targets use
+  stable world coordinates so an in-progress plan can resume after JSON
+  save/load; runtime object identity is not required.
+- Deterministic isolated executor harness: PASS — 10 scenarios covering
+  gather-plan selection, multi-tick movement, gather target save/load
+  continuation, bush depletion, +2 inventory, eating/+5 food/plan clear,
+  affordable purchase selection, seller stock transfer, purchase/eat,
+  missing seller failure, and failure-driven switch to gathering.
+- Both embedded JavaScript script blocks compile using Function constructor.
+- Verification boundary: these are isolated executor tests with mocked
+  movement/trade/world helpers plus source syntax checks. Full browser
+  integration, real pathfinding/obstacle scenarios, actual browser save
+  round-trip, long-skip survival benchmark, device FPS, Pages deployment,
+  and Muse acceptance are NOT claimed; require independent Muse run.
