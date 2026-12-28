@@ -41,7 +41,7 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0681</div>
+<div id="buildNumber">BUILD #0682</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
 <div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0681 · A living world</div>
 <button id="menuContinue">Enter World</button>
@@ -5618,7 +5618,10 @@ function brainTick(p,mins){
     p.pendingSettlement=null}
    p.memories.push('I arrived and settled here');p.migrateTo=null}
   return}
- if(p.job==='Merchant'&&merchantShop&&merchantShop.ownerId===p.id){
+ const merchantNeedsSurvival=p.food<=7||p.water<=6||
+  (p.brain&&p.brain.body&&p.brain.body.energy<=3)||warmthOf(p)<=3;
+ if(p.job==='Merchant'&&merchantShop&&merchantShop.ownerId===p.id&&
+    !merchantNeedsSurvival){
   const stand={x:merchantShop.x+25,y:merchantShop.y+18};
   if(Math.hypot(p.x-stand.x,p.y-stand.y)>55){
    p.action='Returning to '+merchantShop.name;walkTo(p,stand,Math.min(mins||5,30))}
@@ -7817,7 +7820,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=681
+const MY_BUILD=682
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
