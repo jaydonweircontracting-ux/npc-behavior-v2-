@@ -6,6 +6,7 @@ on:
     paths:
       - 'index.html'
       - 'scripts/regression-guard.mjs'
+      - 'scripts/movement-separation-test.mjs'
       - 'development/INDEX_HTML_EDITING_RULES.md'
       - 'development/INDEX_HTML_CHANGE_OVERRIDE.md'
       - '.github/workflows/regression-guard.yml'
@@ -32,3 +33,5 @@ jobs:
           node-version: 22
       - name: Check critical runtime sentinels and build identity
         run: node scripts/regression-guard.mjs --self-test
+      - name: Test NPC separation against terrain collisions
+        run: node scripts/movement-separation-test.mjs
