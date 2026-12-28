@@ -275,6 +275,10 @@ const telemetry = `
      };requestAnimationFrame(slice)
     })
    }
+  }catch(error){
+   progress={...progress,stage:'failed',failure:{message:String(error?.message||error),stack:String(error?.stack||'')},
+    elapsedWallMs:Date.now()-auditStartedAt,advanceCalls,quantumCount,lastGameMinute:totalGameMins};
+   persistProgress(progress);throw error;
   }finally{npcTick=oldNpc;killPerson=oldKill;advanceTime=oldAdvance;collisionProbeEnabled=false}
   if(!viaUi)saveGame();
   const wallMs=performance.now()-start,state=snapshot(),alive=people.filter(p=>!p.dead);
