@@ -1915,3 +1915,26 @@ Verification:
 - Runtime function syntax/execution passed through the isolated fixture harness.
 
 Limits: no real browser localStorage save/reload using an old-world fixture, no end-to-end position/needs/inventory/relationship matrix, no quota-pressure run, and no Muse verification. CI status and live Pages deployment are not claimed.
+
+
+## BUILD #0630 — prevent opening formation from overwriting saved positions
+
+Parent main HEAD: `2ba398b1599cde8f52ac52a8d9c99b2f762550a3`. Runtime fix: `732765eb3c4b966e454c271bbbb3470de3d4d512`.
+
+Confirmed defect: after `generate();loadGame();`, the opening formation migration ran whenever the world had six living founders, day 1 and zero elapsed game minutes. It did not distinguish a fresh world from a loaded save. Therefore, a saved six-founder day-one world could have every saved NPC position overwritten with the default camp formation on reload.
+
+Fix:
+- Set `window.__loadedExistingSave=true` only after a valid saved world is accepted by `loadGame()`.
+- Gate the one-time opening formation with `!window.__loadedExistingSave`.
+- Fresh-world opening placement is unchanged. Loaded NPC coordinates are left as restored.
+- No movement, needs, inventory or gameplay mechanics changed. Runtime identity BUILD #0630.
+
+Verification:
+- 3/3 executable predicate fixtures passed:
+  - Fresh six-founder day-one world still receives opening formation.
+  - Loaded six-founder day-one world does not receive formation override.
+  - Non-pristine world does not receive formation override.
+- Re-fetched `index.html` from main and verified the load flag is set after valid-save validation, the formation guard checks it, and `MY_BUILD=630`.
+- Save payload continues serializing the full NPC records (`people:savePeople`); ordinary NPC fields including position, needs and inventory are retained in the person object by the existing serializer. No changes to those fields were made.
+
+Limits: no live browser save/reload with a moved six-founder day-one world, no full position/needs/inventory round-trip matrix, no quota stress test, and no Muse verification. CI status and live Pages deployment are not claimed.
