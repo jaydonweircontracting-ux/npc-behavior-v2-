@@ -41,7 +41,7 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0639</div>
+<div id="buildNumber">BUILD #0640</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
 <div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0639 · A living world</div>
 <button id="menuContinue">Enter World</button>
@@ -6425,6 +6425,20 @@ function killPerson(p,cause,context){
  p._deathCause=cause;p._deathContext=record.context;
  p.speech='';p.action='Dead';p.path=null;p.pathTarget=null;p.pathAt=0;
  p.pathBlockedUntil=0;p.goapFood=null;p.fireTask=null;p.sleeping=false;p.sleepSpot=null;
+ // Death is a task boundary: remove outgoing work and every live participant
+ // reference before the next tick or an immediate save can observe stale IDs.
+ p.carriedBy=null;p.pastime=null;p.migrateTo=null;p.pendingSettlement=null;
+ for(const q of people){if(!q||q===p||q.dead)continue;
+  if(q.carriedBy===p.id){
+   q.carriedBy=null;
+   if(q.age<3)q.action='Lying where placed';
+   q.path=null;q.pathTarget=null;q.pathAt=0;q.pathBlockedUntil=0;
+   q.thought='I need to stay here safely.'}
+  if(q.pastime&&String(q.pastime.targetId)===String(p.id)){
+   q.pastime=null;q.path=null;q.pathTarget=null;q.pathAt=0;
+   q.pathBlockedUntil=0;q.action='Idle';q.speech='';
+   q.thought='I cannot continue that task now.'}
+ }
  if(group&&(group.a===p||group.b===p)){
   const survivor=group.a===p?group.b:group.a;group=null;
   if(survivor&&!survivor.dead){survivor.speech='';survivor.action='Idle';
@@ -7267,7 +7281,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=639
+const MY_BUILD=640
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
