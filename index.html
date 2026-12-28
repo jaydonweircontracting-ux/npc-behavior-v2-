@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0654</div>
+<div id="buildNumber">BUILD #0655</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0654 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0655 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -2902,6 +2902,13 @@ function obstacleCollision(p){
   if(d<r&&d>0){p.x=t.x+(p.x-t.x)/d*r;p.y=t.y+(p.y-t.y)/d*r}}
  for(const r0 of rocks){if(r0.depleted)continue;const d=Math.hypot(p.x-r0.x,p.y-r0.y),r=r0.s+6;
   if(d<r&&d>0){p.x=r0.x+(p.x-r0.x)/d*r;p.y=r0.y+(p.y-r0.y)/d*r}}}
+// Family care requires a live child->parent lineage edge. This is the
+// authoritative link for caregiving; names and stale childIds alone are not.
+function isLivingParentOf(parent,child){
+ return!!parent&&!!child&&!parent.dead&&!child.dead&&
+  parent.hp>0&&child.hp>0&&parent.id!=null&&child.id!=null&&
+  Array.isArray(child.parentIds)&&
+  child.parentIds.some(id=>String(id)===String(parent.id))}
 function atApproach(p,tp,radius){
  return!!p&&!p.dead&&p.hp>0&&!!tp&&Number.isFinite(tp.x)&&Number.isFinite(tp.y)&&
   Math.hypot(tp.x-p.x,tp.y-p.y)<=(radius==null?30:radius)&&
@@ -6006,10 +6013,12 @@ function familyTick(mins){prof('diseaseTick',()=>diseaseTick(mins));
      partner.memories.push(p.name+' is pregnant with our child')}}}
   // babies cannot move themselves: parents pick them up and place them down
   if(p.age<3){
-   const parents=(p.parentIds||[]).map(personById).filter(q=>q&&!q.dead);
-   const mother=parents.find(q=>q.gender==='Female');
+   const parents=(p.parentIds||[]).map(personById)
+    .filter(q=>isLivingParentOf(q,p));
+   const caregiver=parents.slice().sort((a,b)=>
+    Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]||null;
    const carrier=p.carriedBy?personById(p.carriedBy):null;
-   if(carrier&&!carrier.dead){
+   if(isLivingParentOf(carrier,p)){
     p.x=carrier.x+16;p.y=carrier.y+12;
     const resting=/Resting|Sleeping|Talking|Eating|Drinking|settled/i.test(carrier.action||'');
     if(resting){p.carriedBy=null;
@@ -6018,8 +6027,7 @@ function familyTick(mins){prof('diseaseTick',()=>diseaseTick(mins));
      p.x=carrier.x+30;p.y=carrier.y+20}
    }else{
     p.carriedBy=null;
-    const near=parents.sort((x,y)=>Math.hypot(x.x-p.x,x.y-p.y)-
-     Math.hypot(y.x-p.x,y.y-p.y))[0];
+    const near=caregiver;
     if(near){
      const moving=/Walking|Going|Heading|Exploring|Collecting|Gathering|Bringing|Cupping|Seeking|Finding/i
       .test(near.action||'');
@@ -6029,14 +6037,15 @@ function familyTick(mins){prof('diseaseTick',()=>diseaseTick(mins));
       near.thought='Picked up '+p.name.split(' ')[0]+' to bring them with me.'}
      else if(d>=70&&(p.food<=5||p.water<=5)){
       near.thought='I hear '+p.name.split(' ')[0]+' crying. I need to get to them.'}}}
-   if(mother&&(p.food<=6||p.water<=6)&&mother.food>5&&mother.water>5&&
-    atApproach(mother,{x:p.x+25,y:p.y},30)){
+   if(caregiver&&(p.food<=6||p.water<=6)&&caregiver.food>5&&caregiver.water>5&&
+    atApproach(caregiver,{x:p.x+25,y:p.y},30)){
     p.food=Math.min(10,p.food+4);p.water=Math.min(10,p.water+4);
-    mother.food=Math.max(0,mother.food-0.5);mother.water=Math.max(0,mother.water-0.5)}}
+    caregiver.food=Math.max(0,caregiver.food-0.5);
+    caregiver.water=Math.max(0,caregiver.water-0.5)}}
   // parents feed hungry young children
   if(p.age>=18)for(const cid of(p.childIds||[])){
    const c=personById(cid);
-   if(c&&!c.dead&&c.age<13&&c.food<=5&&p.food>5&&p.water>5&&(p.inventory.Berries||0)>0&&
+   if(isLivingParentOf(p,c)&&c.age<13&&c.food<=5&&p.food>5&&p.water>5&&(p.inventory.Berries||0)>0&&
     atApproach(p,{x:c.x+25,y:c.y},30)){
     p.inventory.Berries--;if(!p.inventory.Berries)delete p.inventory.Berries;
     c.food=Math.min(10,c.food+5);p.speech='Here, eat these berries.';
@@ -7485,7 +7494,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=654
+const MY_BUILD=655
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
