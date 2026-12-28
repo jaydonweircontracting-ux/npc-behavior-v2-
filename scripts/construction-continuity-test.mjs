@@ -96,7 +96,7 @@ try{
   const keys=Object.keys(localStorage);
   const key=keys.find(k=>{try{const v=JSON.parse(localStorage.getItem(k));return v&&Array.isArray(v.people)&&v.extraHuts?.some(h=>h.testContinuityId==='construction-continuity-0684')}catch{return false}});
   if(!key)throw new Error('cannot locate saved world for offline fixture');
-  const save=JSON.parse(localStorage.getItem(key));save.savedAt=Date.now()-16*60*60*1000;
+  const save=JSON.parse(localStorage.getItem(key));save.savedAt=Date.now()-16*60*1000;
   localStorage.setItem(key,JSON.stringify(save));return key;
  });
  await page.reload({waitUntil:'load'});
