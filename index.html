@@ -34,9 +34,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0527</div>
+<div id="buildNumber">BUILD #0528</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0527</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0528</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -184,6 +184,9 @@ function depositWear(p){const k=wearKey(p.x,p.y);
  if(biomeAt(p.x,p.y)==='water')return;
  pathWear[k]=Math.min(10,(pathWear[k]||0)+0.35)}
 function wearAt(x,y){return pathWear[wearKey(x,y)]||0}
+function roadTier(x,y){const w=wearAt(x,y);
+ return w>=6?'cobble road':w>=3?'dirt road':w>=1?'trail':'wild'}
+window.__roadTier=roadTier;
 let board={x:1150,y:700,posts:[]};
 let trees=[],rocks=[],bushes=[],flowers=[],grass=[],patches=[],campfires=[],beds=[],stockpile={Wood:0,Berries:0,Bread:0,Wheat:0,Seeds:0,'Copper ore':0,'Tin ore':0,'Iron ore':0,Coal:0,Copper:0,Tin:0,Bronze:0,Iron:0,Charcoal:0},puddles=[],hut=null,extraHuts=[],chronicle=[],crops=[],animals=[],furnaces=[],minedOre={},pond={x:1530,y:440,rx:245,ry:155};
 const MALE=['Thomas','James','John','Peter','David','Michael','Robert','William','Henry','George'];
@@ -2103,7 +2106,9 @@ function findPath(sx,sy,tx,ty){refreshObstacleGrid();
    // no corner cutting through blocked orthogonal neighbours
    if(dx&&dy&&(blockedAt((cur.cx+dx)*CELL+20,cur.cy*CELL+20)||
                blockedAt(cur.cx*CELL+20,(cur.cy+dy)*CELL+20)))continue;
-   const ng=gs.get(ck)+Math.hypot(dx,dy),nk=key(nx,ny);
+   const wear=wearAt(nx*CELL+20,ny*CELL+20);
+   const roadMul=wear>=6?0.55:wear>=3?0.75:wear>=1?0.9:1; // cobble/dirt/trail
+   const ng=gs.get(ck)+Math.hypot(dx,dy)*roadMul,nk=key(nx,ny);
    if(ng<(gs.get(nk)??1e9)){gs.set(nk,ng);came.set(nk,cur);
     push({cx:nx,cy:ny,f:ng+h(nx,ny)})}}}
  if(!found)return[]; // explicit no-path, never straight-line into obstacles
@@ -4848,7 +4853,7 @@ document.getElementById('savesClose').addEventListener('click',()=>
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
-// ===== central death lifecycle (BUILD #0527) =====
+// ===== central death lifecycle (BUILD #0528) =====
 // One transition owns death: validated killPerson -> immutable record ->
 // exactly-one chronicle entry -> exactly-once family notification.
 // Outcomes: 'invalid' (no mutation), 'already_recorded' (first event wins),
@@ -5635,7 +5640,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=527;
+const MY_BUILD=528;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}

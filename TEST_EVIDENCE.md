@@ -424,3 +424,9 @@ settlements. Prices smoothed max 20% move. Merchant role emerges
 Parent #0526 ad7f5a6. Prices update once per game day (smoothed
 20%), repeated reads stable. Merchant buys surplus berries/bread,
 hungry neighbours buy from merchant stock. ECON PASS.
+
+## BUILD #0528 — Road tiers in A*
+
+Parent #0527 a76defa. Desire-path wear now wins in pathfinder:
+trail x0.9, dirt x0.75, cobble x0.55 cost. roadTier/__roadTier.
+REA second run recorded.

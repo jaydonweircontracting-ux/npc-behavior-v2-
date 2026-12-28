@@ -15,3 +15,9 @@
 - Use going forward: read-only analysis of legally available
   binaries/bundles for reverse-engineering research; findings into
   GAME_STUDY.md, own implementations only.
+
+## REA run 2026-12-27 (second, master directive resumed)
+- analyze_javascript_application on V2 directory: success,
+  evidence ev_02c97f4b, integrity contradictions: none.
+- Research groups launched: RCT/AoE/Cossacks/M&B/Kenshi and
+  open-source AI libraries (Behavior3JS/Mistreevous/GOAP/PathFinding.js).
