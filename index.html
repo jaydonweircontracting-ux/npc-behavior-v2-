@@ -1473,6 +1473,60 @@ function monologue(p){
    pick(['One day at a time. I will figure this place out.',
     'I need to keep learning this place.','What should I do next?']);
  return t}
+function actionEmote(p,now){
+ const a=String(p.action||'').toLowerCase();
+ if(!a||p.dead||p.inside)return null;
+ const rules=[
+  [/chop|woodcut|harvest.{0,12}wood|fell.{0,8}tree/,'🪓','tree'],
+  [/min(e|ing)|ore|quarry/,'⛏️','rock'],
+  [/berr(y|ies)|forag|gather/,'🫐','bush'],
+  [/inspect|explor|discover|search|look around/,'🔍','inspect'],
+  [/fish|angling/,'🎣','water'],
+  [/fire|campfire|flame/,'🔥','fire'],
+  [/talk|convers|introduc|chat/,'💬','talk'],
+  [/sleep|rest|nap/,'😴','sleep'],
+  [/eat|food|cook|bake/,'🍞','eat'],
+  [/drink|water/,'💧','drink'],
+  [/build|construct|hut/,'🏠','build']
+ ];
+ for(const [pattern,emoji,kind] of rules)if(pattern.test(a))return{emoji,kind,phase:now/210};
+ return null;
+}
+function drawActionEmote(p,now){
+ const emote=actionEmote(p,now);if(!emote)return null;
+ const bob=Math.sin(now/230+(p.id||'').length)*3.5;
+ const x=p.x,y=p.y-49+bob;
+ ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.fillStyle='rgba(20,34,24,0.78)';ctx.beginPath();ctx.arc(x,y,17,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='rgba(245,248,235,0.82)';ctx.lineWidth=1.5;ctx.stroke();
+ ctx.font='23px "Apple Color Emoji","Segoe UI Emoji",sans-serif';
+ ctx.fillStyle='#fff';ctx.fillText(emote.emoji,x,y+0.5);ctx.restore();
+ if(emote.kind==='tree'||emote.kind==='rock'||emote.kind==='bush'){
+  const swing=Math.sin(now/115+(p.id||'').length)*0.65;
+  const handX=p.x+Math.cos(p.face||0)*10,handY=p.y-17;
+  ctx.save();ctx.strokeStyle='#4b3426';ctx.lineWidth=4;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(handX,handY);
+  ctx.lineTo(handX+Math.cos((p.face||0)+swing)*19,handY-10+Math.sin(swing)*7);ctx.stroke();
+  ctx.strokeStyle='#c7b28a';ctx.lineWidth=2.5;ctx.beginPath();
+  ctx.moveTo(handX+Math.cos((p.face||0)+swing)*19-5,handY-13+Math.sin(swing)*7);
+  ctx.lineTo(handX+Math.cos((p.face||0)+swing)*19+5,handY-7+Math.sin(swing)*7);ctx.stroke();
+  ctx.restore();
+ }
+ return emote;
+}
+function resourceActionShake(item,now){
+ const workers=people.filter(p=>!p.dead&&!p.inside);
+ let best=null,bestD=92;
+ for(const p of workers){
+  const e=actionEmote(p,now);if(!e||e.kind!==item.kind)continue;
+  const d=Math.hypot(p.x-item.o.x,p.y-item.o.y);
+  if(d<bestD){bestD=d;best={p,e,d}}
+ }
+ if(!best)return null;
+ const amp=(1-bestD/92)*3.2;
+ return{x:Math.sin(now/48+(best.p.id||'').length)*amp,
+  y:Math.cos(now/57+(best.p.id||'').length)*amp*.35};
+}
 function draw(){
  if(!W||!H)return;
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
@@ -1690,7 +1744,14 @@ function draw(){
  for(const g of grass){ctx.save();ctx.translate(g.x,g.y);ctx.rotate(g.a);ctx.strokeStyle='#3f873f88';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-g.r,2);ctx.quadraticCurveTo(-g.r*.3,-g.r,g.r*.2,-g.r*.8);ctx.moveTo(0,3);ctx.quadraticCurveTo(g.r*.5,-g.r*.8,g.r,0);ctx.stroke();ctx.restore()}
  // stones, shrubs, trees sorted by depth
  const items=[...rocks.map(o=>({y:o.y,kind:'rock',o})),...bushes.map(o=>({y:o.y,kind:'bush',o})),...trees.map(o=>({y:o.y,kind:'tree',o}))].sort((a,b)=>a.y-b.y);
- for(const it of items){if(it.kind==='tree')drawTree(it.o);else if(it.kind==='rock')drawRock(it.o);else{const b=it.o;ellipse(b.x,b.y+3,b.s*1.2,b.s*.55,'#285b35aa');ellipse(b.x,b.y,b.s,b.s*.72,'#397d42');ellipse(b.x-b.s*.5,b.y-2,b.s*.62,b.s*.58,'#478e49');if(b.berries){ctx.fillStyle='#d33';for(let i=0;i<6;i++){ctx.beginPath();ctx.arc(b.x-8+i*3.2,b.y-4+(i%2)*7,2.6,0,7);ctx.fill()}}}}
+ for(const it of items){
+  const shake=resourceActionShake(it,performance.now());
+  const ox=shake?shake.x:0,oy=shake?shake.y:0;
+  if(it.kind==='tree')drawTree(ox||oy?{...it.o,x:it.o.x+ox,y:it.o.y+oy}:it.o);
+  else if(it.kind==='rock')drawRock(ox||oy?{...it.o,x:it.o.x+ox,y:it.o.y+oy}:it.o);
+  else{const b=it.o,bx=b.x+ox,by=b.y+oy;
+   ellipse(bx,by+3,b.s*1.2,b.s*.55,'#285b35aa');ellipse(bx,by,b.s,b.s*.72,'#397d42');ellipse(bx-b.s*.5,by-2,b.s*.62,b.s*.58,'#478e49');
+   if(b.berries){ctx.fillStyle='#d33';for(let i=0;i<6;i++){ctx.beginPath();ctx.arc(bx-8+i*3.2,by-4+(i%2)*7,2.6,0,7);ctx.fill()}}}}
  for(const f of flowers){ellipse(f.x,f.y,2.1,2.1,f.c)}
  // ambient occlusion under hut
  if(hut){ellipse(hut.x,hut.y+26,74,15,'rgba(15,30,18,0.4)')}
@@ -1995,6 +2056,8 @@ function draw(){
    if(displaySettings.thoughts&&p0===followPerson&&p.action&&performance.now()-(p._actionAt||0)<3500){
     ctx.font='700 '+(12*displaySettings.textScale)+'px system-ui';ctx.lineWidth=displaySettings.contrast?5:3;ctx.strokeStyle=displaySettings.contrast?'#000':'#17351f';
     ctx.strokeText(p.action,p.x,ly);ctx.fillStyle='#3dff6e';ctx.fillText(p.action,p.x,ly);ly-=10}
+   if(displaySettings.labels||p0===followPerson)drawActionEmote(p,performance.now());
+   else drawActionEmote(p,performance.now());
    const mono=monologue(p);
    if(p._shownMono!==mono){p._shownMono=mono;p._monoAt=performance.now()}
    if(displaySettings.thoughts&&p0===followPerson&&mono)box(mono,'#ffe14d');
