@@ -34,9 +34,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0533</div>
+<div id="buildNumber">BUILD #0534</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0533</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0534</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -4431,8 +4431,11 @@ function lodFamilyTick(mins){
    Math.random()<mins/(1440*180)){p.pregnant=270*1440;
    p.memories.push('I am expecting a child with '+mate.name)}}}
 let settlements=window.__settlements||[];
+let settlementAcc=0;
 function settlementTick(mins){
- if(typeof people==='undefined'||mins<30)return;
+ if(typeof people==='undefined')return;
+ settlementAcc+=mins;if(settlementAcc<1440)return;
+ mins=settlementAcc;settlementAcc=0;
  window.__settlements=settlements;
  const alive=people.filter(p=>!p.dead).length;
  if(alive>=12&&settlements.length<3&&Math.random()<mins/(1440*90)){
@@ -4449,8 +4452,8 @@ function settlementTick(mins){
    settlements.push(st);founder.settlement=name;
    const mate=people.find(q=>q.name===founder.partner);
    if(mate){mate.settlement=name;st.members.push(mate.name)}
-   founder.x=spot.x-80;founder.y=spot.y+40;
-   if(mate){mate.x=spot.x-40;mate.y=spot.y+60}
+   founder.migrateTo={x:spot.x-80,y:spot.y+40};
+   if(mate)mate.migrateTo={x:spot.x-40,y:spot.y+60};
    extraHuts.push({x:spot.x,y:spot.y,stage:0,by:founder.name,progress:0});
    founder.memories.push('I founded '+name);
    chronicleEvent(founder.name+' founded the settlement of '+name)}}}
@@ -4940,7 +4943,7 @@ document.getElementById('savesClose').addEventListener('click',()=>
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
-// ===== central death lifecycle (BUILD #0533) =====
+// ===== central death lifecycle (BUILD #0534) =====
 // One transition owns death: validated killPerson -> immutable record ->
 // exactly-one chronicle entry -> exactly-once family notification.
 // Outcomes: 'invalid' (no mutation), 'already_recorded' (first event wins),
@@ -5730,7 +5733,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=533;
+const MY_BUILD=534;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}

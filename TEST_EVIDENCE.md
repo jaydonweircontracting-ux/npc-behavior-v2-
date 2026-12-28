@@ -466,3 +466,11 @@ Year skip timed out >180s headless (518k 1-min quanta). Coarse
 30-min quanta for long skips, 240-min parts, 200ms slices.
 Day advance measured 196ms, 6/6 alive. Housing/food growth gate
 in settlement pillars.
+
+## BUILD #0534 — Settlement scheduler + year benchmark
+
+Year benchmark #0533: 74,952ms headless, 9/9 alive (6 founders +
+3 births), actions eating/drinking/sleeping/planting/wood, 0 errors.
+Was timeout >180s. settlementTick accumulates elapsed (was
+mins<30 return disabling founding), founders migrate on foot
+(no teleport).
