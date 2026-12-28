@@ -418,3 +418,9 @@ ECON PASS.
 Parent #0525 6441eaf. coinEra requires trade between distinct
 settlements. Prices smoothed max 20% move. Merchant role emerges
 (richest adult, wealth>=10, chronicle). ECON PASS.
+
+## BUILD #0527 — Merchant behaviour, daily prices
+
+Parent #0526 ad7f5a6. Prices update once per game day (smoothed
+20%), repeated reads stable. Merchant buys surplus berries/bread,
+hungry neighbours buy from merchant stock. ECON PASS.
