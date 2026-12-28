@@ -4069,7 +4069,8 @@ function goapFoodTick(p,mins){
      return true}
     return fail('trade rejected')}
   }else if(plan.source==='gather'){
-   const bush=bushes.find(b=>b._goapId===plan.bushId);
+   // Coordinates survive save/load; bush runtime object IDs do not.
+   const bush=bushes.find(b=>Math.hypot(b.x-plan.bushX,b.y-plan.bushY)<1);
    if(!bush||!bush.berries)return fail('berry source depleted');
    const target=targetPoint(p,{x:bush.x,y:bush.y});
    if(Math.hypot(p.x-target.x,p.y-target.y)>75){
@@ -4123,8 +4124,7 @@ function goapFoodTick(p,mins){
    lastX:p.x,lastY:p.y,lastProgressAt:totalGameMins};
   p.goapFood=plan;return goapFoodTick(p,mins)}
  if(bush&&bush.t&&bush.t.o&&bush.t.o.berries){
-  plan={phase:'travel',source:'gather',bushId:(bush.t.o._goapId||
-   (bush.t.o._goapId='food-bush-'+Math.round(bush.t.o.x)+'-'+Math.round(bush.t.o.y))),
+  plan={phase:'travel',source:'gather',bushX:bush.t.o.x,bushY:bush.t.o.y,
    failures,replans:replans+1,started:totalGameMins,
    lastX:p.x,lastY:p.y,lastProgressAt:totalGameMins};
   p.goapFood=plan;return goapFoodTick(p,mins)}
