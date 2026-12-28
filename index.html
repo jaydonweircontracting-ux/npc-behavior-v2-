@@ -4102,6 +4102,8 @@ function goapFoodTick(p,mins){
   p.action='Looking for another food source';
   return true}
  const failures=plan&&plan.failures||0,replans=plan&&plan.replans||0;
+ const goapSteps=goapPlan(p)||[];
+ const preferBuy=goapSteps[0]==='buy food';
  const sellers=people.filter(q=>q!==p&&!q.dead&&q.age>=13&&
   (((q.inventory&&q.inventory.Berries)||0)>0||
    ((q.inventory&&q.inventory.Bread)||0)>0)&&
@@ -4113,7 +4115,9 @@ function goapFoodTick(p,mins){
    Math.hypot(b.x-p.x,b.y-p.y));
  const bush=nearestObj(p,'berry bush');
  // Prefer a nearby affordable seller; otherwise gather from a live bush.
- if(sellers.length&&(!bush||Math.hypot(sellers[0].x-p.x,sellers[0].y-p.y)<Math.hypot(bush.tp.x-p.x,bush.tp.y-p.y))){
+ if(sellers.length&&(preferBuy||!bush||
+  Math.hypot(sellers[0].x-p.x,sellers[0].y-p.y)<
+   Math.hypot(bush.tp.x-p.x,bush.tp.y-p.y))){
   plan={phase:'travel',source:'buy',sellerId:sellers[0].id,
    failures,replans:replans+1,started:totalGameMins,
    lastX:p.x,lastY:p.y,lastProgressAt:totalGameMins};
