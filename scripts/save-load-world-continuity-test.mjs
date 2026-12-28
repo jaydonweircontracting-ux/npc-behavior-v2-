@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 const html=readFileSync('index.html','utf8');
 const anchor='\n})();\n\nconst MY_BUILD=';
-const telemetry=String.raw\`
+const telemetry=String.raw`
  updateClock=()=>{};
  const cp=x=>JSON.parse(JSON.stringify(x));
  const state=()=>{const ps=cp(people);for(const p of ps)for(const k of['_shownAction','_actionAt','_shownMono','_monoAt','_shownSpeech','_speechAt','_px','_py','_rx','_ry','speechUntil'])delete p[k];
@@ -15,7 +15,7 @@ const telemetry=String.raw\`
  const cache=()=>{const wasNull=blockedGrid===null&&obstacleBuckets===null;refreshObstacleGrid();const a=people.find(p=>!p.dead),b=people.find(p=>!p.dead&&p!==a);let pathLength=0;if(a&&b)pathLength=findPath(a.x,a.y,b.x+180,b.y+130).length;return{wasNull,gridReady:blockedGrid instanceof Uint8Array&&blockedGrid.length===GW*GH,bucketsReady:Array.isArray(obstacleBuckets)&&obstacleBuckets.length===GW*GH,blockedSig,pathCacheSize:pathCache.size,bucketEntries:obstacleBuckets?.reduce((n,x)=>n+x.length,0)||0,pathLength}};
  window.__saveLoadAudit={state,hash:()=>hash(state()),geometry,cache,save:()=>saveGame(),offlineMins:()=>window.__offlineMins,
  advance:async mins=>{let done=0;await new Promise(resolve=>{const slice=()=>{const t=performance.now();while(done<mins&&performance.now()-t<8){const n=Math.min(5,mins-done);advanceTime(n,'offline');done+=n}if(done<mins)requestAnimationFrame(slice);else resolve()};requestAnimationFrame(slice)});return done}};
-\`;
+`;
 if(html.split(anchor).length!==2)throw new Error('Runtime instrumentation anchor missing');
 const instrumented=html.replace(anchor,'\n'+telemetry+anchor);
 const server=createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(instrumented)});
