@@ -2511,3 +2511,9 @@ Limits:
 ### Not yet verified
 - The workflow was just added/updated; do not claim GitHub Actions passed until a run reports success.
 - No browser/Muse session was available in this turn. Muse must open the cache-busted #0659 page and inspect family tree generations/partner/parent/child display, named save slots, import/export, slot load/delete confirmation, and seed start. Also confirm the guard's CI run is green.
+
+
+### BUILD #0659 — CI regression guard confirmation
+- GitHub Actions run `52254940617` on guard-fix commit `32cd24785e24c620c2f197c6769d20fa0f75ef54` completed successfully.
+- Job `runtime-regression-guard`: success. Logs explicitly report: removed-sentinel self-test passed; inconsistent-build-identity self-test passed; runtime guard passed with 21 functions, 30 sentinels, and consistent build identity.
+- This is an actual GitHub Actions pass, not a local simulation. It validates the committed #0659 source snapshot at the workflow run's head SHA. The final evidence-only commit does not alter runtime or guard code.
