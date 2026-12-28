@@ -37,7 +37,7 @@ try{
    treesBefore:before,treesAfter:window.__npc().trees.length};
   if(result.wood!==6||result.saplings!==2||result.treesAfter!==before-2)
    throw new Error('harvest accounting mismatch '+JSON.stringify(result));
-  const site={x:p.x,y:p.y,stage:0,by:'CONTINUITY_TEST',progress:0,deliveredWood:0,
+  const site={x:p.x+300,y:p.y,stage:0,by:'CONTINUITY_TEST',progress:0,deliveredWood:0,
    testContinuityId:'construction-continuity-0684'};
   w.extraHuts.push(site);
   const saved=window.saveGame();if(!saved?.ok)throw new Error('save after harvest failed');
@@ -52,6 +52,24 @@ try{
  },harvest.id);
  if(carried.wood!==6||carried.saplings!==2||!carried.site||carried.site.deliveredWood!==0)
   fail('harvested cargo did not survive interrupted save/reload',carried);
+ const interruptedHaul=await page.evaluate(id=>{
+  const w=window.__npc(),p=w.people.find(q=>q.id===id);
+  const site=w.extraHuts.find(h=>h.testContinuityId==='construction-continuity-0684');
+  const result=window.__constructionStep(p,site,0,'continuity test',100,1);
+  const saved=window.saveGame();if(!saved?.ok)throw new Error('save during hauling failed');
+  return{result,wood:p.inventory.Wood||0,deliveredWood:site.deliveredWood};
+ },harvest.id);
+ if(interruptedHaul.result!=='moving_material'||interruptedHaul.wood!==6||interruptedHaul.deliveredWood!==0)
+  fail('interrupted haul changed cargo before arrival',interruptedHaul);
+ await page.reload({waitUntil:'load'});
+ await page.locator('#menuContinue').click();
+ const haulReload=await page.evaluate(id=>{
+  const w=window.__npc(),p=w.people.find(q=>q.id===id);
+  const site=w.extraHuts.find(h=>h.testContinuityId==='construction-continuity-0684');
+  return{wood:p.inventory.Wood||0,deliveredWood:site?.deliveredWood,stage:site?.stage};
+ },harvest.id);
+ if(haulReload.wood!==6||haulReload.deliveredWood!==0||haulReload.stage!==0)
+  fail('cargo was lost or duplicated during interrupted hauling reload',haulReload);
 
  // Long skip occurs before delivery; the inventory and unbuilt site must remain conserved.
  const skip=await page.evaluate(id=>{
@@ -91,6 +109,40 @@ try{
  if(afterDeliveryReload.wood!==0||afterDeliveryReload.saplings!==2||
     afterDeliveryReload.deliveredWood!==6||afterDeliveryReload.stage!==0)
   fail('delivery transaction duplicated or disappeared after reload',afterDeliveryReload);
+ const partialWork=await page.evaluate(id=>{
+  const w=window.__npc(),p=w.people.find(q=>q.id===id);
+  const site=w.extraHuts.find(h=>h.testContinuityId==='construction-continuity-0684');
+  p.x=site.x+10;p.y=site.y+10;
+  const result=window.__constructionStep(p,site,40,'continuity test',100,1);
+  const saved=window.saveGame();if(!saved?.ok)throw new Error('save during partial construction failed');
+  return{result,wood:p.inventory.Wood||0,deliveredWood:site.deliveredWood,
+   stage:site.stage,progress:site.progress};
+ },harvest.id);
+ if(partialWork.result!=='working'||partialWork.wood!==0||
+    partialWork.deliveredWood!==6||partialWork.stage!==0||partialWork.progress!==40)
+  fail('partial construction work did not retain its material ledger',partialWork);
+ const skipDuringBuild=await page.evaluate(id=>{
+  const w=window.__npc(),p=w.people.find(q=>q.id===id);
+  const site=w.extraHuts.find(h=>h.testContinuityId==='construction-continuity-0684');
+  const before={wood:p.inventory.Wood||0,deliveredWood:site.deliveredWood,
+   stage:site.stage,progress:site.progress};
+  window.advanceTime(1440,'skip');
+  const current=window.__npc(),afterSite=current.extraHuts.find(h=>h.testContinuityId==='construction-continuity-0684');
+  const after={wood:current.people.find(q=>q.id===id).inventory.Wood||0,
+   deliveredWood:afterSite.deliveredWood,stage:afterSite.stage,progress:afterSite.progress};
+  const saved=window.saveGame();if(!saved?.ok)throw new Error('save after construction skip failed');
+  return{before,after};
+ },harvest.id);
+ if(JSON.stringify(skipDuringBuild.before)!==JSON.stringify(skipDuringBuild.after))
+  fail('long skip changed partially completed construction ledger',skipDuringBuild);
+ await page.reload({waitUntil:'load'});
+ await page.locator('#menuContinue').click();
+ const afterBuildSkipReload=await page.evaluate(()=>{
+  const site=window.__npc().extraHuts.find(h=>h.testContinuityId==='construction-continuity-0684');
+  return{deliveredWood:site?.deliveredWood,stage:site?.stage,progress:site?.progress};
+ });
+ if(afterBuildSkipReload.deliveredWood!==6||afterBuildSkipReload.stage!==0||afterBuildSkipReload.progress!==40)
+  fail('partial construction state did not survive long skip save/reload',afterBuildSkipReload);
 
  // Exercise a full day of offline progression after delivery.
  const offlineSetup=await page.evaluate(()=>{
@@ -110,11 +162,11 @@ try{
   const w=window.__npc(),p=w.people.find(q=>q.id===id);
   const site=w.extraHuts.find(h=>h.testContinuityId==='construction-continuity-0684');
   return{wood:p?.inventory?.Wood||0,saplings:p?.inventory?.Sapling||0,
-   deliveredWood:site?.deliveredWood,stage:site?.stage,offlineMins:window.__offlineMins,
+   deliveredWood:site?.deliveredWood,stage:site?.stage,progress:site?.progress,offlineMins:window.__offlineMins,
    offlineError:window.__offlineErr||null};
  },harvest.id);
  if(afterOffline.wood!==0||afterOffline.saplings!==2||afterOffline.deliveredWood!==6||
-    afterOffline.stage!==0||afterOffline.offlineMins<1440||afterOffline.offlineError)
+    afterOffline.stage!==0||afterOffline.progress!==40||afterOffline.offlineMins<1440||afterOffline.offlineError)
   fail('offline progression changed conserved construction materials',afterOffline);
  await page.reload({waitUntil:'load'});
  await page.locator('#menuContinue').click();
