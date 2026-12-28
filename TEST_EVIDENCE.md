@@ -2097,3 +2097,23 @@ Verification:
 - The regression is specifically that a pending/travelling founder can no longer be selected for a second founding before arrival.
 
 Limits: no live browser save/reload while a founder is migrating; no end-to-end settlement arrival/membership/history round-trip; no furnace or crafting crash/reload fault injection; no CI status checks or Muse acceptance claimed.
+
+
+## BUILD #0637 — preserve due pregnancy when birth spawn fails
+
+Parent main HEAD: `ce5291078475f5c6c04b60ce4d6c90ef85dd2ffe`. Runtime commit: `6abc65db5ba9976dcf3933120059d0569693e3fe`.
+
+Confirmed defect: the due-pregnancy branch cleared `pregnantUntil` before calling `birth()`. `birth()` can return null when `findWorldSpawn()` cannot find a valid position. That permanently discarded the due pregnancy without creating a child.
+
+Fix:
+- Attempt birth first. If no valid spawn is available, return without clearing pregnancy or recording labour.
+- Once a valid spawn exists, clear the due pregnancy and normalize `babyCount` inside `birth()`, before child/family state is saved.
+- The child, parent IDs, reciprocal child IDs, parent memories and cleared pregnancy are committed by the existing `saveGame()` call as one successful birth state.
+- The due branch records birth presentation only after a child is returned. No teleporting, feeding, caregiving, gestation duration, or relationship rules changed.
+- Runtime identity BUILD #0637.
+
+Tests:
+- 9/9 source-contract checks passed.
+- 3/3 deterministic boundary fixtures passed: invalid spawn retains pregnancy; valid spawn clears pregnancy and commits one child/labour record; reloaded successful birth is no longer due.
+
+Limits: no live browser save/reload at the due boundary; no injected blocked-spawn browser test; no live child feeding/carrying/caregiving round-trip; no CI status checks or Muse acceptance claimed.
