@@ -108,12 +108,7 @@ const telemetry = `
   xhr.send(JSON.stringify(payload));
   if(xhr.status!==200)throw new Error('progress persistence failed: HTTP '+xhr.status+' '+xhr.responseText);
  };
- const progressPayload=(extra={})=>({
-  lastCompletedDay:captured,currentDay:Math.floor(totalGameMins/1440),
-  currentHour:Math.floor((totalGameMins%1440)/60),stage:'simulating',
-  advanceCalls,quantumCount,elapsedWallMs:Date.now()-auditStartedAt,
-  lastGameMinute:totalGameMins,daily,...extra
- });
+
  const sample=day=>{
   const alive=people.filter(p=>!p.dead);
   const row={day};
@@ -177,6 +172,12 @@ const telemetry = `
   collisionProbeCalls=0;collisionProbeMismatches.length=0;
   collisionProbeEnabled=days===90&&location.search.includes('collisionProbe=1')&&location.pathname!=='/baseline';
   let captured=Math.floor(totalGameMins/1440),lastTraceHour=Math.floor(totalGameMins/60);
+  const progressPayload=(extra={})=>({
+   lastCompletedDay:captured,currentDay:Math.floor(totalGameMins/1440),
+   currentHour:Math.floor((totalGameMins%1440)/60),stage:'simulating',
+   advanceCalls,quantumCount,elapsedWallMs:Date.now()-auditStartedAt,
+   lastGameMinute:totalGameMins,daily,...extra
+  });
   const oldNpc=npcTick,oldKill=killPerson,oldAdvance=advanceTime;
   const memoryTrace=[];
   const memoryState=()=>people.map(p=>({id:p.id,memories:clone(p.memories||[]),
