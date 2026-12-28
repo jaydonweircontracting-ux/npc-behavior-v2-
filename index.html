@@ -6377,12 +6377,12 @@ function spawnAnimals(){
   for(let y0=80;y0<=WORLD.h-80;y0+=32)
    for(let x0=80;x0<=WORLD.w-80;x0+=32)
     if(valid(x0,y0))return{x:x0,y:y0};
-  return{x:1100+minRadius+80,y:770};
+  return null;
  };
- for(let i=0;i<14;i++){const q=wildPoint(620);animals.push({kind:'rabbit',...q,hp:3,tx:0,ty:0,food:8,water:8,age:2})}
- for(let i=0;i<7;i++){const q=wildPoint(620);animals.push({kind:'fox',...q,hp:5,tx:0,ty:0,food:8,water:8,age:2})}
- for(let i=0;i<4;i++){const q=wildPoint(950);animals.push({kind:'wolf',...q,hp:12,tx:0,ty:0,food:8,water:8,age:2})}
- for(let i=0;i<6;i++){const q=wildPoint(620);animals.push({kind:'horse',...q,hp:20,tx:0,ty:0,food:8,water:8,age:4,trust:0,owner:null})}
+ for(let i=0;i<14;i++){const q=wildPoint(620);if(q)animals.push({kind:'rabbit',...q,hp:3,tx:0,ty:0,food:8,water:8,age:2})}
+ for(let i=0;i<7;i++){const q=wildPoint(620);if(q)animals.push({kind:'fox',...q,hp:5,tx:0,ty:0,food:8,water:8,age:2})}
+ for(let i=0;i<4;i++){const q=wildPoint(950);if(q)animals.push({kind:'wolf',...q,hp:12,tx:0,ty:0,food:8,water:8,age:2})}
+ for(let i=0;i<6;i++){const q=wildPoint(620);if(q)animals.push({kind:'horse',...q,hp:20,tx:0,ty:0,food:8,water:8,age:4,trust:0,owner:null})}
 }
 function animalTick(mins){
  spawnAnimals();
