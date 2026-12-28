@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0705</div>
+<div id="buildNumber">BUILD #0706</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0705 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0706 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -7661,15 +7661,14 @@ function buildSaveString(level){
  bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0,harvests:b.harvests||0,depleted:!!b.depleted}))},
  (k,v)=>{
   if(k==='relationships'||
-     k==='_shownMono'||k==='_monoAt'||k==='_wearCell')
+     k==='_shownMono'||k==='_monoAt')
    return undefined;
   return v})}
 function saveGame(){
  if(skipping||window.__importingSave)
   return window.__saveStatus||{ok:false,skipped:true,bytes:0,level:0};
  try{for(const p of people){
-  // Keep derived navigation state in the same canonical form loadGame rebuilds.
-  p._wearCell=wearKey(p.x,p.y);
+  // _wearCell records the last cell whose wear deposit was accounted; preserve it.
   if(Array.isArray(p.path)&&p.path.length===0)p.path=null;
   // Canonicalize actors without an active navigation target exactly as loadGame does.
   // These defaults must not appear only after reload and alter continuity hashes.
@@ -7715,9 +7714,12 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  window.__loadedExistingSave=true;
  if((s.schema||1)<SAVE_SCHEMA)s.schema=SAVE_SCHEMA; // migrate legacy saves; absent scheduler/shop fields default safely
  people=s.people;
- // _wearCell is a derived 32px path-grid coordinate. Rebuild it from the
- // restored position so the first post-load movement does not deposit wear twice.
- for(const p of people)p._wearCell=wearKey(p.x,p.y);
+ // Preserve the last cell whose wear deposit was accounted. Position may have
+ // advanced before the next depositWear call, so this marker is stateful.
+ // Legacy saves without a marker initialize at their current cell.
+ for(const p of people)
+  if(typeof p._wearCell!=='string'||!/^[0-9]+,[0-9]+$/.test(p._wearCell))
+   p._wearCell=wearKey(p.x,p.y);
  window._leaderId=typeof s.worldLeaderId==='string'?s.worldLeaderId:null;
  // Preserve one-time civilization milestone guards so reload does not
  // duplicate settlement/technology chronicle entries on the next tick.
@@ -7911,7 +7913,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=705
+const MY_BUILD=706
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
