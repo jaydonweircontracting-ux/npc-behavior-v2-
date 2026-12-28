@@ -651,3 +651,14 @@ Code commit: a4ab40f19c77bca2fca1946593c2bde34b73b899
 - JavaScript syntax: PASS (2 embedded script blocks). Deterministic source and viewport checks: PASS (15/15).
 
 Limitations: no live browser screenshot, Pages deployment, or Muse acceptance claimed. Muse must verify that deployed NPCs read at intended scale and that no remaining shadow/prop/path ellipses dominate the view.
+
+
+## BUILD #0551 — first-hour camp introductions and snow-ellipse removal
+
+Code commit: b436af6a3c6ce5647283a74f7e17de986ee17383
+
+- First-hour founder behaviour: after the normal social/conversation scheduler runs, healthy adult founders who are not already in a conversation/group are held within a 175px campfire radius while `totalGameMins < 60`. Their old pastime is cleared so a previously selected exploration route cannot resume. Existing socialTick conversations remain in control and may approach one another naturally. The lock yields to urgent low food/thirst and exhaustion; after the first in-world hour, normal autonomy resumes.
+- Ellipse source audit: removed the three white snow ellipses on winter tree branches, the pale canopy snow ellipse, and the winter pond-ice ellipse. Falling snow particles remain. Existing ground speckle texture remains unchanged. Other deliberate ellipse uses (tree canopies, pond water, contact shadows) are not blanket-disabled.
+- Build marker and update checker: BUILD #0551 / MY_BUILD=551.
+- Source checks: PASS — both embedded JavaScript blocks compile; first-hour gate is after socialTick and before normal sleep/task selection; active conversation/group participants remain exempt; camp radius and old-pastime clearing present; snow-cap/pond-ice ellipse sources absent; snowfall particles and ground speckle texture retained; UI and updater markers agree.
+- Verification boundary: source-level checks only. No live browser screenshot, GitHub Pages deployment, or Muse acceptance is claimed. Muse must confirm the actual visual scene and that all six founders remain socially engaged around the fire during the first in-world hour.
