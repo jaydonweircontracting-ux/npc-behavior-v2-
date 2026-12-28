@@ -41,7 +41,7 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0648</div>
+<div id="buildNumber">BUILD #0649</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
 <div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0648 · A living world</div>
 <button id="menuContinue">Enter World</button>
@@ -3588,7 +3588,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
    if(totalGameMins>=30*1440&&p.age>=13&&p.inventory['Stone axe']&&(!hut||hut.stage<3)){
     if(!hut){const f=campfires[0]||{x:p.x,y:p.y};
      const hs=settlementBuildSpot(f.x,f.y,extraHuts,230);
-     hut={x:hs.x,y:hs.y,stage:0,by:p.name,progress:0,deliveredWood:0};
+     hut={x:hs.x,y:hs.y,stage:0,by:p.name,builtBy:p.name,ownerId:p.id,ownerName:p.name,progress:0,deliveredWood:0};
      p.thought='We need shelter. I will establish a site, gather timber, haul it here, then build it piece by piece.';
      p.memories.push('Started building a wooden hut at camp')}
     const result=constructionStep(p,hut,mins,'the first hut',1500,1);
@@ -3605,7 +3605,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
     if(!nh&&extraHuts.filter(h=>h.stage<3).length<2){
      const spot=settlementBuildSpot(hut.x,hut.y,[hut,...extraHuts],390,campfires[0]||hut);
      if(!spot)continue;
-     nh={x:spot.x,y:spot.y,stage:0,by:p.name,progress:0,deliveredWood:0,entrance:{...spot.entrance}};
+     nh={x:spot.x,y:spot.y,stage:0,by:p.name,builtBy:p.name,ownerId:p.id,ownerName:p.name,progress:0,deliveredWood:0,entrance:{...spot.entrance}};
      extraHuts.push(nh);p.memories.push('Our family is growing. I will build our own hut nearby.');
      chronicleEvent(p.name+' started a new hut — settlement growing')}
     if(nh){
@@ -3781,14 +3781,64 @@ function relScore(r){if(!r||!r.met)return 0;
  return Math.max(0,Math.min(10,Math.round(((r.friendship/25)*5+(r.trust/20)*3+
  Math.min(20,r.familiarity)/20*2-r.tension/5)*10)/10))}
 function personById(id){return people.find(p=>p.id===id)}
-function homeHutFor(p){ // own family hut first (privacy), then partner's, then parents', else main hut
+function hutOwner(h){
+ if(!h)return null;
+ if(h.ownerId!=null)return people.find(p=>p&&p.id===h.ownerId&&!p.dead)||null;
+ return people.find(p=>p&&!p.dead&&p.name===h.by)||null
+}
+function reconcileHutDeath(deceased){
+ if(!deceased)return 0;
+ let changed=0;
+ for(const h of [hut,...extraHuts]){
+  if(!h)continue;
+  const isOwner=h.ownerId===deceased.id||
+   (h.ownerId==null&&h.by===deceased.name);
+  if(!isOwner)continue;
+  if(h.successionResolvedFromId===deceased.id){
+   if(h.successionToId&&people.some(p=>p&&p.id===h.successionToId&&!p.dead))continue;
+   if(h.vacancyRecordedForId===deceased.id)continue
+  }
+  const adults=people.filter(p=>p&&p!==deceased&&!p.dead&&p.age>=18);
+  const partner=adults.find(p=>p.id===deceased.partnerId);
+  const children=adults.filter(p=>(deceased.childIds||[]).includes(p.id))
+   .sort((a,b)=>b.age-a.age||String(a.id).localeCompare(String(b.id)));
+  const parents=adults.filter(p=>(deceased.parentIds||[]).includes(p.id))
+   .sort((a,b)=>b.age-a.age||String(a.id).localeCompare(String(b.id)));
+  const successor=partner||children[0]||parents[0]||null;
+  h.builtBy=h.builtBy||h.by||deceased.name;
+  h.successionResolvedFromId=deceased.id;
+  h.successionResolvedAt=totalGameMins;
+  if(successor){
+   h.ownerId=successor.id;h.ownerName=successor.name;
+   h.successionToId=successor.id;h.vacantSince=0;
+   const memory='I inherited the family hut from '+deceased.name;
+   if(!successor.memories.includes(memory))successor.memories.push(memory);
+   if(h.successionEventForId!==deceased.id){
+    h.successionEventForId=deceased.id;
+    chronicleEvent(successor.name+' inherited the family hut from '+deceased.name)}
+  }else{
+   h.ownerId=null;h.ownerName='';h.successionToId=null;
+   h.vacantSince=totalGameMins;
+   if(h.vacancyRecordedForId!==deceased.id){
+    h.vacancyRecordedForId=deceased.id;
+    chronicleEvent('The hut built by '+deceased.name+' became vacant after their death')}
+  }
+  changed++
+ }
+ return changed
+}
+function homeHutFor(p){ // own family hut first, then partner/parents, else communal main hut
  const done=extraHuts.filter(h=>h.stage>=3);
- let h=done.find(h=>h.by===p.name);if(h)return h;
+ let h=done.find(h=>h.ownerId!=null?h.ownerId===p.id:
+  (!people.some(q=>q&&q.id===q.ownerId)&&h.by===p.name));if(h)return h;
  const partner=p.partnerId?personById(p.partnerId):null;
- if(partner){h=done.find(h=>h.by===partner.name);if(h)return h}
+ if(partner&&!partner.dead){h=done.find(q=>q.ownerId!=null?
+  q.ownerId===partner.id:q.by===partner.name);if(h)return h}
  for(const pid of (p.parentIds||[])){const par=personById(pid);
-  if(par){h=done.find(h=>h.by===par.name);if(h)return h}}
+  if(par&&!par.dead){h=done.find(q=>q.ownerId!=null?
+   q.ownerId===par.id:q.by===par.name);if(h)return h}}
  return (hut&&hut.stage>=3)?hut:null}
+
 // ---------- social system ----------
 const INTERESTS=['nature','food','exploring','building','stories','the weather','animals','making tools'];
 function ensureSocial(p){
@@ -5732,7 +5782,7 @@ function settlementTick(mins){
    if(mate)mate.pendingSettlement=name;
    founder.migrateTo={x:spot.x-80,y:spot.y+40};
    if(mate)mate.migrateTo={x:spot.x-40,y:spot.y+60};
-   extraHuts.push({x:spot.x,y:spot.y,stage:0,by:founder.name,progress:0,entrance:{...spot.entrance}});
+   extraHuts.push({x:spot.x,y:spot.y,stage:0,by:founder.name,builtBy:founder.name,ownerId:founder.id,ownerName:founder.name,progress:0,entrance:{...spot.entrance}});
    founder.memories.push('I founded '+name);
    chronicleEvent(founder.name+' founded the settlement of '+name)}}}
 function haulTick(mins){if(typeof people==='undefined')return;
@@ -6506,6 +6556,7 @@ function killPerson(p,cause,context){
  convo=convos[0]||null;
  ensureDeathChronicle(p,cause,true);
  notifyFamilyOfDeath(p);
+ reconcileHutDeath(p);
  reconcileSettlementDeath(p);
  if((window._leaderId&&window._leaderId===p.id)||
     (!window._leaderId&&window._leader===p.name)){
@@ -6673,6 +6724,7 @@ function reconcileAllDeaths(){
  // death records are restored. This covers saves captured before a death
  // transfer as well as legacy saves whose loader already cleared ownerId.
  for(const p of people)if(p&&p.dead){
+  reconcileHutDeath(p);
   reconcileSettlementDeath(p);
   if(merchantShop&&(merchantShop.ownerId===p.id||
      (merchantShop.ownerId==null&&merchantShop.formerOwnerId===p.id)))
@@ -7363,7 +7415,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=648
+const MY_BUILD=649
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
