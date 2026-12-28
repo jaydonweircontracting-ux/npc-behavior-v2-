@@ -1216,3 +1216,18 @@ Defect: `ensurePerson()` initialized `p.recipes` as an array, while the actual g
 Fix: normalize missing, invalid, or array-valued recipe collections to a plain object before any game systems use them. Existing valid object-based recipe knowledge remains intact. No save schema bump required; the next save stores recipes as ordinary object properties.
 
 Verification: both embedded JavaScript blocks compile. Extracted `ensurePerson()` fixture confirms legacy array conversion, axe and bed recipe persistence through JSON save/load, and preservation of existing object recipes. Live browser crafting/save/load and Muse acceptance pending.
+
+
+## BUILD #0583 — unify core partner/family state
+
+Parent HEAD: f8edefbd3092876b1395a0f1c28d77d671463c8d
+
+Defect: the LOD family scheduler used legacy `p.partner` name strings and a separate `p.pregnant` countdown, while conversations, relationship logic, birth, family UI and save diagnostics use `partnerId` and `pregnantUntil`. This allowed two competing spouse/pregnancy systems, split relationship state, and family goals/affection/happiness/settlement logic to disagree with canonical relationships.
+
+Fix:
+- Added `normalizeLegacyFamily`: migrate legacy spouse-name links into reciprocal `partnerId` links where safe, remove duplicate legacy spouse strings, and migrate old remaining pregnancy minutes to the authoritative `pregnantUntil` timestamp.
+- LOD romance now creates reciprocal `partnerId` links, rejects kin, and initializes reciprocal relationship records. It no longer runs a second pregnancy countdown; the main birth system is the single pregnancy authority.
+- Affection, happiness, settlement founding/mate lookup, mind goals, feeling thoughts and diagnostics now read `partnerId` consistently.
+- Existing canonical partner IDs are preserved. No economy changes.
+
+Verification: both embedded JavaScript blocks compile; source audit confirms remaining legacy spouse-field references are confined to the migration helper, and LOD family logic no longer reads/writes legacy spouse/pregnancy fields. Deterministic legacy-save/pairing/pregnancy fixtures and live browser/Muse verification remain pending.

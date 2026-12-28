@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0581</div>
+<div id="buildNumber">BUILD #0583</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0582 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0583 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -517,8 +517,8 @@ function farmTick(mins){
   else c.soil=Math.max(0.2,c.soil-mins/1440*0.02)}}
 function affectionTick(mins){
  for(const p of people){
-  if(p.dead||!p.partner)continue;
-  const q=people.find(x=>x.name===p.partner&&!x.dead);
+  if(p.dead||!p.partnerId)continue;
+  const q=personById(p.partnerId);if(!q||q.dead)continue;
   if(!q)continue;
   if(Math.hypot(p.x-q.x,p.y-q.y)<70&&Math.random()<mins/1440*0.4){
    p.thought='Being close to '+q.name+' feels right.';
@@ -1310,7 +1310,7 @@ window.__completeFireTask=p=>{if(!p||!p.fireTask||!p.fireTask.ready)return false
   discoveries:people.reduce((a,p)=>a+Object.keys(p.known||{}).length,0),
   conversations:people.reduce((a,p)=>a+(p.conversations?p.conversations.length:0),0),
   relationships:people.reduce((a,p)=>a+Object.keys(p.rels||{}).length,0),
-  partners:people.filter(p=>p.partner).length,
+  partners:people.filter(p=>p.partnerId).length,
   children:people.filter(p=>p.age<18).length,
   deaths:people.filter(p=>p.dead).length,
   animals:animals.length,chronicle:chronicle.length,
@@ -1405,6 +1405,7 @@ window.__importSave=function(text){
  catch(e){return 'invalid: '+e.message}};
 // every NPC gets every system, no missing fields
 function ensurePerson(p){
+ normalizeLegacyFamily(p);
  p.inventory=p.inventory||{};p.memories=p.memories||[];
  p.discoveries=p.discoveries||[];p.known=p.known||{};
  p.ideas=p.ideas||[];p.parentIds=p.parentIds||[];
@@ -5258,7 +5259,7 @@ function happinessTick(mins){
  for(const p of people){if(p.dead||p.age<13)continue;
   const home=(typeof homeHutFor==='function')?homeHutFor(p):null;
   const fulfil=0.2+((p.food||0)+(p.water||0)+(p.energy||0)+(p.warmth||5))/4/10*0.45
-   +(home&&home.stage>=3?0.25:0)+(p.partner?0.15:0);
+   +(home&&home.stage>=3?0.25:0)+(p.partnerId?0.15:0);
   p.expect=(p.expect==null?0.4:p.expect+(fulfil-p.expect)*Math.min(1,mins/1440/30));
   p.happiness=Math.max(0,Math.min(1,fulfil-(p.expect-0.4)*0.5));
   p.loyalty=Math.max(0,Math.min(1,(p.loyalty==null?0.6:p.loyalty)
@@ -5278,29 +5279,41 @@ function happinessTick(mins){
    np.memories=['I heard this is a good place to live. I came to join.'];
    people.push(np);
    chronicleEvent(np.name+' immigrated to the settlement')}}}
+function normalizeLegacyFamily(p){
+ if(!p)return;
+ if(p.partnerId){
+  const mate=personById(p.partnerId);
+  if(mate&&mate.partnerId==null)mate.partnerId=p.id;
+  delete p.partner;
+ }else if(typeof p.partner==='string'&&p.partner){
+  const mate=people.find(q=>q!==p&&q.name===p.partner);
+  if(mate&&(mate.partnerId==null||mate.partnerId===p.id)){
+   p.partnerId=mate.id;mate.partnerId=p.id;
+  }
+  delete p.partner;
+ }
+ if(Number.isFinite(p.pregnant)&&p.pregnant>0&&!p.pregnantUntil){
+  p.pregnantUntil=totalGameMins+p.pregnant;
+  p.pregnantSince=totalGameMins-(270*1440-p.pregnant);
+  delete p.pregnant;
+ }else if(p.pregnant!==undefined)delete p.pregnant;
+}
 function lodFamilyTick(mins){
- // LOD romance: eligible singles pair by charm/compatibility over time;
- // partners may conceive (hut required), pregnancy advances in skips.
+ // LOD romance uses the same partner and pregnancy records as the
+ // conversation/birth systems; never maintain a second spouse field.
  if(typeof people==='undefined'||mins<30)return;
- const singles=people.filter(p=>!p.dead&&p.age>=18&&p.age<=45&&!p.partner);
- for(const a of singles){if(a.partner)continue;
-  const cand=singles.find(b=>b!==a&&!b.partner&&b.gender!==a.gender&&
-   !(a.parentIds||[]).includes(b.id)&&!(b.parentIds||[]).includes(a.id));
+ for(const p of people)normalizeLegacyFamily(p);
+ const singles=people.filter(p=>!p.dead&&p.age>=18&&p.age<=45&&!p.partnerId);
+ for(const a of singles){if(a.partnerId)continue;
+  const cand=singles.find(b=>b!==a&&!b.partnerId&&b.gender!==a.gender&&!areKin(a,b));
   if(cand&&Math.random()<mins/(1440*60)*((a.traits8?a.traits8.charm:5)+5)/10){
-   a.partner=cand.name;cand.partner=a.name;
+   a.partnerId=cand.id;cand.partnerId=a.id;
+   const ar=relOf(a,cand),br=relOf(cand,a);
+   ar.met=br.met=true;
+   ar.romanceStage=br.romanceStage=Math.max(1,ar.romanceStage||0,br.romanceStage||0);
    a.memories.push('I became partners with '+cand.name);
    cand.memories.push('I became partners with '+a.name);
-   chronicleEvent(a.name+' and '+cand.name+' became partners')}}
- for(const p of people){if(p.dead||p.gender!=='Female'||!p.partner)continue;
-  const mate=people.find(q=>q.name===p.partner&&!q.dead);
-  if(!mate)continue;
-  if(p.pregnant){p.pregnant-=mins;
-   if(p.pregnant<=0){p.pregnant=0;
-    if(typeof birth==='function')birth(p,mate)}}
-  else if(p.age>=19&&p.age<=42&&hut&&hut.stage>=3&&
-   people.filter(q=>!q.dead).length<40&&
-   Math.random()<mins/(1440*180)){p.pregnant=270*1440;
-   p.memories.push('I am expecting a child with '+mate.name)}}}
+   chronicleEvent(a.name+' and '+cand.name+' became partners')}}}
 let settlements=window.__settlements||[];
 let settlementAcc=0;
 function settlementTick(mins){
@@ -5310,7 +5323,7 @@ function settlementTick(mins){
  window.__settlements=settlements;
  const alive=people.filter(p=>!p.dead).length;
  if(totalGameMins>=30*1440&&alive>=12&&settlements.length<3&&Math.random()<mins/(1440*90)){
-  const founder=people.find(p=>!p.dead&&p.age>=20&&p.partner&&
+  const founder=people.find(p=>!p.dead&&p.age>=20&&p.partnerId&&
    p.traits8&&p.traits8.ambition>=6&&!p.settlement);
   if(founder){const ang=Math.random()*Math.PI*2;
    const sx=Math.max(300,Math.min(4100,(hut?hut.x:1100)+Math.cos(ang)*1400));
@@ -5321,7 +5334,7 @@ function settlementTick(mins){
     foundedDay:Math.floor(totalGameMins/1440),members:[],
     storage:{Wood:0,Berries:0},history:['Founded by '+founder.name]};
    settlements.push(st);founder.pendingSettlement=name;
-   const mate=people.find(q=>q.name===founder.partner);
+   const mate=personById(founder.partnerId);
    if(mate)mate.pendingSettlement=name;
    founder.migrateTo={x:spot.x-80,y:spot.y+40};
    if(mate)mate.migrateTo={x:spot.x-40,y:spot.y+60};
@@ -5393,7 +5406,7 @@ function feelingTick(mins){if(typeof people==='undefined')return;
   else if(p.food>8)th='I feel full and content.';
   else if(p.happiness>0.7)th='Life here is good. I feel happy.';
   else if(p.happiness<0.3)th='I feel sad. Things are hard here.';
-  else if(near&&p.partner===near.name)th='I am glad '+near.name.split(' ')[0]+' is near.';
+  else if(near&&p.partnerId===near.id)th='I am glad '+near.name.split(' ')[0]+' is near.';
   else if(near&&typeof relOf==='function'&&(relOf(p,near).tension||0)>5)
    th=near.name.split(' ')[0]+' made me angry. I have not forgotten.';
   else if(near)th='I wonder what '+near.name.split(' ')[0]+' is thinking.';
@@ -5421,7 +5434,7 @@ function mindTick(mins){if(typeof people==='undefined')return;
    p.mind.loneliness+(near?-mins/720:mins/1440)));
   p.mind.mood=(p.happiness||0.5)*0.7+(1-p.mind.loneliness)*0.3;
   p.mind.goal=p.food<4?'find food':p.water<4?'find water':
-   p.mind.loneliness>0.7?'find company':p.partner?'care for family':
+   p.mind.loneliness>0.7?'find company':p.partnerId?'care for family':
    p.job?'work as '+p.job:'explore'}}
 function tradeTick(mins){if(settlements.length<2)return;
  if(Math.random()>mins/(1440*30))return;
@@ -5847,7 +5860,7 @@ document.getElementById('savesClose').addEventListener('click',()=>
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
-// ===== central death lifecycle (BUILD #0535) =====
+// ===== central death lifecycle (BUILD #0583) =====
 // One transition owns death: validated killPerson -> immutable record ->
 // exactly-one chronicle entry -> exactly-once family notification.
 // Outcomes: 'invalid' (no mutation), 'already_recorded' (first event wins),
@@ -6500,7 +6513,7 @@ function weatherTick(){
 const SAVE_KEY='npc-behavior-v2-save';
 let skipping=false;
 const SAVE_SCHEMA=8; // v8 persists reciprocal conversational recall and settlement logistics
-// Quota-safe save (BUILD #0553): the old order wrote the backup
+// Quota-safe save (BUILD #0583): the old order wrote the backup
 // BEFORE the main save inside one try/catch, so once backup+main
 // exceeded the localStorage quota (~5MB; a year-old world was
 // measured at 2.7MB before pruning) the backup write threw, the
@@ -6724,7 +6737,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=582
+const MY_BUILD=583
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
