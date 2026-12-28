@@ -1830,3 +1830,25 @@ Verification:
 - Source review confirms major boulders remain infinite stone deposits and the shared rock target path is unchanged.
 
 Limits: no live-world mining simulation, no measured route to a generated deposit, no boulder obstacle/approach test, no mine save/reload test. CI and Muse acceptance are not claimed.
+
+
+## BUILD #0624 — reachable permanent-boulder approaches
+
+Parent main HEAD: `bbc71d69a09cceb0ac38d4bf5fef38638236c3fa` (BUILD #0623 town-resource placement). That preceding independent change is retained; this boulder correction preserves its larger shared resource-clearance rule.
+
+Confirmed defect: major permanent boulders can reach size 38, while the shared resource selector used a fixed 36-unit approach and the two direct stone-gathering paths used a fixed 40-unit offset. The obstacle grid blocks each rock out to its size plus 10, so these approach points can lie inside the boulder's own collision footprint. The old selector also fell back to an unchecked point when all candidate approaches were blocked. Stone-gathering branches selected the nearest rock by centre distance without checking whether a route existed, allowing an enclosed boulder to be retried indefinitely.
+
+Fix:
+- Compute the ordinary resource approach using the existing shared clearance rule, and for rocks enforce at least `rock.s + 16` world units from the centre (outside the rock collision radius).
+- Check 24 angular approach candidates; reject blocked cells and water/mountain terrain. Return no target rather than an unchecked fallback when none is clear.
+- For rock targets, sort candidates nearest-first and run A* until the first reachable approach is found. This avoids repeated selection of enclosed deposits and avoids running A* against every boulder on every tick.
+- Route both stone-gathering branches (starter stone and furnace stone) through this same reachable-target selector.
+- Preserve infinite-boulder behaviour and the existing harvest yield of exactly +2 stone. Existing save serialization and restore continue to include the full `rocks` array, including `infinite`/size state.
+- Build identity #0624. No new features or economy changes.
+
+Verification against committed source:
+- 11/11 source-contract checks passed: build identity; upstream resource-clearance preservation; boulder collision clearance; expanded approach scan; blocked/terrain rejection; no unsafe fallback; nearest-first route checks; both stone-gathering call sites; +2 yield; infinite-deposit preservation; and save/restore coverage.
+- Five isolated deterministic fixtures passed: large boulder approach clears the 48-unit collision radius; fully blocked approaches return no target; mountain approach is rejected; unreachable route is rejected; infinite boulder yields exactly two stone and remains undepleted.
+- Existing save builder serializes `rocks`; save restore assigns `s.rocks` back to the world. This is source-level persistence verification only.
+
+Limits: no embedded-script compilation run in this cycle, no full live browser/NPC movement simulation, no generated-seed sampling of all 24 permanent boulders, and no actual save/reload playtest. The deterministic route fixture isolates candidate rejection; it does not execute the game's full A* against a generated enclosed-boulder map. CI status returned no reported checks. Muse acceptance is not claimed.
