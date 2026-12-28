@@ -1177,3 +1177,20 @@ Foundation defects fixed:
 - Legacy wallet migration runs for newly normalized people and old saves. Save schema unchanged; migrated balances persist in inventory.
 
 Verification: both embedded JavaScript blocks compile; source audit confirms migration, physical combat reward, proximity gate, exact bounded change and pricing supply coverage. Deterministic currency fixtures still to run. No live browser/Muse/deployment claim.
+
+
+## BUILD #0580 — #0579 physical currency/trade fixture results
+
+Parent HEAD: 897ef3042707281f319dafe5ab22f93ea7dd1308
+Evidence-only test commit; no runtime source changes.
+
+Deterministic fixtures extracted from the exact #0579 runtime source:
+- Legacy wallet migration: PASS — `p.gold=7` becomes 7 carried Silver coins, old numeric wallet becomes zero, and wealth remains 7.
+- Exact denomination trade: PASS — buyer pays one Gold coin + one Silver coin for value 4; goods transfer once; both currency inventories reconcile.
+- Chunk overpay/change: PASS — buyer pays one Gold chunk (25) for a value-12 item; seller returns 13 Silver coins; combined wealth is conserved.
+- No-change rejection: PASS — buyer's chunk remains untouched and seller's goods remain untouched when exact change cannot be made.
+- Remote trade rejection: PASS — actors 250px apart cannot trade; neither inventory mutates.
+- Insufficient-funds rejection: PASS — no partial debit or inventory mutation.
+- Both embedded JavaScript blocks compile; source audit confirms the concurrent #0578 biome/workforce fixes remain present.
+
+These are deterministic helper fixtures, not live-browser or Muse verification. Shop stock still restocks from communal stockpile without a physical hauler; that is the next economy foundation gap. No deployment claim.
