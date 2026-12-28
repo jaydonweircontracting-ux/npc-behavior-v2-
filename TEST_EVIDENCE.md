@@ -1656,3 +1656,25 @@ Verification against committed source:
 - Total: 5/5 deterministic helper/source/compile checks PASS.
 
 Limits: extracted real helper and script compilation; not a full browser save/load simulation. Muse must verify old save import, preserved tension, subsequent daily decay, current-save behaviour and repeated apologies/disagreements. CI and Muse acceptance are not claimed.
+
+
+## BUILD #0613 — preserve completed apology progression
+
+Parent main HEAD: `2a12bd57eaf186e8385ca99e7251c2c4edff1191`.
+
+Confirmed defect: `buildPlan()` assigned the apology outcome (`+2 friendship, +2 trust, -3 tension`) inside the greeting branch. The planner then continued through topic selection and invitation scoring, where ordinary conversation outcomes could overwrite the apology outcome before `endConvo()` applied it. The transcript could therefore contain an apology and accepting reply while the relationship received only the unrelated topic's reward (or a disagreement outcome).
+
+Fix: track whether the plan contains an apology and reapply the apology's relationship repair outcome after all topic and invitation scoring. The invitation/group decision is retained; only the relationship reward is restored. The existing interrupted-conversation guard in `endConvo()` still zeroes all relationship progression, so an interrupted apology cannot earn the repair reward. HUD, menu and runtime identity advanced to #0613. No new features or economy work.
+
+Verification against committed source:
+- apology flag initialized — PASS
+- apology eligibility uses initiator tension/kindness and cooldown — PASS
+- apology reward is applied after all topic and invitation outcome assignments — PASS
+- repair outcome values preserved exactly — PASS
+- HUD/menu/runtime build identity aligned — PASS
+- interrupted conversations still zero out relationship outcome — PASS
+- Outcome precedence fixture: ordinary topic outcomes (friendship/trust positive, neutral, and disagreement/tension) are overwritten by the apology repair outcome — PASS.
+- Invitation/group field remains present because the final override spreads the existing outcome before replacing only friend/trust/tension — PASS.
+- Interrupted apology remains unrewarded because `endConvo()` clears friend/trust/tension before applying relationship progression — PASS.
+
+Limits: source-contract and deterministic outcome-precedence checks; not a full browser/world simulation or save/reload test. Muse must verify in-world completed and interrupted apologies, reciprocal relationship values, repeated conversations and persistence. CI and Muse acceptance are not claimed.
