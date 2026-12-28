@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0606</div>
+<div id="buildNumber">BUILD #0607</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0606 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0607 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3685,7 +3685,11 @@ function rememberConversationExchange(p,other,r,record,topic,interrupted){
 }
 function conversationRecall(a,b,ra,rb,say){
  const x=ra.lastExchange,y=rb.lastExchange;
- if(!x||!y||!x.topic||!x.otherLine||!y.otherLine||
+ if(!x||!y||!x.topic||!x.otherLine||!x.myLine||!y.otherLine||!y.myLine||
+  // Both directional memories must describe the same completed exchange.
+  // Never quote one NPC's stale or mismatched memory as the other's words.
+  x.at!==y.at||x.topic!==y.topic||x.myLine!==y.otherLine||
+  x.otherLine!==y.myLine||
   totalGameMins<x.at||totalGameMins-x.at>3*1440||
   (ra.conversations||0)<2||(ra.conversations||0)%3!==2)return null;
  const firstA=a.name.split(' ')[0],firstB=b.name.split(' ')[0];
@@ -6790,7 +6794,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=606;
+const MY_BUILD=607;
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
