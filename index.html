@@ -34,9 +34,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0539</div>
+<div id="buildNumber">BUILD #0540</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0539</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0540</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -1408,7 +1408,7 @@ function draw(){
     for(let i=0;i<4;i++){ctx.beginPath();
      ctx.arc(ox-8+i*6,oy+18+(i%2)*5,2.6,0,7);ctx.fill()}}
    // grass tufts
-   ctx.strokeStyle='rgba(47,110,47,0.55)';ctx.lineWidth=1.6;
+   ctx.strokeStyle='rgba(47,110,47,0.7)';ctx.lineWidth=2;
    ctx.beginPath();
    ctx.moveTo(ox-24,oy+30);ctx.lineTo(ox-21,oy+22);
    ctx.moveTo(ox-18,oy+30);ctx.lineTo(ox-16,oy+21);
@@ -1432,7 +1432,7 @@ function draw(){
  for(const g of grass){ctx.save();ctx.translate(g.x,g.y);ctx.rotate(g.a);ctx.strokeStyle='#3f873f88';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-g.r,2);ctx.quadraticCurveTo(-g.r*.3,-g.r,g.r*.2,-g.r*.8);ctx.moveTo(0,3);ctx.quadraticCurveTo(g.r*.5,-g.r*.8,g.r,0);ctx.stroke();ctx.restore()}
  // stones, shrubs, trees sorted by depth
  const items=[...rocks.map(o=>({y:o.y,kind:'rock',o})),...bushes.map(o=>({y:o.y,kind:'bush',o})),...trees.map(o=>({y:o.y,kind:'tree',o}))].sort((a,b)=>a.y-b.y);
- for(const it of items){if(it.kind==='tree')drawTree(it.o);else if(it.kind==='rock')drawRock(it.o);else{const b=it.o;ellipse(b.x,b.y+3,b.s*1.2,b.s*.55,'#285b35aa');ellipse(b.x,b.y,b.s,b.s*.72,'#397d42');ellipse(b.x-b.s*.5,b.y-2,b.s*.62,b.s*.58,'#478e49');if(b.berries){ctx.fillStyle='#d33';for(let i=0;i<6;i++){ctx.beginPath();ctx.arc(b.x-8+i*3.2,b.y-4+(i%2)*7,2.6,0,7);ctx.fill()}}}}
+ for(const it of items){ellipse(it.o.x+6,it.o.y+8,(it.o.s||18)*1.1,7,'rgba(12,26,16,0.35)');if(it.kind==='tree')drawTree(it.o);else if(it.kind==='rock')drawRock(it.o);else{const b=it.o;ellipse(b.x,b.y+3,b.s*1.2,b.s*.55,'#285b35aa');ellipse(b.x,b.y,b.s,b.s*.72,'#397d42');ellipse(b.x-b.s*.5,b.y-2,b.s*.62,b.s*.58,'#478e49');if(b.berries){ctx.fillStyle='#d33';for(let i=0;i<6;i++){ctx.beginPath();ctx.arc(b.x-8+i*3.2,b.y-4+(i%2)*7,2.6,0,7);ctx.fill()}}}}
  for(const f of flowers){ellipse(f.x,f.y,2.1,2.1,f.c)}
  // ambient occlusion under hut
  if(hut){ellipse(hut.x,hut.y+26,74,15,'rgba(15,30,18,0.4)')}
@@ -5783,7 +5783,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=539;
+const MY_BUILD=540;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}

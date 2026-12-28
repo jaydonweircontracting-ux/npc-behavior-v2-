@@ -494,3 +494,8 @@ arrival adds member exactly once + history entry.
 
 Non-finite migration target clears goal with memory, no false
 arrival/membership.
+
+## BUILD #0540 — World detail
+
+Contact shadows under trees/rocks/bushes, stronger grass tufts.
+Screenshot verified.
