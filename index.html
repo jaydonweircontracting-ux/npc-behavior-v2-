@@ -2885,8 +2885,30 @@ function blockedAt(x,y){
     x>=WORLD.w||y>=WORLD.h)return true;
  if(!blockedGrid)refreshObstacleGrid();
  if(Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.08)return true;
- const cx=Math.floor(x/CELL),cy=Math.floor(y/CELL);
- return !!blockedGrid[cy*GW+cx]}
+ const cx=Math.floor(x/CELL),cy=Math.floor(y/CELL),cell=cy*GW+cx;
+ // The broadphase grid is conservative: a 40px cell is marked blocked when
+ // any overlapping 32px biome tile is water/mountain. Near a shoreline this
+ // can mark a walkable sand point as blocked. Recheck the exact sample before
+ // rejecting it; then retain exact obstacle radii from the local bucket.
+ if(blockedGrid[cell]){
+  const biome=biomeAt(x,y);
+  if(biome==='water'||biome==='mountain')return true;
+ }
+ const candidates=obstacleBuckets&&obstacleBuckets[cell]||[];
+ for(const entry of candidates){
+  const o=entry.o;
+  if(entry.type==='hut'){
+   const dx=(x-o.x)/58,dy=(y-(o.y-10))/42,d=Math.hypot(dx,dy);
+   if(d<1&&d>0&&!(Math.abs(x-o.x)<20&&y>o.y+5))return true;
+  }else if(entry.type==='furnace'){
+   const d=Math.hypot(x-o.x,y-o.y);if(d<34&&d>0)return true;
+  }else if(entry.type==='tree'){
+   const d=Math.hypot(x-o.x,y-o.y);if(d<16*o.s+6&&d>0)return true;
+  }else if(entry.type==='rock'&&!o.depleted){
+   const d=Math.hypot(x-o.x,y-o.y);if(d<o.s+6&&d>0)return true;
+  }
+ }
+ return false}
 window.__biomeAt=biomeAt;window.__blockedAt=blockedAt;
 function lineClear(x1,y1,x2,y2){
  const d=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(d/10));
@@ -2911,9 +2933,13 @@ function findPath(sx,sy,tx,ty){
  const goalBiome=biomeAt(tx,ty);
  const terrainGoal=goalBiome==='water'||goalBiome==='mountain';
  if(!terrainGoal&&lineClear(sx,sy,tx,ty))return[{x:tx,y:ty}];
- const start=nearestFreeCell(
-  Math.min(GW-1,Math.max(0,Math.floor(sx/CELL))),
-  Math.min(GH-1,Math.max(0,Math.floor(sy/CELL))));
+ const startCx=Math.min(GW-1,Math.max(0,Math.floor(sx/CELL)));
+ const startCy=Math.min(GH-1,Math.max(0,Math.floor(sy/CELL)));
+ // If the actor is on genuinely walkable terrain inside a conservative
+ // shoreline cell, let A* expand from that cell instead of ejecting it to an
+ // unrelated neighbouring cell. Edge checks below use the actor's exact
+ // position for the first step, so this cannot create a route through water.
+ const start=!blockedAt(sx,sy)?{cx:startCx,cy:startCy}:nearestFreeCell(startCx,startCy);
  const goal=nearestFreeCell(
   Math.min(GW-1,Math.max(0,Math.floor(tx/CELL))),
   Math.min(GH-1,Math.max(0,Math.floor(ty/CELL))));
@@ -2952,11 +2978,18 @@ function findPath(sx,sy,tx,ty){
   for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
    const nx=cur.cx+dx,ny=cur.cy+dy;
    if(nx<0||ny<0||nx>=GW||ny>=GH)continue;
-   if(blockedAt(nx*CELL+20,ny*CELL+20))continue;
+   const nextX=nx*CELL+20,nextY=ny*CELL+20;
+   if(blockedAt(nextX,nextY))continue;
+   // Check the real first edge from the actor's exact location. Later edges
+   // connect grid-cell centres. This lets a walkable shoreline point leave a
+   // conservatively blocked cell without allowing corner/water cutting.
+   const fromX=cur.cx===start.cx&&cur.cy===start.cy?sx:cur.cx*CELL+20;
+   const fromY=cur.cx===start.cx&&cur.cy===start.cy?sy:cur.cy*CELL+20;
+   if(!lineClear(fromX,fromY,nextX,nextY))continue;
    // no corner cutting through blocked orthogonal neighbours
    if(dx&&dy&&(blockedAt((cur.cx+dx)*CELL+20,cur.cy*CELL+20)||
                blockedAt(cur.cx*CELL+20,(cur.cy+dy)*CELL+20)))continue;
-   const wear=wearAt(nx*CELL+20,ny*CELL+20);
+   const wear=wearAt(nextX,nextY);
    const roadMul=wear>=6?0.55:wear>=3?0.75:wear>=1?0.9:1; // cobble/dirt/trail
    const ng=gs.get(ck)+Math.hypot(dx,dy)*roadMul*
     (riverAt(nx*CELL+20,ny*CELL+20)?2.2:1),nk=key(nx,ny); // fording is slow, prefer dry/narrow
@@ -2972,6 +3005,7 @@ function findPath(sx,sy,tx,ty){
   ?{x:tx,y:ty}:{x:goal.cx*CELL+20,y:goal.cy*CELL+20});
  const smooth=[];let from={x:sx,y:sy};
  for(let i=0;i<pts.length;i++){
+  if(!lineClear(from.x,from.y,pts[i].x,pts[i].y))return[];
   if(i===pts.length-1||!lineClear(from.x,from.y,pts[i+1].x,pts[i+1].y)){
    smooth.push(pts[i]);from=pts[i]}}
  if(pathCache.size>400)pathCache.clear();
@@ -8032,7 +8066,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=708
+const MY_BUILD=709
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
