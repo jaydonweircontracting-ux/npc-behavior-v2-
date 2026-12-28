@@ -102,6 +102,11 @@ const requiredMarkers = [
   // Unreachable sleep targets must time out into safe rest instead of permanent travel.
   'p.sleepSpot=spot;p.sleepSpotStartedAt=totalGameMins;',
   'else if(totalGameMins-p.sleepSpotStartedAt>=120){',
+  // Task completions and resource yields must remain idempotent across saves.
+  'if(r.pagesRead>=b.pages){\\n  p.reading=null;p.booksRead=(p.booksRead||0)+1;',
+  'if(site.progress>=workThreshold){site.progress=0;site.deliveredWood-=cost;site.stage++;',
+  'if(!p||!r||r.depleted||!rocks.includes(r))return false;',
+  'if(!p||!tr||tr.sapling||tr.depleted||!trees.includes(tr))return false;',
   // Path endpoints must never fall back to a blocked cell after bounded search.
   'if(!start||!goal)return[]; // no route may start/end in a blocked cell',
   'traversal.dynamicReplan&&traversal.stuckRecovery&&',
