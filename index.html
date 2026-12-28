@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0651</div>
+<div id="buildNumber">BUILD #0652</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0651 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0652 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -5728,12 +5728,32 @@ function happinessTick(mins){
    chronicleEvent(np.name+' immigrated to the settlement')}}}
 function normalizeLegacyFamily(p){
  if(!p)return;
+ // Never let a deceased NPC's legacy spouse name recreate a live link.
+ if(p.dead){delete p.partner;return}
+ const recordDeathPartner=(survivor,deceased)=>{
+  if(!survivor||!deceased||!deceased.dead)return;
+  survivor.partnerHistory=Array.isArray(survivor.partnerHistory)?
+   survivor.partnerHistory:[];
+  if(!survivor.partnerHistory.some(h=>h&&h.endedByDeathId===deceased.id))
+   survivor.partnerHistory.push({personId:deceased.id,name:deceased.name,
+    endedAt:totalGameMins,reason:'death',endedByDeathId:deceased.id});
+  survivor.formerPartnerId=deceased.id;
+  survivor.formerPartnerName=deceased.name;
+  survivor.memories=Array.isArray(survivor.memories)?survivor.memories:[];
+  const memory='My partner '+deceased.name+' died.';
+  if(!survivor.memories.includes(memory))survivor.memories.push(memory);
+  if(deceased.partnerId===survivor.id)deceased.partnerId=null;
+ };
  if(p.partnerId){
   const mate=personById(p.partnerId);
-  if(mate&&mate.partnerId==null)mate.partnerId=p.id;
+  if(!mate||mate.dead){
+   if(mate)recordDeathPartner(p,mate);
+   p.partnerId=null;
+  }else if(mate.partnerId==null)mate.partnerId=p.id;
   delete p.partner;
  }else if(typeof p.partner==='string'&&p.partner){
-  const mate=people.find(q=>q!==p&&q.name===p.partner);
+  // Legacy names are ambiguous; migrate only to a living, unclaimed NPC.
+  const mate=people.find(q=>q!==p&&!q.dead&&q.name===p.partner);
   if(mate&&(mate.partnerId==null||mate.partnerId===p.id)){
    p.partnerId=mate.id;mate.partnerId=p.id;
   }
@@ -7453,7 +7473,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=651
+const MY_BUILD=652
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
