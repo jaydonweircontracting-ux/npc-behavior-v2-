@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0615</div>
+<div id="buildNumber">BUILD #0616</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0615 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0616 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3194,17 +3194,20 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
    const baby=(p.childIds||[]).map(personById)
     .find(c=>c&&!c.dead&&c.age<3&&(c.food<=6||c.water<=6));
    if(baby&&p.gender==='Female'){
-    if(Math.hypot(baby.x-p.x,baby.y-p.y)<110){
-     baby.food=10;baby.water=10;baby.speech='';
-     p.action='Nursing '+baby.name.split(' ')[0];
-     p.thought='Feeding my baby.'}
-    else{p.action='Going to feed my baby';
-     walkTo(p,{x:baby.x+25,y:baby.y},mins)}
+    const babyApproach={x:baby.x+25,y:baby.y};
+    p.action='Going to feed my baby';
+    if(!atApproach(p,babyApproach,30))walkTo(p,babyApproach,mins);
+    else p.thought='Staying close to my baby. They are being cared for.';
+    // familyTick owns nursing and deducts the mother's food and water.
+    // This branch only brings her to the child; it never creates free needs.
     continue}
    const hungryKid=(p.childIds||[]).map(personById)
     .find(c=>c&&!c.dead&&c.age>=6&&c.age<13&&c.food<=6);
-   if(hungryKid&&(p.inventory.Bread||0)>0&&
-    Math.hypot(hungryKid.x-p.x,hungryKid.y-p.y)<120){
+   if(hungryKid&&(p.inventory.Bread||0)>0){
+    const kidApproach={x:hungryKid.x+25,y:hungryKid.y};
+    if(!atApproach(p,kidApproach,30)){
+     p.action='Going to feed '+hungryKid.name.split(' ')[0];
+     walkTo(p,kidApproach,mins);continue}
     p.inventory.Bread--;if(!p.inventory.Bread)delete p.inventory.Bread;
     hungryKid.food=10;p.action='Giving bread to '+hungryKid.name.split(' ')[0];
     p.speech='Here, eat some bread.';continue}
@@ -3216,25 +3219,30 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
      if(p.carryingWater){
       p.action='Bringing water to '+cname;
       p.thought=cname+' is thirsty. I cupped water in my hands for them.';
-      if(walkTo(p,{x:needy.x+25,y:needy.y},mins)||
-       Math.hypot(needy.x-p.x,needy.y-p.y)<60){
+      const childWaterSpot={x:needy.x+25,y:needy.y};
+      if(!atApproach(p,childWaterSpot,30))walkTo(p,childWaterSpot,mins);
+      else{
        p.carryingWater=false;needy.water=10;needy.speech='';
        p.speech='Here, drink from my hands, '+cname+'.';
        p.memories.push('Brought cupped water to '+needy.name);
        needy.memories.push(p.name+' brought me water in their hands')}
      }else{
-      const n=nearestObj(p,'pond');
+      const n=nearestObj(p,'pond'),rv=nearestRiver(p.x,p.y);
+      const useRiver=!!rv&&(!n||rv.d<Math.hypot(n.tp.x-p.x,n.tp.y-p.y));
+      const waterSpot=useRiver?{x:rv.x,y:rv.y}:n&&n.tp;
       p.action='Cupping water for '+cname;
-      p.thought='I hear '+cname+' crying. I will cup water from the pond.';
-      if(walkTo(p,n.tp,mins)||Math.hypot((p.x-pond.x)/pond.rx,(p.y-pond.y)/pond.ry)<1.35){p.carryingWater=true;p.water=10;
+      p.thought='I hear '+cname+' crying. I will cup water from the pond or river.';
+      if(waterSpot&&walkTo(p,waterSpot,mins)&&atApproach(p,waterSpot,30)){
+       p.carryingWater=true;p.water=10;
        p.speech='I have water for you, '+cname+'. Hold on.'}}
      continue}
     if(needy.food<=5&&p.known['berry bush']){
      if((p.inventory.Berries||0)>0){
       p.action='Bringing berries to '+cname;
       p.thought=cname+' is hungry. Bringing berries.';
-      if(walkTo(p,{x:needy.x+25,y:needy.y},mins)||
-       Math.hypot(needy.x-p.x,needy.y-p.y)<60){
+      const childFoodSpot={x:needy.x+25,y:needy.y};
+      if(!atApproach(p,childFoodSpot,30))walkTo(p,childFoodSpot,mins);
+      else{
        p.inventory.Berries--;if(!p.inventory.Berries)delete p.inventory.Berries;
        needy.food=Math.min(10,needy.food+5);needy.speech='';
        p.speech='Here, eat these berries, '+cname+'.';
@@ -3244,7 +3252,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
       const n=nearestObj(p,'berry bush');
       if(n){p.action='Gathering berries for '+cname;
        p.thought='I hear '+cname+' crying. Gathering berries for them.';
-       if(walkTo(p,n.tp,mins)&&n.t.o&&consumeBush(n.t.o)){
+       if(walkTo(p,n.tp,mins)&&atApproach(p,n.tp,30)&&n.t.o&&consumeBush(n.t.o)){
         p.inventory.Berries=(p.inventory.Berries||0)+2}}}
      continue}}}
   // default progression: inspect down the list
@@ -5483,7 +5491,7 @@ function haulTick(mins){if(typeof people==='undefined')return;
   for(const f of['Berries','Bread','Wheat'])if((p.inventory[f]||0)>2&&
    Math.hypot(p.x-st.x,p.y-st.y)<300){const g=p.inventory[f]-2;
    p.inventory[f]=2;st.storage[f]=(st.storage[f]||0)+g}
-  if(p.food<4&&(st.storage.Berries||0)>0&&Math.hypot(p.x-st.x,p.y-st.y)<300){
+  if(p.food<4&&(st.storage.Berries||0)>0&&atApproach(p,{x:st.x,y:st.y},30)){
    st.storage.Berries--;p.food=Math.min(10,p.food+4);
    st.foodConsumed=(st.foodConsumed||0)+1}}}
 function jobTick(mins){if(typeof people==='undefined')return;
@@ -5692,7 +5700,7 @@ function familyTick(mins){prof('diseaseTick',()=>diseaseTick(mins));
   if(p.age>=18)for(const cid of(p.childIds||[])){
    const c=personById(cid);
    if(c&&!c.dead&&c.age<13&&c.food<=5&&(p.inventory.Berries||0)>0&&
-    Math.hypot(c.x-p.x,c.y-p.y)<80){
+    atApproach(p,{x:c.x+25,y:c.y},30)){
     p.inventory.Berries--;if(!p.inventory.Berries)delete p.inventory.Berries;
     c.food=Math.min(10,c.food+5);p.speech='Here, eat these berries.';
     p.memories.push('Fed '+c.name);c.memories.push(p.name+' fed me berries');
@@ -6874,7 +6882,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=615
+const MY_BUILD=616
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
