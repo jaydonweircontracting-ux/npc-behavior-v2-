@@ -6448,8 +6448,9 @@ function eligibleRelatives(p){
  return out}
 function reconcilePartnerDeath(deceased){
  if(!deceased||!deceased.id)return false;
- const formerId=deceased.partnerId||deceased.formerPartnerId||null;
- const mate=formerId?personById(formerId):null;
+ const formerId=deceased.partnerId||null;
+ const mate=formerId?personById(formerId):
+  people.find(q=>q&&q!==deceased&&!q.dead&&q.partnerId===deceased.id)||null;
  const addHistory=(person,other)=>{
   if(!person||!other)return false;
   person.partnerHistory=Array.isArray(person.partnerHistory)?person.partnerHistory:[];
@@ -6464,22 +6465,15 @@ function reconcilePartnerDeath(deceased){
   if(mate.partnerId===deceased.id){
    changed=addHistory(mate,deceased)||changed;
    mate.partnerId=null;
-   if(!mate.memories.some(m=>m==='My partner '+deceased.name+' died.'))
+   mate.memories=Array.isArray(mate.memories)?mate.memories:[];
+   if(!mate.memories.includes('My partner '+deceased.name+' died.'))
     mate.memories.push('My partner '+deceased.name+' died.');
    mate.thought='I have lost my partner, '+deceased.name+'.';
    refreshTabs(mate);
    changed=true;
   }
  }
- if(deceased.partnerId){
-  deceased.partnerId=null;changed=true;
- }
- if(mate&&mate.partnerId===deceased.id)mate.partnerId=null;
- if(!Array.isArray(deceased.partnerHistory))deceased.partnerHistory=[];
- deceased.partnerDeathReconciledIds=Array.isArray(deceased.partnerDeathReconciledIds)?
-  deceased.partnerDeathReconciledIds:[];
- if(!deceased.partnerDeathReconciledIds.includes(deceased.id))
-  deceased.partnerDeathReconciledIds.push(deceased.id);
+ if(deceased.partnerId){deceased.partnerId=null;changed=true}
  return changed
 }
 function notifyFamilyOfDeath(p){
