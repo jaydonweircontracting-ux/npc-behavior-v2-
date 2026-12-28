@@ -242,3 +242,38 @@ Conversation sample after change: 4 conversations, 68 lines, 46%
 exact-unique (first-meeting fixed lines across different pairs
 dominate; per-pair memory does not fix cross-pair repetition —
 dialogue skeleton repair still open).
+
+## BUILD #0513 — Motivation/drive brain + personalities/conditions
+
+Parent: BUILD #0512 97f80c1ecc549fe23e2d1dea55583b09e880c6d8
+(index.html md5 at #0512: f8277098ec8017a54dd8b4f866e61639, 5,220 lines;
+A7 negative fixtures executed against that source: positive-HP
+needs/combat/wolf and fabricated lifespan all invalid, person
+unchanged; A1-A9 14/14 PASS, 0 page errors; learning fixtures
+Farming II partial x1.82, full x5, recipe note bed, out-of-band x1).
+
+Motivation/drive/priority brain: six weighted drives (mastery,
+belonging, family, legacy, exploration, comfort) from traits/age/
+life stage; satisfaction decays daily so unmet drives build
+pressure; top pressure becomes current goal with commitment (only
+yields to a clearly stronger drive); pastime choice biased by
+matching drive pressure; real events satisfy drives (talk, study,
+read, explore, write, craft, teach, level up). Brain tab shows
+motivation, goal, drive weight/pressure/satisfaction; Priority tab
+lists survival, family, then drives by pressure.
+
+Random personalities and conditions: archetype from traits (Warm
+Connector, Quiet Observer, Driven Builder, Curious Wanderer, Steady
+Caretaker, Bold Risk-taker, Gentle Dreamer, Practical Realist,
+Playful Spirit, Determined Loner), two quirks each. ~30% roll a
+condition (vision, hearing, mobility, chronic pain, weak lungs,
+anxiety, low spirits, poor sleeper, weak immunity, berry allergy),
+mild or moderate, plus acquired conditions from serious fight
+injury and ageing. Real effects: perceive ranges, walk speed,
+emotion baselines, reading speed, allergy-safe helping.
+Accommodations: craftable wooden cane and reading glasses restore
+most function. Verified headless: varied archetypes/quirks/
+conditions across founders, drive goal switches to mastery when
+mastery satisfaction is emptied, mobility speed 0.75 -> 0.90 with
+cane, poor vision cannot see at 250px where normal vision can,
+0 page errors. A1-A9 and pastime suites re-run PASS.

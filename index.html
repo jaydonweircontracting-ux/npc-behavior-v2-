@@ -34,9 +34,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0512</div>
+<div id="buildNumber">BUILD #0513</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0512</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0513</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -800,8 +800,8 @@ function perceive(p){
  for(const q of people){
   if(q===p||q.dead)continue;
   const d=Math.hypot(q.x-p.x,q.y-p.y);
-  if(d<180)heard.push(q);
-  if(d<340){
+  if(d<180*(hasCondition(p,'hearing')?0.5:1))heard.push(q);
+  if(d<340*(hasCondition(p,'vision')?0.55:1)){
    let da=Math.atan2(q.y-p.y,q.x-p.x)-p.face;
    while(da>Math.PI)da-=2*Math.PI;
    while(da<-Math.PI)da+=2*Math.PI;
@@ -837,6 +837,8 @@ function relationshipTick(mins){
      p.inventory['Stone sword']?6:p.inventory['Stone axe']?4:
      p.inventory['Wood sword']?2.5:1)*(0.5+Math.random());
     q.hp=Math.max(0,q.hp-dmg);
+    if(q.hp>0&&dmg>=4&&Math.random()<0.15)
+     acquireCondition(q,Math.random()<0.5?'mobility':'pain','the fight');
     p.speech='Stay away from me, '+q.name.split(' ')[0]+'!';
     q.speech='You hit me?!';
     p.memories.push('Fought '+q.name);
@@ -1792,7 +1794,12 @@ canvas.addEventListener('pointerup',e=>{endPointer(e);
     pc.stroke()}
    document.getElementById('npcName').textContent=p.name+' · '+p.gender+' · Age '+Math.floor(p.age)+' · '+lifeStage(p)+(p.look?' · hair '+p.look.hair+' shirt '+p.look.shirt:'');
    document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+(b[1]*10)+'%"></div></div>').join('');
-   document.getElementById('npcStatPts').innerHTML='STR '+p.str+'<br>DEX '+p.dex+'<br>LUCK '+p.luck+'<br>INT '+p.int+'<br>Stat Points: '+p.statPoints+' (5 per combat level)';document.getElementById('npcSkills').innerHTML=renderSkills(p);document.getElementById('npcCombat').textContent='Combat Level '+p.combatLevel;document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';document.getElementById('npcDisc').innerHTML=renderDiscovery(p);document.getElementById('npcThought').innerHTML=renderThoughts(p);document.getElementById('npcGoals').innerHTML=renderGoals(p);document.getElementById('npcRel').innerHTML=renderRel(p);document.getElementById('npcConv').innerHTML=renderConv(p);document.getElementById('npcFeel').innerHTML=renderFeelings(p);document.getElementById('npcBrain').innerHTML=renderBrain(p);document.getElementById('npcDeath').innerHTML=renderDeath(p);document.getElementById('npcEquip').innerHTML=renderEquip(p);
+   document.getElementById('npcStatPts').innerHTML='STR '+p.str+'<br>DEX '+p.dex+'<br>LUCK '+p.luck+'<br>INT '+p.int+'<br>Stat Points: '+p.statPoints+' (5 per combat level)';document.getElementById('npcSkills').innerHTML=renderSkills(p);
+   document.getElementById('npcPri').innerHTML='<b>Priority</b><br>1. Stay alive'+
+    (p.food<=4?' — FIND FOOD NOW':p.water<=4?' — FIND WATER NOW':'')+
+    '<br>2. Family safety<br>'+updateDrives(p).map((r,i)=>
+     (i+3)+'. '+DRIVE_DEFS[r.kind].goal+' (pressure '+
+     Math.round(r.pressure*10)/10+')').join('<br>');document.getElementById('npcCombat').textContent='Combat Level '+p.combatLevel;document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';document.getElementById('npcDisc').innerHTML=renderDiscovery(p);document.getElementById('npcThought').innerHTML=renderThoughts(p);document.getElementById('npcGoals').innerHTML=renderGoals(p);document.getElementById('npcRel').innerHTML=renderRel(p);document.getElementById('npcConv').innerHTML=renderConv(p);document.getElementById('npcFeel').innerHTML=renderFeelings(p);document.getElementById('npcBrain').innerHTML=renderBrain(p);document.getElementById('npcDeath').innerHTML=renderDeath(p);document.getElementById('npcEquip').innerHTML=renderEquip(p);
  document.getElementById('npcCraft').innerHTML=renderCraft(p);
  document.getElementById('npcStudy').innerHTML=renderStudy(p);document.getElementById('npcInv').textContent=Object.keys(p.inventory).length?JSON.stringify(p.inventory):'Empty';
    document.getElementById('npcUi').style.display='block'}}
@@ -2091,7 +2098,9 @@ function choosePastime(p){
  add('tend',5+(p.traits?p.traits.kindness:5)*0.5);
  add('read',readableBook(p)?6+((p.traits&&p.traits.curiosity)||5)*0.8:0);
  // variety: do not repeat the last pastime back-to-back
- for(const o of opts)if(p.lastPastime===o.kind)o.score*=0.35;
+ updateDrives(p);
+ for(const o of opts){o.score*=driveBias(p,o.kind);
+  if(p.lastPastime===o.kind)o.score*=0.35}
  let total=0;for(const o of opts)total+=o.score;
  let roll=Math.random()*total,pick=opts[opts.length-1];
  for(const o of opts){roll-=o.score;if(roll<=0){pick=o;break}}
@@ -2131,6 +2140,7 @@ function preoccupy(p,mins){
   p.action='Discussing '+pt.topic+' with '+target.name.split(' ')[0];
   if(!pt.done){pt.done=true;p.speech=pt.line;
    p.thought='Talking about '+pt.topic+' with '+target.name+'.';
+   satisfyDrive(p,'belonging',1.5);
    const r=relOf(p,target);r.familiarity=Math.min(20,(r.familiarity||0)+1);
    if(Math.random()<0.5)p.memories.push(
     'Talked with '+target.name+' about '+pt.topic)}
@@ -2141,7 +2151,7 @@ function preoccupy(p,mins){
     target.name+' needs help. I should check on them.'))return true;
   p.action='Helping '+target.name.split(' ')[0];
   if(!pt.done){pt.done=true;
-   if(target.food<=5&&(p.inventory.Berries||0)>0){
+   if(target.food<=5&&(p.inventory.Berries||0)>0&&!hasCondition(target,'allergy')){
     p.inventory.Berries--;if(!p.inventory.Berries)delete p.inventory.Berries;
     target.food=Math.min(10,target.food+5);
     p.speech='Here, eat these berries, '+target.name.split(' ')[0]+'.';
@@ -2168,7 +2178,7 @@ function preoccupy(p,mins){
    p.speech='Let me show you the '+k+', '+target.name.split(' ')[0]+'. '+
     (LEARN[k]?LEARN[k][1]:'It matters for surviving here.');
    target.memories.push(p.name+' taught me about the '+k);
-   p.memories.push('Taught '+target.name+' about the '+k);driftKindness(p,0.03);gainXp(p,'Teaching',4)}
+   p.memories.push('Taught '+target.name+' about the '+k);driftKindness(p,0.03);gainXp(p,'Teaching',4);satisfyDrive(p,'mastery',0.8);satisfyDrive(p,'belonging',0.8)}
   return true}
  if(pt.kind==='study'){
   const n=nearestObj(p,pt.subject);
@@ -2176,6 +2186,7 @@ function preoccupy(p,mins){
     'Looking closely at the '+pt.subject+'. What can I learn?'))return true;
   p.action='Studying the '+pt.subject;
   if(!pt.done&&totalGameMins-pt.started>=20){pt.done=true;
+   satisfyDrive(p,'mastery',1.2);
    p.learnXp=(p.learnXp||0)+1;
    p.journal=p.journal||[];
    p.journal.push({day:gameDay,text:'Studied the '+pt.subject+
@@ -2189,6 +2200,7 @@ function preoccupy(p,mins){
     'I want to see what is out that way.'))return true;
   p.action='Looking around new ground';
   if(!pt.done){pt.done=true;
+   satisfyDrive(p,'exploration',2);
    p.thought='New ground. I should remember this place.';
    if(Math.random()<0.6)p.memories.push(
     'Explored out to ('+Math.round(pt.x)+', '+Math.round(pt.y)+')');
@@ -2208,6 +2220,7 @@ function preoccupy(p,mins){
     '. We know '+(known.length?known.join(', '):'very little yet')+
     '. '+(p.memories.length?p.memories[p.memories.length-1]:'');
    p.journal.push({day:gameDay,text:entry});
+   satisfyDrive(p,'legacy',2);
    p.booksWritten=(p.booksWritten||0)+1;
    p.books=p.books||[];p.books.push(makeBook(p));
    if(p.books.length>4)p.books.shift();
@@ -2225,8 +2238,11 @@ function preoccupy(p,mins){
   if(!pt.done&&totalGameMins-pt.started>=30){pt.done=true;
    if((p.inventory.Wood||0)>=1){
     p.inventory.Wood--;if(!p.inventory.Wood)delete p.inventory.Wood;
-    const item=Math.random()<0.5?'Carved figure':'Wooden spoon';
+    const item=hasCondition(p,'mobility')&&!p.inventory['Wooden cane']?
+     'Wooden cane':hasCondition(p,'vision')&&!p.inventory['Reading glasses']?
+     'Reading glasses':Math.random()<0.5?'Carved figure':'Wooden spoon';
     p.inventory[item]=(p.inventory[item]||0)+1;
+    satisfyDrive(p,'mastery',1);satisfyDrive(p,'legacy',0.5);
     gainXp(p,'Crafting',8);
     p.speech='Finished a '+item.toLowerCase()+'.';
     p.memories.push('Carved a '+item.toLowerCase())}}
@@ -2766,7 +2782,11 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
 const YEAR_DAYS=360; // 360 in-game days = exactly 1 NPC year, matching the world calendar
 function lifeStage(p){return p.age<3?'Baby':p.age<6?'Toddler':p.age<13?'Child':p.age<18?'Teenager':
  p.age<50?'Adult':p.age<65?'Middle-aged':'Elderly'}
-function stageSpeed(p){return{Baby:0,Toddler:.45,Child:.7,Teenager:.9,Adult:1,'Middle-aged':.9,Elderly:.55}[lifeStage(p)]}
+function stageSpeed(p){let v={Baby:0,Toddler:.45,Child:.7,Teenager:.9,Adult:1,'Middle-aged':.9,Elderly:.55}[lifeStage(p)];
+ if(hasCondition(p,'mobility'))v*=p.inventory&&p.inventory['Wooden cane']?0.9:0.75;
+ if(hasCondition(p,'pain'))v*=0.92;
+ if(hasCondition(p,'breathing'))v*=0.94;
+ return v}
 function relScore(r){if(!r||!r.met)return 0;
  return Math.max(0,Math.min(10,Math.round(((r.friendship/25)*5+(r.trust/20)*3+
  Math.min(20,r.familiarity)/20*2-r.tension/5)*10)/10))}
@@ -2822,6 +2842,11 @@ function renderFeelings(p){ensureSocial(p);const b=ensureBrain(p),e=b.emotions;
  (b.beliefs.death?'<br>'+b.beliefs.death:'')+
  (b.questions.length?'<br>Wonders: '+b.questions.join(' '):'')+
  (Object.keys(b.associations).length?'<br>Associations: '+Object.entries(b.associations).map(([k,a])=>k+' ('+(a.valence>=0?'+':'')+Math.round(a.valence*10)/10+')').join(', '):'')+
+ '<br><br><b>Personality:</b> '+ensurePersonality(p).archetype+
+ ' — '+p.personality.quirks.join(', ')+
+ ((p.conditions||[]).length?'<br><b>Lives with:</b> '+
+  p.conditions.map(c=>CONDITIONS[c.kind].label+' ('+c.severity+
+   ', '+CONDITIONS[c.kind].desc+')').join('; '):'')+
  '<br><br>Mood: '+moodLabel(p)+' ('+p.mood+')<br>Interests: '+p.interests.join(', ')+
  '<br>Sociability '+p.traits.sociability+' · Kindness '+p.traits.kindness+
  '<br>Curiosity '+p.traits.curiosity+' · Humour '+p.traits.humour+' · Patience '+p.traits.patience+
@@ -3417,9 +3442,170 @@ function internalThought(p){
    b.beliefs.origin==='always'?'Maybe this world has always been here, and so have we.':
    'I still do not know how any of this began.';
  return null}
+
+// ===== Motivation / drive / priority brain =====
+// Each NPC carries weighted drives (from traits, age, life stage).
+// Satisfaction decays over time, so an unmet drive builds pressure.
+// The top-pressure drive becomes the current goal (with commitment:
+// it only yields to a clearly stronger drive) and biases what the
+// NPC chooses to do when survival is handled. Real events satisfy
+// drives: talking feeds belonging, learning feeds mastery, writing
+// and building feed legacy, exploring feeds exploration, caring for
+// family feeds family, fire/home feeds comfort.
+const DRIVE_DEFS={
+ mastery:{label:'Master a skill',goal:'Get better at something real'},
+ belonging:{label:'Belonging',goal:'Be close to my people'},
+ family:{label:'Family',goal:'Care for my family'},
+ legacy:{label:'Legacy',goal:'Leave something behind'},
+ exploration:{label:'Exploration',goal:'See what is out there'},
+ comfort:{label:'Comfort',goal:'Make life here comfortable'}};
+function ensureDrives(p){
+ const b=ensureMind(p);
+ if(b.drives)return b.drives;
+ const t=p.traits||{},h=b.hormones||{};
+ const w={
+  mastery:2+((t.curiosity||5)*0.6)+((p.int||5)*0.4),
+  belonging:2+((t.sociability||5)*0.8),
+  family:2+((h.familyDesire||5)*0.6)+((t.kindness||5)*0.3),
+  legacy:1+((t.curiosity||5)*0.3)+(p.age>=35?3:p.age>=25?1.5:0),
+  exploration:1+((t.curiosity||5)*0.7)+((t.confidence||5)*0.3),
+  comfort:2+((t.patience||5)*0.4)};
+ b.drives={};
+ for(const k in DRIVE_DEFS)
+  b.drives[k]={weight:Math.max(1,Math.min(10,w[k])),
+   sat:4+Math.random()*3};
+ b.driveGoal=null;b.driveUpdated=totalGameMins;
+ return b.drives}
+function drivePressure(p,kind){
+ const d=ensureDrives(p)[kind];if(!d)return 0;
+ return d.weight*(10-d.sat)/10}
+function satisfyDrive(p,kind,amt){
+ const d=ensureDrives(p)[kind];if(!d)return;
+ d.sat=Math.max(0,Math.min(10,d.sat+amt))}
+function updateDrives(p){
+ const b=ensureMind(p),drives=ensureDrives(p);
+ const elapsed=Math.max(0,totalGameMins-(b.driveUpdated||totalGameMins));
+ b.driveUpdated=totalGameMins;
+ // satisfaction decays ~1 point per day, faster for social drives
+ const decay={mastery:0.8,belonging:1.4,family:1.0,legacy:0.5,
+  exploration:0.9,comfort:1.1};
+ for(const k in drives)
+  drives[k].sat=Math.max(0,drives[k].sat-decay[k]*elapsed/1440);
+ // life stage shifts weights slowly
+ if(p.age>=35)drives.legacy.weight=Math.min(10,drives.legacy.weight+0.002*elapsed/60);
+ if((p.childIds||[]).length)
+  drives.family.weight=Math.min(10,drives.family.weight+0.002*elapsed/60);
+ const ranked=Object.keys(drives)
+  .map(k=>({kind:k,pressure:drivePressure(p,k)}))
+  .sort((x,y)=>y.pressure-x.pressure);
+ const top=ranked[0];
+ // commitment: keep current goal unless clearly beaten or satisfied
+ const cur=b.driveGoal;
+ const curPressure=cur?drivePressure(p,cur):0;
+ if(!cur||top.pressure>curPressure*1.3||curPressure<1.2)
+  b.driveGoal=top.kind;
+ b.motivation=Math.round(Math.max(0,Math.min(10,
+  drivePressure(p,b.driveGoal)*1.6))*10)/10;
+ b.driveRanked=ranked;
+ return ranked}
+function driveBias(p,kind){
+ // pastime score multiplier from the matching drive's pressure
+ const map={discuss:'belonging',study:'mastery',read:'mastery',
+  explore:'exploration',write:'legacy',craft:'mastery',
+  help:'family',teach:'mastery',tend:'legacy'};
+ const d=map[kind];if(!d)return 1;
+ return 0.55+drivePressure(p,d)/4}
+window.__drives=p=>{const ranked=updateDrives(p);
+ return{drives:ensureDrives(p),goal:ensureMind(p).driveGoal,
+  motivation:ensureMind(p).motivation,ranked}};
+
+
+// ===== Personality archetypes, quirks, conditions =====
+// Real people vary: archetype from traits, two quirks, and sometimes
+// a condition (vision, hearing, mobility, pain, breathing, anxiety,
+// low mood, insomnia, weak immunity, allergy) with real effects and
+// accommodations. A condition shapes a life; it does not doom it.
+const ARCHETYPES=[
+ ['Warm Connector',t=>t.sociability+t.kindness],
+ ['Quiet Observer',t=>(11-t.sociability)+t.curiosity],
+ ['Driven Builder',t=>t.confidence+t.patience],
+ ['Curious Wanderer',t=>t.curiosity+t.confidence],
+ ['Steady Caretaker',t=>t.kindness+t.patience],
+ ['Bold Risk-taker',t=>t.confidence+(11-t.patience)],
+ ['Gentle Dreamer',t=>t.sensitivity+t.humour],
+ ['Practical Realist',t=>t.patience+(11-t.sensitivity)],
+ ['Playful Spirit',t=>t.humour+t.sociability],
+ ['Determined Loner',t=>(11-t.sociability)+t.confidence]];
+const QUIRKS=['early riser','night owl','hums while working',
+ 'collects smooth stones','talks to plants','meticulous about tools',
+ 'daydreamer','quietly competitive','sentimental about keepsakes',
+ 'blunt but honest','gentle with animals','loves the rain',
+ 'always hungry','tells long stories','keeps a tidy camp',
+ 'fascinated by the sky','superstitious about omens',
+ 'laughs at bad jokes','slow to trust, loyal once won',
+ 'restless hands, always making something'];
+const CONDITIONS={
+ vision:{label:'Poor eyesight',desc:'sees less far; reading is slower without glasses'},
+ hearing:{label:'Hard of hearing',desc:'hears people from closer range'},
+ mobility:{label:'Bad leg',desc:'walks slower; a cane helps'},
+ pain:{label:'Chronic pain',desc:'some days are harder; rests more'},
+ breathing:{label:'Weak lungs',desc:'tires faster on long walks'},
+ anxiety:{label:'Anxious mind',desc:'worries more, especially alone or in the dark'},
+ lowmood:{label:'Low spirits',desc:'joy comes harder; company and purpose help'},
+ insomnia:{label:'Poor sleeper',desc:'sleep restores less; up late reading or writing'},
+ immunity:{label:'Weak immunity',desc:'sickness hits harder and lingers'},
+ allergy:{label:'Berry allergy',desc:'berries make them unwell; prefers other food'}};
+function rollConditions(p){
+ if(p.conditions)return p.conditions;
+ const keys=Object.keys(CONDITIONS),roll=Math.random();
+ p.conditions=[];
+ if(roll<0.30){
+  const k=keys[Math.floor(Math.random()*keys.length)];
+  p.conditions.push({kind:k,severity:roll<0.08?'moderate':'mild',
+   since:'birth'});
+  if(roll<0.05){const k2=keys[Math.floor(Math.random()*keys.length)];
+   if(k2!==k)p.conditions.push({kind:k2,severity:'mild',since:'birth'})}}
+ return p.conditions}
+function hasCondition(p,kind){
+ return (p.conditions||[]).some(c=>c.kind===kind)}
+function conditionSeverity(p,kind){
+ const c=(p.conditions||[]).find(c=>c.kind===kind);
+ return c?(c.severity==='moderate'?2:1):0}
+function acquireCondition(p,kind,cause){
+ p.conditions=p.conditions||[];
+ if(hasCondition(p,kind))return false;
+ p.conditions.push({kind,severity:'mild',since:cause||'later in life'});
+ p.memories.push('Since '+cause+', I live with '+
+  CONDITIONS[kind].label.toLowerCase());
+ p.thought='My body is not what it was. I will adapt.';
+ return true}
+function ensurePersonality(p){
+ ensureSocial(p);rollConditions(p);
+ if(!p.traits||p.traits.humour===undefined){
+  const r=()=>1+Math.floor(Math.random()*10);
+  p.traits={sociability:r(),kindness:r(),curiosity:r(),humour:r(),
+   patience:r(),confidence:r(),sensitivity:r()}}
+ if(p.personality)return p.personality;
+ const t=p.traits;
+ let best=ARCHETYPES[0],bs=-1;
+ for(const a of ARCHETYPES){const sc=a[1](t);if(sc>bs){bs=sc;best=a}}
+ const quirks=[];
+ while(quirks.length<2){
+  const q=QUIRKS[Math.floor(Math.random()*QUIRKS.length)];
+  if(!quirks.includes(q))quirks.push(q)}
+ p.personality={archetype:best[0],quirks};
+ return p.personality}
+window.stageSpeed=stageSpeed;
+window.__personality=p=>({personality:ensurePersonality(p),
+ conditions:p.conditions});
+
 function brainTick(p,mins){
  if(p.dead)return;
- const b=ensureMind(p);
+ const b=ensureMind(p);ensurePersonality(p);
+ if(p.age>=60&&b._condAge!==Math.floor(p.age)){b._condAge=Math.floor(p.age);
+  if(Math.random()<0.06)acquireCondition(p,
+   ['vision','hearing','mobility'][Math.floor(Math.random()*3)],
+   'getting older')}
  if(totalGameMins-b.lastBrain<(skipping?1440:30))return;
  b.lastBrain=totalGameMins;
  if(p.memories.length>220)p.memories=p.memories.slice(-200);
@@ -3439,6 +3625,9 @@ function brainTick(p,mins){
   anger:Math.max(0,(p.food<=3||p.water<=3?3:0)-t.patience/3),
   curiosity:Math.max(0,t.curiosity/1.5+(Object.keys(p.known).length<7?2:0)),
   loneliness:Math.max(0,aloneHours/12+t.sociability/3-(familyNear?4:0))};
+ if(hasCondition(p,'anxiety'))target.fear+=2;
+ if(hasCondition(p,'lowmood')){target.sadness+=2;target.joy=Math.max(0,target.joy-1.5)}
+ if(hasCondition(p,'pain'))target.anger+=0.7;
  for(const k of Object.keys(e))
   e[k]=Math.max(0,Math.min(10,e[k]+(Math.min(10,target[k])-e[k])*0.25));
  // existential questions emerge from curiosity, age, loss and darkness
@@ -3462,6 +3651,7 @@ function brainTick(p,mins){
  if(night)associate(p,'darkness',-0.05,0.05);
  if(p.known['pond'])associate(p,'pond',0.05,-0.02);
  if(p.known['berry bush'])associate(p,'berries',0.05,-0.02);
+ updateDrives(p);
  mindTick(p,mins);
  // internal thought surfaces when not talking
  if(!p.speech&&!(typeof convo!=='undefined'&&convo&&(p===convo.a||p===convo.b))){
@@ -3626,7 +3816,14 @@ function renderBrain(p){
  '<br><b>Competing goals:</b><br>'+(b.goals.length?b.goals.map(g=>'• '+g.goal+' ('+Math.round(g.score*10)/10+')').join('<br>'):'none')+
  '<br><br><b>Body</b><br>'+bar('Energy',b.body.energy,'#3ddc84')+bar('Pain',b.body.pain,'#e5533d')+
  bar('Stress',b.body.stress,'#ff9f43')+bar('Comfort',b.body.comfort,'#5b8dd9')+
- '<br><b>Drives</b><br>'+bar('Libido',b.hormones.libido,'#e56bb1')+
+ '<br><b>Motivation</b> '+(b.motivation||0)+'/10 — driven by '+
+ (b.driveGoal?DRIVE_DEFS[b.driveGoal].label:'—')+
+ ' (goal: '+(b.driveGoal?DRIVE_DEFS[b.driveGoal].goal:'—')+')<br>'+
+ Object.keys(DRIVE_DEFS).map(k=>{const d=ensureDrives(p)[k];
+  return bar(DRIVE_DEFS[k].label+' (want '+Math.round(d.weight)+
+   ', pressure '+Math.round(drivePressure(p,k)*10)/10+')',d.sat,
+   '#ffd166')}).join('')+
+ '<b>Body drives</b><br>'+bar('Libido',b.hormones.libido,'#e56bb1')+
  bar('Bonding (oxytocin)',b.hormones.oxytocin,'#ff8fab')+
  bar('Excitement (dopamine)',b.hormones.dopamine,'#ffd166')+
  bar('Family desire',b.hormones.familyDesire,'#c39bd3')+
@@ -4299,7 +4496,7 @@ document.getElementById('savesClose').addEventListener('click',()=>
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
-// ===== central death lifecycle (BUILD #0512) =====
+// ===== central death lifecycle (BUILD #0513) =====
 // One transition owns death: validated killPerson -> immutable record ->
 // exactly-one chronicle entry -> exactly-once family notification.
 // Outcomes: 'invalid' (no mutation), 'already_recorded' (first event wins),
@@ -4828,7 +5025,9 @@ function readBookTick(p,mins){
  const b=r.book;
  p.action='Reading '+b.title;
  p.thought='Page by page. This is how '+b.author+' did it.';
- const speed=(0.7+((p.int||5)*0.06))*learnerMult(p);
+ let speed=(0.7+((p.int||5)*0.06))*learnerMult(p);
+ if(hasCondition(p,'vision')&&!(p.inventory&&p.inventory['Reading glasses']))
+  speed*=0.6;
  r.pagesRead=Math.min(b.pages,(r.pagesRead||0)+mins/2*speed);
  const frac=r.pagesRead/b.pages;
  if(b.kind==='skill'){
@@ -4837,7 +5036,7 @@ function readBookTick(p,mins){
   if(!cur||cur.vol!==b.vol||frac>(cur.frac||0))
    p.bookBonuses[b.skill]={vol:b.vol,frac}}
  if(r.pagesRead>=b.pages){
-  p.reading=null;p.booksRead=(p.booksRead||0)+1;
+  p.reading=null;p.booksRead=(p.booksRead||0)+1;satisfyDrive(p,'mastery',2.5);
   p.memories.push('Finished reading '+b.title);
   if(b.kind==='recipe'){
    p.recipes=p.recipes||{};
@@ -4880,7 +5079,7 @@ function gainXp(p,skill,amt){
  cur.xp+=amt*bookBonus(p,skill)*learnerMult(p);
  while(cur.xp>=cur.level*50){cur.xp-=cur.level*50;cur.level++;
   p.speech='Level up! '+skill+' '+cur.level+'!';
-  p.memories.push('Reached '+skill+' level '+cur.level);
+  p.memories.push('Reached '+skill+' level '+cur.level);satisfyDrive(p,'mastery',2);
   const un=SKILL_UNLOCKS[skill]&&SKILL_UNLOCKS[skill][cur.level];
   if(un){p.unlocked=p.unlocked||[];
    const label=skill+' '+cur.level+': '+un;
@@ -5069,7 +5268,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=512;
+const MY_BUILD=513;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
@@ -5105,6 +5304,9 @@ document.getElementById('worldClock').addEventListener('click',e=>{
  const d=document.createElement('div');
  d.style.cssText='display:none;position:fixed;inset:8% 5%;z-index:21;background:#111e;color:#fff;padding:16px;border-radius:16px;overflow:auto;font-family:sans-serif';
  d.innerHTML='<h2>Development Dashboard</h2><div id=devBars></div>'+
+ '<h3>Live performance</h3><div id=devPerf style="white-space:pre-line;background:#0008;padding:10px;border-radius:10px">Measuring…</div>'+
+ '<button id=devBench style="margin:4px;padding:12px;min-height:44px">Run benchmark</button>'+
+ '<button id=devProfReset style="margin:4px;padding:12px;min-height:44px">Reset profiler</button>'+
  '<p>Take control: type words NPCs near selected can see/hear.</p>'+
  '<input id=devSay style="width:70%;padding:10px" placeholder="Say something..."> <button id=devSayBtn>Say</button>'+
  '<p>Leave help message for selected NPC:</p>'+
@@ -5128,7 +5330,40 @@ document.getElementById('worldClock').addEventListener('click',e=>{
  document.body.appendChild(d);
  const bars=[['Teaching',95],['Skills',65],['Construction',75],['Save',80],['Parallel convos',70],['Year skip',85]];
  document.getElementById('devBars').innerHTML=bars.map(x=>x[0]+' '+x[1]+'% <div style="background:#333;height:10px"><div style="background:#4caf50;height:10px;width:'+x[1]+'%"></div></div>').join('');
- b.onclick=()=>d.style.display=d.style.display==='none'?'block':'none';
+ // live performance readout: FPS + entity/save size + profiler hot spots.
+ // Wires the existing __fps/__diagnostics/__profile/__bench hooks into the
+ // dashboard so lag reports carry numbers, not guesses. Updates 1x/sec
+ // only while the panel is open; textContent only (no HTML injection).
+ let lastBench='';
+ const renderPerf=()=>{
+  const el=document.getElementById('devPerf');if(!el)return;
+  const fps=window.__fps||0;
+  const verdict=fps>=50?'smooth':fps>=30?'playable':fps>0?'lagging':'measuring';
+  const diag=window.__diagnostics?window.__diagnostics():null;
+  const lines=['FPS: '+fps+' ('+verdict+')'+
+   (diag?' · alive '+diag.alive+'/'+diag.people+' · animals '+diag.animals+
+    ' · save '+Math.round(diag.saveBytes/1024)+' KB':'')];
+  const prof=window.__profile?window.__profile():{};
+  const hot=Object.entries(prof).sort((x,y)=>y[1].ms-x[1].ms).slice(0,6);
+  if(hot.length){lines.push('Hot spots (total ms · calls · avg · worst):');
+   for(const [name,e] of hot)lines.push('  '+name+': '+
+    Math.round(e.ms)+'ms · '+e.calls+' · '+
+    (e.calls?(e.ms/e.calls).toFixed(2):'0')+'ms · '+e.max.toFixed(1)+'ms')}
+  else lines.push('Profiler: no samples yet — let the world run.');
+  if(lastBench)lines.push(lastBench);
+  el.textContent=lines.join('\n')};
+ setInterval(()=>{if(d.style.display!=='none')renderPerf()},1000);
+ document.getElementById('devBench').onclick=()=>{
+  const r=window.__bench?window.__bench():null;
+  lastBench=r?('Benchmark: biome x2000 '+r.biome2000ms+'ms · spatial x2000 '+
+   r.spatial2000ms+'ms · people '+r.people+' · animals '+r.animals):
+   'Benchmark unavailable';
+  renderPerf()};
+ document.getElementById('devProfReset').onclick=()=>{
+  if(window.__profileReset)window.__profileReset();
+  lastBench='';renderPerf()};
+ b.onclick=()=>{d.style.display=d.style.display==='none'?'block':'none';
+  if(d.style.display!=='none')renderPerf()};
  document.getElementById('devClose').onclick=()=>d.style.display='none';
  const devRecord=JSON.parse(localStorage.getItem('npc-dev-record')||'[]');
  const log=m=>{devRecord.push({at:new Date().toISOString(),build:window.__AG_BUILD||'',msg:m});
