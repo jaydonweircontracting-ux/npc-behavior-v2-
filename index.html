@@ -4882,7 +4882,7 @@ function applyConversationRumour(plan,interrupted){
  return true;
 }
 function endConvo(interrupted){
- if(!convo)return;const{a,b,plan,record}=convo;
+ if(!convo)return;convo._ending=true;const{a,b,plan,record}=convo;
  // An interrupted exchange is a clean exit, not a completed social reward.
  // Keep its transcript/memory, but do not award full relationship outcomes,
  // promises, romance progression or a follow-on group activity.
@@ -5057,6 +5057,7 @@ function socialTick(mins){
  const busy=new Set();
  for(const c of convos){busy.add(c.a);busy.add(c.b)}
  for(let i=convos.length-1;i>=0;i--){
+  if(!convos[i]||convos[i]._ending){convos.splice(i,1);continue}
   convo=convos[i];socialTickOne(mins);
   if(!convo)convos.splice(i,1)}
  convo=convos[0]||null;
@@ -5111,14 +5112,14 @@ function socialTickOne(mins,busyActors){
   const urgent=[a,b].find(p=>!p.dead&&(p.food<=5||p.water<=5));
   if(urgent&&!convo.interrupting){
    convo.interrupting=true;
+   const other=urgent===a?b:a;
+   const farewell=urgent.food<=2?'Sorry, I have to go — I need to find food.':'Sorry, I have to go — I need water.';
    convo.plan.lines=convo.plan.lines.slice(0,convo.idx);
-   const lastSaid=convo.record[convo.record.length-1];
-   if(lastSaid&&lastSaid.speaker===urgent.name)
-    convo.plan.lines.push({who:urgent===a?b:a,
-     text:'You do not look well, '+urgent.name.split(' ')[0]+'.'});
-   convo.plan.lines.push({who:urgent,text:urgent.food<=2?
-    'Sorry, I have to go — I need to find food.':'Sorry, I have to go — I need water.'});
-   convo.plan.lines.push({who:urgent===a?b:a,text:'Of course. Go, stay safe.'})}
+   convo.plan.lines.push({who:urgent,text:farewell},{who:other,text:'Of course. Go, stay safe.'});
+   convo.record.push({speaker:urgent.name,text:farewell},{speaker:other.name,text:'Of course. Go, stay safe.'});
+   endConvo(true);
+   return;
+  }
   const d=Math.hypot(b.x-a.x,b.y-a.y);
   a.face=Math.atan2(b.y-a.y,b.x-a.x);b.face=Math.atan2(a.y-b.y,a.x-b.x);
   if(d>50){ // approach first: no talking while walking
