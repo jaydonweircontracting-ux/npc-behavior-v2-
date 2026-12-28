@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0669</div>
+<div id="buildNumber">BUILD #0670</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0669 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0670 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -7076,17 +7076,26 @@ function animalTick(mins){
   });
   const moveTo=(tx,ty,sp)=>{tx=Math.max(40,Math.min(WORLD.w-40,tx));
    ty=Math.max(40,Math.min(WORLD.h-40,ty));
-   let path=findPath(a.x,a.y,tx,ty),step=Math.max(0,mins*sp*(riverAt(a.x,a.y)?0.5:1)),guard=0;
+   let path=findPath(a.x,a.y,tx,ty),step=Math.max(0,mins*sp*(riverAt(a.x,a.y)?0.5:1)),guard=0,replans=0;
+   const replan=()=>{
+    if(replans>=1)return false;
+    replans++;
+    const next=findPath(a.x,a.y,tx,ty);
+    if(!next.length)return false;
+    const same=next.length===path.length&&next.every((q,i)=>Math.hypot(q.x-path[i].x,q.y-path[i].y)<1);
+    if(same)return false;
+    path=next;return true;
+   };
    while(step>0&&path.length&&guard++<256){
     const wp=path[0],dx=wp.x-a.x,dy=wp.y-a.y,d=Math.hypot(dx,dy);
     if(d<1){path.shift();continue}
     if(!lineClear(a.x,a.y,wp.x,wp.y)){
-     path=findPath(a.x,a.y,tx,ty);if(!path.length)break;continue}
+     if(!replan())break;continue}
     const move=Math.min(step,d);let rem=move,blocked=false;
     while(rem>0){const inc=Math.min(8,rem),nx=a.x+dx/d*inc,ny=a.y+dy/d*inc;
      if(blockedAt(nx,ny)&&!blockedAt(a.x,a.y)){blocked=true;break}
      a.x=nx;a.y=ny;rem-=inc;step-=inc}
-    if(blocked){path=findPath(a.x,a.y,tx,ty);if(!path.length)break;continue}
+    if(blocked){if(!replan())break;continue}
     if(d<=move+1)path.shift();
    }
    return Math.hypot(tx-a.x,ty-a.y)};
@@ -7704,7 +7713,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=669
+const MY_BUILD=670
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
