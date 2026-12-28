@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0461</div>
+<div id="buildNumber">BUILD #0462</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0461</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0462</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -1099,11 +1099,11 @@ function draw(){
     ctx.fillStyle='#fff';ctx.font='700 12px system-ui';
     ctx.fillText('🏠 home',cx+px*R,cy+py*R-12)}}
   return}
- ctx.save();ctx.translate(W/2,H/2);ctx.scale(camera.zoom,camera.zoom*0.62);ctx.rotate(camera.rot||0);ctx.translate(-camera.x,-camera.y);
+ ctx.save();ctx.translate(W/2,H/2);ctx.scale(camera.zoom,camera.zoom*0.82);ctx.rotate(camera.rot||0);ctx.translate(-camera.x,-camera.y);
  // Long Run terrain: continuous elevation, hillshade shadows
  const CELL=32;
- const vx0=camera.x-W/2/camera.zoom-100,vx1=camera.x+W/2/camera.zoom+100;
- const vy0=camera.y-H/2/camera.zoom-100,vy1=camera.y+H/2/camera.zoom+100;
+ const vx0=camera.x-W/camera.zoom-600,vx1=camera.x+W/camera.zoom+600;
+ const vy0=camera.y-H/camera.zoom-600,vy1=camera.y+H/camera.zoom+600;
  const seasonName=seasonOf(gameDay);
  const grassShades=seasonName==='Spring'?['#5a7a34','#668544','#4e6e2e']:
   seasonName==='Summer'?['#4e6e2a','#5a7c32','#688a3c']:
@@ -4179,7 +4179,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=461;
+const MY_BUILD=462;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
