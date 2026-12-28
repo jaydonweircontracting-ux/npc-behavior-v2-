@@ -203,11 +203,17 @@ const telemetry = `
    try{pondTarget=nearestObj(p,'pond')}catch(error){pondTarget={error:String(error)}}
    try{riverTarget=nearestRiver(p.x,p.y)}catch(error){riverTarget={error:String(error)}}
    let pondPathProbe=null;
+   let riverReachabilityProbe=null;
+   try{const banks=(riverBankCandidates||[]).map(c=>({...c,d:Math.hypot(c.x-p.x,c.y-p.y)})).filter(c=>!blockedAt(c.x,c.y)&&!riverAt(c.x,c.y)).sort((a,b)=>a.d-b.d);
+    const tested=[];let firstReachable=null;
+    for(const c of banks.slice(0,160)){const direct=lineClear(p.x,p.y,c.x,c.y),route=direct?[{x:c.x,y:c.y}]:findPath(p.x,p.y,c.x,c.y);tested.push({x:c.x,y:c.y,d:c.d,routeLength:route.length,direct});
+     if(route.length){firstReachable=tested[tested.length-1];break}}
+    riverReachabilityProbe={candidateCount:banks.length,testedCount:tested.length,nearestCandidates:tested.slice(0,12),firstReachable}}catch(error){riverReachabilityProbe={error:String(error)}}
    try{if(pondTarget?.tp){const route=findPath(p.x,p.y,pondTarget.tp.x,pondTarget.tp.y),cx=Math.floor(p.x/CELL),cy=Math.floor(p.y/CELL);let nearestFree40=null;
     outer:for(let radius=1;radius<=40;radius++)for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++){
      if(Math.max(Math.abs(dx),Math.abs(dy))!==radius)continue;const nx=cx+dx,ny=cy+dy;
      if(nx<0||ny<0||nx>=GW||ny>=GH)continue;if(!blockedAt(nx*CELL+20,ny*CELL+20)){nearestFree40={cx:nx,cy:ny,radius};break outer}}
-    pondPathProbe={startBlocked:blockedAt(p.x,p.y),targetBlocked:blockedAt(pondTarget.tp.x,pondTarget.tp.y),
+    pondPathProbe={riverReachabilityProbe,startBlocked:blockedAt(p.x,p.y),targetBlocked:blockedAt(pondTarget.tp.x,pondTarget.tp.y),
      startBiome:biomeAt(p.x,p.y),startCell:{cx,cy,centerBiome:biomeAt(cx*CELL+20,cy*CELL+20),blocked:!!blockedGrid[cy*GW+cx]},
      nearestFree11:nearestFreeCell(cx,cy),nearestFree40,routeLength:route.length,routeFirst:route[0]||null,routeLast:route.at(-1)||null,
      lineClear:lineClear(p.x,p.y,pondTarget.tp.x,pondTarget.tp.y),
