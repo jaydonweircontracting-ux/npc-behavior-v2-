@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0613</div>
+<div id="buildNumber">BUILD #0614</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0613 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0614 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3123,7 +3123,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
    if(p.sleeping){
     p.action='Sleeping';p.speech='';
     const morning=hour>=6&&hour<12;
-    if(b.body.energy>=9.5||(morning&&b.body.energy>=7)||p.food<=2||p.water<=2){
+    if(b.body.energy>=9.5||(morning&&b.body.energy>=7)||p.food<=5||p.water<=5){
      p.sleeping=false;p.sleepSpot=null;if(p.inside){p.inside=false;const ih=p.insideHut||homeHutFor(p)||hut;p.x=ih?ih.x:p.x;p.y=ih?ih.y+55:p.y;p.insideHut=null;p.action='Coming out of the hut'}
      b.lastSleepHours=Math.round((totalGameMins-(p.sleepStart||totalGameMins))/60*10)/10;
      dream(p)}
@@ -6874,7 +6874,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=613
+const MY_BUILD=614
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
