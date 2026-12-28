@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0623</div>
+<div id="buildNumber">BUILD #0624</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0623 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0624 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -2563,7 +2563,8 @@ function objsOf(k){
  return[]}
 function targetPoint(p,t){
  if(t.pond){const a=Math.atan2(p.y-pond.y,p.x-pond.x),shore=1.12;return{x:pond.x+Math.cos(a)*pond.rx*shore,y:pond.y+Math.sin(a)*pond.ry*shore}}
- const radius=t.k==='rock'&&t.o?Math.max(36,(t.o.s||10)+16):36;
+ const baseClearance=(t.s||1)<3?28*(t.s||1)+24:(t.s||10)+22;
+ const radius=t.k==='rock'&&t.o?Math.max(baseClearance,(t.o.s||10)+16):baseClearance;
  const a=Math.atan2(p.y-t.y,p.x-t.x);
  for(let i=0;i<24;i++){const aa=a+i*Math.PI/12;
   const pt={x:t.x+Math.cos(aa)*radius,y:t.y+Math.sin(aa)*radius};
@@ -7015,7 +7016,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=623
+const MY_BUILD=624
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
