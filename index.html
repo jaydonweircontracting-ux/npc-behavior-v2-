@@ -2804,7 +2804,7 @@ function waterCollision(p){
  const dx=(p.x-pond.x)/pond.rx,dy=(p.y-pond.y)/pond.ry,d=Math.hypot(dx,dy);
  if(d<1.03){if(d===0){p.x=pond.x-pond.rx*1.03;p.y=pond.y}else{p.x=pond.x+dx/d*pond.rx*1.03;p.y=pond.y+dy/d*pond.ry*1.03}}}
 // ---------- A* pathfinding around water, trees and rocks ----------
-const CELL=40,GW=Math.ceil(WORLD.w/CELL),GH=Math.ceil(WORLD.h/CELL);
+const CELL=32,GW=Math.ceil(WORLD.w/CELL),GH=Math.ceil(WORLD.h/CELL);
 let blockedGrid=null,blockedSig='',obstacleBuckets=null,obstacleCheckedAt=-1;
 let obstacleRev=0,obstacleRevAt=-1;
 function refreshObstacleGrid(){
@@ -2845,9 +2845,8 @@ function refreshObstacleGrid(){
    if(Math.hypot((cx*CELL+20-pond.x)/pond.rx,(cy*CELL+20-pond.y)/pond.ry)<1.12)
     blockedGrid[cy*GW+cx]=1;
   // Biome terrain: ocean/lake and mountain are not walkable (rivers stay
-  // fordable). The 40px path grid does not align with the 32px biome tiles,
-  // so inspect every biome-tile intersection instead of only the grid centre.
-  // Marking the whole overlapping path cell blocked keeps A* edges safe.
+  // fordable). The path grid is aligned to the 32px biome tiles, so each
+  // cell represents exactly one terrain tile without shoreline overblocking.
   for(let cy=0;cy<GH;cy++)for(let cx=0;cx<GW;cx++){
    if(blockedGrid[cy*GW+cx])continue;
    const x0=cx*CELL,x1=(cx+1)*CELL,y0=cy*CELL,y1=(cy+1)*CELL;
@@ -2917,7 +2916,7 @@ function lineClear(x1,y1,x2,y2){
 const pathCache=new Map();
 function nearestFreeCell(cx,cy){
  if(!blockedAt(cx*CELL+20,cy*CELL+20))return{cx,cy};
- for(let r=1;r<12;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+ for(let r=1;r<15;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
   if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
   const nx=cx+dx,ny=cy+dy;
   if(nx<0||ny<0||nx>=GW||ny>=GH)continue;
