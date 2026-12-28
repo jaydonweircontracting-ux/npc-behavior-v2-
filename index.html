@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0657</div>
+<div id="buildNumber">BUILD #0658</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0657 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0658 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -113,10 +113,11 @@ let simRemainder=0;
 function advanceTime(mins,mode){
  if(!(mins>0))return 0;
  window.__simMode=mode||'realtime';
- // Fixed-step accumulator: every mode uses the same 5-minute quantum,
- // independent of UI chunk size or elapsed-time source. Fractional
- // remainder carries across calls and saves, so realtime, accelerated,
- // skip and offline runs execute the same simulation cadence.
+ // Fixed-step accumulator: every skip/offline duration uses the
+ // same 30-minute simulation quantum, independent of UI chunk size.
+ // Realtime remains 1-minute. Fractional remainder carries across calls
+ // and saves, so 1-day, 30-day and 1-year skips cannot change AI cadence
+ // merely because their outer batches differ.
  const q=5;
  simRemainder+=mins;
  let quanta=Math.floor(simRemainder/q);
@@ -468,13 +469,134 @@ function boardTick(mins){
    p.memories.push('Posted a note on the town board');
    p.thought='I left a note on the board. Maybe someone will see it.'}}}
 // kingdom/society: leader, faith, justice, markets (Long Run port)
-function societyTick(mins){
+function ensureWorldLeader(){
  const adults=people.filter(p=>!p.dead&&p.age>=18);
- if(adults.length>=6&&!window._leader){
-  const lead=adults.reduce((a,b)=>(b.int>a.int?b:a));
-  window._leader=lead.name;lead.job='Mayor';
+ let lead=window._leaderId?
+  adults.find(p=>p.id===window._leaderId)||null:null;
+ if(!lead&&!window._leaderId)
+  lead=adults.find(p=>p.name===window._leader)||
+   adults.find(p=>p.job==='Mayor')||null;
+ if(!lead&&adults.length>=6){
+  lead=adults.reduce((a,b)=>(b.int>a.int?b:a));
+  lead.job='Mayor';
   chronicleEvent(lead.name+' became leader of the settlement');
   lead.memories.push('Became leader and mayor of the settlement')}
+ if(lead){window._leader=lead.name;window._leaderId=lead.id}
+ else{window._leader=null;window._leaderId=null}
+ return lead}
+function reconcilePartnerDeath(deceased){
+ if(!deceased||!deceased.id)return false;
+ const formerId=deceased.partnerId||null;
+ const mate=formerId?personById(formerId):
+  people.find(q=>q&&q!==deceased&&!q.dead&&q.partnerId===deceased.id)||null;
+ const addHistory=(person,other)=>{
+  if(!person||!other)return false;
+  person.partnerHistory=Array.isArray(person.partnerHistory)?person.partnerHistory:[];
+  if(person.partnerHistory.some(h=>h&&h.endedByDeathId===deceased.id))return false;
+  person.partnerHistory.push({personId:other.id,name:other.name,
+   endedAt:totalGameMins,reason:'death',endedByDeathId:deceased.id});
+  person.formerPartnerId=other.id;person.formerPartnerName=other.name;
+  return true};
+ let changed=false;
+ if(mate){
+  changed=addHistory(deceased,mate)||changed;
+  if(mate.partnerId===deceased.id){
+   changed=addHistory(mate,deceased)||changed;
+   mate.partnerId=null;
+   mate.memories=Array.isArray(mate.memories)?mate.memories:[];
+   if(!mate.memories.includes('My partner '+deceased.name+' died.'))
+    mate.memories.push('My partner '+deceased.name+' died.');
+   mate.thought='I have lost my partner, '+deceased.name+'.';
+   refreshTabs(mate);
+   changed=true;
+  }
+ }
+ if(deceased.partnerId){deceased.partnerId=null;changed=true}
+ return changed
+}
+function reconcileSettlementDeath(deceased){
+ if(!deceased)return;
+ for(const st of settlements){
+  if(!st||typeof st.name!=='string')continue;
+  if(Array.isArray(st.members)&&
+     !people.some(q=>q&&q!==deceased&&!q.dead&&
+      q.settlement===st.name&&q.name===deceased.name))
+   st.members=st.members.filter(name=>name!==deceased.name);
+  if(st.mayor!==deceased.name)continue;
+  const members=people.filter(q=>q&&!q.dead&&q.age>=16&&
+   q.settlement===st.name);
+  const successor=members.slice().sort((a,b)=>
+   ((b.traits8?b.traits8.genius+b.traits8.charm+b.traits8.loyalty/10:0)-
+    (a.traits8?a.traits8.genius+a.traits8.charm+a.traits8.loyalty/10:0)))[0]||null;
+  st.mayor=successor?successor.name:null;
+  if(successor){
+   const memory='I became Mayor of '+st.name;
+   if(!successor.memories.includes(memory))successor.memories.push(memory);
+   const event=successor.name+' became Mayor of '+st.name;
+   if(!st.history.includes(event))st.history.push(event);
+   chronicleEvent(event);
+  }else{
+   const vacancy=st.name+' has no living Mayor after '+deceased.name+' died';
+   if(!st.history.includes(vacancy))st.history.push(vacancy);
+   chronicleEvent(vacancy)}
+ }
+ window.__settlements=settlements}
+function hutOwner(h){
+ if(!h)return null;
+ if(h.ownerId!=null)return people.find(p=>p&&p.id===h.ownerId&&!p.dead)||null;
+ return people.find(p=>p&&!p.dead&&p.name===h.by)||null
+}
+function reconcileHutDeath(deceased){
+ if(!deceased)return 0;
+ let changed=0;
+ for(const h of [hut,...extraHuts]){
+  if(!h)continue;
+  const isOwner=h.ownerId===deceased.id||
+   (h.ownerId==null&&h.by===deceased.name);
+  if(!isOwner)continue;
+  if(h.successionResolvedFromId===deceased.id){
+   if(h.successionToId&&people.some(p=>p&&p.id===h.successionToId&&!p.dead))continue;
+   if(h.vacancyRecordedForId===deceased.id)continue
+  }
+  h.familyAccessIds=[...new Set([...(Array.isArray(h.familyAccessIds)?h.familyAccessIds:[]),
+   deceased.id,deceased.partnerId,...(deceased.childIds||[]),...(deceased.parentIds||[])].filter(Boolean))];
+  const adults=people.filter(p=>p&&p!==deceased&&!p.dead&&p.age>=18);
+  const partner=adults.find(p=>p.id===deceased.partnerId);
+  const children=adults.filter(p=>(deceased.childIds||[]).includes(p.id))
+   .sort((a,b)=>b.age-a.age||String(a.id).localeCompare(String(b.id)));
+  const parents=adults.filter(p=>(deceased.parentIds||[]).includes(p.id))
+   .sort((a,b)=>b.age-a.age||String(a.id).localeCompare(String(b.id)));
+  const successor=partner||children[0]||parents[0]||null;
+  h.builtBy=h.builtBy||h.by||deceased.name;
+  h.successionResolvedFromId=deceased.id;
+  h.successionResolvedAt=totalGameMins;
+  if(successor){
+   h.ownerId=successor.id;h.ownerName=successor.name;
+   h.successionToId=successor.id;h.vacantSince=0;
+   const memory='I inherited the family hut from '+deceased.name;
+   if(!successor.memories.includes(memory))successor.memories.push(memory);
+   if(h.successionEventForId!==deceased.id){
+    h.successionEventForId=deceased.id;
+    chronicleEvent(successor.name+' inherited the family hut from '+deceased.name)}
+  }else{
+   h.ownerId=null;h.ownerName='';h.successionToId=null;
+   h.vacantSince=totalGameMins;
+   if(h.vacancyRecordedForId!==deceased.id){
+    h.vacancyRecordedForId=deceased.id;
+    chronicleEvent('The hut built by '+deceased.name+' became vacant after their death')}
+  }
+  changed++
+ }
+ return changed
+}
+function isLivingParentOf(parent,child){
+ return!!parent&&!!child&&!parent.dead&&!child.dead&&
+  parent.hp>0&&child.hp>0&&parent.id!=null&&child.id!=null&&
+  Array.isArray(child.parentIds)&&
+  child.parentIds.some(id=>String(id)===String(parent.id))}
+function societyTick(mins){
+ const adults=people.filter(p=>!p.dead&&p.age>=18);
+ ensureWorldLeader();
  if(adults.length>=10&&simRandom('society')<mins/1440*0.1){
   const a=adults[Math.floor(simRandom('societyTick')*adults.length)],b=adults[Math.floor(simRandom('societyTick')*adults.length)];
   if(a!==b&&(a.inventory['Silver coin']||0)>=3){a.inventory['Silver coin']-=3;if(!a.inventory['Silver coin'])delete a.inventory['Silver coin'];
@@ -1124,14 +1246,19 @@ function ensureMerchant(){
  let m=shopOwner();
  if(!m&&merchantShop){
   const old=people.find(p=>p.id===merchantShop.formerOwnerId);
-  const family=old?adults.filter(q=>q.id===old.partnerId||
-   (old.childIds||[]).includes(q.id)||(old.parentIds||[]).includes(q.id)):[],
-   pool=family.length?family:adults;
-  m=pool.slice().sort((a,b)=>wealth(b)-wealth(a))[0]||null;
-  if(m){m.job='Merchant';merchantShop.ownerId=m.id;
-   merchantShop.ownerName=m.name;merchantShop.vacantSince=0;
-   m.memories.push('I inherited the town shop from the previous merchant.');
-   chronicleEvent(m.name+' inherited the town shop')}
+  if(old&&old.dead){
+   merchantSuccession(old);
+   m=shopOwner();
+  }else{
+   const family=old?adults.filter(q=>q.id===old.partnerId||
+    (old.childIds||[]).includes(q.id)||(old.parentIds||[]).includes(q.id)):[],
+    pool=family.length?family:adults;
+   m=pool.slice().sort((a,b)=>wealth(b)-wealth(a))[0]||null;
+   if(m){m.job='Merchant';merchantShop.ownerId=m.id;
+    merchantShop.ownerName=m.name;merchantShop.vacantSince=0;
+    m.memories.push('I inherited the town shop from the previous merchant.');
+    chronicleEvent(m.name+' inherited the town shop')}
+  }
  }
  if(!m&&!merchantShop){
   m=adults.slice().sort((a,b)=>wealth(b)-wealth(a))[0];
@@ -1186,7 +1313,11 @@ function tradeShopItem(buyer,seller,item){
  refreshTabs(buyer);refreshTabs(seller);return true
 }
 function merchantSuccession(deceased){
- if(!merchantShop||merchantShop.ownerId!==deceased.id)return null;
+ if(!merchantShop||!deceased||
+  (merchantShop.ownerId!==deceased.id&&
+   !(merchantShop.ownerId==null&&merchantShop.formerOwnerId===deceased.id)))return null;
+ if(merchantShop.successionResolvedFromId===deceased.id&&shopOwner())
+  return shopOwner();
  const adults=people.filter(p=>p!==deceased&&!p.dead&&p.age>=18);
  const family=adults.filter(q=>q.id===deceased.partnerId||
   (deceased.childIds||[]).includes(q.id)||(deceased.parentIds||[]).includes(q.id));
@@ -1196,14 +1327,19 @@ function merchantSuccession(deceased){
   (wealth(a)+(a.job==='Merchant'?20:0)+(a.traits8?a.traits8.charm:0)))[0]||null;
  deceased.job='Former Merchant';merchantShop.formerOwnerId=deceased.id;
  merchantShop.formerOwnerName=deceased.name;
+ merchantShop.successionResolvedFromId=deceased.id;
+ merchantShop.successionResolvedAt=totalGameMins;
  if(successor){
   successor.job='Merchant';merchantShop.ownerId=successor.id;
   merchantShop.ownerName=successor.name;merchantShop.vacantSince=0;
+  merchantShop.successionToId=successor.id;
   successor.memories.push('I inherited '+merchantShop.name+' and its remaining stock from '+deceased.name);
   chronicleEvent(successor.name+' succeeded '+deceased.name+' as keeper of the Town Market');
  }else{
   merchantShop.ownerId=null;merchantShop.ownerName='';merchantShop.vacantSince=totalGameMins;
-  chronicleEvent('The Town Market became vacant after '+deceased.name+' died; its stock awaits a successor');
+  if(merchantShop.vacancyRecordedForId!==deceased.id){
+   merchantShop.vacancyRecordedForId=deceased.id;
+   chronicleEvent('The Town Market became vacant after '+deceased.name+' died; its stock awaits a successor')}
  }
  return successor
 }
@@ -3337,7 +3473,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
     const morning=hour>=6&&hour<12;
     if(b.body.energy>=9.5||(morning&&b.body.energy>=7)||p.food<=5||p.water<=5){
      p.sleeping=false;p.sleepSpot=null;if(p.inside){p.inside=false;const ih=p.insideHut||homeHutFor(p)||hut;p.x=ih?ih.x:p.x;p.y=ih?ih.y+55:p.y;p.insideHut=null;p.action='Coming out of the hut'}
-     b.lastSleepHours=Math.round((totalGameMins-(p.sleepStart||totalGameMins))/60*10)/10;
+     b.lastSleepHours=Math.round((totalGameMins-(Number.isFinite(p.sleepStart)?p.sleepStart:totalGameMins))/60*10)/10;
      dream(p)}
     else continue}}
   if(p.age<13){ // children stay near parents and depend on them
@@ -3773,13 +3909,19 @@ function relScore(r){if(!r||!r.met)return 0;
  return Math.max(0,Math.min(10,Math.round(((r.friendship/25)*5+(r.trust/20)*3+
  Math.min(20,r.familiarity)/20*2-r.tension/5)*10)/10))}
 function personById(id){return people.find(p=>p.id===id)}
-function homeHutFor(p){ // own family hut first (privacy), then partner's, then parents', else main hut
+function homeHutFor(p){ // own family hut first, then partner/parents, else communal main hut
  const done=extraHuts.filter(h=>h.stage>=3);
- let h=done.find(h=>h.by===p.name);if(h)return h;
+ let h=done.find(q=>q.ownerId!=null?
+  (q.ownerId===p.id||(q.familyAccessIds||[]).includes(p.id)):
+  q.by===p.name);if(h)return h;
  const partner=p.partnerId?personById(p.partnerId):null;
- if(partner){h=done.find(h=>h.by===partner.name);if(h)return h}
+ if(partner&&!partner.dead){h=done.find(q=>q.ownerId!=null?
+  (q.ownerId===partner.id||(q.familyAccessIds||[]).includes(partner.id)):
+  q.by===partner.name);if(h)return h}
  for(const pid of (p.parentIds||[])){const par=personById(pid);
-  if(par){h=done.find(h=>h.by===par.name);if(h)return h}}
+  if(par&&!par.dead){h=done.find(q=>q.ownerId!=null?
+   (q.ownerId===par.id||(q.familyAccessIds||[]).includes(par.id)):
+   q.by===par.name);if(h)return h}}
  return (hut&&hut.stage>=3)?hut:null}
 // ---------- social system ----------
 const INTERESTS=['nature','food','exploring','building','stories','the weather','animals','making tools'];
@@ -4489,12 +4631,22 @@ function endConvo(interrupted){
    plan.share.direction.distance+').');
   unlockIdeas(learner);refreshTabs(learner)}}
  convoCooldownUntil=totalGameMins+Math.max(360,780-(a.traits.sociability+b.traits.sociability)*20);
- if(plan.outcome.romance&&!areKin(a,b)&&!a.partnerId&&!b.partnerId){
-  for(const r of[ra,rb]){r.romanceStage=Math.max(1,r.romanceStage||0);r.courting=(r.courting||0)+1}
-  if((ra.courting||0)>=3&&!a.partnerId&&!b.partnerId){
+ // Revalidate at completion: a participant may have died, acquired a
+ // partner, or become ineligible since the courtship plan was created.
+ if(!interrupted&&plan.outcome.romance&&!a.dead&&!b.dead&&
+    a.age>=18&&b.age>=18&&!a.partnerId&&!b.partnerId&&!areKin(a,b)){
+  for(const r of[ra,rb]){
+   r.romanceStage=Math.max(1,r.romanceStage||0);
+   r.courting=(r.courting||0)+1}
+  if((ra.courting||0)>=3&&!a.dead&&!b.dead&&
+     !a.partnerId&&!b.partnerId&&!areKin(a,b)){
    a.partnerId=b.id;b.partnerId=a.id;
-   a.memories.push('Became partners with '+b.name);
-   b.memories.push('Became partners with '+a.name);
+   const eventA='Became partners with '+b.name;
+   const eventB='Became partners with '+a.name;
+   a.memories=Array.isArray(a.memories)?a.memories:[];
+   b.memories=Array.isArray(b.memories)?b.memories:[];
+   if(!a.memories.includes(eventA))a.memories.push(eventA);
+   if(!b.memories.includes(eventB))b.memories.push(eventB);
    a.thought=b.name.split(' ')[0]+' is my partner now.';
    b.thought=a.name.split(' ')[0]+' is my partner now.'}}
  const act=plan.outcome.group;convo=null;
@@ -5544,9 +5696,11 @@ function attractionTo(p,other){
  return Math.max(0,Math.min(10,compatibility(p,other)*0.7+
   r.friendship/12+r.trust/15-r.tension/3+h.libido/4+h.oxytocin/6-h.stressHormone/5))}
 function romanceSegment(a,b,ra,rb,lines,firstA,firstB){
- if(a.age<18||b.age<18||a.gender===b.gender)return null;
+ if(!a||!b||a===b||a.dead||b.dead||a.age<18||b.age<18||a.gender===b.gender)return null;
+ if((a.partnerId||b.partnerId)&&
+    !(a.partnerId===b.id&&b.partnerId===a.id))return null;
  const score=relScore(ra);
- if(a.partnerId===b.id){
+ if(a.partnerId===b.id&&b.partnerId===a.id){
   lines.push({who:a,text:'I am glad it is you and me out here, '+firstB+'.'});
   lines.push({who:b,text:'Me too. We make a good team.'});
   return{partner:true}}
@@ -5576,6 +5730,10 @@ function birth(mother,father){
  const female=simRandom('birth')<0.5;
  const childSpawn=findWorldSpawn(mother.x+15,mother.y+10,mother,mother,24);
  if(!childSpawn)return null;
+ // Commit pregnancy only after a valid birth location exists. The existing
+ // save below then persists this with the child and reciprocal family links.
+ mother.pregnantUntil=0;mother.babyCount=1;
+ mother.memories.push('Went into labour');
  let child=mkPerson(childSpawn.x,childSpawn.y,female);
  let guard=0;
  while(people.some(p=>p.name===child.name)&&guard++<20)child=mkPerson(childSpawn.x,childSpawn.y,female);
@@ -5667,12 +5825,32 @@ function happinessTick(mins){
    chronicleEvent(np.name+' immigrated to the settlement')}}}
 function normalizeLegacyFamily(p){
  if(!p)return;
+ // Never let a deceased NPC's legacy spouse name recreate a live link.
+ if(p.dead){p.partnerId=null;delete p.partner;return}
+ const recordDeathPartner=(survivor,deceased)=>{
+  if(!survivor||!deceased||!deceased.dead)return;
+  survivor.partnerHistory=Array.isArray(survivor.partnerHistory)?
+   survivor.partnerHistory:[];
+  if(!survivor.partnerHistory.some(h=>h&&h.endedByDeathId===deceased.id))
+   survivor.partnerHistory.push({personId:deceased.id,name:deceased.name,
+    endedAt:totalGameMins,reason:'death',endedByDeathId:deceased.id});
+  survivor.formerPartnerId=deceased.id;
+  survivor.formerPartnerName=deceased.name;
+  survivor.memories=Array.isArray(survivor.memories)?survivor.memories:[];
+  const memory='My partner '+deceased.name+' died.';
+  if(!survivor.memories.includes(memory))survivor.memories.push(memory);
+  if(deceased.partnerId===survivor.id)deceased.partnerId=null;
+ };
  if(p.partnerId){
   const mate=personById(p.partnerId);
-  if(mate&&mate.partnerId==null)mate.partnerId=p.id;
+  if(!mate||mate.dead){
+   if(mate)recordDeathPartner(p,mate);
+   p.partnerId=null;
+  }else if(mate.partnerId==null)mate.partnerId=p.id;
   delete p.partner;
  }else if(typeof p.partner==='string'&&p.partner){
-  const mate=people.find(q=>q!==p&&q.name===p.partner);
+  // Legacy names are ambiguous; migrate only to a living, unclaimed NPC.
+  const mate=people.find(q=>q!==p&&!q.dead&&q.name===p.partner);
   if(mate&&(mate.partnerId==null||mate.partnerId===p.id)){
    p.partnerId=mate.id;mate.partnerId=p.id;
   }
@@ -5710,7 +5888,8 @@ function settlementTick(mins){
  const alive=people.filter(p=>!p.dead).length;
  if(totalGameMins>=30*1440&&alive>=12&&settlements.length<3&&simRandom('settlementTick')<mins/(1440*90)){
   const founder=people.find(p=>!p.dead&&p.age>=20&&p.partnerId&&
-   p.traits8&&p.traits8.ambition>=6&&!p.settlement);
+   p.traits8&&p.traits8.ambition>=6&&!p.settlement&&
+    !p.pendingSettlement&&!p.migrateTo);
   if(founder){const ang=simRandom('settlementTick')*Math.PI*2;
    const sx=Math.max(300,Math.min(4100,(hut?hut.x:1100)+Math.cos(ang)*1400));
    const sy=Math.max(300,Math.min(2700,(hut?hut.y:760)+Math.sin(ang)*1000));
@@ -5725,7 +5904,7 @@ function settlementTick(mins){
    if(mate)mate.pendingSettlement=name;
    founder.migrateTo={x:spot.x-80,y:spot.y+40};
    if(mate)mate.migrateTo={x:spot.x-40,y:spot.y+60};
-   extraHuts.push({x:spot.x,y:spot.y,stage:0,by:founder.name,progress:0,entrance:{...spot.entrance}});
+   extraHuts.push({x:spot.x,y:spot.y,stage:0,by:founder.name,builtBy:founder.name,ownerId:founder.id,ownerName:founder.name,progress:0,entrance:{...spot.entrance}});
    founder.memories.push('I founded '+name);
    chronicleEvent(founder.name+' founded the settlement of '+name)}}}
 function haulTick(mins){if(typeof people==='undefined')return;
@@ -5890,15 +6069,12 @@ function familyTick(mins){prof('diseaseTick',()=>diseaseTick(mins));
    const partner=personById(p.partnerId);
    if(partner&&!partner.dead){
     if(p.pregnantUntil&&totalGameMins>=p.pregnantUntil){
-     p.pregnantUntil=0;
-     p.speech='The baby is coming! It is time!';
-     partner.speech='I am here. Breathe. Our child is almost here.';
-     p.memories.push('Went into labour');
-     const n=p.babyCount||1;p.babyCount=1;
-     for(let i=0;i<n;i++)birth(p,partner);
-     if(n>1){p.speech=n===2?'Twins! We have twins!':'Triplets! Three babies!';
-      p.memories.push('Gave birth to '+(n===2?'twins':'triplets'));
-      partner.memories.push('We had '+(n===2?'twins':'triplets')+'!')}}
+     const newborn=birth(p,partner);
+     if(newborn){
+      p.speech='The baby is coming! It is time!';
+      partner.speech='I am here. Breathe. Our child is almost here.';
+     }
+    }
     else if(!p.pregnantUntil&&hut&&hut.stage>=3&&(p.childIds||[]).length<4&&
      (!p.lastBirth||totalGameMins-p.lastBirth>YEAR_DAYS*1440*2)&&
      simRandom('reproduction')<mins/1440*0.2*
@@ -5915,10 +6091,12 @@ function familyTick(mins){prof('diseaseTick',()=>diseaseTick(mins));
      partner.memories.push(p.name+' is pregnant with our child')}}}
   // babies cannot move themselves: parents pick them up and place them down
   if(p.age<3){
-   const parents=(p.parentIds||[]).map(personById).filter(q=>q&&!q.dead);
-   const mother=parents.find(q=>q.gender==='Female');
+   const parents=(p.parentIds||[]).map(personById)
+    .filter(q=>isLivingParentOf(q,p));
+   const caregiver=parents.slice().sort((a,b)=>
+    Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]||null;
    const carrier=p.carriedBy?personById(p.carriedBy):null;
-   if(carrier&&!carrier.dead){
+   if(isLivingParentOf(carrier,p)){
     p.x=carrier.x+16;p.y=carrier.y+12;
     const resting=/Resting|Sleeping|Talking|Eating|Drinking|settled/i.test(carrier.action||'');
     if(resting){p.carriedBy=null;
@@ -5927,8 +6105,7 @@ function familyTick(mins){prof('diseaseTick',()=>diseaseTick(mins));
      p.x=carrier.x+30;p.y=carrier.y+20}
    }else{
     p.carriedBy=null;
-    const near=parents.sort((x,y)=>Math.hypot(x.x-p.x,x.y-p.y)-
-     Math.hypot(y.x-p.x,y.y-p.y))[0];
+    const near=caregiver;
     if(near){
      const moving=/Walking|Going|Heading|Exploring|Collecting|Gathering|Bringing|Cupping|Seeking|Finding/i
       .test(near.action||'');
@@ -5938,14 +6115,15 @@ function familyTick(mins){prof('diseaseTick',()=>diseaseTick(mins));
       near.thought='Picked up '+p.name.split(' ')[0]+' to bring them with me.'}
      else if(d>=70&&(p.food<=5||p.water<=5)){
       near.thought='I hear '+p.name.split(' ')[0]+' crying. I need to get to them.'}}}
-   if(mother&&(p.food<=6||p.water<=6)&&mother.food>5&&mother.water>5&&
-    atApproach(mother,{x:p.x+25,y:p.y},30)){
+   if(caregiver&&(p.food<=6||p.water<=6)&&caregiver.food>5&&caregiver.water>5&&
+    atApproach(caregiver,{x:p.x+25,y:p.y},30)){
     p.food=Math.min(10,p.food+4);p.water=Math.min(10,p.water+4);
-    mother.food=Math.max(0,mother.food-0.5);mother.water=Math.max(0,mother.water-0.5)}}
+    caregiver.food=Math.max(0,caregiver.food-0.5);
+    caregiver.water=Math.max(0,caregiver.water-0.5)}}
   // parents feed hungry young children
   if(p.age>=18)for(const cid of(p.childIds||[])){
    const c=personById(cid);
-   if(c&&!c.dead&&c.age<13&&c.food<=5&&p.food>5&&p.water>5&&(p.inventory.Berries||0)>0&&
+   if(isLivingParentOf(p,c)&&c.age<13&&c.food<=5&&p.food>5&&p.water>5&&(p.inventory.Berries||0)>0&&
     atApproach(p,{x:c.x+25,y:c.y},30)){
     p.inventory.Berries--;if(!p.inventory.Berries)delete p.inventory.Berries;
     c.food=Math.min(10,c.food+5);p.speech='Here, eat these berries.';
@@ -6428,9 +6606,10 @@ function chronicleHasDeath(p,cause){
   return text.startsWith(p.name+' died at age ')&&
    text.endsWith(' — '+cause)})}
 function ensureDeathChronicle(p,cause,force){
- if(p._deathChronicleDone)return;
- if(force||!chronicleHasDeath(p,cause))
-  chronicleEvent(p.name+' died at age '+Math.floor(p.age)+' — '+cause);
+ // The completion flag can outlive a bounded chronicle save window.
+ // Trust the actual event ledger, and reconstruct a missing death entry once.
+ if(chronicleHasDeath(p,cause)){p._deathChronicleDone=true;return}
+ chronicleEvent(p.name+' died at age '+Math.floor(p.age)+' — '+cause);
  p._deathChronicleDone=true}
 function killPerson(p,cause,context){
  if(!isHumanPerson(p))return'invalid';
@@ -6443,9 +6622,44 @@ function killPerson(p,cause,context){
  p.hp=Math.min(p.hp,0);
  p.dead=true;p.deathRecord=record;
  p._deathCause=cause;p._deathContext=record.context;
- p.speech='';
+ p.speech='';p.action='Dead';p.path=null;p.pathTarget=null;p.pathAt=0;
+ p.pathBlockedUntil=0;p.goapFood=null;p.fireTask=null;p.sleeping=false;p.sleepSpot=null;
+ // Death is a task boundary: remove outgoing work and every live participant
+ // reference before the next tick or an immediate save can observe stale IDs.
+ p.carriedBy=null;p.pastime=null;p.migrateTo=null;p.pendingSettlement=null;
+ for(const q of people){if(!q||q===p||q.dead)continue;
+  if(q.carriedBy===p.id){
+   q.carriedBy=null;
+   if(q.age<3)q.action='Lying where placed';
+   q.path=null;q.pathTarget=null;q.pathAt=0;q.pathBlockedUntil=0;
+   q.thought='I need to stay here safely.'}
+  if(q.pastime&&String(q.pastime.targetId)===String(p.id)){
+   q.pastime=null;q.path=null;q.pathTarget=null;q.pathAt=0;
+   q.pathBlockedUntil=0;q.action='Idle';q.speech='';
+   q.thought='I cannot continue that task now.'}
+ }
+ if(group&&(group.a===p||group.b===p)){
+  const survivor=group.a===p?group.b:group.a;group=null;
+  if(survivor&&!survivor.dead){survivor.speech='';survivor.action='Idle';
+   survivor.path=null;survivor.pathTarget=null;survivor.pathAt=0;survivor.pathBlockedUntil=0;
+   survivor.thought='Our trip ended because '+p.name+' died.'}
+ }
+ const activeConvo=convo;let endedActive=false;
+ for(let i=convos.length-1;i>=0;i--){
+  const c=convos[i];if(c&&(c.a===p||c.b===p)){convo=c;endConvo(true);convos.splice(i,1);endedActive=true}
+ }
+ if(!endedActive&&activeConvo&&(activeConvo.a===p||activeConvo.b===p)){
+  convo=activeConvo;endConvo(true)}
+ convo=convos[0]||null;
  ensureDeathChronicle(p,cause,true);
  notifyFamilyOfDeath(p);
+ reconcilePartnerDeath(p);
+ reconcileHutDeath(p);
+ reconcileSettlementDeath(p);
+ if((window._leaderId&&window._leaderId===p.id)||
+    (!window._leaderId&&window._leader===p.name)){
+  window._leader=null;window._leaderId=null;
+  ensureWorldLeader()}
  merchantSuccession(p);
  return'recorded'}
 function mapLegacyCause(c){
@@ -6604,6 +6818,17 @@ function reconcileAllDeaths(){
    p.deathRecord=deepFreezeDeath(copy);
    p._deathContext=p.deathRecord.context}
   seenEvents.add(p.deathRecord.eventId)}
+ // Repair settlement rosters/mayors and merchant succession after all
+ // death records are restored. This covers saves captured before a death
+ // transfer as well as legacy saves whose loader already cleared ownerId.
+ for(const p of people)if(p&&p.dead){
+  reconcilePartnerDeath(p);
+  reconcileHutDeath(p);
+  reconcileSettlementDeath(p);
+  if(merchantShop&&(merchantShop.ownerId===p.id||
+     (merchantShop.ownerId==null&&merchantShop.formerOwnerId===p.id)))
+   merchantSuccession(p);
+ }
  return counts}
 window.__death={killPerson,reconcileDeath,reconcileAllDeaths,needsDeath,
  validDeathContext,validDeathRecord,causes:deathCauses,
@@ -6662,6 +6887,8 @@ function animalTick(mins){
  for(const a of animals){
   if(a.hp<=0)continue;
   a.food=a.food??8;a.water=a.water??8;a.age=(a.age||1)+mins/518400;
+  a.huntCooldown=Math.max(0,(a.huntCooldown||0)-mins);
+  a.reproCooldown=Math.max(0,(a.reproCooldown||0)-mins);
   a.food-=mins/1440*0.8;a.water-=mins/1440*1;
   if(a.food<=0||a.water<=0)a.hp-=mins/720;
   const near=peopleHash.near(a.x,a.y,300);
@@ -6684,16 +6911,17 @@ function animalTick(mins){
    }
    return Math.hypot(tx-a.x,ty-a.y)};
   if(a.water<=4){ // drink at whichever is nearer: river or pond shore
-   const rv=nearestRiver(a.x,a.y),pondPt={x:pond.x+pond.rx*1.15,y:pond.y};
+   const rv=nearestRiver(a.x,a.y),pondPt=targetPoint(a,{pond:true})||{x:pond.x+pond.rx*1.4,y:pond.y};
    const tp=(rv&&rv.d<Math.hypot(pondPt.x-a.x,pondPt.y-a.y))?rv:pondPt;
    moveTo(tp.x,tp.y,12);
    if(riverAt(a.x,a.y)||atApproach(a,tp,30))a.water=10;
   }else if(a.kind==='wolf'){
    const pack=animals.filter(w=>w.kind==='wolf'&&w.hp>0);
-   const animalPrey=animals.filter(o=>o!==a&&o.kind!=='wolf'&&o.hp>0)
+   const animalPrey=animals.filter(o=>o!==a&&
+    (o.kind==='rabbit'||o.kind==='fox')&&o.hp>0)
     .sort((x,y)=>Math.hypot(x.x-a.x,x.y-a.y)-Math.hypot(y.x-a.x,y.y-a.y))[0];
    // group of people scares wolves off unless pack outnumbers + starving
-   const bold=pack.length>=2&&near.length<=1&&a.food<=3;
+   const bold=pack.length>=2&&near.length<=1&&a.food<=2.5;
    if(near.length>=2&&!bold){
     moveTo(a.x+(a.x-prey.x),a.y+(a.y-prey.y),16);
    }else if(bold&&prey&&Math.hypot(prey.x-a.x,prey.y-a.y)<500){
@@ -6704,22 +6932,24 @@ function animalTick(mins){
      prey.thought='Wolves! They are surrounding me!';
      if(prey.hp<=0&&!prey.dead){killPerson(prey,'Killed by a wolf pack',{source:'wolf',victimId:prey.id,victimName:prey.name,packSize:pack.length,predatorKind:'wolf',...deathTime()});
       }}
-   }else if(animalPrey&&(a.food<=6||
-     Math.hypot(animalPrey.x-a.x,animalPrey.y-a.y)<260)){
+   }else if(animalPrey&&a.food<=2.5){
     const d=moveTo(animalPrey.x,animalPrey.y,16);
-    if(d<36){animalPrey.hp-=mins/20;
-     if(animalPrey.hp<=0){a.food=10;
+    if(d<36&&a.huntCooldown<=0){animalPrey.hp-=1.5;a.huntCooldown=360;
+     if(animalPrey.hp<=0){a.food=10;a.huntCooldown=1440;
       chronicleEvent('A wolf killed a '+animalPrey.kind)}}
    }else wander(a,mins);
-  }else if(a.kind==='fox'&&a.food<=5){
+  }else if(a.kind==='fox'&&a.food<=2.5){
    const rabbit=animals.filter(o=>o.kind==='rabbit'&&o.hp>0)
     .sort((x,y)=>Math.hypot(x.x-a.x,x.y-a.y)-Math.hypot(y.x-a.x,y.y-a.y))[0];
    if(rabbit){const d=moveTo(rabbit.x,rabbit.y,16);
-    if(d<32){rabbit.hp-=mins/20;if(rabbit.hp<=0)a.food=10}}
+    if(d<32&&a.huntCooldown<=0){rabbit.hp-=1.5;a.huntCooldown=360;
+     if(rabbit.hp<=0){a.food=10;a.huntCooldown=1440;
+      chronicleEvent('A fox killed a rabbit')}}}
    else wander(a,mins);
   }else{
-   if(a.kind==='rabbit'&&a.food<=6&&['grass','forest'].includes(biomeAt(a.x,a.y)))
-    a.food=Math.min(10,a.food+mins/300);
+   if((a.kind==='rabbit'||a.kind==='horse')&&a.food<=6&&
+      ['grass','forest'].includes(biomeAt(a.x,a.y)))
+    a.food=Math.min(10,a.food+mins/(a.kind==='horse'?360:300));
    if(a.kind==='rabbit'){
     const threat=[...people.filter(p=>!p.dead),
      ...animals.filter(o=>(o.kind==='fox'||o.kind==='wolf')&&o.hp>0)]
@@ -6743,25 +6973,31 @@ function animalTick(mins){
   a.y=Math.max(40,Math.min(WORLD.h-40,a.y))}
  animals=animals.filter(a=>a.hp>0);
  // reproduction: fed adults of same kind nearby, capped
- const caps={rabbit:28,fox:14,wolf:10};
- for(const kind of['rabbit','fox','wolf']){
-  const list=animals.filter(a=>a.kind===kind);
-  if(list.length>=2&&list.length<caps[kind]&&
-   simRandom('animalTick')<mins/1440*(kind==='rabbit'?0.25:0.08)){
-   const mom=list.find(a=>a.food>5&&a.water>5&&(a.age||1)>=1);
-   if(mom){const spawn=findWorldSpawn(mom.x+20,mom.y+14,mom,mom,20);
-    if(spawn){animals.push({kind,...spawn,
-     hp:kind==='wolf'?12:kind==='fox'?5:3,tx:0,ty:0,
-     food:8,water:8,age:0});
-     chronicleEvent('A baby '+kind+' was born')}}}}
+ const caps={rabbit:28,fox:14,wolf:10,horse:12};
+ for(const kind of['rabbit','fox','wolf','horse']){
+  const list=animals.filter(a=>a.kind===kind&&a.hp>0);
+  const rate=kind==='rabbit'?0.25:kind==='fox'?0.10:kind==='wolf'?0.08:0.06;
+  const cooldown=kind==='rabbit'?7:kind==='fox'?14:kind==='wolf'?21:30;
+  const eligible=list.filter(a=>a.food>5&&a.water>5&&(a.age||1)>=1&&
+   (a.reproCooldown||0)<=0);
+  const pressure=Math.min(8,eligible.length);
+  if(list.length>=2&&list.length<caps[kind]&&eligible.length&&
+   simRandom('animalTick')<mins/1440*rate*pressure){
+   const mom=eligible[Math.floor(simRandom('animalTick')*eligible.length)];
+   const spawn=findWorldSpawn(mom.x+20,mom.y+14,mom,mom,20);
+   if(spawn){mom.reproCooldown=cooldown*1440;animals.push({kind,...spawn,
+    hp:kind==='wolf'?12:kind==='fox'?5:kind==='horse'?20:3,
+    tx:0,ty:0,food:8,water:8,age:0,reproCooldown:0});
+    chronicleEvent('A baby '+kind+' was born')}}}
  // last-resort immigration so species never fully die out
- for(const kind of['rabbit','fox','wolf']){
-  if(!animals.some(a=>a.kind===kind)&&simRandom('animalTick')<mins/1440*0.2){
+ for(const kind of['rabbit','fox','wolf','horse']){
+  if(!animals.some(a=>a.kind===kind&&a.hp>0)&&simRandom('animalTick')<mins/1440*0.2){
    const origin=campfires[0]||{x:1100,y:770};
    const spawn=findWorldSpawn(100+simRandom('animalTick')*2000,
     100+simRandom('animalTick')*1300,origin,null,20);
    if(spawn){animals.push({kind,...spawn,
-    hp:kind==='wolf'?12:kind==='fox'?5:3,tx:0,ty:0,food:8,water:8,age:2});
+    hp:kind==='wolf'?12:kind==='fox'?5:kind==='horse'?20:3,
+    tx:0,ty:0,food:8,water:8,age:2});
     chronicleEvent('A wild '+kind+' wandered into the area')}}}}
 function wander(a,mins){
  if(!a.tx||Math.hypot(a.tx-a.x,a.ty-a.y)<30){
@@ -6990,16 +7226,16 @@ function restoreActiveConversation(saved){
  if(!saved||typeof saved!=='object'||!saved.plan)return false;
  const byId=id=>people.find(p=>p&&String(p.id)===String(id));
  const a=byId(saved.aId),b=byId(saved.bId),initiator=byId(saved.initiatorId);
- if(!a||!b||!initiator||a.dead||b.dead)return false;
+ if(!a||!b||!initiator||a.dead||b.dead||initiator.dead)return false;
  const lines=Array.isArray(saved.plan.lines)?saved.plan.lines.map(l=>({who:byId(l.whoId),text:String(l.text||'')})):[];
- if(!lines.length||lines.some(l=>!l.who))return false;
+ if(!lines.length||lines.some(l=>!l.who||l.who.dead))return false;
  const share=saved.plan.share?{teacher:byId(saved.plan.share.teacherId),
   learner:byId(saved.plan.share.learnerId),k:saved.plan.share.k,
   direction:saved.plan.share.direction&&typeof saved.plan.share.direction==='object'?{...saved.plan.share.direction}:null}:null;
- if(share&&(!share.teacher||!share.learner))return false;
+ if(share&&(!share.teacher||!share.learner||share.teacher.dead||share.learner.dead))return false;
  const rumour=saved.plan.rumour?{listener:byId(saved.plan.rumour.listenerId),
   text:String(saved.plan.rumour.text||'')}:null;
- if(rumour&&!rumour.listener)return false;
+ if(rumour&&(!rumour.listener||rumour.listener.dead))return false;
  const idx=Math.max(0,Math.min(lines.length,Math.floor(Number(saved.idx)||0)));
  convo={a,b,initiator,idx,timer:Number.isFinite(saved.timer)?saved.timer:0,
   approachSince:Number.isFinite(saved.approachSince)?saved.approachSince:null,
@@ -7052,13 +7288,20 @@ function buildSaveString(level){
    thoughts:(p.thoughts||[]).slice(-20),
    conversations:(p.conversations||[]).slice(-4),
    journal:(p.journal||[]).slice(-10)}});
+ const savedChronicle=chronicle.slice(level===0?-300:level===1?-150:-80);
+ // Keep every recorded death in the durable save even when the ordinary
+ // chronicle is reduced to its compact fallback window.
+ for(const p of people){if(!p.dead||!p.deathRecord)continue;
+  const text=p.name+' died at age '+Math.floor(p.deathRecord.age)+' — '+p.deathRecord.cause;
+  if(!savedChronicle.some(e=>{const t=e&&e.text?e.text:String(e||'');return t===text}))
+   savedChronicle.push({year:p.deathRecord.year||1,text})}
  return JSON.stringify({schema:SAVE_SCHEMA,seed,savedAt:Date.now(),
- rngStates:{...rngStates},people:savePeople,gameMinutes,gameDay,totalGameMins,deathSeq,simRemainder,settlementAcc,convoCooldownUntil,
+ rngStates:{...rngStates},people:savePeople,worldLeaderId:window._leaderId||null,gameMinutes,gameDay,totalGameMins,deathSeq,simRemainder,settlementAcc,convoCooldownUntil,
  conversationLog:conversationLog.slice(level===0?-300:level===1?-100:-30),
  activeConversation:serializeActiveConversation(),
  activeGroup:serializeActiveGroup(),
  weather,campfires,beds,stockpile,hut,extraHuts,merchantShop,governmentTreasury,settlements:window.__settlements||[],
- chronicle:chronicle.slice(level===0?-300:level===1?-150:-80),crops,animals,furnaces,minedOre,
+ chronicle:savedChronicle,crops,animals,furnaces,minedOre,
  board:{...board,posts:(board.posts||[]).slice(level===0?-50:level===1?-25:-10)},
  trees,rocks,mines,eventQueue,eventSeq,
  pathWear:level===2?{}:Object.fromEntries(Object.entries(pathWear)
@@ -7067,8 +7310,8 @@ function buildSaveString(level){
  executedEvents:[...executedEvents].slice(level===0?-200:level===1?-100:-50),
  bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0,harvests:b.harvests||0,depleted:!!b.depleted}))},
  (k,v)=>{
-  if(k==='relationships'||k==='path'||k==='pathTarget'||k==='pathAt'||
-     k==='_shownMono'||k==='_monoAt'||k==='lastPos'||k==='lastPosAt'||k==='_wearCell')
+  if(k==='relationships'||k==='path'||
+     k==='_shownMono'||k==='_monoAt'||k==='_wearCell')
    return undefined;
   return typeof v==='number'&&Number.isFinite(v)?
    Math.round(v*1000)/1000:v})}
@@ -7106,9 +7349,17 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
   const bak=localStorage.getItem(SAVE_KEY+'-backup');
   if(bak)s=JSON.parse(bak);else return}
  if(!s||!Array.isArray(s.people)||s.people.length<2)return;
+ // Keep the timestamp from whichever save (primary or backup) actually loaded.
+ window.__loadedSaveAt=Number.isFinite(s.savedAt)?s.savedAt:0;
+ // A backup may have a different seed than the corrupt primary save used at startup.
+ // Regenerate deterministic base resources before applying saved depletion by index.
+ if(Number.isFinite(s.seed)&&(s.seed|0)!==seed){seed=s.seed|0;generate()}
  window.__loadedExistingSave=true;
  if((s.schema||1)<SAVE_SCHEMA)s.schema=SAVE_SCHEMA; // migrate legacy saves; absent scheduler/shop fields default safely
  people=s.people;
+ window._leaderId=typeof s.worldLeaderId==='string'?s.worldLeaderId:null;
+ window._leader=window._leaderId?
+  (people.find(p=>p.id===window._leaderId)||{}).name||null:null;
  restoreRngStates(s.rngStates);
  // Restore RNG before migrations: ensureSocial may make seeded decisions.
  people.forEach(p=>{ensureSocial(p);migrateLegacyGold(p)});
@@ -7140,13 +7391,17 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
   for(const item of ['Bread','Berries'])
    if(!Number.isFinite(merchantShop.stock[item])||merchantShop.stock[item]<0)
     delete merchantShop.stock[item];
-  if(!people.some(p=>p.id===merchantShop.ownerId&&!p.dead)){
+  // Keep a dead owner's ID until reconcileAllDeaths can apply the same
+  // succession path as a live death. Only clear genuinely orphaned IDs.
+  if(merchantShop.ownerId!=null&&
+     !people.some(p=>p.id===merchantShop.ownerId)){
    merchantShop.formerOwnerId=merchantShop.ownerId||merchantShop.formerOwnerId;
    merchantShop.ownerId=null;merchantShop.ownerName='';merchantShop.vacantSince=totalGameMins}
  }
  if(s.board)board=s.board;
  if(s.hut)hut=s.hut;
- if(s.extraHuts)extraHuts=s.extraHuts;if(s.settlements)window.__settlements=s.settlements;
+ if(s.extraHuts)extraHuts=s.extraHuts;
+ if(Array.isArray(s.settlements)){settlements=s.settlements;window.__settlements=settlements}
  if(s.chronicle)chronicle=s.chronicle;
  if(s.crops)crops=s.crops;
  if(s.animals)animals=s.animals;
@@ -7205,9 +7460,8 @@ resize();
 // converts at clock rate 1.5 game-min/real-sec, simulated with the same
 // time-skip engine in responsive slices, capped at 30 game days.
 (function offlineProgress(){try{
- const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
- const s=JSON.parse(raw);if(!s.savedAt)return;
- let mins=Math.floor((Date.now()-s.savedAt)/1000*1.5);window.__offlineMins=mins;
+ const savedAt=window.__loadedSaveAt;if(!Number.isFinite(savedAt)||savedAt<=0)return;
+ let mins=Math.floor((Date.now()-savedAt)/1000*1.5);window.__offlineMins=mins;
  if(mins<60)return;
  mins=Math.min(mins,30*1440);
  const before={people:people.length,dead:people.filter(p=>p.dead).length,day:gameDay};
@@ -7262,7 +7516,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=657
+const MY_BUILD=658
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
