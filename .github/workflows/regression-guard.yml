@@ -7,6 +7,7 @@ on:
       - 'index.html'
       - 'scripts/regression-guard.mjs'
       - 'development/INDEX_HTML_EDITING_RULES.md'
+      - 'development/INDEX_HTML_CHANGE_OVERRIDE.md'
       - '.github/workflows/regression-guard.yml'
   pull_request:
     paths:
@@ -23,6 +24,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
