@@ -1387,3 +1387,14 @@ Evidence-only follow-up to #0596. Ran the actual extracted `nearestFreeCell`, `l
 Results: 12/12 reached the destination; 12/12 recorded zero movement samples inside the blocked wall; all 12 ended within 30px of the target. Two layouts required three smoothed waypoints, the remaining ten required two. The original wall-corner case from #0596 also passed end-to-end through `drainNeeds()`, with water restored only after arrival and zero blocked movement samples.
 
 Scope: deterministic source-level pathfinding integration fixtures, not live browser/Muse tests. The 10px line-clear sampling costs up to roughly twice the point checks on a given segment compared with the former 20px spacing; no full-world performance benchmark has yet been run.
+
+
+## BUILD #0598 — LOD survival accepts reachable pond shoreline
+
+Parent code commit: dc52324b2b450fe1e747fdb791ed1f99b306789f
+
+Defect: normal survival accepts arrival within the pond's reachable shoreline band (normalized ellipse distance <1.35), but the long-skip/LOD thirst branch only accepted `walkTo()` returning true. The pond approach target is deliberately placed at the water edge, while pathfinding keeps NPCs outside the blocked-water margin. A valid shore cell can therefore be reachable and safe but more than the 30px `walkTo` completion radius from the exact target. In that case normal play drinks, but LOD skips can leave thirst unreplenished and eventually kill an NPC.
+
+Fix: LOD thirst now accepts either successful physical `walkTo()` arrival or the same normalized pond-shore distance <1.35 already used by the normal survival branch. The NPC must still physically be at the pond shore; no teleport or Euclidean reach-from-a-distance shortcut was added.
+
+Verification: executed the actual extracted `drainNeeds()` implementation in a deterministic V8 harness. Reachable shoreline case: NPC moved to (1220,440), normalized pond distance 1.265, thirst restored to 8 — PASS. Far-away control: NPC remained at (1000,440), normalized distance 2.163, thirst remained 3.383 after drain — PASS. Both embedded JavaScript blocks compile. Only one ambient `Math.random()` remains, in the explicit random-seed UI action. Browser long-skip, save/reload and Muse verification remain pending. No economy or feature expansion.
