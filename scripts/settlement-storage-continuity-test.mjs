@@ -20,6 +20,7 @@ const server=createServer((req,res)=>{res.writeHead(200,{'content-type':'text/ht
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const address=server.address();let browser;
 const fail=(message,data)=>{throw new Error(message+': '+JSON.stringify(data))};
+const stableRecord=value=>JSON.stringify(Object.entries(value||{}).sort(([a],[b])=>a.localeCompare(b)));
 try{
  browser=await chromium.launch({headless:true,args:['--no-sandbox']});
  const context=await browser.newContext();
@@ -256,7 +257,7 @@ try{
    deathResult.hutEvent!==deceasedId||deathResult.mayor!==expectedName||
    deathResult.mayorEventCount!==1||deathResult.marketOwnerId!==expectedId||
    deathResult.marketFormerOwnerId!==deceasedId||deathResult.marketTo!==expectedId||
-   deathResult.marketFrom!==deceasedId||JSON.stringify(deathResult.marketStock)!==JSON.stringify(before)||
+   deathResult.marketFrom!==deceasedId||stableRecord(deathResult.marketStock)!==stableRecord(before)||
    deathResult.hutMemoryCount!==1||deathResult.marketMemoryCount!==1)
    fail('multi-generation succession failed at death boundary',deathResult);
   const saved=await page.evaluate(()=>window.saveGame());
@@ -284,7 +285,7 @@ try{
    restored.mayor!==expectedName||restored.mayorEventCount!==1||
    restored.marketOwnerId!==expectedId||restored.marketFormerOwnerId!==deceasedId||
    restored.marketTo!==expectedId||restored.marketFrom!==deceasedId||
-   JSON.stringify(restored.marketStock)!==JSON.stringify(before)||
+   stableRecord(restored.marketStock)!==stableRecord(before)||
    restored.hutMemoryCount!==1||restored.marketMemoryCount!==1)
    fail('multi-generation succession duplicated or changed after reload',restored);
  }
