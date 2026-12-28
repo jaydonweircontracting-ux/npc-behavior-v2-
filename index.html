@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0486</div>
+<div id="buildNumber">BUILD #0487</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0486</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0487</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -4005,14 +4005,15 @@ document.getElementById('savesClose').addEventListener('click',()=>
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
+function killPerson(p,cause){if(!p||p.dead||p.deathRecord)return;p.dead=true;p._deathCause=cause;recordDeath(p)}
 function recordDeath(p){
  if(p.deathRecord)return;
  const warm=p.brain&&p.brain.body?p.brain.body.warmth:10;
- const cause=(p.age>=65&&p.food>0&&p.water>0)?'Old age':
+ const cause=p._deathCause||((p.age>=65&&p.food>0&&p.water>0)?'Old age':
   p.food<=0&&p.water<=0?'Starvation and thirst — ran out of food and water':
   p.food<=0?'Starvation — ran out of food':
   p.water<=0?'Thirst — ran out of water':
-  warm<=0?'Froze — warmth hit 0':'Died (HP reached 0)';
+  warm<=0?'Froze — warmth hit 0':'Died (HP reached 0)');
  p.deathRecord={cause,age:Math.floor(p.age),
   year:Math.floor((gameDay-1)/360)+1,day:gameDay,
   lastAction:p.action||'',lastThought:p.thought||'',
@@ -4329,7 +4330,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=486;
+const MY_BUILD=487;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
