@@ -26,9 +26,10 @@ function extractFunction(source,name){
  }
  throw new Error('Unclosed '+name);
 }
+// Exact pre-broadphase implementation from commit cd6c637: collision
+// resolution did not refresh or mutate the pathfinding grid.
 const legacyCollision=`function obstacleCollision(p){
  waterCollision(p);
- if(!blockedGrid)refreshObstacleGrid();
  for(const hh of [hut,...extraHuts])if(hh&&hh.stage>=2){
   if(p.insideHut===hh||(p.inside&&p.insideHut&&p.insideHut.x===hh.x&&p.insideHut.y===hh.y))continue;
   const dx=(p.x-hh.x)/58,dy=(p.y-(hh.y-10))/42,d=Math.hypot(dx,dy);
@@ -56,7 +57,6 @@ const telemetry = `
  let collisionProbeCalls=0,collisionProbeEnabled=false;
  function legacyCollisionProbe(p){
   waterCollision(p);
-  if(!blockedGrid)refreshObstacleGrid();
   for(const hh of [hut,...extraHuts])if(hh&&hh.stage>=2){
    if(p.insideHut===hh||(p.inside&&p.insideHut&&p.insideHut.x===hh.x&&p.insideHut.y===hh.y))continue;
    const dx=(p.x-hh.x)/58,dy=(p.y-(hh.y-10))/42,d=Math.hypot(dx,dy);
