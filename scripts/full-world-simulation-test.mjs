@@ -202,7 +202,12 @@ const telemetry = `
    let pondTarget=null,riverTarget=null;
    try{pondTarget=nearestObj(p,'pond')}catch(error){pondTarget={error:String(error)}}
    try{riverTarget=nearestRiver(p.x,p.y)}catch(error){riverTarget={error:String(error)}}
-   deaths.push({name:p.name,cause,day:gameDay,minute:totalGameMins,
+   let pondPathProbe=null;
+   try{if(pondTarget?.tp){const route=findPath(p.x,p.y,pondTarget.tp.x,pondTarget.tp.y);pondPathProbe={
+    startBlocked:blockedAt(p.x,p.y),targetBlocked:blockedAt(pondTarget.tp.x,pondTarget.tp.y),
+    routeLength:route.length,routeFirst:route[0]||null,routeLast:route.at(-1)||null,
+    lineClear:lineClear(p.x,p.y,pondTarget.tp.x,pondTarget.tp.y)}}}catch(error){pondPathProbe={error:String(error)}}
+   deaths.push({name:p.name,cause,day:gameDay,minute:totalGameMins,pondPathProbe,
     food:p.food,water:p.water,hp:p.hp,position:{x:p.x,y:p.y},
     action:p.action,thought:p.thought,job:p.job,
     knownPond:clone(p.known?.pond||null),pondTarget:clone(pondTarget),
