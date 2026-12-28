@@ -1044,3 +1044,20 @@ Implementation:
 - Construction progress thresholds remain 1,500 work-minutes for first hut and 600 work-minutes at 2x rate for family huts.
 
 Verification: both embedded JavaScript blocks compile; source audit confirms both hut paths use the shared hauling helper, delivered materials are required before work, project state is already included in save/load payload, and old instant inventory-spend branches are gone. Deterministic logistics fixtures and full browser/Muse verification remain to be run. No deployment or Muse acceptance claimed.
+
+
+## BUILD #0571 — settlement hauling fixtures
+
+Parent HEAD: cf2eda9dbf74623b5073e11630fbd9cac01263d6
+Evidence-only test commit; no runtime source changes.
+
+Deterministic tests executed against the exact #0570 `constructionStep` helper:
+- Timber harvesting: PASS — felling removes one mature tree and adds exactly 3 Wood + 1 Sapling to the worker; no material is delivered automatically.
+- Hauling: PASS — worker travels to the site without losing inventory, then unloads at the site; the site material count increases and the worker inventory decreases only on arrival.
+- Multi-trip stage supply: PASS — two separate tree harvests and deliveries accumulate exactly 6 Wood for the foundation. Construction progress remains zero until the full 6 Wood is present.
+- Construction: PASS — 100 work-minutes completes the test foundation, increments stage 0→1, consumes exactly 6 delivered Wood, and resets stage progress.
+- No-resource negative control: PASS — with no mature trees and no carried wood, helper waits for timber; it neither fabricates materials nor advances construction.
+- Save/load data round-trip: PASS — JSON round-trip preserves first-hut delivered materials/stage and family-hut delivered materials/work progress.
+- Both embedded JavaScript blocks compile; source audit confirms first and family huts share the helper, material delivery precedes work, and old instant-inventory-deduction branches are absent.
+
+Remaining: live browser/Muse verification of NPC pathing, hauling, visible piles, cooperation, and save/load. No deployment or Muse acceptance claimed.
