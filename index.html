@@ -19,10 +19,16 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #timeSkips button:active{background:#527e56;transform:scale(.97)}
 @media(max-width:560px){#buildNumber{top:10px;right:10px;padding:7px 9px;font-size:10px}#worldClock{top:10px;left:10px;padding:8px 11px;font-size:12px}#timeSkips button{padding:7px 6px;font-size:10px}}
 #npcUi{display:none;position:fixed;left:14px;top:120px;z-index:6;width:240px;padding:14px;border-radius:13px;background:#183b2be8;color:#f5f8ec;font:13px system-ui}#npcUi{width:320px;max-width:92vw;max-height:calc(100dvh - 132px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}#npcClose{position:sticky;top:0;float:right;min-width:44px;min-height:44px;font-size:16px;z-index:2}#portrait{width:72px;height:72px}#npcUi .tabs{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0;clear:both;width:100%;position:sticky;top:-14px;padding:6px 0;background:#183b2b;z-index:1}#npcUi .tabs button{flex:1 1 28%;font-size:11px;padding:6px 2px;min-height:44px}#liveMsg{position:fixed;top:50px;right:14px;z-index:5;padding:6px 10px;border-radius:9px;background:#183b2bd9;color:#f5f8ec;font:11px system-ui}#mainMenu{position:fixed;inset:0;z-index:60;background:rgba(10,24,15,.78);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:16px;color:#f4f7ef;font-family:system-ui;overflow:auto}
-#mainMenu .menuCard{width:min(420px,94vw);max-height:calc(100dvh - 32px);overflow:auto;display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:clamp(20px,5vh,34px);border:1px solid #dcebd455;border-radius:22px;background:linear-gradient(160deg,#234b32,#142d20);box-shadow:0 24px 80px #07150dcc}
-#mainMenu h1{margin:0;text-align:center;font-size:clamp(26px,5vw,34px);letter-spacing:.5px}
-#mainMenu .sub{opacity:.75;font-size:12px;margin:0 0 8px;text-align:center}
-#mainMenu button{width:100%;min-height:54px;padding:13px 16px;border:1px solid #dcebd455;border-radius:12px;background:#315b40;color:#f4f7ef;font:650 16px system-ui;cursor:pointer}
+#mainMenu .menuCard{width:min(300px,90vw);max-height:calc(100dvh - 24px);overflow:auto;display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:16px 18px;border:1px solid #dcebd455;border-radius:17px;background:linear-gradient(160deg,#234b32,#142d20);box-shadow:0 18px 55px #07150dcc}
+#mainMenu h1{margin:0;text-align:center;font-size:24px;letter-spacing:.3px}
+#mainMenu .sub{opacity:.75;font-size:11px;margin:0 0 3px;text-align:center}
+#mainMenu button{width:100%;min-height:42px;padding:9px 12px;border:1px solid #dcebd455;border-radius:10px;background:#315b40;color:#f4f7ef;font:650 14px system-ui;cursor:pointer}
+#mainMenu .menuMore{border-top:1px solid #dcebd433;padding-top:5px}
+#mainMenu .menuMore summary{min-height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#d5e6d5;font:600 12px system-ui;list-style:none}
+#mainMenu .menuMore summary::-webkit-details-marker{display:none}
+#mainMenu .menuMore summary:after{content:' +';padding-left:5px;color:#a9d2a9}
+#mainMenu .menuMore[open] summary:after{content:' −'}
+#mainMenu .menuMore button{margin-top:6px}
 #mainMenu button:active{background:#527e56;transform:scale(.98)}
 #menuMsg{min-height:18px;font-size:13px;color:#9fe8a8}
 body.text-large #worldClock,body.text-large #npcUi,body.text-large #historyUi,body.text-large #peopleUi,body.text-large #settingsUi,body.text-large #familyUi,body.text-large #savesUi,body.text-large #boardUi{font-size:17px!important;line-height:1.55!important}
@@ -35,12 +41,11 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0547</div>
+<div id="buildNumber">BUILD #0548</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0547</div>
-<button id="menuContinue">Continue</button>
-<button id="menuNew">New Game</button>
-<button id="menuSave">Save Game</button>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0548 · A living world</div>
+<button id="menuContinue">Enter World</button>
+<details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
 <div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-mins="60">+1 hr</button><button data-mins="600">+10 hr</button><button data-mins="1440">+1 Day</button><button data-mins="518400">+1 Year</button><button data-mins="5184000">+10 Years</button><button data-mins="51840000">+100 Years</button><button id="hideSkip">Hide</button><button id="saveBtn">Save</button><button id="menuBtn">Menu</button><button id="historyBtn">History</button><button id="peopleBtn">People</button><button id="settingsBtn">Settings</button><button id="familyBtn">Family</button><button id="savesBtn">Saves</button></div></div>
 <div id='liveMsg'>checking…</div><div id='boardUi' style='display:none;position:fixed;left:12px;right:12px;top:90px;max-height:70vh;overflow:auto;background:rgba(20,34,24,.96);color:#e8f2e8;border-radius:14px;padding:16px;z-index:50'>
@@ -203,6 +208,7 @@ function mkPerson(x,y,female){const first=(female?FEMALE:MALE)[Math.floor(Math.r
 let people=[mkPerson(1250,760,false),mkPerson(1340,760,true),
  mkPerson(950,620,false),mkPerson(1040,620,true),
  mkPerson(950,920,false),mkPerson(1040,920,true)];
+// Opening composition: camp, board and all founders are framed together.
 function rngFactory(s){let a=s>>>0;return()=>{a+=0x6D2B79F5;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 let rand;
 function ellipse(x,y,rx,ry,fill,stroke){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke()}}
@@ -1555,6 +1561,27 @@ function draw(){
   ctx.beginPath();ctx.moveTo(1080,770);ctx.quadraticCurveTo(1120,720,1160,682);ctx.stroke();
   ctx.strokeStyle='rgba(190,163,108,0.42)';ctx.lineWidth=11;
   ctx.beginPath();ctx.moveTo(1080,770);ctx.quadraticCurveTo(1120,720,1160,682);ctx.stroke();ctx.restore()}
+ // Natural perimeter detail; the central 320px remains open for people and fire.
+ if(camera.zoom>0.24){
+  const detail=(i,salt)=>{let n=Math.sin((i+1)*127.1+salt*311.7+seed)*43758.5453;return n-Math.floor(n)};
+  for(let i=0;i<112;i++){
+   const a=detail(i,17)*Math.PI*2,r=350+detail(i,23)*205,x=1100+Math.cos(a)*r,y=770+Math.sin(a)*r,len=5+detail(i,29)*7;
+   ctx.strokeStyle=i%4===0?'rgba(174,190,105,.68)':'rgba(126,158,79,.72)';ctx.lineWidth=1.6;ctx.lineCap='round';ctx.beginPath();
+   ctx.moveTo(x,y+3);ctx.lineTo(x-len*.45,y-len*.65);ctx.moveTo(x,y+3);ctx.lineTo(x+len*.5,y-len*.9);ctx.stroke();
+  }
+  for(let i=0;i<24;i++){
+   const a=detail(i,41)*Math.PI*2,r=405+detail(i,43)*145,x=1100+Math.cos(a)*r,y=770+Math.sin(a)*r,sz=2.5+detail(i,47)*4;
+   ellipse(x+2,y+2,sz*1.2,sz*.65,'rgba(35,63,37,.28)');
+   ctx.fillStyle=i%3===0?'#a5aa91':'#818b78';ctx.beginPath();ctx.ellipse(x,y,sz,sz*.62,(detail(i,53)-.5)*.8,0,Math.PI*2);ctx.fill();
+   ctx.strokeStyle='rgba(220,225,203,.35)';ctx.lineWidth=1;ctx.stroke();
+  }
+  for(let i=0;i<9;i++){
+   const a=detail(i,59)*Math.PI*2,r=455+detail(i,61)*90,x=1100+Math.cos(a)*r,y=770+Math.sin(a)*r,ang=detail(i,67)*Math.PI*2,len=20+detail(i,71)*18;
+   ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.lineCap='round';ctx.strokeStyle='#58432c';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-len/2,2);ctx.lineTo(len/2,2);ctx.stroke();
+   ctx.strokeStyle='#9a7950';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-len/2,-1);ctx.lineTo(len/2,-1);ctx.stroke();
+   ctx.fillStyle='#bd9869';ctx.beginPath();ctx.ellipse(-len/2,-1,3,3.5,0,0,7);ctx.ellipse(len/2,-1,3,3.5,0,0,7);ctx.fill();ctx.restore();
+  }
+ }
  // worn dirt paths where NPCs actually walk
  if(camera.zoom>0.12)for(let gy=Math.floor(vy0/32)*32;gy<vy1;gy+=32)
  for(let gx=Math.floor(vx0/32)*32;gx<vx1;gx+=32){
@@ -6121,7 +6148,11 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  deathSeq=isFinite(s.deathSeq)?s.deathSeq:0;
  reconcileAllDeaths(); // after people+chronicle restore, before offline progression
 }catch(e){}}
-generate();loadGame();resize();
+generate();loadGame();
+// Keep simulation state on load, but start with a deliberate camp establishing shot.
+followPerson=null;camera.x=1145;camera.y=770;
+camera.zoom=Math.max(0.58,Math.min(0.82,innerWidth/560,innerHeight/500));
+resize();
 // Offline progression: world kept living while closed. Elapsed real time
 // converts at clock rate 1.5 game-min/real-sec, simulated with the same
 // time-skip engine in responsive slices, capped at 30 game days.
@@ -6183,7 +6214,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=547;
+const MY_BUILD=548;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
