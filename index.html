@@ -6940,6 +6940,33 @@ function restoreActiveConversation(saved){
  convos=[convo];
  return true
 }
+// Group outings are live tasks too: persist participant IDs and progress,
+// then reconnect references after NPC records have been restored.
+function serializeActiveGroup(){
+ if(!group||!group.a||!group.b||!group.target)return null;
+ const id=p=>p&&p.id!=null?String(p.id):null;
+ return{aId:id(group.a),bId:id(group.b),act:group.act,label:String(group.label||''),
+  target:{x:group.target.x,y:group.target.y},phase:group.phase==='do'?'do':'travel',
+  timer:Number.isFinite(group.timer)?group.timer:0,
+  talkTimer:Number.isFinite(group.talkTimer)?group.talkTimer:0,
+  speakerId:id(group.speaker)}
+}
+function restoreActiveGroup(saved){
+ group=null;
+ if(!saved||typeof saved!=='object')return false;
+ const byId=id=>people.find(p=>p&&String(p.id)===String(id));
+ const a=byId(saved.aId),b=byId(saved.bId),speaker=byId(saved.speakerId);
+ const acts=['gather','pond','explore','rest'];
+ const t=saved.target;
+ if(!a||!b||!speaker||a===b||a.dead||b.dead||!acts.includes(saved.act)||
+  !t||!Number.isFinite(t.x)||!Number.isFinite(t.y)||
+  t.x<0||t.y<0||t.x>=WORLD.w||t.y>=WORLD.h)return false;
+ group={a,b,speaker,act:saved.act,label:String(saved.label||saved.act),
+  target:{x:t.x,y:t.y},phase:saved.phase==='do'?'do':'travel',
+  timer:Number.isFinite(saved.timer)?saved.timer:0,
+  talkTimer:Number.isFinite(saved.talkTimer)?saved.talkTimer:0};
+ return true
+}
 function buildSaveString(level){
  const savePeople=people.map(p=>{
   if(p.dead){const rels={};for(const k in(p.rels||{})){
@@ -6959,6 +6986,7 @@ function buildSaveString(level){
  rngStates:{...rngStates},people:savePeople,gameMinutes,gameDay,totalGameMins,deathSeq,simRemainder,settlementAcc,convoCooldownUntil,
  conversationLog:conversationLog.slice(level===0?-300:level===1?-100:-30),
  activeConversation:serializeActiveConversation(),
+ activeGroup:serializeActiveGroup(),
  weather,campfires,beds,stockpile,hut,extraHuts,merchantShop,governmentTreasury,settlements:window.__settlements||[],
  chronicle:chronicle.slice(level===0?-300:level===1?-150:-80),crops,animals,furnaces,minedOre,
  board:{...board,posts:(board.posts||[]).slice(level===0?-50:level===1?-25:-10)},
@@ -7021,6 +7049,7 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
   Math.max(0,Math.min(29.999,s.simRemainder)):0;
  convoCooldownUntil=s.convoCooldownUntil||0;conversationLog=Array.isArray(s.conversationLog)?s.conversationLog:[];
  restoreActiveConversation(s.activeConversation);
+ restoreActiveGroup(s.activeGroup);
  if(s.weather)weather=s.weather;
  if(s.campfires)campfires=s.campfires;
  if(s.beds)beds=s.beds;
