@@ -2922,6 +2922,71 @@ function nearestFreeCell(cx,cy){
   if(nx<0||ny<0||nx>=GW||ny>=GH)continue;
   if(!blockedAt(nx*CELL+20,ny*CELL+20))return{cx:nx,cy:ny}}
  return null}
+function fineGridPath(sx,sy,tx,ty,cacheKey){
+ const C=32,FW=Math.ceil(WORLD.w/C),FH=Math.ceil(WORLD.h/C),N=FW*FH;
+ const point=(cx,cy)=>({x:cx*C+C/2,y:cy*C+C/2});
+ const inside=(cx,cy)=>cx>=0&&cy>=0&&cx<FW&&cy<FH;
+ const nearest=(cx,cy)=>{
+  if(inside(cx,cy)){const p=point(cx,cy);if(!blockedAt(p.x,p.y))return{cx,cy}}
+  for(let r=1;r<Math.max(FW,FH);r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+   if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
+   const nx=cx+dx,ny=cy+dy;if(!inside(nx,ny))continue;
+   const p=point(nx,ny);if(!blockedAt(p.x,p.y))return{cx:nx,cy:ny}}
+  return null};
+ const sxCell=Math.min(FW-1,Math.max(0,Math.floor(sx/C)));
+ const syCell=Math.min(FH-1,Math.max(0,Math.floor(sy/C)));
+ const startBlocked=blockedAt(sx,sy);
+ const start=!startBlocked?{cx:sxCell,cy:syCell}:nearest(sxCell,syCell);
+ const goal=nearest(Math.min(FW-1,Math.max(0,Math.floor(tx/C))),
+                    Math.min(FH-1,Math.max(0,Math.floor(ty/C))));
+ const fail=()=>{if(cacheKey)pathCache.set(cacheKey,[]);return[]};
+ if(!start||!goal)return fail();
+ const startPoint=startBlocked?point(start.cx,start.cy):{x:sx,y:sy};
+ const terrainGoal=['water','mountain'].includes(biomeAt(tx,ty));
+ const startId=start.cy*FW+start.cx,goalId=goal.cy*FW+goal.cx;
+ if(startId===goalId){
+  const end=!terrainGoal&&lineClear(startPoint.x,startPoint.y,tx,ty)?{x:tx,y:ty}:point(goal.cx,goal.cy);
+  if(!lineClear(startPoint.x,startPoint.y,end.x,end.y))return fail();
+  const only=[end];if(cacheKey)pathCache.set(cacheKey,only.map(p=>({...p})));return only}
+ const g=new Float64Array(N);g.fill(Infinity);
+ const came=new Int32Array(N);came.fill(-1);
+ const closed=new Uint8Array(N);g[startId]=0;
+ const heuristic=(cx,cy)=>Math.hypot(cx-goal.cx,cy-goal.cy);
+ const heap=[{id:startId,cx:start.cx,cy:start.cy,f:heuristic(start.cx,start.cy)}];
+ const push=n=>{heap.push(n);let i=heap.length-1;while(i>0){const p=(i-1)>>1;if(heap[p].f<=heap[i].f)break;[heap[p],heap[i]]=[heap[i],heap[p]];i=p}};
+ const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let i=0;for(;;){let l=2*i+1,r=l+1,m=i;if(l<heap.length&&heap[l].f<heap[m].f)m=l;if(r<heap.length&&heap[r].f<heap[m].f)m=r;if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m}}return top};
+ const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+ let found=false,expanded=0;
+ while(heap.length&&expanded++<N+8){
+  const cur=pop();if(closed[cur.id])continue;closed[cur.id]=1;
+  if(cur.id===goalId){found=true;break}
+  const from=cur.id===startId?startPoint:point(cur.cx,cur.cy);
+  for(const[dx,dy]of dirs){
+   const nx=cur.cx+dx,ny=cur.cy+dy;if(!inside(nx,ny))continue;
+   const next=point(nx,ny);if(blockedAt(next.x,next.y)||!lineClear(from.x,from.y,next.x,next.y))continue;
+   if(dx&&dy&&(blockedAt((cur.cx+dx)*C+C/2,cur.cy*C+C/2)||
+               blockedAt(cur.cx*C+C/2,(cur.cy+dy)*C+C/2)))continue;
+   const wear=wearAt(next.x,next.y),roadMul=wear>=6?0.55:wear>=3?0.75:wear>=1?0.9:1;
+   const ng=g[cur.id]+Math.hypot(dx,dy)*roadMul*(riverAt(next.x,next.y)?2.2:1),nid=ny*FW+nx;
+   if(ng<g[nid]){g[nid]=ng;came[nid]=cur.id;push({id:nid,cx:nx,cy:ny,f:ng+heuristic(nx,ny)})}
+  }
+ }
+ if(!found)return fail();
+ const cells=[];for(let id=goalId;id!==-1;id=came[id])cells.push({cx:id%FW,cy:Math.floor(id/FW)});
+ cells.reverse();
+ const pts=cells.slice(1).map(c=>point(c.cx,c.cy));
+ const last=pts.length?pts[pts.length-1]:startPoint;
+ if(!terrainGoal&&lineClear(last.x,last.y,tx,ty))pts.push({x:tx,y:ty});
+ if(!pts.length)pts.push(point(goal.cx,goal.cy));
+ const smooth=[];let from={...startPoint};
+ for(let i=0;i<pts.length;i++){
+  if(!lineClear(from.x,from.y,pts[i].x,pts[i].y))return fail();
+  if(i===pts.length-1||!lineClear(from.x,from.y,pts[i+1].x,pts[i+1].y)){
+   smooth.push(pts[i]);from=pts[i]}
+ }
+ if(cacheKey){if(pathCache.size>400)pathCache.clear();pathCache.set(cacheKey,smooth.map(p=>({...p})))}
+ return smooth;
+}
 function findPath(sx,sy,tx,ty){
  if(![sx,sy,tx,ty].every(Number.isFinite)||sx<0||sy<0||tx<0||ty<0||
     sx>=WORLD.w||tx>=WORLD.w||sy>=WORLD.h||ty>=WORLD.h)return[];
@@ -2942,9 +3007,10 @@ function findPath(sx,sy,tx,ty){
  const goal=nearestFreeCell(
   Math.min(GW-1,Math.max(0,Math.floor(tx/CELL))),
   Math.min(GH-1,Math.max(0,Math.floor(ty/CELL))));
- if(!start||!goal)return[]; // no route may start/end in a blocked cell
+ if(!start||!goal)return fineGridPath(sx,sy,tx,ty,null); // retry at biome-aligned resolution before declaring no route
  const cacheKey=start.cx+','+start.cy+'>'+goal.cx+','+goal.cy+'@'+blockedSig+'#'+pathWearRev;
  const cached=pathCache.get(cacheKey);
+ if(cached!==undefined&&!cached.length)return[];
  // Cache keys identify grid cells, but cached paths include exact world-space
  // start/target coordinates. Reuse only when both endpoints still match
  // and the current start can see the first waypoint; otherwise a second
@@ -2994,7 +3060,7 @@ function findPath(sx,sy,tx,ty){
     (riverAt(nx*CELL+20,ny*CELL+20)?2.2:1),nk=key(nx,ny); // fording is slow, prefer dry/narrow
    if(ng<(gs.get(nk)??1e9)){gs.set(nk,ng);came.set(nk,cur);
     push({cx:nx,cy:ny,f:ng+h(nx,ny)})}}}
- if(!found)return[]; // explicit no-path, never straight-line into obstacles
+ if(!found)return fineGridPath(sx,sy,tx,ty,cacheKey); // retry with biome-aligned 32px cells; still validates every edge
  const cells=[];let c=found;
  while(c){cells.push(c);c=came.get(key(c.cx,c.cy))}
  cells.reverse();
@@ -3004,7 +3070,7 @@ function findPath(sx,sy,tx,ty){
   ?{x:tx,y:ty}:{x:goal.cx*CELL+20,y:goal.cy*CELL+20});
  const smooth=[];let from={x:sx,y:sy};
  for(let i=0;i<pts.length;i++){
-  if(!lineClear(from.x,from.y,pts[i].x,pts[i].y))return[];
+  if(!lineClear(from.x,from.y,pts[i].x,pts[i].y))return fineGridPath(sx,sy,tx,ty,cacheKey);
   if(i===pts.length-1||!lineClear(from.x,from.y,pts[i+1].x,pts[i+1].y)){
    smooth.push(pts[i]);from=pts[i]}}
  if(pathCache.size>400)pathCache.clear();
