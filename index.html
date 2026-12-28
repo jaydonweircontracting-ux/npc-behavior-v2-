@@ -7668,6 +7668,11 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  // Restore RNG before migrations: ensureSocial may make seeded decisions.
  people.forEach(p=>{ensureSocial(p);migrateLegacyGold(p)});
  gameMinutes=s.gameMinutes;gameDay=s.gameDay;totalGameMins=s.totalGameMins||0;
+ // Routes are derived from the loaded world, not durable task progress.
+ // The save omits p.path but retains its companion cooldown/target fields;
+ // clear the whole transient navigation state so active tasks can replan now.
+ for(const p of people){p.path=null;p.pathTarget=null;p.pathAt=0;
+  p.pathBlockedUntil=0;p.lastPos=null;p.lastPosAt=totalGameMins;p.stuck=0}
  // v1/v2 saves have no settlementAcc; start their scheduler remainder at zero.
  settlementAcc=(typeof s.settlementAcc==='number'&&Number.isFinite(s.settlementAcc))?
   Math.max(0,Math.min(1439.999,s.settlementAcc)):0;
