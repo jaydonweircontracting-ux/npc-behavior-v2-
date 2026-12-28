@@ -210,7 +210,7 @@ try{
     victimId:deceased.id,victimName:deceased.name,damage:100,day:1,totalMins:w.totalGameMins};
    const outcome=window.__death.killPerson(deceased,'Combat',context);
    window.__death.reconcileAllDeaths();window.__death.reconcileAllDeaths();
-   const hut=w.extraHuts.find(h=>h.successionResolvedFromId===deceasedId),
+   const hut=[w.hut,...w.extraHuts].find(h=>h&&h.successionResolvedFromId===deceasedId),
     market=window.__merchantShop();
    const mayorEvent=expectedName+' became Mayor of '+name;
    return{outcome,dead:deceased.dead,eventId:deceased.deathRecord?.eventId,
@@ -220,6 +220,8 @@ try{
     marketTo:market?.successionToId,marketFrom:market?.successionResolvedFromId,
     marketStock:market?.stock,
     hutMemoryCount:successor.memories.filter(x=>x==='I inherited the family hut from '+deceased.name).length,
+    hutList:[w.hut,...w.extraHuts].filter(Boolean).map(h=>({ownerId:h.ownerId,by:h.by,from:h.successionResolvedFromId,to:h.successionToId})),
+    deceasedId,expectedId,deceasedName:deceased.name,successorName:successor.name,successorAlive:!successor.dead,
     marketMemoryCount:successor.memories.filter(x=>x==='I inherited '+market?.name+' and its remaining stock from '+deceased.name).length};
   },{deceasedId,expectedId,name:fixture.settlement,expectedName});
   if(deathResult.outcome!=='recorded'||!deathResult.dead||!deathResult.eventId||
@@ -237,7 +239,7 @@ try{
    window.__death.reconcileAllDeaths();window.__death.reconcileAllDeaths();
    const w=window.__npc(),deceased=w.people.find(p=>p.id===deceasedId),
     successor=w.people.find(p=>p.id===expectedId),st=w.settlements.find(s=>s.name===name),
-    hut=w.extraHuts.find(h=>h.successionResolvedFromId===deceasedId),market=window.__merchantShop();
+    hut=[w.hut,...w.extraHuts].find(h=>h&&h.successionResolvedFromId===deceasedId),market=window.__merchantShop();
    // Explicitly replay the stale death event after the next generation owns all assets.
    window.__merchantAudit().merchantSuccession(deceased);
    window.__death.reconcileAllDeaths();
