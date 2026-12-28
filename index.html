@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0562</div>
+<div id="buildNumber">BUILD #0563</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0562 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0563 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -2875,7 +2875,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());prof('separation',()=>s
     .find(c=>c&&!c.dead&&c.age<6&&(c.food<=7||c.water<=7));
    if(baby){baby.x=p.x+16;baby.y=p.y+12;
     baby.food=10;baby.water=10;baby.speech=''}}
-  if(convo&&(p===convo.a||p===convo.b))continue;
+  if(convos.some(c=>p===c.a||p===c.b))continue;
   if(group&&(p===group.a||p===group.b))continue;
   // First in-world hour is reserved for founders meeting one another.
   // socialTick above owns introductions/conversation; everyone else stays
@@ -4084,7 +4084,8 @@ function socialTickOne(mins){
   const pairs=[];
   for(let i=0;i<adults.length;i++)for(let j=i+1;j<adults.length;j++){
    const d=Math.hypot(adults[i].x-adults[j].x,adults[i].y-adults[j].y);
-   if(d<220){
+   if(d<220&&!(relOf(adults[i],adults[j]).approachFailUntil>totalGameMins)&&
+    !(relOf(adults[j],adults[i]).approachFailUntil>totalGameMins)){
     const unmet=!relOf(adults[i],adults[j]).met?4:0;
     const score=adults[i].traits.sociability+
      adults[j].traits.sociability+unmet+Math.random()*6-d/60;
@@ -4114,9 +4115,28 @@ function socialTickOne(mins){
   a.face=Math.atan2(b.y-a.y,b.x-a.x);b.face=Math.atan2(a.y-b.y,a.x-b.x);
   if(d>50){ // approach first: no talking while walking
    const init=convo.initiator,other=init===a?b:a;
+   if(!convo.approachSince)convo.approachSince=totalGameMins;
+   if(totalGameMins-convo.approachSince>45){
+    // Blocked approach must not freeze both people: give up on this
+    // pairing for a while so work/survival resume (attempt budget).
+    relOf(a,b).approachFailUntil=totalGameMins+360;
+    relOf(b,a).approachFailUntil=totalGameMins+360;
+    init.thought='I could not get over to them. I will try again later.';
+    a.speech='';b.speech='';convo=null;return}
    init.action='Walking to '+knownAs(init,other);
    other.action=knownAs(other,init)==='a stranger'?'A stranger is approaching':'Waiting for '+knownAs(other,init);
-   walkTo(init,{x:other.x+(init===a?-34:34),y:other.y+12},mins);
+   // Stand beside them on the side we are already on. The old target
+   // used the a/b slot for its sign and walkTo counts <30px as arrived
+   // without moving, so a pair 52px apart could deadlock all day:
+   // target 16px away (no move) but 52px apart (too far to talk).
+   const side=init.x<=other.x?-1:1;
+   const arrived=walkTo(init,{x:other.x+side*36,y:other.y+8},mins);
+   const d2=Math.hypot(other.x-init.x,other.y-init.y);
+   if(arrived&&d2>50){ // inside arrival radius, still too far to talk
+    const step=Math.min(45*mins,d2-42);
+    init.x+=(other.x-init.x)/d2*step;
+    init.y+=(other.y-init.y)/d2*step;
+    obstacleCollision(init)}
    return}
   // stopped, facing each other, then talk
   a.action='Talking with '+knownAs(a,b);
@@ -6527,7 +6547,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=562;
+const MY_BUILD=563;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
