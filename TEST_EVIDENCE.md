@@ -503,3 +503,12 @@ Screenshot verified.
 ## BUILD #0541 — Strict migration validation
 
 Number.isFinite (rejects null/string coercion).
+
+
+## BUILD #0542 — Settlement scheduler persistence + transcript verdict
+
+- Parent implementation baseline: BUILD #0541.
+- Save schema advanced to v3. `settlementAcc` is serialized with each world save and restored on load. Restored values must be finite numbers and are clamped to the scheduler's valid sub-day range (0–1439.999 game minutes). Older v1/v2 saves without the field default to 0; their existing worlds remain loadable.
+- Transcript verdict now includes both `sameSpeakerConsecutive` and `shortConversations` as FAIL conditions, in addition to the existing empty-line, non-participant, duplicate-consecutive, monologue and unique-line checks. Fewer than three conversations remains INSUFFICIENT DATA.
+- Source-level verification: save payload contains `settlementAcc`; load restores finite values and applies the legacy default; verdict predicate references both counters. JavaScript syntax and runtime round-trip scenarios require independent headless verification by Muse before acceptance.
+- Not claimed here: browser-executed save/reload tests, transcript fixture tests, phone testing, or Pages deployment verification.
