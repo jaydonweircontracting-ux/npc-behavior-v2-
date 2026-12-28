@@ -27,14 +27,14 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0471</div>
+<div id="buildNumber">BUILD #0473</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0471</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0473</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
 <div id="menuMsg"></div></div>
-<div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-mins="60">+1 hr</button><button data-mins="600">+10 hr</button><button data-mins="1440">+1 Day</button><button data-mins="518400">+1 Year</button><button data-mins="5184000">+10 Years</button><button data-mins="51840000">+100 Years</button><button id="hideSkip">Hide</button><button id="saveBtn">Save</button><button id="menuBtn">Menu</button><button id="historyBtn">History</button><button id="peopleBtn">People</button></div></div>
+<div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-mins="60">+1 hr</button><button data-mins="600">+10 hr</button><button data-mins="1440">+1 Day</button><button data-mins="518400">+1 Year</button><button data-mins="5184000">+10 Years</button><button data-mins="51840000">+100 Years</button><button id="hideSkip">Hide</button><button id="saveBtn">Save</button><button id="menuBtn">Menu</button><button id="historyBtn">History</button><button id="peopleBtn">People</button><button id="settingsBtn">Settings</button></div></div>
 <div id='liveMsg'>checking…</div><div id='boardUi' style='display:none;position:fixed;left:12px;right:12px;top:90px;max-height:70vh;overflow:auto;background:rgba(20,34,24,.96);color:#e8f2e8;border-radius:14px;padding:16px;z-index:50'>
 <button onclick="document.getElementById('boardUi').style.display='none'" style='float:right'>✕</button>
 <b style='font-size:18px'>Town Message Board</b><div id='boardPosts' style='margin-top:10px'></div></div>
@@ -44,6 +44,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <div id='peopleUi' style='display:none;position:fixed;left:12px;right:12px;top:90px;max-height:70dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:rgba(20,34,24,.96);color:#e8f2e8;border-radius:14px;padding:16px;z-index:50;font:14px/1.5 system-ui'>
 <button id='peopleClose' aria-label='Close people' style='float:right;min-width:44px;min-height:44px;font-size:16px'>✕</button>
 <b style='font-size:18px'>Settlement</b><div id='peopleMeta' style='opacity:.8;margin-top:4px'></div><div id='peopleList' style='margin-top:10px'></div></div>
+<div id='settingsUi' style='display:none;position:fixed;left:12px;right:12px;top:90px;max-height:70dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:rgba(20,34,24,.96);color:#e8f2e8;border-radius:14px;padding:16px;z-index:50;font:14px/1.5 system-ui'>
+<button id='settingsClose' aria-label='Close settings' style='float:right;min-width:44px;min-height:44px;font-size:16px'>✕</button>
+<b style='font-size:18px'>Settings</b><div id='settingsList' style='margin-top:10px'></div></div>
 <div id='npcUi'><button id='npcClose'>✕</button><canvas id='portrait' width='72' height='72' style='float:left;margin-right:8px;border-radius:8px;background:#2a3a2a'></canvas><b id='npcName'></b><div class='tabs'><button id='tabStats'>Stats</button><button id='tabInv'>Inventory</button><button id='tabMem'>Memory</button><button id='tabDisc'>Discovery</button><button id='tabThought'>Thoughts</button><button id='tabFeel'>Feelings</button><button id='tabBrain'>Brain</button><button id='tabRel'>Relationship</button><button id='tabConv'>Conversation</button><button id='tabGoals'>Goals</button><button id='tabPri'>Priority</button><button id='tabCraft'>Crafting</button><button id='tabStudy'>Study</button><button id='tabCombat'>Combat</button><button id='tabSkills'>Skills</button><button id='tabStatPts'>Stat Points</button><button id='tabDeath'>Death</button><button id='tabEquip'>Equipment</button></div><div id='npcInfo'></div><div id='npcInv' style='display:none'>Empty</div><div id='npcMem' style='display:none'>No memories</div><div id='npcDisc' style='display:none'>No discoveries</div><div id='npcThought' style='display:none'>—</div><div id='npcFeel' style='display:none'>—</div><div id='npcBrain' style='display:none'>—</div><div id='npcRel' style='display:none'>No relationships</div><div id='npcConv' style='display:none'>No conversation</div><div id='npcGoals' style='display:none'>No goals</div><div id='npcPri' style='display:none'>1. Stay alive — HP not hitting 0</div><div id='npcCraft' style='display:none'>Nothing to craft</div><div id='npcStudy' style='display:none'>Nothing studied</div><div id='npcCombat' style='display:none'>Combat Level 1</div><div id='npcSkills' style='display:none'>No skills yet</div><div id='npcStatPts' style='display:none'>—</div><div id='npcDeath' style='display:none'>Alive</div><div id='npcEquip' style='display:none'>-</div></div><script>
 (()=>{
 const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
@@ -52,6 +55,14 @@ const clockDate=document.getElementById('gameDate'),clockTime=document.getElemen
 const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
 let gameMinutes=8*60,gameDay=1,lastClockTick=performance.now();
 let selectedPerson=null;let followPerson=null;window.__selected=()=>selectedPerson;window.__select=p=>{selectedPerson=p;followPerson=p};
+// Display settings: player preference only, persisted outside the world save
+// so toggling never touches simulation state. Selected NPC name always shows.
+let displaySettings={labels:true,speech:true,thoughts:true,cone:true,speed:1};
+try{const _ds=JSON.parse(localStorage.getItem('npcDisplaySettings')||'null');
+ if(_ds&&typeof _ds==='object'){for(const k of['labels','speech','thoughts','cone'])
+  if(typeof _ds[k]==='boolean')displaySettings[k]=_ds[k];
+  if([0.5,1,2,4].includes(_ds.speed))displaySettings.speed=_ds.speed}}catch(e){}
+window.__displaySettings=()=>displaySettings;
 function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Energy',(p.brain&&p.brain.body?p.brain.body.energy:10),'#3ddc84'],['Light',(p.brain&&p.brain.body&&p.brain.body.light!==undefined?p.brain.body.light:10),'#ffd94d'],['Warmth',(p.brain&&p.brain.body&&p.brain.body.warmth!==undefined?p.brain.body.warmth:8),'#ff7a45'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+Math.max(0,Math.min(100,b[1]*10))+'%"></div></div>').join('')+'<br>'+(p.sleeping?'Sleeping':'Awake')+' · '+(p.action||'')}
 function drainNeeds(mins,forceStep){if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;let rem=mins,guard=0;const wasSkipping=skipping;if(mins>=1440||forceStep)skipping=true;
  while(rem>0&&guard++<300000){const step=Math.min(rem,forceStep||(mins>43200?60:mins>=1440?30:5));rem-=step;gameMinutes+=step;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}const d0=step/(12*60)*10;
@@ -80,7 +91,7 @@ function drainNeeds(mins,forceStep){if(typeof people==='undefined'||(typeof menu
  if(selectedPerson&&document.getElementById('npcUi').style.display==='block')renderStats(selectedPerson)}
 function updateClock(now){
  const elapsed=Math.max(0,Math.min(1000,now-lastClockTick));lastClockTick=now;
- const mins=elapsed/1000*1.5;drainNeeds(mins);
+ const mins=elapsed/1000*1.5*displaySettings.speed;drainNeeds(mins);
  while(gameMinutes>=1440){gameMinutes-=1440;gameDay++;}
  const totalDays=gameDay,monthIndex=Math.floor((totalDays-1)/30)%12,dayOfMonth=((totalDays-1)%30)+1,year=Math.floor((totalDays-1)/360)+1;
  const hours=Math.floor(gameMinutes/60),minutes=Math.floor(gameMinutes%60);
@@ -1340,14 +1351,14 @@ function draw(){
    ctx.beginPath();ctx.ellipse(p.x,p.y+12,30,13,0,0,7);ctx.stroke()}
   if(p.inside){const hx2=p.insideHut?p.insideHut.x:hut?hut.x:p.x,hy2=p.insideHut?p.insideHut.y:hut?hut.y:p.y;
    const key2=Math.round(hx2)+','+Math.round(hy2),slot=insideSeen[key2]||0;insideSeen[key2]=slot+1;
-   if(camera.zoom>=0.35||p===followPerson){const label=p.name+' (inside)'+(p.sleeping?' Zzz':'');
+   if((displaySettings.labels||p===followPerson)&&(camera.zoom>=0.35||p===followPerson)){const label=p.name+' (inside)'+(p.sleeping?' Zzz':'');
     ctx.font='600 12px system-ui';ctx.textAlign='center';
     const tw=ctx.measureText(label).width,ly=hy2-92-slot*17;
     ctx.fillStyle='rgba(20,26,20,0.72)';ctx.beginPath();
     if(ctx.roundRect)ctx.roundRect(hx2-tw/2-6,ly-11,tw+12,16,8);else ctx.rect(hx2-tw/2-6,ly-11,tw+12,16);
     ctx.fill();placedBoxes.push({x:hx2-tw/2-6,y:ly-11,w:tw+12,h:16});
     ctx.fillStyle=p===followPerson?'#ffd91a':'#fff';ctx.fillText(label,hx2,ly)}continue}
-  if(!p.dead&&p===followPerson){ctx.fillStyle='rgba(255,235,120,0.35)';ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.arc(p.x,p.y,90,p.face-0.5,p.face+0.5);ctx.closePath();ctx.fill()}
+  if(displaySettings.cone&&!p.dead&&p===followPerson){ctx.fillStyle='rgba(255,235,120,0.35)';ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.arc(p.x,p.y,90,p.face-0.5,p.face+0.5);ctx.closePath();ctx.fill()}
   {const sunA=((gameMinutes/60-6)/12)*Math.PI;
    const shLen=Math.max(4,26*Math.abs(Math.cos(sunA)));
    const shX=p.x+Math.cos(sunA)*shLen*0.6;
@@ -1493,7 +1504,7 @@ function draw(){
     ctx.moveTo(x+11*sc,y+3*sc);ctx.lineTo(x+18*sc,y-7*sc);ctx.stroke()}
    if(p.pregnantUntil){const mo=(totalGameMins-(p.pregnantSince||totalGameMins))/(30*1440);
     if(mo>3)ellipse(x,y+2*sc,Math.min(10,4+mo*0.6)*sc,Math.min(10,4+mo*0.6)*sc,'#f2a7c3')}}
-  if(camera.zoom>=0.35||p===followPerson){ctx.font='600 13px system-ui';ctx.textAlign='center';
+  if((displaySettings.labels||p===followPerson)&&(camera.zoom>=0.35||p===followPerson)){ctx.font='600 13px system-ui';ctx.textAlign='center';
    const nLabel=p.name+(p.sleeping?'  Zzz':''),nw=ctx.measureText(nLabel).width+8;
    let ny=p.y-18;
    for(let guard=0;guard<8;guard++){const hit=placedBoxes.find(r=>p.x-nw/2<r.x+r.w&&p.x+nw/2>r.x&&ny-12<r.y+r.h&&ny+3>r.y);if(!hit)break;ny=hit.y-4}
@@ -1513,14 +1524,14 @@ function draw(){
     ctx.strokeStyle=color;ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=color;
     lines.forEach((l,i)=>ctx.fillText(l,p.x,by+15+i*14));ly=by-4};
    if(p._shownAction!==p.action){p._shownAction=p.action;p._actionAt=performance.now()}
-   if(p===followPerson&&p.action&&performance.now()-(p._actionAt||0)<3500){
+   if(displaySettings.thoughts&&p===followPerson&&p.action&&performance.now()-(p._actionAt||0)<3500){
     ctx.font='700 12px system-ui';ctx.lineWidth=3;ctx.strokeStyle='#17351f';
     ctx.strokeText(p.action,p.x,ly);ctx.fillStyle='#3dff6e';ctx.fillText(p.action,p.x,ly);ly-=10}
    const mono=monologue(p);
    if(p._shownMono!==mono){p._shownMono=mono;p._monoAt=performance.now()}
-   if(p===followPerson&&mono)box(mono,'#ffe14d');
+   if(displaySettings.thoughts&&p===followPerson&&mono)box(mono,'#ffe14d');
    if(p._shownSpeech!==p.speech){p._shownSpeech=p.speech;p._speechAt=performance.now()}
-   if(p.speech&&performance.now()-(p._speechAt||0)<6500)box(p.speech,'#ffffff');}
+   if(displaySettings.speech&&p.speech&&performance.now()-(p._speechAt||0)<6500)box(p.speech,'#ffffff');}
  }
  {const f0=campfires[0];
   if(f0&&(stockpile.Wood||stockpile.Berries)){
@@ -3852,6 +3863,26 @@ function renderPeople(){ // population/settlement dashboard from live state
 document.getElementById('peopleBtn').addEventListener('click',renderPeople);
 document.getElementById('peopleClose').addEventListener('click',()=>
  document.getElementById('peopleUi').style.display='none');
+function renderSettings(){ // display preferences; saved to localStorage, not the world save
+ const row=(key,label)=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0"><span>'+label+'</span>'+
+  '<button data-setting="'+key+'" aria-pressed="'+displaySettings[key]+'" style="min-width:76px;min-height:44px;border-radius:8px;border:1px solid #dcebd455;background:'+(displaySettings[key]?'#527e56':'#315b40')+';color:#f4f7ef;font:600 13px system-ui;cursor:pointer">'+(displaySettings[key]?'On':'Off')+'</button></div>';
+ document.getElementById('settingsList').innerHTML=
+  row('labels','Name labels')+row('speech','Speech bubbles')+
+  row('thoughts','Thoughts + current action (selected)')+row('cone','Sight cone (selected)')+
+  '<div style="margin:14px 0 6px">Game speed</div><div style="display:flex;gap:6px;flex-wrap:wrap">'+
+  [0.5,1,2,4].map(v=>'<button data-speed="'+v+'" aria-pressed="'+(displaySettings.speed===v)+'" style="flex:1;min-height:44px;border-radius:8px;border:1px solid #dcebd455;background:'+(displaySettings.speed===v?'#527e56':'#315b40')+';color:#f4f7ef;font:600 13px system-ui;cursor:pointer">'+v+'x</button>').join('')+'</div>'+
+  '<p style="opacity:.8;margin:12px 0 0">The selected NPC\u2019s name always shows. Settings are kept on this device and do not change your saved world.</p>';
+ document.getElementById('settingsUi').style.display='block'}
+function saveDisplaySettings(){try{localStorage.setItem('npcDisplaySettings',JSON.stringify(displaySettings))}catch(e){}}
+document.getElementById('settingsBtn').addEventListener('click',renderSettings);
+document.getElementById('settingsClose').addEventListener('click',()=>
+ document.getElementById('settingsUi').style.display='none');
+document.getElementById('settingsList').addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.setting){displaySettings[t.dataset.setting]=!displaySettings[t.dataset.setting]}
+ else if(t.dataset.speed){displaySettings.speed=Number(t.dataset.speed)}
+ else return;
+ saveDisplaySettings();renderSettings();draw()});
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
@@ -4179,7 +4210,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=471;
+const MY_BUILD=473;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
