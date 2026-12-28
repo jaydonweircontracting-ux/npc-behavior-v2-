@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0666</div>
+<div id="buildNumber">BUILD #0667</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0666 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0667 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -2966,6 +2966,7 @@ window.__townWorldAudit=function(seedList){
   [1,42,73421,20261228,0xdecafbad];
  const snap={seed,rand,trees,rocks,bushes,mines,flowers,grass,patches,people,animals,
   hut,extraHuts,furnaces,blockedGrid,obstacleRev,blockedSig,riverTileMap,riverTileSeed,
+  totalGameMins,pathWear:{...pathWear},
   biome:new Map(biomeCache),rivers:new Map(riverCache),paths:new Map(pathCache)};
  const reset=()=>{biomeCache.clear();riverCache.clear();riverTileMap=null;riverTileSeed=null;
   blockedGrid=null;obstacleRev=0;blockedSig='';pathCache.clear()};
@@ -2982,6 +2983,64 @@ window.__townWorldAudit=function(seedList){
   const resources=[...trees.map(o=>[o,'tree']),...rocks.map(o=>[o,'rock']),
    ...bushes.map(o=>[o,'berry bush'])];
   const unreachable=resources.filter(([o,k])=>!resourceApproachReachable(o,k,origin,seen)).length;
+  // Exercise actual runtime walkTo/findPath/collision/separation on this
+  // generated world using ordinary NPC-shaped actors and live obstacle data.
+  const makeWalker=(x,y,female)=>({...mkPerson(x,y,female),id:'movement-audit-'+sd+'-'+
+   Math.round(x)+'-'+Math.round(y),age:25,hp:10,dead:false,inventory:{},path:null,
+   pathTarget:null,pathAt:0,pathBlockedUntil:0,lastPos:null,lastPosAt:0});
+  const originActor=makeWalker(origin.x-180,origin.y-90,false);
+  const treeTarget=trees.map(t=>({t,tp:targetPoint(originActor,{k:'tree',x:t.x,y:t.y,o:t})}))
+   .filter(v=>v.tp&&Math.hypot(v.tp.x-originActor.x,v.tp.y-originActor.y)>700)
+   .sort((a,b)=>Math.hypot(a.tp.x-originActor.x,a.tp.y-originActor.y)-
+                Math.hypot(b.tp.x-originActor.x,b.tp.y-originActor.y))[0];
+  let traversal={selected:!!treeTarget,initialPath:false,dynamicReplan:false,
+   stuckRecovery:false,taskArrival:false,steps:0,obstacleRemoved:false};
+  if(treeTarget){
+   const tp=treeTarget.tp;
+   traversal.initialPath=findPath(originActor.x,originActor.y,tp.x,tp.y).length>0;
+   if(traversal.initialPath){
+    totalGameMins+=5;walkTo(originActor,tp,5);
+    let inserted=null;
+    const wp=originActor.path&&originActor.path[0];
+    if(wp&&Math.hypot(wp.x-originActor.x,wp.y-originActor.y)>220&&
+       Math.hypot(wp.x-tp.x,wp.y-tp.y)>220){
+     const ox=(originActor.x+wp.x)/2,oy=(originActor.y+wp.y)/2;
+     inserted={x:ox,y:oy,s:1.5,h:0.5,movementAudit:true};
+     trees.push(inserted);blockedGrid=null;pathCache.clear();
+     const before={x:originActor.x,y:originActor.y};
+     originActor.lastPos={...before};originActor.lastPosAt=totalGameMins-60;
+     totalGameMins+=5;walkTo(originActor,tp,5);
+     traversal.dynamicReplan=!!originActor.path&&originActor.path.length>0&&
+      Math.hypot(originActor.x-before.x,originActor.y-before.y)>3;
+     traversal.stuckRecovery=traversal.dynamicReplan&&
+      totalGameMins-originActor.lastPosAt<60;
+    }
+    for(let i=0;i<120;i++){
+     if(Math.hypot(tp.x-originActor.x,tp.y-originActor.y)<=30&&
+        atApproach(originActor,tp,30)){traversal.taskArrival=true;break}
+     totalGameMins+=5;walkTo(originActor,tp,5);traversal.steps++;
+     if(!Number.isFinite(originActor.x)||!Number.isFinite(originActor.y))break;
+    }
+    if(inserted){trees=trees.filter(t=>t!==inserted);blockedGrid=null;pathCache.clear();
+     traversal.obstacleRemoved=findPath(originActor.x,originActor.y,tp.x,tp.y).length>0}
+   }
+  }
+  // Two opposing NPCs cross the same open clearing. Separation must prevent
+  // overlap at every simulation quantum while both complete their routes.
+  const crossA=makeWalker(origin.x-210,origin.y-120,false);
+  const crossB=makeWalker(origin.x+210,origin.y+120,true);
+  const crossATarget={x:origin.x+210,y:origin.y+120};
+  const crossBTarget={x:origin.x-210,y:origin.y-120};
+  let crossingMinGap=Infinity,crossingOverlaps=0;
+  for(let i=0;i<24;i++){
+   totalGameMins+=1;
+   walkTo(crossA,crossATarget,1);walkTo(crossB,crossBTarget,1);
+   separatePeople([crossA,crossB]);
+   const gap=Math.hypot(crossA.x-crossB.x,crossA.y-crossB.y);
+   crossingMinGap=Math.min(crossingMinGap,gap);if(gap<38)crossingOverlaps++;
+  }
+  const crossing={minGap:+crossingMinGap.toFixed(2),overlaps:crossingOverlaps,
+   bothArrived:atApproach(crossA,crossATarget,30)&&atApproach(crossB,crossBTarget,30)};
   const water=targetPoint(origin,{pond:true});
   const waterReachable=!!water&&!blockedAt(water.x,water.y)&&
    !!seen[Math.floor(water.y/CELL)*GW+Math.floor(water.x/CELL)];
@@ -3000,9 +3059,11 @@ window.__townWorldAudit=function(seedList){
    townPresent:!!site,entranceReachable:!!site&&findPath(origin.x,origin.y,site.entrance.x,site.entrance.y).length>0,
    waterReachable,foodSources:bushes.filter(b=>b.berries).length,
    trees:trees.length,rocks:rocks.length,bushes:bushes.length,
-   unreachableResources:unreachable,bounds,
+   unreachableResources:unreachable,bounds,movement:traversal,crossing,
    pass:first===second&&biomes.size>=3&&foundersValid&&!!animalSpawn&&
-    !!site&&waterReachable&&bushes.some(b=>b.berries)&&trees.length>0&&rocks.length>0&&unreachable===0&&bounds,
+    !!site&&waterReachable&&bushes.some(b=>b.berries)&&trees.length>0&&rocks.length>0&&unreachable===0&&bounds&&
+    traversal.initialPath&&traversal.dynamicReplan&&traversal.stuckRecovery&&
+    traversal.taskArrival&&traversal.obstacleRemoved&&crossing.overlaps===0&&crossing.bothArrived,
    fingerprint:first};
  };
  try{
@@ -3011,7 +3072,7 @@ window.__townWorldAudit=function(seedList){
    differentSeedsDistinct:new Set(seeds).size===new Set(results.map(r=>r.fingerprint)).size,
    pass:results.every(r=>r.pass)&&new Set(results.map(r=>r.fingerprint)).size===new Set(seeds).size};
  }finally{
-  seed=snap.seed;rand=snap.rand;trees=snap.trees;rocks=snap.rocks;bushes=snap.bushes;
+  seed=snap.seed;rand=snap.rand;totalGameMins=snap.totalGameMins;pathWear=snap.pathWear;trees=snap.trees;rocks=snap.rocks;bushes=snap.bushes;
   mines=snap.mines;flowers=snap.flowers;grass=snap.grass;patches=snap.patches;
   people=snap.people;animals=snap.animals;hut=snap.hut;extraHuts=snap.extraHuts;
   furnaces=snap.furnaces;blockedGrid=snap.blockedGrid;obstacleRev=snap.obstacleRev;obstacleBuckets=null;obstacleCheckedAt=-1;
@@ -7601,7 +7662,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=666
+const MY_BUILD=667
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
