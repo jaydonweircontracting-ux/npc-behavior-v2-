@@ -94,12 +94,13 @@ function pathFixture(blockedCells) {
     return true;
   };
   const nearest=run(blockedAt);
-  const find=new Function('WORLD','refreshObstacleGrid','biomeAt','lineClear',
+  const api=new Function('WORLD','refreshObstacleGrid','biomeAt','lineClear',
     'nearestFreeCell','blockedAt','wearAt','riverAt','pathCache','blockedSig',
-    'CELL','GW','GH',pathSource+'\nreturn findPath;')(
+    'CELL','GW','GH','let pathWearRev=0;\n'+pathSource+
+    '\nreturn {find:findPath,setWearRevision(v){pathWearRev=v},pathCache};')(
       {w:800,h:800},()=>{},()=>'grass',lineClear,nearest,blockedAt,
       ()=>0,()=>false,new Map(),'fixture',CELL,20,20);
-  return {find,lineClear,blockedAt};
+  return {...api,lineClear,blockedAt};
 }
 function assertClearRoute(label,fixture,path,sx,sy,tx,ty) {
   if(!path.length)throw new Error(label+': A* returned no route');
@@ -132,6 +133,23 @@ const shorePath=shore.find(100,420,700,420);
 assertClearRoute('water crossing',shore,shorePath,100,420,700,420);
 if(!shorePath.some(p=>Math.floor(p.y/CELL)<7||Math.floor(p.y/CELL)>13))
   throw new Error('water crossing: route did not skirt the blocked water');
+checks++;
+
+// A route cached under one road-cost revision must not be reused after
+// path wear crosses a road-tier boundary. Same obstacles, same endpoints,
+// changed movement costs: a fresh A* cache entry is required.
+const wearRevisionFixture=pathFixture(wall);
+wearRevisionFixture.find(100,420,700,420);
+const initialWearCacheSize=wearRevisionFixture.pathCache.size;
+wearRevisionFixture.find(100,420,700,420);
+const sameRevisionCacheSize=wearRevisionFixture.pathCache.size;
+wearRevisionFixture.setWearRevision(1);
+wearRevisionFixture.find(100,420,700,420);
+const changedRevisionCacheSize=wearRevisionFixture.pathCache.size;
+if(initialWearCacheSize!==1||sameRevisionCacheSize!==1||changedRevisionCacheSize!==2){
+ throw new Error('Path-wear revision did not isolate cached route costs: '+JSON.stringify({
+  initialWearCacheSize,sameRevisionCacheSize,changedRevisionCacheSize}));
+}
 checks++;
 
 // A hut footprint with a south doorway must remain reachable through that
