@@ -2571,14 +2571,18 @@ function targetPoint(p,t){
   if(biome!=='water'&&biome!=='mountain'&&
      (typeof blockedAt!=='function'||!blockedAt(pt.x,pt.y)))return pt}
  return null}
-function nearestObj(p,k){let best=null,bd=1e9;
+function nearestObj(p,k){const candidates=[];
  for(const t of objsOf(k)){if(!t.pond&&Math.hypot((t.x-pond.x)/pond.rx,(t.y-pond.y)/pond.ry)<1.1)continue;
   if(!t.pond){const tb=biomeAt(t.x,t.y);if(tb==='water'||tb==='mountain')continue}
   const tp=targetPoint(p,t);if(!tp)continue;
-  // Do not repeatedly select a rock whose approach has no route.
-  if(k==='rock'&&!findPath(p.x,p.y,tp.x,tp.y).length)continue;
-  const d=Math.hypot(tp.x-p.x,tp.y-p.y);if(d<bd){bd=d;best={t,tp,d}}}
- return best}
+  const d=Math.hypot(tp.x-p.x,tp.y-p.y);candidates.push({t,tp,d})}
+ candidates.sort((a,b)=>a.d-b.d);
+ // Test paths in nearest-first order and stop at the first reachable rock.
+ // Avoid running a full A* search for every boulder on every NPC tick.
+ for(const candidate of candidates){
+  if(k==='rock'&&!findPath(p.x,p.y,candidate.tp.x,candidate.tp.y).length)continue;
+  return candidate}
+ return null}
 function waterCollision(p){
  const dx=(p.x-pond.x)/pond.rx,dy=(p.y-pond.y)/pond.ry,d=Math.hypot(dx,dy);
  if(d<1.03){if(d===0){p.x=pond.x-pond.rx*1.03;p.y=pond.y}else{p.x=pond.x+dx/d*pond.rx*1.03;p.y=pond.y+dy/d*pond.ry*1.03}}}
