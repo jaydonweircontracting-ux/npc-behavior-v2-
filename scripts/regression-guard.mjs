@@ -108,6 +108,8 @@ const requiredMarkers = [
   'if(site.progress>=workThreshold){site.progress=0;site.deliveredWood-=cost;site.stage++;',
   'if(!p||!r||r.depleted||!rocks.includes(r))return false;',
   'if(!p||!tr||tr.sapling||tr.depleted||!trees.includes(tr))return false;',
+  'window.__npc=()=>({people,convo,convos,totalGameMins,hut,extraHuts,homeHutFor,weather,campfires,beds,stockpile,furnaces,chronicle,pathWear,trees,rocks});',
+  'site.deliveredWood+=load;site.lastDeliveryAt=totalGameMins;',
   // Path endpoints must never fall back to a blocked cell after bounded search.
   'if(!start||!goal)return[]; // no route may start/end in a blocked cell',
   'traversal.dynamicReplan&&traversal.stuckRecovery&&',
