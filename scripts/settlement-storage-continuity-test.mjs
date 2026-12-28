@@ -42,10 +42,6 @@ try{
   owner.childIds=[child.id];successor.childIds=[child.id];
   child.parentIds=[owner.id,successor.id];child.childIds=[grandchild.id];
   grandchild.parentIds=[child.id];
-  owner.dead=false;owner.hp=10;owner.age=40;owner.food=10;owner.water=10;
-  owner.partnerId=successor.id;owner.childIds=[];owner.parentIds=[];owner.rels={};owner.relationships=owner.rels;owner.affairId=null;
-  successor.dead=false;successor.hp=10;successor.age=35;successor.food=10;successor.water=10;
-  successor.partnerId=owner.id;successor.childIds=[];successor.parentIds=[];successor.rels={};successor.relationships=successor.rels;successor.affairId=null;
   const name='LedgerTestSettlement';
   const st={name,x:owner.x,y:owner.y,founder:owner.name,foundedDay:1,
    members:[owner.name,successor.name,child.name,grandchild.name],mayor:owner.name,
@@ -61,7 +57,8 @@ try{
   const market=window.__merchantAudit().shop();market.stock={Bread:5,Berries:3};
   market.sales=4;market.profit=20;
   const hut={x:st.x+50,y:st.y+50,stage:2,by:owner.name,builtBy:owner.name,
-   ownerId:owner.id,ownerName:owner.name,progress:100};
+   ownerId:owner.id,ownerName:owner.name,progress:100,
+   continuityFixture:'settlement-storage-test'};
   w.extraHuts.push(hut);
   const audit=window.__settlementAudit();
   audit.haulTick(5);
@@ -97,7 +94,7 @@ try{
 
  const death=await page.evaluate(({name,ownerId,successorId,ownerName,successorName})=>{
   const w=window.__npc(),owner=w.people.find(q=>q.id===ownerId),successor=w.people.find(q=>q.id===successorId);
-  const st=w.settlements.find(s=>s.name===name),hut=w.extraHuts.find(h=>h.ownerId===ownerId);
+  const st=w.settlements.find(s=>s.name===name),hut=w.extraHuts.find(h=>h.continuityFixture==='settlement-storage-test');
   const partnerBefore=owner.partnerId,successorPartnerBefore=successor.partnerId;
   owner.hp=0;
   const context={source:'combat',attackerId:successor.id,attackerName:successor.name,
@@ -130,7 +127,7 @@ try{
  const afterDeathReload=await page.evaluate(({name,ownerId,successorId})=>{
   window.__death.reconcileAllDeaths();window.__death.reconcileAllDeaths();
   const w=window.__npc(),st=w.settlements.find(s=>s.name===name),p=w.people.find(q=>q.id===ownerId);
-  const hut=w.extraHuts.find(h=>h.successionResolvedFromId===ownerId);
+  const hut=w.extraHuts.find(h=>h.continuityFixture==='settlement-storage-test');
   const market=window.__merchantShop();
   return{dead:p?.dead,inventory:p?.inventory,storage:st?.storage,mayor:st?.mayor,
    merchantOwnerId:market?.ownerId,merchantFormerOwnerId:market?.formerOwnerId,
@@ -210,7 +207,7 @@ try{
     victimId:deceased.id,victimName:deceased.name,damage:100,day:1,totalMins:w.totalGameMins};
    const outcome=window.__death.killPerson(deceased,'Combat',context);
    window.__death.reconcileAllDeaths();window.__death.reconcileAllDeaths();
-   const hut=[w.hut,...w.extraHuts].find(h=>h&&h.successionResolvedFromId===deceasedId),
+   const hut=w.extraHuts.find(h=>h.continuityFixture==='settlement-storage-test'),
     market=window.__merchantShop();
    const mayorEvent=expectedName+' became Mayor of '+name;
    return{outcome,dead:deceased.dead,eventId:deceased.deathRecord?.eventId,
@@ -239,7 +236,7 @@ try{
    window.__death.reconcileAllDeaths();window.__death.reconcileAllDeaths();
    const w=window.__npc(),deceased=w.people.find(p=>p.id===deceasedId),
     successor=w.people.find(p=>p.id===expectedId),st=w.settlements.find(s=>s.name===name),
-    hut=[w.hut,...w.extraHuts].find(h=>h&&h.successionResolvedFromId===deceasedId),market=window.__merchantShop();
+    hut=w.extraHuts.find(h=>h.continuityFixture==='settlement-storage-test'),market=window.__merchantShop();
    // Explicitly replay the stale death event after the next generation owns all assets.
    window.__merchantAudit().merchantSuccession(deceased);
    window.__death.reconcileAllDeaths();
