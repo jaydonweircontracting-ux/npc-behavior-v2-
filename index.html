@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0452</div>
+<div id="buildNumber">BUILD #0453</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0452</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0453</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -2756,18 +2756,13 @@ function buildPlan(a,b){
   ensureBrain(b).emotions.fear=Math.min(10,ensureBrain(b).emotions.fear+1.5);
   outcome={friend:1,trust:2,tension:0};
  }else if(ra.conversations%5===4){
-  topic='existence';const ba=ensureBrain(a),bb=ensureBrain(b);
-  const q=ba.questions[ba.questions.length-1]||'Where did we come from?';
-  say(a,'Can I ask you something strange, '+firstB+'? '+q);
-  say(b,bb.beliefs.origin==='created'?'I think something made this place. I cannot prove it.':
-   bb.beliefs.origin==='always'?'Maybe it has always been here. Maybe we have too.':
-   'I honestly do not know. I think about it sometimes.');
-  say(a,ba.beliefs.origin&&ba.beliefs.origin!==bb.beliefs.origin?
-   'I see it differently. '+(ba.beliefs.origin==='created'?'Something had to start all this.':
-    ba.beliefs.origin==='always'?'I think it was always here.':'I just do not know.'):
-   'Maybe we will figure it out one day.');
-  if(!bb.questions.includes(q))bb.questions.push(q);
-  bb.questionCount++;ba.questionCount++;
+  topic='figuring things out';
+  const unknowns=['fire','pond','berry','tree','rock'].filter(k=>!a.known[k]);
+  const k=unknowns[0]||'fire';
+  say(a,'I want to test something, '+firstB+'. I do not understand '+k+' yet.');
+  say(b,b.known[k]?'I have seen it. Watch what happens when you try.':
+   'Neither do I. Let us try together and see.');
+  say(a,'Good. We learn by doing, not guessing.');
   outcome={friend:2,trust:2,tension:0};
  }else if(ra.conversations%4===0){
   const interest=sharedInterest||a.interests.find(i=>canTalk(a,i))||'nature';topic=interest;
@@ -4134,7 +4129,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=452;
+const MY_BUILD=453;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
