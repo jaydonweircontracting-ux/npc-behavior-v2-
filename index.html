@@ -133,13 +133,12 @@ let simRemainder=0;
 function advanceTime(mins,mode){
  if(!(mins>0))return 0;
  window.__simMode=mode||'realtime';
- // fixed-step survival accumulator: survival quanta of 5 game-minutes
- // are identical however external time is chunked; the fractional
- // remainder carries over (and persists in saves) instead of being
- // applied with caller-dependent step sizes.
- // coarse quanta for long skips: 30-min steps (drainNeeds internal
- // survival steps already <=30) so a year is 17k steps not 518k
- const q=(mode==='skip'||mode==='offline')&&mins>=60?30:1;
+ // Fixed-step accumulator: every skip/offline duration uses the
+ // same 30-minute simulation quantum, independent of UI chunk size.
+ // Realtime remains 1-minute. Fractional remainder carries across calls
+ // and saves, so 1-day, 30-day and 1-year skips cannot change AI cadence
+ // merely because their outer batches differ.
+ const q=(mode==='skip'||mode==='offline')?30:1;
  simRemainder+=mins;
  let quanta=Math.floor(simRemainder/q);
  if(quanta>0){simRemainder-=quanta*q;
