@@ -34,9 +34,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0543</div>
+<div id="buildNumber">BUILD #0544</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0543</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0544</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -885,15 +885,98 @@ function mintCoins(p){
   if(!chronicle.some(e=>/first coins/i.test(e.text)))
    chronicleEvent('First coins minted by '+p.name+' as communities trade')}
  return made>0}
+let merchantShop=null;
+function shopOwner(){return merchantShop&&people.find(p=>
+ p.id===merchantShop.ownerId&&!p.dead&&p.age>=18)||null}
+function shopFood(){return merchantShop&&merchantShop.stock?
+ ['Bread','Berries'].find(k=>(merchantShop.stock[k]||0)>0)||null:null}
 function ensureMerchant(){
  const adults=people.filter(p=>!p.dead&&p.age>=18);
  if(adults.length<6)return null;
- let m=adults.find(p=>p.job==='Merchant');
- if(!m){m=adults.slice().sort((a,b)=>wealth(b)-wealth(a))[0];
-  if(wealth(m)>=10){m.job='Merchant';
-   m.memories.push('I am the merchant now. People come to me to trade.');
-   chronicleEvent(m.name+' became the first merchant')}}
- return m||null}
+ let m=shopOwner();
+ if(!m&&merchantShop){
+  const old=people.find(p=>p.id===merchantShop.formerOwnerId);
+  const family=old?adults.filter(q=>q.id===old.partnerId||
+   (old.childIds||[]).includes(q.id)||(old.parentIds||[]).includes(q.id)):[],
+   pool=family.length?family:adults;
+  m=pool.slice().sort((a,b)=>wealth(b)-wealth(a))[0]||null;
+  if(m){m.job='Merchant';merchantShop.ownerId=m.id;
+   merchantShop.ownerName=m.name;merchantShop.vacantSince=0;
+   m.memories.push('I inherited the town shop from the previous merchant.');
+   chronicleEvent(m.name+' inherited the town shop')}
+ }
+ if(!m&&!merchantShop){
+  m=adults.slice().sort((a,b)=>wealth(b)-wealth(a))[0];
+  if(m&&wealth(m)>=10){
+   m.job='Merchant';
+   merchantShop={id:'town-market',name:'Town Market',ownerId:m.id,
+    ownerName:m.name,x:(board&&Number.isFinite(board.x)?board.x:1100)+85,
+    y:(board&&Number.isFinite(board.y)?board.y:760)+45,
+    stock:{},sales:0,profit:0,openedAt:totalGameMins,restocked:0};
+   m.memories.push('I opened the Town Market. People can come here to buy food.');
+   chronicleEvent(m.name+' opened the Town Market')}
+ }
+ if(m&&m.job!=='Merchant')m.job='Merchant';
+ return m||null
+}
+function merchantShopTick(mins){
+ const m=shopOwner();if(!m||!merchantShop)return false;
+ merchantShop.stock=merchantShop.stock||{};
+ for(const item of ['Bread','Berries']){
+  const held=merchantShop.stock[item]||0,
+   surplus=Math.max(0,(stockpile[item]||0)-3),
+   take=Math.min(Math.max(0,12-held),surplus,
+    Math.max(1,Math.floor((mins||5)/60)));
+  if(take>0){stockpile[item]-=take;merchantShop.stock[item]=held+take;
+   merchantShop.restocked=(merchantShop.restocked||0)+take;
+   if(!merchantShop.lastRestockAt||totalGameMins-merchantShop.lastRestockAt>=1440){
+    m.memories.push('Restocked the Town Market with '+take+' '+item.toLowerCase()+' from the communal surplus');
+    merchantShop.lastRestockAt=totalGameMins}
+  }
+ }
+ return true
+}
+function tradeShopItem(buyer,seller,item){
+ const shop=merchantShop;
+ if(!shop||shop.ownerId!==seller.id||buyer===seller||buyer.dead||
+  seller.dead||!shop.stock||!(shop.stock[item]>0))return false;
+ const price=Math.max(1,Math.round(marketPrice(item)));
+ if(wealth(buyer)<price||(price>wealth(buyer)*0.8&&buyer.food>3))return false;
+ if(!pay(buyer,seller,price))return false;
+ shop.stock[item]--;if(!shop.stock[item])delete shop.stock[item];
+ buyer.inventory=buyer.inventory||{};buyer.inventory[item]=(buyer.inventory[item]||0)+1;
+ shop.sales=(shop.sales||0)+1;shop.profit=(shop.profit||0)+price;
+ shop.lastSaleAt=totalGameMins;
+ tradeLog.push({at:totalGameMins,buyer:buyer.name,seller:seller.name,item,price,
+  shop:shop.name,fromSettlement:buyer.settlement||'home',toSettlement:seller.settlement||'home'});
+ if(tradeLog.length>100)tradeLog.shift();
+ buyer.memories.push('Bought '+item+' at '+shop.name+' from '+seller.name+' for '+price);
+ seller.memories.push('Sold '+item+' at '+shop.name+' to '+buyer.name+' for '+price+'; shop profit recorded');
+ refreshTabs(buyer);refreshTabs(seller);return true
+}
+function merchantSuccession(deceased){
+ if(!merchantShop||merchantShop.ownerId!==deceased.id)return null;
+ const adults=people.filter(p=>p!==deceased&&!p.dead&&p.age>=18);
+ const family=adults.filter(q=>q.id===deceased.partnerId||
+  (deceased.childIds||[]).includes(q.id)||(deceased.parentIds||[]).includes(q.id));
+ const pool=family.length?family:adults;
+ const successor=pool.slice().sort((a,b)=>
+  (wealth(b)+(b.job==='Merchant'?20:0)+(b.traits8?b.traits8.charm:0))-
+  (wealth(a)+(a.job==='Merchant'?20:0)+(a.traits8?a.traits8.charm:0)))[0]||null;
+ deceased.job='Former Merchant';merchantShop.formerOwnerId=deceased.id;
+ merchantShop.formerOwnerName=deceased.name;
+ if(successor){
+  successor.job='Merchant';merchantShop.ownerId=successor.id;
+  merchantShop.ownerName=successor.name;merchantShop.vacantSince=0;
+  successor.memories.push('I inherited '+merchantShop.name+' and its remaining stock from '+deceased.name);
+  chronicleEvent(successor.name+' succeeded '+deceased.name+' as keeper of the Town Market');
+ }else{
+  merchantShop.ownerId=null;merchantShop.ownerName='';merchantShop.vacantSince=totalGameMins;
+  chronicleEvent('The Town Market became vacant after '+deceased.name+' died; its stock awaits a successor');
+ }
+ return successor
+}
+window.__merchantShop=()=>merchantShop?JSON.parse(JSON.stringify(merchantShop)):null;
 function settlementPillars(){
  const alive=people.filter(p=>!p.dead);
  const food=alive.reduce((a,p)=>a+p.food,0)/Math.max(1,alive.length);
@@ -3996,9 +4079,10 @@ function goapPlan(p){
    (p.inventory.Bread||0)>0||(p.inventory.Meat||0)>0)),
   knowsBush:!!p.known['berry bush'],
   hasBush:typeof bushes!=='undefined'&&bushes.some(b=>b.berries),
-  hasSeller:typeof people!=='undefined'&&people.some(q=>q!==p&&!q.dead&&
-   q.age>=13&&((q.inventory&&q.inventory.Berries)||0)+
-    ((q.inventory&&q.inventory.Bread)||0)>0),
+  hasSeller:!!(shopFood()&&shopOwner()&&wealth(p)>=1)||
+   (typeof people!=='undefined'&&people.some(q=>q!==p&&!q.dead&&
+    q.age>=13&&((q.inventory&&q.inventory.Berries)||0)+
+     ((q.inventory&&q.inventory.Bread)||0)>0)),
   knowsPond:!!p.known.pond,hasWealth:wealth(p)>=1};
  const goal=s=>!s.hungry&&!s.thirsty&&!s.tired;
  if(goal(st))return[];
@@ -4047,28 +4131,33 @@ function goapFoodTick(p,mins){
   return true};
  if(plan&&plan.phase==='travel'){
   if(plan.source==='buy'){
-   const seller=people.find(q=>q.id===plan.sellerId&&!q.dead&&q.age>=13);
-   if(!seller||!seller.inventory||
-      !((seller.inventory.Berries||0)>0||(seller.inventory.Bread||0)>0))
+   const seller=people.find(q=>q.id===plan.sellerId&&!q.dead&&q.age>=18);
+   if(!seller)return fail('seller unavailable');
+   const isShop=!!plan.shop,stock=isShop&&merchantShop&&merchantShop.ownerId===seller.id?
+    merchantShop.stock:seller.inventory;
+   if(!stock||!((stock.Berries||0)>0||(stock.Bread||0)>0))
     return fail('seller or stock unavailable');
+   if(isShop&&(!merchantShop||merchantShop.ownerId!==seller.id))
+    return fail('shop ownership changed');
    if(!Number.isFinite(seller.x)||!Number.isFinite(seller.y))
     return fail('seller position invalid');
-   const item=(seller.inventory.Bread||0)>0?'Bread':'Berries';
+   const item=(stock.Bread||0)>0?'Bread':'Berries';
    const price=Math.max(1,Math.round(marketPrice(item)));
    if(wealth(p)<price||(price>wealth(p)*0.8&&p.food>3))
     return fail('trade no longer affordable');
-   const target={x:seller.x+30,y:seller.y+18};
+   const target=isShop?{x:merchantShop.x+65,y:merchantShop.y+35}:
+    {x:seller.x+30,y:seller.y+18};
    if(Math.hypot(p.x-target.x,p.y-target.y)>65){
-    p.action='Travelling to buy food';
-    p.thought='I know someone with food. I will go and trade fairly.';
+    p.action=isShop?'Travelling to '+merchantShop.name:'Travelling to buy food';
+    p.thought=isShop?'I will go to the market and buy food.':
+     'I know someone with food. I will go and trade fairly.';
     walkTo(p,target,Math.min(mins||5,30));
    }
    if(Math.hypot(p.x-target.x,p.y-target.y)<=75){
-    if(tradeItem(p,seller,item)){
+    if(isShop?tradeShopItem(p,seller,item):tradeItem(p,seller,item)){
      p.goapFood.phase='consume';p.goapFood.item=item;
-     p.action='Bought '+item.toLowerCase();
-     p.memories.push('Bought food from '+seller.name);
-     return true}
+     p.action=isShop?'Bought '+item.toLowerCase()+' at the market':'Bought '+item.toLowerCase();
+     p.memories.push('Bought food from '+seller.name);return true}
     return fail('trade rejected')}
   }else if(plan.source==='gather'){
    // Coordinates survive save/load; bush runtime object IDs do not.
@@ -4107,6 +4196,10 @@ function goapFoodTick(p,mins){
  const failures=plan&&plan.failures||0,replans=plan&&plan.replans||0;
  const goapSteps=goapPlan(p)||[];
  const preferBuy=goapSteps[0]==='buy food';
+ const shopSeller=shopFood()&&shopOwner()&&wealth(p)>=
+  Math.max(1,Math.round(marketPrice(shopFood())))&&
+  !(Math.max(1,Math.round(marketPrice(shopFood())))>wealth(p)*0.8&&p.food>3)?
+  shopOwner():null;
  const sellers=people.filter(q=>q!==p&&!q.dead&&q.age>=13&&
   (((q.inventory&&q.inventory.Berries)||0)>0||
    ((q.inventory&&q.inventory.Bread)||0)>0)&&
@@ -4117,7 +4210,12 @@ function goapFoodTick(p,mins){
   .sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-
    Math.hypot(b.x-p.x,b.y-p.y));
  const bush=nearestObj(p,'berry bush');
- // Prefer a nearby affordable seller; otherwise gather from a live bush.
+ if(shopSeller&&preferBuy){
+  plan={phase:'travel',source:'buy',shop:true,sellerId:shopSeller.id,
+   failures,replans:replans+1,started:totalGameMins,lastX:p.x,lastY:p.y,
+   lastProgressAt:totalGameMins};
+  p.goapFood=plan;return goapFoodTick(p,mins)}
+ // Prefer a nearby affordable individual seller; otherwise gather.
  if(sellers.length&&(preferBuy||!bush||
   Math.hypot(sellers[0].x-p.x,sellers[0].y-p.y)<
    Math.hypot(bush.tp.x-p.x,bush.tp.y-p.y))){
@@ -4159,9 +4257,15 @@ function brainTick(p,mins){
     if(st&&!st.members.includes(p.name)){st.members.push(p.name);
      st.history.push(p.name+' arrived and settled')}
     p.pendingSettlement=null}
-   p.memories.push('I arrived and settled here');
-   p.migrateTo=null}
+   p.memories.push('I arrived and settled here');p.migrateTo=null}
   return}
+ if(p.job==='Merchant'&&merchantShop&&merchantShop.ownerId===p.id){
+  const stand={x:merchantShop.x+25,y:merchantShop.y+18};
+  if(Math.hypot(p.x-stand.x,p.y-stand.y)>55){
+   p.action='Returning to '+merchantShop.name;walkTo(p,stand,Math.min(mins||5,30))}
+  else p.action='Working at '+merchantShop.name;
+  return
+ }
  const b=ensureMind(p);ensurePersonality(p);
  if(p.age>=60&&b._condAge!==Math.floor(p.age)){b._condAge=Math.floor(p.age);
   if(Math.random()<0.06)acquireCondition(p,
@@ -4220,17 +4324,7 @@ function brainTick(p,mins){
      if(!p.inventory.Bread)delete p.inventory.Bread;p.food=Math.min(10,p.food+3)}
     else if(wealth(p)>=1){/* wage spent on food via merchant */}
     else p.thought='No pay and no food. Guarding on an empty stomach.'}}
-  {const m=ensureMerchant();
-   if(m&&p.age>=13){
-    // merchant buys surplus berries/bread from neighbours
-    if(p===m){const seller=people.find(q=>q!==p&&!q.dead&&q.age>=13&&
-      ((q.inventory.Berries||0)>=4||(q.inventory.Bread||0)>=2)&&
-      Math.hypot(q.x-p.x,q.y-p.y)<200);
-     if(seller)tradeItem(p,seller,(seller.inventory.Bread||0)>=2?'Bread':'Berries')}
-    // hungry neighbours buy from merchant stock
-    if(p.food<=6&&wealth(p)>=1&&(m.inventory.Berries>0||m.inventory.Bread>0)&&
-     Math.hypot(m.x-p.x,m.y-p.y)<200)
-     tradeItem(p,m,m.inventory.Bread>0?'Bread':'Berries')}}
+  {const m=ensureMerchant();if(m&&p===m)merchantShopTick(mins)}
   if(coinEra()&&((p.inventory['Gold chunk']||0)+(p.inventory['Silver chunk']||0))>=2)
    mintCoins(p);}
  if(p.memories.length>220)p.memories=p.memories.slice(-200);
@@ -5299,6 +5393,7 @@ function killPerson(p,cause,context){
  p.speech='';
  ensureDeathChronicle(p,cause,true);
  notifyFamilyOfDeath(p);
+ merchantSuccession(p);
  return'recorded'}
 function mapLegacyCause(c){
  const map={'Starvation and thirst — ran out of food and water':
@@ -5755,7 +5850,7 @@ function weatherTick(){
 }
 const SAVE_KEY='npc-behavior-v2-save';
 let skipping=false;
-const SAVE_SCHEMA=3; // v3 persists the settlement scheduler remainder
+const SAVE_SCHEMA=4; // v4 persists physical merchant shop and stock
 function saveGame(){if(skipping||window.__importingSave)return;try{
  for(const p of people){
   if(p.memories&&p.memories.length>120){
@@ -5786,7 +5881,7 @@ function saveGame(){if(skipping||window.__importingSave)return;try{
  if(prev)localStorage.setItem(SAVE_KEY+'-backup',prev);
  localStorage.setItem(SAVE_KEY,JSON.stringify({schema:SAVE_SCHEMA,seed,savedAt:Date.now(),
  people:savePeople,gameMinutes,gameDay,totalGameMins,deathSeq,simRemainder,settlementAcc,convoCooldownUntil,conversationLog:conversationLog.slice(-300),
- weather,campfires,beds,stockpile,hut,extraHuts,settlements:window.__settlements||[],
+ weather,campfires,beds,stockpile,hut,extraHuts,merchantShop,settlements:window.__settlements||[],
  chronicle:chronicle.slice(-300),crops,animals,furnaces,minedOre,
  board:{...board,posts:(board.posts||[]).slice(-50)},
  trees,eventQueue,eventSeq,
@@ -5818,6 +5913,16 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  if(s.campfires)campfires=s.campfires;
  if(s.beds)beds=s.beds;
  if(s.stockpile)stockpile=s.stockpile;
+ merchantShop=s.merchantShop&&typeof s.merchantShop==='object'?s.merchantShop:null;
+ if(merchantShop){
+  merchantShop.stock=merchantShop.stock&&typeof merchantShop.stock==='object'?merchantShop.stock:{};
+  for(const item of ['Bread','Berries'])
+   if(!Number.isFinite(merchantShop.stock[item])||merchantShop.stock[item]<0)
+    delete merchantShop.stock[item];
+  if(!people.some(p=>p.id===merchantShop.ownerId&&!p.dead)){
+   merchantShop.formerOwnerId=merchantShop.ownerId||merchantShop.formerOwnerId;
+   merchantShop.ownerId=null;merchantShop.ownerName='';merchantShop.vacantSince=totalGameMins}
+ }
  if(s.board)board=s.board;
  if(s.hut)hut=s.hut;
  if(s.extraHuts)extraHuts=s.extraHuts;if(s.settlements)window.__settlements=s.settlements;
@@ -5917,7 +6022,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=543;
+const MY_BUILD=544;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
