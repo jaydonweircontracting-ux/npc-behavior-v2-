@@ -1383,7 +1383,7 @@ function merchantSuccession(deceased){
  return successor
 }
 window.__merchantShop=()=>merchantShop?JSON.parse(JSON.stringify(merchantShop)):null;
-window.__merchantAudit=()=>({ensureMerchant,merchantSuccession});
+window.__merchantAudit=()=>({ensureMerchant,merchantSuccession,shop:()=>merchantShop});
 function settlementPillars(){
  const alive=people.filter(p=>!p.dead);
  const food=alive.reduce((a,p)=>a+p.food,0)/Math.max(1,alive.length);
