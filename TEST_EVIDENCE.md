@@ -935,3 +935,19 @@ Source-level fixtures executed against the exact edited helpers and regrowth loo
 4. Source audit: all six bush-consumption paths use the shared gate; only the shared helper mutates `berries=false` and awards rock Stone; rock state and bush lifecycle fields are included in save/load; depleted resources are filtered from rendering and pathfinding.
 
 Verification boundary: these are source/helper-level tests, not a full live browser simulation. No Pages deployment, screenshot, or Muse #0564 acceptance is claimed. Muse should verify both stone-gathering routes, every berry-gathering route, visible disappearance, no duplicate yields, exact regrowth timing, and save/reload while each resource is depleted.
+
+
+## BUILD #0565 — close remaining depleted-resource lookup paths
+
+Parent HEAD: 11918a50b6017ef24463825184eb99958823aaad
+Code and evidence are included in this build commit.
+
+Post-commit audit of #0564 found two selection-path gaps before Muse verification: the stone-axe crafting branch still sorted the raw rock array (so it could repeatedly choose a depleted rock even when another live outcrop existed), and a saved GOAP food plan could resolve its remembered bush coordinate to a depleted bush. Corrected both lookups to select only active resources. No resource yield, timing, or lifecycle rule changed.
+
+Verification:
+- Both stone gathering routes now select only `!depleted` rocks.
+- GOAP resolves its remembered bush only when it is both non-depleted and currently bearing berries; stale targets fail cleanly and can be replanned.
+- Source audit: no unfiltered `rocks.slice().sort` lookup remains; two active-rock filters are present; all six bush-consumption paths still use the shared gate; only the shared helpers mutate berry depletion / grant Stone.
+- Both embedded JavaScript blocks compile. #0564 helper fixtures remain applicable because this follow-up changes only resource selection guards.
+
+Verification boundary: source audit only; no live browser, Pages, or Muse #0565 acceptance is claimed. Muse should verify depleted rocks are skipped in both stone-gathering jobs and that GOAP selects another ripe bush rather than repeatedly targeting a depleted one.
