@@ -12,7 +12,7 @@ let browser;
 try{
  browser=await chromium.launch({headless:true,args:['--no-sandbox']});
  const context=await browser.newContext();
- await context.addInitScript(()=>{localStorage.clear();localStorage.setItem('npcWorldSeed','73421')});
+ await context.addInitScript(()=>{if(!sessionStorage.getItem('__taskContinuityInitialized')){localStorage.clear();localStorage.setItem('npcWorldSeed','73421');sessionStorage.setItem('__taskContinuityInitialized','1')}});
  const page=await context.newPage();
  page.on('pageerror',e=>{throw e});
  await page.goto('http://127.0.0.1:'+address.port,{waitUntil:'load'});
