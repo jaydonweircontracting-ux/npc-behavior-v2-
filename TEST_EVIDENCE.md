@@ -1503,3 +1503,24 @@ Verification against the actual extracted `endConvo` function in a deterministic
 - Total: 16/16 behavioural/source checks PASS.
 
 Limits: this is an extracted-function fixture, not a full browser/world simulation. Live dialogue quality, real NPC memory UI, relationship decay over multi-day play, death interruption, save/load persistence and Muse acceptance remain for independent in-world verification.
+
+## BUILD #0604 — defer rumour belief effects until a conversation completes
+
+Parent: BUILD #0603 main HEAD `a37a49bbf7b4425f044d164029211b15c9ed2312`.
+
+Defect: `buildPlan()` transferred a rumour into the listener's memory immediately while constructing dialogue. It also changed the listener's tree association and fear emotion before the conversation had actually completed. If an urgent survival need interrupted the conversation during approach or dialogue, the listener retained a rumour and emotional/belief changes from an unfinished exchange.
+
+Fix:
+- `buildPlan()` now stores a pending rumour payload on the conversation plan instead of mutating the listener's memory, associations or emotions.
+- New `applyConversationRumour(plan, interrupted)` applies the rumour, tree association and fear response only when the conversation is completed.
+- `endConvo()` invokes the helper through the same interruption guard. Interrupted conversations retain their transcript/cut-short memory but do not transfer rumour effects.
+- The menu build label and HUD build marker both show #0604.
+- No economy or new feature work.
+
+Verification against the committed source:
+- Both embedded JavaScript blocks compile with the V8 Function parser — 2/2 PASS.
+- Source contract checks: build labels aligned; planning stores pending rumour without transferring it; plan returns pending rumour; helper rejects interrupted plans; helper guards duplicate rumour insertion; endConvo applies the helper before other completion-only sharing — 6/6 PASS.
+- Executed the actual extracted `applyConversationRumour()` helper in a deterministic V8 fixture. Interrupted case: no rumour, no association change, no fear change, no associate call — PASS. Completed case: rumour added, tree association changed by -0.5, fear increased by 1.5, one association call — PASS.
+- Total: 10/10 source/compile/behaviour checks PASS.
+
+Limits: helper-level deterministic fixture, not a full browser/world simulation. Live interruption timing, memory UI, save/load persistence, personality-specific dialogue quality, recall accuracy and multi-day relationship consistency still require Muse in-world verification. No CI or Muse acceptance is claimed.
