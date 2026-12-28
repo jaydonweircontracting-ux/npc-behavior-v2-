@@ -90,7 +90,8 @@ const requiredMarkers = [
   'const savedAt=window.__loadedSaveAt','p.pathTarget={x:tp.x,y:tp.y}',
   'p.pathAt=totalGameMins','const start=!blockedAt(sx,sy)?{cx:startCx,cy:startCy}:nearestFreeCell(startCx,startCy);',
   'function fineGridPath(sx,sy,tx,ty,cacheKey){','if(!found)return fineGridPath(sx,sy,tx,ty,cacheKey);',
-  'if(!lineClear(from.x,from.y,pts[i].x,pts[i].y))return[];','Number.isFinite(p.sleepStart)?p.sleepStart:totalGameMins',
+  'if(!lineClear(from.x,from.y,pts[i].x,pts[i].y))return fail();',
+  'if(!start||!goal)return fineGridPath(sx,sy,tx,ty,null); // retry at biome-aligned resolution before declaring no route','Number.isFinite(p.sleepStart)?p.sleepStart:totalGameMins',
   'p.pathBlockedUntil=0;p.lastPos=null;p.lastPosAt=totalGameMins;p.stuck=0',
   'eventQueue,eventSeq','executedEvents:[...executedEvents]',
   // Family/death/succession and interaction integrity.
@@ -124,7 +125,7 @@ const requiredMarkers = [
   'person.formerPartnerId=other.id;person.formerPartnerName=other.name;',
   'site.deliveredWood+=load;site.lastDeliveryAt=totalGameMins;',
   // Path endpoints must never fall back to a blocked cell after bounded search.
-  'if(!start||!goal)return[]; // no route may start/end in a blocked cell',
+  'if(!start||!goal)return fail();',
   'traversal.dynamicReplan&&traversal.stuckRecovery&&',
   'if(riverBankSeed!==seed){riverBankCandidates=null;riverBankSeed=seed}',
   'const river=nearestRiver(x,y);',
@@ -133,7 +134,7 @@ const requiredMarkers = [
   'waterHomeValid=homeLand&&findPath(origin.x,origin.y,waterHome.x,waterHome.y).length>0&&',
   'for(let n=0;n<anchors.length&&!spawn;n++){',
   'spawn=findWorldSpawn(anchor.x,anchor.y,null,null,20);',
-  ' return null}\nfunction findPath('
+  ' return null}\nfunction fineGridPath('
 ];
 
 export function countDeclaredFunctions(text) {
