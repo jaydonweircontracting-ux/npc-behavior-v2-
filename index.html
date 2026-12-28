@@ -7816,7 +7816,7 @@ window.__regression=()=>{const t={};
  t.multiGeneration='NOT TESTED';
  t.pass=Object.entries(t).every(([k,v])=>v!==false&&v!=='NOT TESTED')?'PASS':'INCOMPLETE';
  return t};
-window.__npc=()=>({people,convo,convos,totalGameMins,hut,extraHuts,homeHutFor,weather,campfires,beds,stockpile,furnaces,chronicle,pathWear});addEventListener('resize',resize);
+window.__npc=()=>({people,convo,convos,totalGameMins,hut,extraHuts,homeHutFor,weather,campfires,beds,stockpile,furnaces,chronicle,pathWear,trees,rocks});addEventListener('resize',resize);
 let fpsFrames=0,fpsAt=performance.now();window.__fps=0;
 function clockLoop(now){updateClock(now);
  fpsFrames++;if(now-fpsAt>1000){window.__fps=fpsFrames;
