@@ -27,10 +27,28 @@ function waterCollision(p) {
     p.y = pond.y + dy / d * pond.ry * 1.03;
   }
 }
+const CELL = 40, GW = 25, GH = 25;
+const obstacleBuckets = Array.from({length:GW*GH},()=>[]);
+const bucket = (type,o,ox,oy,rad) => {
+  const reach=rad+160+CELL*0.72;
+  const x0=Math.max(0,Math.floor((ox-reach)/CELL)),
+    x1=Math.min(GW-1,Math.floor((ox+reach)/CELL)),
+    y0=Math.max(0,Math.floor((oy-reach)/CELL)),
+    y1=Math.min(GH-1,Math.floor((oy+reach)/CELL));
+  const entry={type,o};
+  for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++)
+    if(Math.hypot(cx*CELL+20-ox,cy*CELL+20-oy)<=reach)
+      obstacleBuckets[cy*GW+cx].push(entry);
+};
+bucket('hut',hut,hut.x,hut.y,72);
+bucket('furnace',furnaces[0],furnaces[0].x,furnaces[0].y,34);
+bucket('tree',trees[0],trees[0].x,trees[0].y,16*trees[0].s+6);
+bucket('rock',rocks[0],rocks[0].x,rocks[0].y,rocks[0].s+6);
 const obstacleCollision = new Function(
   'waterCollision','hut','extraHuts','furnaces','trees','rocks',
+  'blockedGrid','obstacleBuckets','refreshObstacleGrid','CELL','GW','GH',
   collisionSource + '\nreturn obstacleCollision;'
-)(waterCollision,hut,extraHuts,furnaces,trees,rocks);
+)(waterCollision,hut,extraHuts,furnaces,trees,rocks,{},obstacleBuckets,()=>{},CELL,GW,GH);
 const separatePeople = new Function(
   'WORLD','obstacleCollision',separationSource + '\nreturn separatePeople;'
 )({w:1000,h:1000},obstacleCollision);
