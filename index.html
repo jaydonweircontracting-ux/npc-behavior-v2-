@@ -34,9 +34,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0504</div>
+<div id="buildNumber">BUILD #0506</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0504</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0506</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3739,9 +3739,6 @@ function familyTick(mins){diseaseTick(mins);
   ensureSocial(p);
   p.age+=mins/(YEAR_DAYS*1440);
   if(p.age>=(p.lifespan||80)){p.hp=0;killPerson(p,'Old age',{source:'lifespan',age:p.age,lifespan:p.lifespan||80,day:gameDay});p.action='Died of old age';p.speech='';
-   for(const q of people)if(q!==p&&((q.parentIds||[]).includes(p.id)||q.partnerId===p.id)){
-    q.memories.push(p.name+' died of old age at '+Math.floor(p.age));
-    q.mood=Math.max(-10,q.mood-5);refreshTabs(q)}
    continue}
   // pregnancy and birth
   if(p.gender==='Female'&&p.partnerId&&p.age>=19&&p.age<=45&&
@@ -3950,7 +3947,9 @@ function seedFromText(t){t=String(t||'').trim();if(!t)return null;
  let h=2166136261;for(const c of t){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}
  return h|0}
 window.__worldSeed=()=>seed;
-let savesMsg='',seedArmed=false;
+let savesMsg='',seedArmed=false,slotLoadArmed=-1,slotDelArmed=-1;
+function readSaveSlots(){try{const a=JSON.parse(localStorage.getItem('npcSaveSlots')||'[]');
+ return Array.isArray(a)?a.filter(q=>q&&typeof q.name==='string'&&typeof q.data==='string'):[]}catch(e){return[]}}
 function renderSaves(){
  const raw=localStorage.getItem(SAVE_KEY)||'';
  const alive=people.filter(p=>!p.dead).length;
@@ -3958,12 +3957,25 @@ function renderSaves(){
   'World seed '+seed+' · Day '+gameDay+' · '+alive+' alive of '+people.length+
   ' · save '+(raw?Math.round(raw.length/1024)+' KB':'not saved yet');
  const btn='min-height:44px;border-radius:8px;border:1px solid #dcebd455;background:#315b40;color:#f4f7ef;font:600 13px system-ui;cursor:pointer;padding:8px 12px';
+ const esc=q=>String(q).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const slots=readSaveSlots();
+ const slotsHtml='<div style="margin:16px 0 6px"><b>Named save slots</b> ('+slots.length+'/5)</div>'+
+  '<div style="display:flex;gap:6px;flex-wrap:wrap">'+
+  '<input id="slotName" type="text" maxlength="40" autocomplete="off" placeholder="Slot name, e.g. Before the winter" '+
+  'style="flex:2;min-height:44px;border-radius:8px;border:1px solid #dcebd455;background:#10241a;color:#f4f7ef;padding:8px 10px;font:14px system-ui">'+
+  '<button id="slotSave" style="flex:1;'+btn+'">Save to slot</button></div>'+
+  (slots.length?slots.map((q,i)=>'<div style="display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap">'+
+   '<span style="flex:2;min-width:140px"><b>'+esc(q.name)+'</b><br><span style="opacity:.8">Day '+(q.day||'?')+' \u00b7 seed '+(q.seed??'?')+' \u00b7 '+(q.alive??'?')+' alive \u00b7 '+Math.round(q.data.length/1024)+' KB</span></span>'+
+   '<button data-slot-load="'+i+'" style="'+btn+(slotLoadArmed===i?';background:#8a4b2a':'')+'">'+(slotLoadArmed===i?'Tap again to load':'Load')+'</button>'+
+   '<button data-slot-del="'+i+'" style="'+btn+(slotDelArmed===i?';background:#8a4b2a':'')+'">'+(slotDelArmed===i?'Tap again to delete':'Delete')+'</button></div>').join('')
+  :'<p style="opacity:.8;margin:8px 0 0">No slots yet. Saving with an existing name replaces that slot. Loading keeps the current world in the backup slot first.</p>');
  document.getElementById('savesList').innerHTML=
   '<div style="display:flex;gap:6px;flex-wrap:wrap">'+
   '<button id="saveExport" style="flex:1;'+btn+'">Export save file</button>'+
   '<label style="flex:1;display:flex;align-items:center;justify-content:center;'+btn+'">Import save file'+
   '<input id="saveImport" type="file" accept=".json,application/json" style="display:none"></label></div>'+
   '<p style="opacity:.8;margin:8px 0 0">Import replaces this world; the current one is kept in the backup slot first. Invalid files change nothing.</p>'+
+  slotsHtml+
   '<div style="margin:16px 0 6px"><b>New world seed</b></div>'+
   '<div style="display:flex;gap:6px;flex-wrap:wrap">'+
   '<input id="seedInput" type="text" inputmode="text" autocomplete="off" placeholder="Number or word, e.g. 12345 or fernwood" '+
@@ -3972,7 +3984,7 @@ function renderSaves(){
   '<button id="seedStart" style="width:100%;margin-top:6px;'+btn+(seedArmed?';background:#8a4b2a':'')+'">'+
   (seedArmed?'Tap again to start the new world (current world goes to backup)':'Start new world with this seed')+'</button>'+
   '<p style="opacity:.8;margin:8px 0 0">Same seed = same terrain, biomes and rivers. The starting island and pond are always safe.</p>'+
-  (savesMsg?'<p id="savesMsg" style="margin:10px 0 0;color:#ffd94d">'+savesMsg+'</p>':'');
+  (savesMsg?'<p id="savesMsg" style="margin:10px 0 0;color:#ffd94d">'+esc(savesMsg)+'</p>':'');
  document.getElementById('savesUi').style.display='block';
  document.getElementById('saveExport').onclick=()=>{
   if(window.__skippingNow){savesMsg='Wait for the time skip to finish, then export.';renderSaves();return}
@@ -3999,6 +4011,44 @@ function renderSaves(){
    localStorage.setItem('npcWorldSeed',String(isFinite(d.seed)?d.seed|0:73421));
    sessionStorage.setItem('npc-skip-menu','1');location.reload();
   }).catch(()=>{savesMsg='Could not read that file — nothing changed.';renderSaves()})};
+ const keepInputs=()=>{const sn=document.getElementById('slotName'),si=document.getElementById('seedInput');
+  const a=sn?sn.value:'',b=si?si.value:'';renderSaves();
+  const sn2=document.getElementById('slotName'),si2=document.getElementById('seedInput');
+  if(sn2)sn2.value=a;if(si2)si2.value=b};
+ document.getElementById('slotSave').onclick=()=>{
+  if(window.__skippingNow){savesMsg='Wait for the time skip to finish, then save to a slot.';keepInputs();return}
+  const name=(document.getElementById('slotName').value||'').trim().slice(0,40)||('Day '+gameDay);
+  const list=readSaveSlots();const at=list.findIndex(q=>q.name===name);
+  if(at<0&&list.length>=5){savesMsg='All 5 slots are full \u2014 delete one first, or reuse an existing name.';keepInputs();return}
+  saveGame();const text=localStorage.getItem(SAVE_KEY);
+  if(!text){savesMsg='Nothing to save yet.';keepInputs();return}
+  const entry={name,day:gameDay,seed,alive:people.filter(q=>!q.dead).length,savedAt:Date.now(),data:text};
+  if(at>=0)list[at]=entry;else list.push(entry);
+  try{localStorage.setItem('npcSaveSlots',JSON.stringify(list))}
+  catch(e){savesMsg='Device storage is full \u2014 that slot was not saved. Delete a slot or export a file instead.';keepInputs();return}
+  slotLoadArmed=-1;slotDelArmed=-1;
+  savesMsg=(at>=0?'Replaced slot \u201c':'Saved to slot \u201c')+name+'\u201d (Day '+gameDay+').';renderSaves()};
+ document.querySelectorAll('[data-slot-load]').forEach(b=>b.onclick=()=>{
+  const i=+b.dataset.slotLoad;const q=readSaveSlots()[i];if(!q)return;
+  let d;try{d=JSON.parse(q.data)}catch(e){savesMsg='That slot is damaged \u2014 nothing changed.';keepInputs();return}
+  const ok=d&&Array.isArray(d.people)&&d.people.length>=2&&
+   d.people.every(r=>r&&typeof r.name==='string'&&isFinite(r.x)&&isFinite(r.y));
+  if(!ok){savesMsg='That slot is not a valid world \u2014 nothing changed.';keepInputs();return}
+  if(slotLoadArmed!==i){slotLoadArmed=i;slotDelArmed=-1;
+   savesMsg='Loading \u201c'+q.name+'\u201d replaces this world (kept in backup). Tap Load again to confirm.';keepInputs();return}
+  window.__importingSave=true;
+  const prev=localStorage.getItem(SAVE_KEY);
+  if(prev)localStorage.setItem(SAVE_KEY+'-backup',prev);
+  localStorage.setItem(SAVE_KEY,q.data);
+  localStorage.setItem('npcWorldSeed',String(isFinite(d.seed)?d.seed|0:73421));
+  sessionStorage.setItem('npc-skip-menu','1');location.reload()});
+ document.querySelectorAll('[data-slot-del]').forEach(b=>b.onclick=()=>{
+  const i=+b.dataset.slotDel;const list=readSaveSlots();const q=list[i];if(!q)return;
+  if(slotDelArmed!==i){slotDelArmed=i;slotLoadArmed=-1;
+   savesMsg='Delete slot \u201c'+q.name+'\u201d? Tap Delete again to confirm.';keepInputs();return}
+  list.splice(i,1);
+  try{localStorage.setItem('npcSaveSlots',JSON.stringify(list))}catch(e){}
+  slotLoadArmed=-1;slotDelArmed=-1;savesMsg='Deleted slot \u201c'+q.name+'\u201d.';keepInputs()});
  document.getElementById('seedRandom').onclick=()=>{
   document.getElementById('seedInput').value=String(1+Math.floor(Math.random()*999999));
   seedArmed=false;renderSavesKeepInput()};
@@ -4015,7 +4065,7 @@ function renderSaves(){
   localStorage.removeItem(SAVE_KEY);
   localStorage.setItem('npcWorldSeed',String(ns));
   sessionStorage.setItem('npc-skip-menu','1');location.reload()};}
-document.getElementById('savesBtn').addEventListener('click',()=>{seedArmed=false;savesMsg='';renderSaves()});
+document.getElementById('savesBtn').addEventListener('click',()=>{seedArmed=false;slotLoadArmed=-1;slotDelArmed=-1;savesMsg='';renderSaves()});
 document.getElementById('savesClose').addEventListener('click',()=>
  document.getElementById('savesUi').style.display='none');
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
@@ -4346,7 +4396,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=504;
+const MY_BUILD=506;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
