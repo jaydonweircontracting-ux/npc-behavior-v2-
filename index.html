@@ -2910,7 +2910,8 @@ function blockedAt(x,y){
  return false}
 window.__biomeAt=biomeAt;window.__blockedAt=blockedAt;
 function lineClear(x1,y1,x2,y2){
- const d=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(d/10));
+ const d=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(d));
+ // Sample at <=1px intervals so smoothing cannot skip sub-cell wall corners.
  for(let i=1;i<n;i++)if(blockedAt(x1+(x2-x1)*i/n,y1+(y2-y1)*i/n))return false;
  return true}
 const pathCache=new Map();
@@ -8139,7 +8140,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=711
+const MY_BUILD=712
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');

@@ -69,7 +69,7 @@ diagnosticFixture='biome-aligned-fine-grid-fallback'; diagnosticPositions={start
 // by coarse cell centres; exact segment checks must still pass.
 const fineBlocked=(x,y)=>x>=384&&x<=416&&!(y>=380&&y<=402);
 const fineLine=(x1,y1,x2,y2)=>{
-  const d=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(d/10));
+  const d=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(d));
   for(let i=1;i<n;i++)if(fineBlocked(x1+(x2-x1)*i/n,y1+(y2-y1)*i/n))return false;
   return true;
 };
@@ -108,7 +108,7 @@ function pathFixture(blockedCells) {
     return blockedCells.has(Math.floor(x/CELL)+','+Math.floor(y/CELL));
   };
   const lineClear=(x1,y1,x2,y2)=>{
-    const d=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(d/10));
+    const d=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(d));
     for(let i=1;i<n;i++)if(blockedAt(x1+(x2-x1)*i/n,y1+(y2-y1)*i/n))return false;
     return true;
   };
