@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0468</div>
+<div id="buildNumber">BUILD #0469</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0468</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0469</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -951,7 +951,7 @@ function generate(){
  for(let i=0;i<240;i++){let x=rand()*WORLD.w,y=rand()*WORLD.h;if(Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.15)continue;bushes.push({x,y,s:9+rand()*12,berries:rand()<0.5})}
  for(let i=0;i<500;i++)flowers.push({x:rand()*WORLD.w,y:rand()*WORLD.h,c:['#f4df8a','#f5f1e7','#e9a6bd','#b8c9f1'][Math.floor(rand()*4)]})
 }
-function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
+function resize(){dpr=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
 function drawTree(t){
  const x=t.x,y=t.y,s=t.s,season=seasonOf(gameDay);
  ellipse(x+4*s,y+10*s,21*s,7*s,'#1f4a2a99');
@@ -1101,7 +1101,7 @@ function draw(){
   return}
  ctx.save();ctx.translate(W/2,H/2);ctx.scale(camera.zoom,camera.zoom*0.82);ctx.rotate(camera.rot||0);ctx.translate(-camera.x,-camera.y);
  // Long Run terrain: continuous elevation, hillshade shadows
- const CELL=32;
+ const CELL=camera.zoom<0.25?64:32;
  const vx0=camera.x-W/camera.zoom-600,vx1=camera.x+W/camera.zoom+600;
  const vy0=camera.y-H/camera.zoom-600,vy1=camera.y+H/camera.zoom+600;
  const seasonName=seasonOf(gameDay);
@@ -4179,7 +4179,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=468;
+const MY_BUILD=469;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
