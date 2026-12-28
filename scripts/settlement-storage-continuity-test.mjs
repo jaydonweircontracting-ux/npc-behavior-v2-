@@ -1,0 +1,148 @@
+#!/usr/bin/env node
+// Settlement storage accounting across transfer, death/succession, skip, offline and reload.
+import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
+import { chromium } from 'playwright';
+
+const html=readFileSync('index.html','utf8');
+const server=createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(html)});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const address=server.address();let browser;
+const fail=(message,data)=>{throw new Error(message+': '+JSON.stringify(data))};
+try{
+ browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ const context=await browser.newContext();
+ await context.addInitScript(()=>{if(!sessionStorage.getItem('__settlementStorageInitialized')){
+  localStorage.clear();localStorage.setItem('npcWorldSeed','73421');
+  sessionStorage.setItem('__settlementStorageInitialized','1')}});
+ const page=await context.newPage();
+ page.on('pageerror',e=>{throw e});
+ await page.goto('http://127.0.0.1:'+address.port,{waitUntil:'load'});
+ await page.locator('#menuContinue').click();
+
+ const fixture=await page.evaluate(()=>{
+  const w=window.__npc(),adults=w.people.filter(p=>!p.dead&&p.age>=18);
+  if(adults.length<2)throw new Error('need two adult NPCs');
+  const owner=adults[0],successor=adults[1];
+  for(const p of w.people){if(p!==owner&&p!==successor){
+   p.settlement=null;p.job=null;p.inventory={};p.age=Math.min(p.age,12);
+   p.food=10;p.water=10;p.hp=10;p.dead=false}}
+  owner.dead=false;owner.hp=10;owner.age=40;owner.food=10;owner.water=10;
+  owner.partnerId=successor.id;owner.childIds=[];owner.parentIds=[];
+  successor.dead=false;successor.hp=10;successor.age=35;successor.food=10;successor.water=10;
+  successor.partnerId=owner.id;successor.childIds=[];successor.parentIds=[];
+  const name='LedgerTestSettlement';
+  const st={name,x:owner.x,y:owner.y,founder:owner.name,foundedDay:1,
+   members:[owner.name,successor.name],mayor:owner.name,
+   storage:{Wood:10,Berries:10,Bread:10,Wheat:10},history:['Test settlement founded']};
+  w.settlements.push(st);owner.settlement=name;successor.settlement=name;
+  owner.x=st.x;owner.y=st.y;successor.x=st.x+20;successor.y=st.y+20;
+  owner.inventory={Wood:8,Berries:8,Bread:8,Wheat:8};
+  successor.inventory={};
+  const hut={x:st.x+50,y:st.y+50,stage:2,by:owner.name,builtBy:owner.name,
+   ownerId:owner.id,ownerName:owner.name,progress:100};
+  w.extraHuts.push(hut);
+  const audit=window.__settlementAudit();
+  audit.haulTick(5);
+  const transferred={inventory:{...owner.inventory},storage:{...st.storage}};
+  const saved=window.saveGame();if(!saved?.ok)throw new Error('save after storage transfer failed');
+  return{ownerId:owner.id,successorId:successor.id,ownerName:owner.name,
+   successorName:successor.name,settlement:name,baseline:{Wood:10,Berries:10,Bread:10,Wheat:10},
+   transferred,hutIndex:w.extraHuts.length-1};
+ });
+ const expected={Wood:16,Berries:16,Bread:16,Wheat:16};
+ if(Object.values(fixture.transferred.inventory).some(v=>v!==2)||
+    Object.keys(expected).some(k=>fixture.transferred.storage[k]!==expected[k]))
+  fail('settlement haul transfer did not conserve exact resources',fixture.transferred);
+ await page.reload({waitUntil:'load'});await page.locator('#menuContinue').click();
+ const afterTransferReload=await page.evaluate(name=>{
+  const w=window.__npc(),st=w.settlements.find(s=>s.name===name);
+  const p=w.people.find(q=>q.id===window.__settlementOwnerId);
+  return{storage:st?.storage,inventory:p?.inventory};
+ },fixture.settlement);
+ // IDs are injected below through stable local fixture globals, not inferred from array order.
+ const transferCheck=await page.evaluate(({name,ownerId})=>{
+  const w=window.__npc(),st=w.settlements.find(s=>s.name===name),p=w.people.find(q=>q.id===ownerId);
+  window.__settlementOwnerId=ownerId;
+  return{storage:st?.storage,inventory:p?.inventory};
+ },{name:fixture.settlement,ownerId:fixture.ownerId});
+ if(!transferCheck.storage||!transferCheck.inventory||
+    ['Wood','Berries','Bread','Wheat'].some(k=>transferCheck.storage[k]!==16||transferCheck.inventory[k]!==2))
+  fail('storage transfer changed or duplicated after reload',transferCheck);
+
+ const idempotent=await page.evaluate(({name,ownerId})=>{
+  const w=window.__npc(),st=w.settlements.find(s=>s.name===name),p=w.people.find(q=>q.id===ownerId);
+  window.__settlementAudit().haulTick(5);
+  return{storage:{...st.storage},inventory:{...p.inventory}};
+ },{name:fixture.settlement,ownerId:fixture.ownerId});
+ if(['Wood','Berries','Bread','Wheat'].some(k=>idempotent.storage[k]!==16||idempotent.inventory[k]!==2))
+  fail('repeated haul tick duplicated a completed transfer',idempotent);
+
+ const death=await page.evaluate(({name,ownerId,successorId,ownerName,successorName})=>{
+  const w=window.__npc(),owner=w.people.find(q=>q.id===ownerId),successor=w.people.find(q=>q.id===successorId);
+  const st=w.settlements.find(s=>s.name===name),hut=w.extraHuts.find(h=>h.ownerId===ownerId);
+  owner.hp=0;
+  const context={source:'combat',attackerId:successor.id,attackerName:successor.name,
+   victimId:owner.id,victimName:owner.name,damage:100,day:1,totalMins:w.totalGameMins};
+  const outcome=window.__death.killPerson(owner,'Combat',context);
+  return{outcome,dead:owner.dead,inventory:{...owner.inventory},storage:{...st.storage},
+   mayor:st.mayor,hutOwnerId:hut?.ownerId,formerPartnerId:owner.formerPartnerId,
+   successionToId:hut?.successionToId,history:st.history.slice()};
+ },{name:fixture.settlement,ownerId:fixture.ownerId,successorId:fixture.successorId,
+  ownerName:fixture.ownerName,successorName:fixture.successorName});
+ if(death.outcome!=='recorded'||!death.dead||death.formerPartnerId!==fixture.successorId||
+    death.hutOwnerId!==fixture.successorId||death.successionToId!==fixture.successorId||
+    death.mayor!==fixture.successorName||
+    ['Wood','Berries','Bread','Wheat'].some(k=>death.inventory[k]!==2||death.storage[k]!==16))
+  fail('death/succession did not preserve storage and remaining carried resources',death);
+ const savedDeath=await page.evaluate(()=>window.saveGame());
+ if(!savedDeath?.ok)fail('save after owner death failed',savedDeath);
+ await page.reload({waitUntil:'load'});await page.locator('#menuContinue').click();
+ const afterDeathReload=await page.evaluate(({name,ownerId,successorId})=>{
+  const w=window.__npc(),st=w.settlements.find(s=>s.name===name),p=w.people.find(q=>q.id===ownerId);
+  const hut=w.extraHuts.find(h=>h.successionResolvedFromId===ownerId);
+  return{dead:p?.dead,inventory:p?.inventory,storage:st?.storage,mayor:st?.mayor,
+   hutOwnerId:hut?.ownerId,successionToId:hut?.successionToId,
+   successionEvents:hut?.successionEventForId,history:st?.history};
+ },{name:fixture.settlement,ownerId:fixture.ownerId,successorId:fixture.successorId});
+ if(!afterDeathReload.dead||afterDeathReload.hutOwnerId!==fixture.successorId||
+    afterDeathReload.mayor!==fixture.successorName||
+    ['Wood','Berries','Bread','Wheat'].some(k=>afterDeathReload.inventory[k]!==2||afterDeathReload.storage[k]!==16))
+  fail('death and succession were not idempotent after reload',afterDeathReload);
+
+ // Advance one full game day, save, then emulate a one-day offline interval.
+ const skipped=await page.evaluate(({name,ownerId})=>{
+  const w=window.__npc(),before=w.settlements.find(s=>s.name===name);
+  const snapshot={storage:{...before.storage},inventory:{...w.people.find(p=>p.id===ownerId).inventory}};
+  window.advanceTime(1440,'skip');
+  const current=window.__npc(),after=current.settlements.find(s=>s.name===name);
+  const saved=window.saveGame();if(!saved?.ok)throw new Error('save after settlement long skip failed');
+  return{snapshot,after:{storage:{...after.storage},inventory:{...current.people.find(p=>p.id===ownerId).inventory}}};
+ },{name:fixture.settlement,ownerId:fixture.ownerId});
+ if(JSON.stringify(skipped.snapshot)!==JSON.stringify(skipped.after))
+  fail('long skip changed dead-owner resource ledger',skipped);
+ await page.evaluate(()=>{
+  const key=Object.keys(localStorage).find(k=>{try{const v=JSON.parse(localStorage.getItem(k));return v&&Array.isArray(v.people)&&v.settlements?.some(s=>s.name==='LedgerTestSettlement')}catch{return false}});
+  if(!key)throw new Error('saved settlement not found for offline test');
+  const save=JSON.parse(localStorage.getItem(key));save.savedAt=Date.now()-16*60*1000;
+  localStorage.setItem(key,JSON.stringify(save));
+ });
+ await page.reload({waitUntil:'load'});await page.locator('#menuContinue').click();
+ await page.waitForFunction(()=>document.getElementById('liveMsg')?.textContent.includes('population'),
+  {timeout:120000});
+ const afterOffline=await page.evaluate(({name,ownerId,successorId})=>{
+  const w=window.__npc(),st=w.settlements.find(s=>s.name===name),p=w.people.find(q=>q.id===ownerId);
+  const hut=w.extraHuts.find(h=>h.successionResolvedFromId===ownerId);
+  return{dead:p?.dead,inventory:p?.inventory,storage:st?.storage,mayor:st?.mayor,
+   hutOwnerId:hut?.ownerId,successionToId:hut?.successionToId,offlineMins:window.__offlineMins,
+   offlineError:window.__offlineErr||null};
+ },{name:fixture.settlement,ownerId:fixture.ownerId,successorId:fixture.successorId});
+ if(!afterOffline.dead||afterOffline.hutOwnerId!==fixture.successorId||
+    afterOffline.mayor!==fixture.successorName||afterOffline.offlineMins<1440||afterOffline.offlineError||
+    ['Wood','Berries','Bread','Wheat'].some(k=>afterOffline.inventory[k]!==2||afterOffline.storage[k]!==16))
+  fail('offline progression altered settlement resource ledger or succession',afterOffline);
+ console.log('SETTLEMENT STORAGE CONTINUITY PASS: exact Wood/Berries/Bread/Wheat transfer; no repeat-haul duplication; dead owner inventory retained; spouse hut succession and mayor succession exactly once; storage and inventory survived repeated reload, one-day skip and offline progression.');
+}finally{
+ if(browser)await browser.close();
+ await new Promise(resolve=>server.close(resolve));
+}
