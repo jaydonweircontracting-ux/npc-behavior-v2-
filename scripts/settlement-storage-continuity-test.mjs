@@ -175,6 +175,70 @@ try{
     afterOffline.mayor!==fixture.successorName||afterOffline.offlineMins<1440||afterOffline.offlineError||
     ['Wood','Berries','Bread','Wheat'].some(k=>afterOffline.inventory[k]!==2||afterOffline.storage[k]!==16))
   fail('offline progression altered settlement resource ledger or succession',afterOffline);
+ // Continue the same ownership chain through spouse -> child -> grandchild.
+ // Each death is reconciled twice, saved, reloaded, and reconciled twice again.
+ async function successionStep(deceasedId,expectedId,expectedName,deceasedName){
+  const before=await page.evaluate(()=>window.__merchantShop()?.stock||{});
+  const deathResult=await page.evaluate(({deceasedId,expectedId,name,expectedName})=>{
+   const w=window.__npc(),deceased=w.people.find(p=>p.id===deceasedId),
+    successor=w.people.find(p=>p.id===expectedId),st=w.settlements.find(s=>s.name===name);
+   if(!deceased||!successor||deceased.dead||successor.dead)throw new Error('invalid multi-generation death fixture');
+   deceased.hp=0;
+   const context={source:'combat',attackerId:successor.id,attackerName:successor.name,
+    victimId:deceased.id,victimName:deceased.name,damage:100,day:1,totalMins:w.totalGameMins};
+   const outcome=window.__death.killPerson(deceased,'Combat',context);
+   window.__death.reconcileAllDeaths();window.__death.reconcileAllDeaths();
+   const hut=w.extraHuts.find(h=>h.successionResolvedFromId===deceasedId),
+    market=window.__merchantShop();
+   const mayorEvent=expectedName+' became Mayor of '+name;
+   return{outcome,dead:deceased.dead,eventId:deceased.deathRecord?.eventId,
+    hutOwnerId:hut?.ownerId,hutTo:hut?.successionToId,hutEvent:hut?.successionEventForId,
+    mayor:st?.mayor,mayorEventCount:(st?.history||[]).filter(x=>x===mayorEvent).length,
+    marketOwnerId:market?.ownerId,marketFormerOwnerId:market?.formerOwnerId,
+    marketTo:market?.successionToId,marketFrom:market?.successionResolvedFromId,
+    marketStock:market?.stock,
+    hutMemoryCount:successor.memories.filter(x=>x==='I inherited the family hut from '+deceased.name).length,
+    marketMemoryCount:successor.memories.filter(x=>x==='I inherited '+market?.name+' and its remaining stock from '+deceased.name).length};
+  },{deceasedId,expectedId,name:fixture.settlement,expectedName});
+  if(deathResult.outcome!=='recorded'||!deathResult.dead||!deathResult.eventId||
+   deathResult.hutOwnerId!==expectedId||deathResult.hutTo!==expectedId||
+   deathResult.hutEvent!==deceasedId||deathResult.mayor!==expectedName||
+   deathResult.mayorEventCount!==1||deathResult.marketOwnerId!==expectedId||
+   deathResult.marketFormerOwnerId!==deceasedId||deathResult.marketTo!==expectedId||
+   deathResult.marketFrom!==deceasedId||JSON.stringify(deathResult.marketStock)!==JSON.stringify(before)||
+   deathResult.hutMemoryCount!==1||deathResult.marketMemoryCount!==1)
+   fail('multi-generation succession failed at death boundary',deathResult);
+  const saved=await page.evaluate(()=>window.saveGame());
+  if(!saved?.ok)fail('save after multi-generation succession failed',saved);
+  await page.reload({waitUntil:'load'});await page.locator('#menuContinue').click();
+  const restored=await page.evaluate(({deceasedId,expectedId,name,expectedName})=>{
+   window.__death.reconcileAllDeaths();window.__death.reconcileAllDeaths();
+   const w=window.__npc(),deceased=w.people.find(p=>p.id===deceasedId),
+    successor=w.people.find(p=>p.id===expectedId),st=w.settlements.find(s=>s.name===name),
+    hut=w.extraHuts.find(h=>h.successionResolvedFromId===deceasedId),market=window.__merchantShop();
+   // Explicitly replay the stale death event after the next generation owns all assets.
+   window.__merchantAudit().merchantSuccession(deceased);
+   window.__death.reconcileAllDeaths();
+   return{dead:deceased?.dead,eventId:deceased?.deathRecord?.eventId,
+    hutOwnerId:hut?.ownerId,hutTo:hut?.successionToId,hutEvent:hut?.successionEventForId,
+    mayor:st?.mayor,mayorEventCount:(st?.history||[]).filter(x=>x===expectedName+' became Mayor of '+name).length,
+    marketOwnerId:market?.ownerId,marketFormerOwnerId:market?.formerOwnerId,
+    marketTo:market?.successionToId,marketFrom:market?.successionResolvedFromId,
+    marketStock:market?.stock,
+    hutMemoryCount:successor?.memories.filter(x=>x==='I inherited the family hut from '+deceased.name).length,
+    marketMemoryCount:successor?.memories.filter(x=>x==='I inherited '+market?.name+' and its remaining stock from '+deceased.name).length};
+  },{deceasedId,expectedId,name:fixture.settlement,expectedName});
+  if(!restored.dead||restored.eventId!==deathResult.eventId||
+   restored.hutOwnerId!==expectedId||restored.hutTo!==expectedId||restored.hutEvent!==deceasedId||
+   restored.mayor!==expectedName||restored.mayorEventCount!==1||
+   restored.marketOwnerId!==expectedId||restored.marketFormerOwnerId!==deceasedId||
+   restored.marketTo!==expectedId||restored.marketFrom!==deceasedId||
+   JSON.stringify(restored.marketStock)!==JSON.stringify(before)||
+   restored.hutMemoryCount!==1||restored.marketMemoryCount!==1)
+   fail('multi-generation succession duplicated or changed after reload',restored);
+ }
+ await successionStep(fixture.successorId,fixture.childId,fixture.childName,fixture.successorName);
+ await successionStep(fixture.childId,fixture.grandchildId,fixture.grandchildName,fixture.childName);
  console.log('SETTLEMENT STORAGE CONTINUITY PASS: exact Wood/Berries/Bread/Wheat transfer; no repeat-haul duplication; dead owner inventory retained; spouse hut succession and mayor succession exactly once; storage and inventory survived repeated reload, one-day skip and offline progression.');
 }finally{
  if(browser)await browser.close();
