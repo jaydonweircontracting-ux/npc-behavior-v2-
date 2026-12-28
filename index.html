@@ -41,7 +41,7 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0649</div>
+<div id="buildNumber">BUILD #0650</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
 <div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0648 · A living world</div>
 <button id="menuContinue">Enter World</button>
@@ -6823,7 +6823,8 @@ function animalTick(mins){
    if(riverAt(a.x,a.y)||atApproach(a,tp,30))a.water=10;
   }else if(a.kind==='wolf'){
    const pack=animals.filter(w=>w.kind==='wolf'&&w.hp>0);
-   const animalPrey=animals.filter(o=>o!==a&&o.kind!=='wolf'&&o.hp>0)
+   const animalPrey=animals.filter(o=>o!==a&&
+    (o.kind==='rabbit'||o.kind==='fox')&&o.hp>0)
     .sort((x,y)=>Math.hypot(x.x-a.x,x.y-a.y)-Math.hypot(y.x-a.x,y.y-a.y))[0];
    // group of people scares wolves off unless pack outnumbers + starving
    const bold=pack.length>=2&&near.length<=1&&a.food<=2.5;
@@ -7420,7 +7421,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=649
+const MY_BUILD=650
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
