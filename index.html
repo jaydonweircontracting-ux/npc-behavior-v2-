@@ -34,9 +34,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0517</div>
+<div id="buildNumber">BUILD #0518</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0517</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0518</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -1818,7 +1818,7 @@ canvas.addEventListener('pointerup',e=>{endPointer(e);
    document.getElementById('npcName').textContent=p.name+' · '+p.gender+' · Age '+Math.floor(p.age)+' · '+lifeStage(p)+(p.look?' · hair '+p.look.hair+' shirt '+p.look.shirt:'');
    document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+(b[1]*10)+'%"></div></div>').join('');
    document.getElementById('npcStatPts').innerHTML='STR '+p.str+'<br>DEX '+p.dex+'<br>LUCK '+p.luck+'<br>INT '+p.int+'<br>Stat Points: '+p.statPoints+' (5 per combat level)';document.getElementById('npcSkills').innerHTML=renderSkills(p);
-   document.getElementById('npcPri').innerHTML='<b>Priority</b><br>1. Stay alive'+
+   document.getElementById('npcPri').innerHTML='<b>Priority</b><br>Schedule now: '+scheduleNow(p).label+' ('+scheduleNow(p).from+':00-'+scheduleNow(p).to+':00)<br>1. Stay alive'+
     (p.food<=4?' — FIND FOOD NOW':p.water<=4?' — FIND WATER NOW':'')+
     '<br>2. Family safety<br>'+updateDrives(p).map((r,i)=>
      (i+3)+'. '+DRIVE_DEFS[r.kind].goal+' (pressure '+
@@ -2128,7 +2128,7 @@ function choosePastime(p){
    /Observer|Dreamer|Realist/.test(arch)?'write':
    /Wanderer|Risk/.test(arch)?'explore':'tend';
   for(const o of opts)if(o.kind===coping)o.score*=2.2}
- for(const o of opts){o.score*=driveBias(p,o.kind);
+ for(const o of opts){o.score*=driveBias(p,o.kind)*scheduleBias(p,o.kind);
   if(p.lastPastime===o.kind)o.score*=0.35}
  let total=0;for(const o of opts)total+=o.score;
  let roll=Math.random()*total,pick=opts[opts.length-1];
@@ -3738,6 +3738,46 @@ window.__thoughts=p=>{const b=updateThoughts(p);
   stress:Math.round(b.stress),focus:b.focus,want:b.want,
   fear:b.fear,prefs:p.prefs,aspiration:b.aspiration||0}};
 
+
+// ===== Daily schedules (Oblivion AI-package inspired) =====
+// Each NPC has a flexible daily package list built from job,
+// archetype, quirks and family: sleep, morning routine, work,
+// midday meal/social, afternoon work, evening family/social,
+// wind-down. Packages bias pastime choice and label intent;
+// survival needs always interrupt the schedule.
+function ensureSchedule(p){
+ if(p.schedule)return p.schedule;
+ ensurePersonality(p);
+ const nightOwl=p.personality.quirks.includes('night owl');
+ const early=p.personality.quirks.includes('early riser');
+ const wake=early?5:nightOwl?9:7;
+ const bed=nightOwl?24:early?21:22;
+ const social=/Connector|Spirit|Caretaker/.test(p.personality.archetype);
+ p.schedule=[
+  {from:0,to:wake,kind:'sleep',label:'Sleeping'},
+  {from:wake,to:wake+1,kind:'tend',label:'Morning routine'},
+  {from:wake+1,to:12,kind:'work',label:p.job?'Working as '+p.job:'Working'},
+  {from:12,to:13,kind:'discuss',label:'Midday meal and talk'},
+  {from:13,to:17,kind:'work',label:p.job?'Working as '+p.job:'Working'},
+  {from:17,to:19,kind:social?'discuss':'help',label:'Family and neighbours'},
+  {from:19,to:bed,kind:social?'discuss':'write',label:'Evening wind-down'},
+  {from:bed,to:24,kind:'sleep',label:'Sleeping'}];
+ return p.schedule}
+function scheduleNow(p){
+ const hour=(gameMinutes%1440)/60;
+ const blocks=ensureSchedule(p);
+ return blocks.find(b=>hour>=b.from&&hour<b.to)||blocks[0]}
+function scheduleBias(p,kind){
+ // survival interrupts schedule entirely
+ if(p.food<=3.5||p.water<=3.5)return 1;
+ const now=scheduleNow(p);
+ if(now.kind==='work')
+  return ['craft','tend','teach','help'].includes(kind)?1.8:0.6;
+ if(now.kind===kind)return 2;
+ if(now.kind==='sleep')return 0.4;
+ return 0.85}
+window.__schedule=p=>({now:scheduleNow(p),blocks:ensureSchedule(p)});
+
 function brainTick(p,mins){
  if(p.dead)return;
  const b=ensureMind(p);ensurePersonality(p);
@@ -4635,7 +4675,7 @@ document.getElementById('savesClose').addEventListener('click',()=>
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
-// ===== central death lifecycle (BUILD #0517) =====
+// ===== central death lifecycle (BUILD #0518) =====
 // One transition owns death: validated killPerson -> immutable record ->
 // exactly-one chronicle entry -> exactly-once family notification.
 // Outcomes: 'invalid' (no mutation), 'already_recorded' (first event wins),
@@ -5410,7 +5450,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=517;
+const MY_BUILD=518;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}

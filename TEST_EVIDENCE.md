@@ -340,3 +340,13 @@ dark fear, cold mood and libido drift elapsed-scaled to the fixed
 design (smooth rendering); survival quanta, brain cadence, body
 effects and mode scheduling are chunk-invariant. A1-A9 14/14,
 pastime PASS.
+
+## BUILD #0518 — Master directive + daily schedules
+
+Parent: BUILD #0517 720edfc. development/MASTER_DIRECTIVE.md saved
+as standing order. Oblivion-package daily schedules per NPC from
+job/archetype/quirks (night owl/early riser shift wake/bed, social
+archetypes evening discuss, others write/help): sleep, morning
+routine, work, midday meal/talk, work, family/neighbours, wind-down.
+Schedule biases pastime choice; survival needs interrupt schedule.
+Priority tab shows current schedule block. Pastime + A1-A9 PASS.
