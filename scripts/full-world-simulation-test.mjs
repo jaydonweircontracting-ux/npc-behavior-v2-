@@ -175,7 +175,7 @@ const telemetry = `
   npcTick=function(mins){
    oldNpc(mins);
    const day=Math.floor(totalGameMins/1440);
-   if(day>captured){captured=day;daily.push(sample(day));console.log('[FULLWORLD_PROGRESS] day='+day+' / '+days+' mode='+mode)}
+   if(day>captured){captured=day;daily.push(sample(day));writeFileSync(reportPath,JSON.stringify({criterion,progress:{day,days,latest:daily.at(-1),daily},reports},null,2));console.log('[FULLWORLD_PROGRESS] day='+day+' / '+days+' mode='+mode)}
    const hour=Math.floor(totalGameMins/60);
    if(hour>lastTraceHour&&totalGameMins>=20*1440&&totalGameMins<=30*1440){
     lastTraceHour=hour;
