@@ -55,12 +55,6 @@ try{
     Object.keys(expected).some(k=>fixture.transferred.storage[k]!==expected[k]))
   fail('settlement haul transfer did not conserve exact resources',fixture.transferred);
  await page.reload({waitUntil:'load'});await page.locator('#menuContinue').click();
- const afterTransferReload=await page.evaluate(name=>{
-  const w=window.__npc(),st=w.settlements.find(s=>s.name===name);
-  const p=w.people.find(q=>q.id===window.__settlementOwnerId);
-  return{storage:st?.storage,inventory:p?.inventory};
- },fixture.settlement);
- // IDs are injected below through stable local fixture globals, not inferred from array order.
  const transferCheck=await page.evaluate(({name,ownerId})=>{
   const w=window.__npc(),st=w.settlements.find(s=>s.name===name),p=w.people.find(q=>q.id===ownerId);
   window.__settlementOwnerId=ownerId;
