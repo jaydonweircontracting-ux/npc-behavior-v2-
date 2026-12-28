@@ -22,25 +22,41 @@ try{
 
  const fixture=await page.evaluate(()=>{
   const w=window.__npc(),adults=w.people.filter(p=>!p.dead&&p.age>=18);
-  if(adults.length<2)throw new Error('need two adult NPCs');
-  const owner=adults[0],successor=adults[1];
-  for(const p of w.people){if(p!==owner&&p!==successor){
+  if(adults.length<4)throw new Error('need four adult NPCs for three-generation succession');
+  const owner=adults[0],successor=adults[1],child=adults[2],grandchild=adults[3];
+  for(const p of w.people){if(p===owner||p===successor||p===child||p===grandchild)continue;
    if(p.dead)continue;
-   p.settlement=null;p.job=null;p.inventory={};p.age=Math.min(p.age,12);
-   p.food=10;p.water=10;p.hp=10;p.partnerId=null;p.formerPartnerId=null;
-   p.childIds=[];p.parentIds=[]}}
+   p.settlement=null;p.job=null;p.inventory={};p.food=10;p.water=10;p.hp=10;
+   p.partnerId=null;p.formerPartnerId=null;p.childIds=[];p.parentIds=[];
+   if(adults.indexOf(p)>=4&&adults.indexOf(p)<6)p.age=18;
+   else p.age=Math.min(p.age,12)}
+  for(const p of [owner,successor,child,grandchild]){
+   p.dead=false;p.hp=10;p.food=10;p.water=10;p.age=40;p.partnerId=null;
+   p.formerPartnerId=null;p.formerPartnerDeathId=null;p.childIds=[];p.parentIds=[];
+   p.rels={};p.relationships=p.rels;p.affairId=null}
+  owner.age=60;successor.age=55;child.age=35;grandchild.age=20;
+  owner.partnerId=successor.id;successor.partnerId=owner.id;
+  owner.childIds=[child.id];successor.childIds=[child.id];
+  child.parentIds=[owner.id,successor.id];child.childIds=[grandchild.id];
+  grandchild.parentIds=[child.id];
   owner.dead=false;owner.hp=10;owner.age=40;owner.food=10;owner.water=10;
   owner.partnerId=successor.id;owner.childIds=[];owner.parentIds=[];owner.rels={};owner.relationships=owner.rels;owner.affairId=null;
   successor.dead=false;successor.hp=10;successor.age=35;successor.food=10;successor.water=10;
   successor.partnerId=owner.id;successor.childIds=[];successor.parentIds=[];successor.rels={};successor.relationships=successor.rels;successor.affairId=null;
   const name='LedgerTestSettlement';
   const st={name,x:owner.x,y:owner.y,founder:owner.name,foundedDay:1,
-   members:[owner.name,successor.name],mayor:owner.name,
+   members:[owner.name,successor.name,child.name,grandchild.name],mayor:owner.name,
    storage:{Wood:10,Berries:10,Bread:10,Wheat:10},history:['Test settlement founded']};
-  w.settlements.push(st);window.__settlements=w.settlements;owner.settlement=name;successor.settlement=name;
+  w.settlements.push(st);window.__settlements=w.settlements;
+  for(const p of [owner,successor,child,grandchild])p.settlement=name;
   owner.x=st.x;owner.y=st.y;successor.x=st.x+20;successor.y=st.y+20;
-  owner.inventory={Wood:8,Berries:8,Bread:8,Wheat:8};
-  successor.inventory={};
+  owner.inventory={Wood:8,Berries:8,Bread:8,Wheat:8,'Silver coin':100};
+  successor.inventory={'Silver coin':80};child.inventory={'Silver coin':60};
+  grandchild.inventory={'Silver coin':40};
+  const merchant=window.__merchantAudit().ensureMerchant();
+  if(!merchant||merchant.id!==owner.id)throw new Error('fixture failed to create parent-owned market');
+  const market=window.__merchantAudit().shop();market.stock={Bread:5,Berries:3};
+  market.sales=4;market.profit=20;
   const hut={x:st.x+50,y:st.y+50,stage:2,by:owner.name,builtBy:owner.name,
    ownerId:owner.id,ownerName:owner.name,progress:100};
   w.extraHuts.push(hut);
@@ -48,8 +64,10 @@ try{
   audit.haulTick(5);
   const transferred={inventory:{...owner.inventory},storage:{...st.storage}};
   const saved=window.saveGame();if(!saved?.ok)throw new Error('save after storage transfer failed');
-  return{ownerId:owner.id,successorId:successor.id,ownerName:owner.name,
-   successorName:successor.name,settlement:name,baseline:{Wood:10,Berries:10,Bread:10,Wheat:10},
+  return{ownerId:owner.id,successorId:successor.id,childId:child.id,
+   grandchildId:grandchild.id,ownerName:owner.name,successorName:successor.name,
+   childName:child.name,grandchildName:grandchild.name,settlement:name,
+   marketOwnerId:window.__merchantShop()?.ownerId,baseline:{Wood:10,Berries:10,Bread:10,Wheat:10},
    transferred,hutIndex:w.extraHuts.length-1};
  });
  const expected={Wood:16,Berries:16,Bread:16,Wheat:16};
@@ -82,14 +100,25 @@ try{
   const context={source:'combat',attackerId:successor.id,attackerName:successor.name,
    victimId:owner.id,victimName:owner.name,damage:100,day:1,totalMins:w.totalGameMins};
   const outcome=window.__death.killPerson(owner,'Combat',context);
-  return{outcome,dead:owner.dead,ownerId:owner.id,successorId:successor.id,partnerBefore,successorPartnerBefore,ownerPartnerAfter:owner.partnerId,successorPartnerAfter:successor.partnerId,successorFormerPartnerId:successor.formerPartnerId,successorFormerPartnerDeathId:successor.formerPartnerDeathId,ownerHistory:owner.partnerHistory,successorHistory:successor.partnerHistory,formerPartnerId:owner.formerPartnerId,formerPartnerDeathId:owner.formerPartnerDeathId,partnerHistoryCount:(owner.partnerHistory||[]).filter(h=>h&&h.endedByDeathId===owner.id).length,inventory:{...owner.inventory},storage:{...st.storage},
+  const market=window.__merchantShop();
+  return{outcome,dead:owner.dead,ownerId:owner.id,successorId:successor.id,
+   partnerBefore,successorPartnerBefore,ownerPartnerAfter:owner.partnerId,
+   successorPartnerAfter:successor.partnerId,successorFormerPartnerId:successor.formerPartnerId,
+   successorFormerPartnerDeathId:successor.formerPartnerDeathId,
+   ownerHistory:owner.partnerHistory,successorHistory:successor.partnerHistory,
+   formerPartnerId:owner.formerPartnerId,formerPartnerDeathId:owner.formerPartnerDeathId,
+   merchantOwnerId:market?.ownerId,merchantFormerOwnerId:market?.formerOwnerId,
+   merchantSuccessionToId:market?.successionToId,merchantStock:market?.stock,
+   partnerHistoryCount:(owner.partnerHistory||[]).filter(h=>h&&h.endedByDeathId===owner.id).length,inventory:{...owner.inventory},storage:{...st.storage},
    mayor:st.mayor,hutOwnerId:hut?.ownerId,formerPartnerId:owner.formerPartnerId,
    successionToId:hut?.successionToId,history:st.history.slice()};
  },{name:fixture.settlement,ownerId:fixture.ownerId,successorId:fixture.successorId,
   ownerName:fixture.ownerName,successorName:fixture.successorName});
  if(death.outcome!=='recorded'||!death.dead||death.formerPartnerId!==fixture.successorId||death.partnerHistoryCount!==1||
     death.hutOwnerId!==fixture.successorId||death.successionToId!==fixture.successorId||
-    death.mayor!==fixture.successorName||
+    death.mayor!==fixture.successorName||death.merchantOwnerId!==fixture.successorId||
+    death.merchantFormerOwnerId!==fixture.ownerId||death.merchantSuccessionToId!==fixture.successorId||
+    death.merchantStock?.Bread!==5||death.merchantStock?.Berries!==3||
     ['Wood','Berries','Bread','Wheat'].some(k=>death.inventory[k]!==2||death.storage[k]!==16))
   fail('death/succession did not preserve storage and remaining carried resources',death);
  const savedDeath=await page.evaluate(()=>window.saveGame());
@@ -99,13 +128,19 @@ try{
   window.__death.reconcileAllDeaths();window.__death.reconcileAllDeaths();
   const w=window.__npc(),st=w.settlements.find(s=>s.name===name),p=w.people.find(q=>q.id===ownerId);
   const hut=w.extraHuts.find(h=>h.successionResolvedFromId===ownerId);
+  const market=window.__merchantShop();
   return{dead:p?.dead,inventory:p?.inventory,storage:st?.storage,mayor:st?.mayor,
+   merchantOwnerId:market?.ownerId,merchantFormerOwnerId:market?.formerOwnerId,
+   merchantSuccessionToId:market?.successionToId,merchantStock:market?.stock,
    partnerHistoryCount:(p?.partnerHistory||[]).filter(h=>h&&h.endedByDeathId===ownerId).length,
    hutOwnerId:hut?.ownerId,successionToId:hut?.successionToId,
    successionEvents:hut?.successionEventForId,history:st?.history};
  },{name:fixture.settlement,ownerId:fixture.ownerId,successorId:fixture.successorId});
  if(!afterDeathReload.dead||afterDeathReload.partnerHistoryCount!==1||afterDeathReload.successionEvents!==fixture.ownerId||afterDeathReload.hutOwnerId!==fixture.successorId||
     afterDeathReload.mayor!==fixture.successorName||
+    afterDeathReload.merchantOwnerId!==fixture.successorId||
+    afterDeathReload.merchantSuccessionToId!==fixture.successorId||
+    afterDeathReload.merchantStock?.Bread!==5||afterDeathReload.merchantStock?.Berries!==3||
     ['Wood','Berries','Bread','Wheat'].some(k=>afterDeathReload.inventory[k]!==2||afterDeathReload.storage[k]!==16))
   fail('death and succession were not idempotent after reload',afterDeathReload);
 
