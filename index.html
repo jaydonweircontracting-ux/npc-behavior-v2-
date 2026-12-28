@@ -5567,7 +5567,7 @@ function goapFoodTick(p,mins){
  const goapSteps=goapPlan(p)||[];
  const preferBuy=goapSteps[0]==='buy food';
  const bush=nearestObj(p,'berry bush');
- const shopOwnerPerson=shopFood()&&shopOwner()&&wealth(p)>=
+ const shopOwnerPerson=shopFood()&&shopOwner()&&shopOwner()!==p&&wealth(p)>=
   Math.max(1,Math.round(marketPrice(shopFood())))&&
   !(Math.max(1,Math.round(marketPrice(shopFood())))>wealth(p)*0.8&&p.food>3)?
   shopOwner():null;
