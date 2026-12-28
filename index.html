@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0556</div>
+<div id="buildNumber">BUILD #0557</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0556 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0557 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -1494,12 +1494,13 @@ function actionEmote(p,now){
 }
 function drawActionEmote(p,now){
  const emote=actionEmote(p,now);if(!emote)return null;
- const bob=Math.sin(now/230+(p.id||'').length)*3.5;
- const x=p.x,y=p.y-49+bob;
+ const bob=Math.sin(now/230+(p.id||'').length)*2.2;
+ const side=(p.id&&String(p.id).length%2)?1:-1;
+ const x=p.x+side*25,y=p.y-35+bob;
  ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
- ctx.fillStyle='rgba(20,34,24,0.78)';ctx.beginPath();ctx.arc(x,y,17,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle='rgba(245,248,235,0.82)';ctx.lineWidth=1.5;ctx.stroke();
- ctx.font='23px "Apple Color Emoji","Segoe UI Emoji",sans-serif';
+ ctx.fillStyle='rgba(20,34,24,0.76)';ctx.beginPath();ctx.arc(x,y,11.5,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='rgba(245,248,235,0.82)';ctx.lineWidth=1;ctx.stroke();
+ ctx.font='16px "Apple Color Emoji","Segoe UI Emoji",sans-serif';
  ctx.fillStyle='#fff';ctx.fillText(emote.emoji,x,y+0.5);ctx.restore();
  if(emote.kind==='tree'||emote.kind==='rock'||emote.kind==='bush'){
   const swing=Math.sin(now/115+(p.id||'').length)*0.65;
@@ -2056,12 +2057,13 @@ function draw(){
    if(displaySettings.thoughts&&p0===followPerson&&p.action&&performance.now()-(p._actionAt||0)<3500){
     ctx.font='700 '+(12*displaySettings.textScale)+'px system-ui';ctx.lineWidth=displaySettings.contrast?5:3;ctx.strokeStyle=displaySettings.contrast?'#000':'#17351f';
     ctx.strokeText(p.action,p.x,ly);ctx.fillStyle='#3dff6e';ctx.fillText(p.action,p.x,ly);ly-=10}
-   drawActionEmote(p,performance.now());
    const mono=monologue(p);
    if(p._shownMono!==mono){p._shownMono=mono;p._monoAt=performance.now()}
-   if(displaySettings.thoughts&&p0===followPerson&&mono)box(mono,'#ffe14d');
    if(p._shownSpeech!==p.speech){p._shownSpeech=p.speech;p._speechAt=performance.now()}
-   if(displaySettings.speech&&p.speech&&performance.now()-(p._speechAt||0)<6500)box(p.speech,'#ffffff');}
+   const speechVisible=!!(displaySettings.speech&&p.speech&&performance.now()-(p._speechAt||0)<6500);
+   if(!speechVisible)drawActionEmote(p,performance.now());
+   if(displaySettings.thoughts&&p0===followPerson&&mono)box(mono,'#ffe14d');
+   if(speechVisible)box(p.speech,'#ffffff');}
  }
  {const f0=campfires[0];
   if(f0&&(stockpile.Wood||stockpile.Berries)){
@@ -6468,7 +6470,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=556;
+const MY_BUILD=557;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
