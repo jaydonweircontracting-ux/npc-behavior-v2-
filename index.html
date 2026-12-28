@@ -34,9 +34,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0519</div>
+<div id="buildNumber">BUILD #0520</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0519</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0520</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -520,7 +520,7 @@ function nearestOreTile(kind,cx,cy){
    if(oreAtTile(x,y)===kind){oreTileCache[kind]={x,y};return oreTileCache[kind]}}
  return null}
 function furnaceTick(mins){
- for(const p of people){if(p._ox!==undefined){p.x=p._ox;p.y=p._oy}}
+ for(const p of people){if(p._interp){p.x=p._ox;p.y=p._oy;p._interp=false}}
  for(const f of furnaces){
   if(!f.job)continue;
   f.job.left-=mins;
@@ -1391,9 +1391,10 @@ function draw(){
  // render interpolation: authoritative sim steps in 5-min quanta,
  // drawn positions ease toward authoritative positions each frame
  for(const p of people){
+  if(p._interp){p.x=p._ox;p.y=p._oy;p._interp=false}
   if(p._rx===undefined||Math.hypot(p.x-p._rx,p.y-p._ry)>400){p._rx=p.x;p._ry=p.y}
   p._rx+=(p.x-p._rx)*0.08;p._ry+=(p.y-p._ry)*0.08;
-  p._ox=p.x;p._oy=p.y;p.x=p._rx;p.y=p._ry}
+  p._ox=p.x;p._oy=p.y;p.x=p._rx;p.y=p._ry;p._interp=true}
  const placedBoxes=[]; // speech/thought bubble collision registry, reset each frame
  const insideSeen={}; // per-hut occupant label offsets, reset each frame
  for(const p of people){
@@ -4681,7 +4682,7 @@ document.getElementById('savesClose').addEventListener('click',()=>
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
-// ===== central death lifecycle (BUILD #0519) =====
+// ===== central death lifecycle (BUILD #0520) =====
 // One transition owns death: validated killPerson -> immutable record ->
 // exactly-one chronicle entry -> exactly-once family notification.
 // Outcomes: 'invalid' (no mutation), 'already_recorded' (first event wins),
@@ -5456,7 +5457,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=519;
+const MY_BUILD=520;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}

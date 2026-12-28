@@ -357,3 +357,11 @@ Parent: BUILD #0518 694af8a. Realtime now routes through the same
 5-game-minute fixed-step accumulator as skip/offline (no bypass);
 drawn positions ease toward authoritative positions each frame
 (render interpolation, snap beyond 400px). A1-A9 14/14, pastime PASS.
+
+## BUILD #0520 — Render/simulation separation guard
+
+Parent: BUILD #0519 b0d88fd + REA docs 7f03e88. Interpolation swap
+now guarded by _interp flag: authoritative coordinates restored
+before any re-swap and after the people draw loop, so a missed
+restore can never feed display coordinates into simulation.
+Pastime PASS. REA run recorded in development/TOOLS.md.
