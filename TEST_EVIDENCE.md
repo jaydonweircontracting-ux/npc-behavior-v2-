@@ -531,7 +531,8 @@ Number.isFinite (rejects null/string coercion).
   gather-plan selection, multi-tick movement, gather target save/load
   continuation, bush depletion, +2 inventory, eating/+5 food/plan clear,
   affordable purchase selection, seller stock transfer, purchase/eat,
-  missing seller failure, and failure-driven switch to gathering.
+  missing seller failure, non-finite seller target rejection, and
+  failure-driven switch to gathering.
 - Both embedded JavaScript script blocks compile using Function constructor.
 - Verification boundary: these are isolated executor tests with mocked
   movement/trade/world helpers plus source syntax checks. Full browser
