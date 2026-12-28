@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0561</div>
+<div id="buildNumber">BUILD #0562</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0561 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0562 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -573,15 +573,24 @@ function pickSmelt(){
  if((st['Tin ore']||0)>=1)return'tin';
  if((st['Iron ore']||0)>=1&&(st.Charcoal||0)<4)return'charcoal';
  return null}
+// One tree is one finite resource: it can be felled once and yields
+// exactly three wood total, regardless of tool, job, or caller.
+function fellTree(p,tr){
+ if(!p||!tr||tr.sapling||tr.depleted||!trees.includes(tr))return false;
+ tr.depleted=true;tr.woodYield=0;
+ trees=trees.filter(t=>t!==tr);blockedGrid=null;
+ p.inventory=p.inventory||{};
+ p.inventory.Wood=(p.inventory.Wood||0)+3;
+ return true;
+}
+window.__fellTree=fellTree;
 function chopWoodFor(p,mins,why){
  const tr=trees.filter(t=>!t.sapling).sort((a,b)=>
   Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
  if(!tr)return false;
  p.action='Chopping wood '+why;
  if(walkTo(p,{x:tr.x-35,y:tr.y},mins)){
-  trees=trees.filter(t=>t!==tr);blockedGrid=null;
-  const yld=p.inventory['Iron axe']||p.inventory['Bronze axe']?8:5;
-  p.inventory.Wood=(p.inventory.Wood||0)+yld;gainXp(p,'Woodcutting',10)}
+  if(fellTree(p,tr))gainXp(p,'Woodcutting',10)}
  return true}
 function industryAct(p,mins){
  if(p.age<13||!hut||hut.stage<3||!p.inventory['Stone axe'])return false;
@@ -3161,9 +3170,8 @@ function npcTick(mins){prof('runEvents',()=>runEvents());prof('separation',()=>s
     if(tr){p.action='Chopping wood for the hut';
      p.thought='I need more wood for the next piece of the hut.';
      if(walkTo(p,{x:tr.x-35,y:tr.y},mins)){
-      trees=trees.filter(t=>t!==tr);blockedGrid=null;
-      p.inventory.Wood=(p.inventory.Wood||0)+(p.job==='Woodcutter'?8:5);
-      if(Math.random()<0.4)p.inventory.Sapling=(p.inventory.Sapling||0)+1}
+      if(fellTree(p,tr)&&Math.random()<0.4)
+       p.inventory.Sapling=(p.inventory.Sapling||0)+1}
      continue}}
    if(totalGameMins>=30*1440&&p.age>=18&&p.inventory['Stone axe']&&hut&&hut.stage>=3&&
     people.filter(q=>!q.dead).length>=6&&
@@ -3193,8 +3201,8 @@ function npcTick(mins){prof('runEvents',()=>runEvents());prof('separation',()=>s
      Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
     if(tr2){p.action='Chopping wood for our hut';
      if(walkTo(p,{x:tr2.x-35,y:tr2.y},mins)){
-      trees=trees.filter(t=>t!==tr2);blockedGrid=null;
-      p.inventory.Wood=(p.inventory.Wood||0)+5}
+      if(fellTree(p,tr2)&&Math.random()<0.4)
+       p.inventory.Sapling=(p.inventory.Sapling||0)+1}
      continue}}
    if(p.age>=13){
     const wolf=animals.find(a=>a.kind==='wolf'&&a.hp>0&&
@@ -3320,17 +3328,16 @@ function npcTick(mins){prof('runEvents',()=>runEvents());prof('separation',()=>s
       p.chopTimer=(p.chopTimer||0)+mins;
       p.thought='Hitting the tree... it is starting to give.';
       if(p.chopTimer>=12){p.chopTimer=0;
-       trees=trees.filter(t=>t!==n.t);blockedGrid=null;
-       p.inventory.Wood=(p.inventory.Wood||0)+(p.inventory['Stone axe']?5:3);
-       const dropped=Math.random()<0.4;
-       if(dropped)p.inventory.Sapling=(p.inventory.Sapling||0)+1;
-       p.action='Collected 3 wood';
-       p.speech=dropped?'The tree fell. Got 3 wood, and a sapling dropped!':
-        'The tree fell. Got 3 wood.';
-       p.thought='Wood from the tree. '+(dropped?'And a sapling to plant.':'');
-       p.memories.push('Chopped a tree and collected 3 wood'+
-        (dropped?', and a sapling dropped':''));
-       refreshTabs(p)}
+       if(fellTree(p,n.t)){
+        const dropped=Math.random()<0.4;
+        if(dropped)p.inventory.Sapling=(p.inventory.Sapling||0)+1;
+        p.action='Collected 3 wood';
+        p.speech=dropped?'The tree fell. Got 3 wood, and a sapling dropped!':
+         'The tree fell. Got 3 wood.';
+        p.thought='Wood from the tree. '+(dropped?'And a sapling to plant.':'');
+        p.memories.push('Chopped a tree and collected 3 wood'+
+         (dropped?', and a sapling dropped':''));
+        refreshTabs(p)}}
       continue}}}
    if(p.ideas.find(i=>i.id==='store-food')&&(p.inventory.Berries||0)<((p.childIds||[]).length?10:6)){
     const n=nearestObj(p,'berry bush');
@@ -6520,7 +6527,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=561;
+const MY_BUILD=562;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
