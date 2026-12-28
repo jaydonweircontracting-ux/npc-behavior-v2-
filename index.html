@@ -41,7 +41,7 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0680</div>
+<div id="buildNumber">BUILD #0681</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
 <div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0680 · A living world</div>
 <button id="menuContinue">Enter World</button>
@@ -3658,23 +3658,32 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
       fam?{x:fam.x+35,y:fam.y+25}:{x:p.x,y:p.y};
      if(Math.hypot((spot.x-pond.x)/pond.rx,(spot.y-pond.y)/pond.ry)<1.3)
       spot={x:pond.x-pond.rx-90,y:pond.y+60};
-     p.sleepSpot=spot;
+     p.sleepSpot=spot;p.sleepSpotStartedAt=totalGameMins;
      p.thought=b.body.energy<=2?'I am exhausted. I need to sleep now.':
       'I am getting tired. I should find somewhere safe to sleep.';
      if(p.partnerId)p.speech='I am getting tired. I think I should rest.'}
+    if(!Number.isFinite(p.sleepSpotStartedAt))p.sleepSpotStartedAt=totalGameMins;
     p.action='Finding somewhere to sleep';
     if(walkTo(p,p.sleepSpot,mins)){p.sleeping=true;p.sleepStart=totalGameMins;
+     delete p.sleepSpotStartedAt;
      const home2=homeHutFor(p);
      if(home2&&Math.hypot(p.x-home2.x,p.y-home2.y)<120){
       p.inside=true;p.insideHut={x:home2.x,y:home2.y,by:home2.by||null};
       p.action=home2===hut?'Inside the hut, sleeping':'Inside our family hut, sleeping'}
      p.action='Sleeping';p.speech='';p.thought='Sleeping.'}
+    else if(totalGameMins-p.sleepSpotStartedAt>=120){
+     // A blocked bed/family target must not keep an exhausted NPC awake forever.
+     // After two in-world hours of failed travel, rest safely at the current
+     // collision-resolved position and resume normal priorities after recovery.
+     p.sleepSpot={x:p.x,y:p.y};p.path=null;p.pathTarget=null;p.pathBlockedUntil=0;
+     p.sleeping=true;p.sleepStart=totalGameMins;delete p.sleepSpotStartedAt;
+     p.action='Sleeping';p.speech='';p.thought='I could not reach my bed, so I will rest here.'}
     continue}
    if(p.sleeping){
     p.action='Sleeping';p.speech='';
     const morning=hour>=6&&hour<12;
     if(b.body.energy>=9.5||(morning&&b.body.energy>=7)||p.food<=5||p.water<=5){
-     p.sleeping=false;p.sleepSpot=null;if(p.inside){p.inside=false;const ih=p.insideHut||homeHutFor(p)||hut;p.x=ih?ih.x:p.x;p.y=ih?ih.y+55:p.y;p.insideHut=null;p.action='Coming out of the hut'}
+     p.sleeping=false;p.sleepSpot=null;delete p.sleepSpotStartedAt;if(p.inside){p.inside=false;const ih=p.insideHut||homeHutFor(p)||hut;p.x=ih?ih.x:p.x;p.y=ih?ih.y+55:p.y;p.insideHut=null;p.action='Coming out of the hut'}
      b.lastSleepHours=Math.round((totalGameMins-(Number.isFinite(p.sleepStart)?p.sleepStart:totalGameMins))/60*10)/10;
      dream(p)}
     else continue}}
@@ -7808,7 +7817,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=680
+const MY_BUILD=681
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
