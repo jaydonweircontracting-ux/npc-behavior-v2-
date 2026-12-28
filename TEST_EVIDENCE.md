@@ -1421,3 +1421,14 @@ Fix: restore whenever `s.trees` is an array, including an intentionally empty ar
 Verification: restore-guard fixture confirms empty saved array restores to zero trees; non-empty saved array restores exactly; legacy missing field retains generated defaults. Re-ran movement wall fixtures and pond approach fixture from #0599 against the updated source. Both embedded JS blocks compile.
 
 Extended survival-kernel regression: executed the actual extracted `drainNeeds()` over 1, 7, 30 and 365 in-game days, two identical runs per duration, with a physical shoreline arrival stub and carried food. All 8 runs remained alive at HP 10; state outputs were identical for each same-duration pair. Water stayed positive and food stayed at 6 in the sampled final states. This is the extracted needs/LOD kernel with `npcTick()` stubbed, not a full world simulation: it does not validate movement/brain/social/family/settlement/environment behaviour over a year. Full browser long-run and save/load round-trip remain pending. No economy/features added.
+
+
+## BUILD #0601 — prevent NPCs joining overlapping conversations
+
+Parent code commit: 139ef240dcc5e48d68c6c04564b3eae8236b48a5
+
+Defect: `socialTick()` built a `busy` set from participants in all active conversations, but did not pass that set into the new-pair selection call. `socialTickOne()` therefore considered all eligible adults, including NPCs already speaking to another person. With up to three simultaneous conversations, one NPC could be assigned to multiple conversations in the same tick, causing overlapping speech/action state and inconsistent relationship/transcript updates.
+
+Fix: pass the active participant set to the new-conversation selection call. `socialTickOne(mins,busyActors)` excludes those actors when building the candidate adult list. Existing conversations continue to advance without filtering out their own participants. This preserves the three-conversation concurrency limit while enforcing one active conversation per NPC.
+
+Verification: extracted and executed the actual `socialTick()` scheduler. With A/B already in an active conversation, scheduler passed busy set [A,B] and started the next conversation with C/D — PASS. Extracted and executed actual `socialTickOne()`: (1) busy A/B plus free C/D started C/D with no overlap; (2) busy A/B plus only one free adult started no new conversation; (3) empty busy set retained normal pair creation — PASS. Both embedded JS blocks compile. Muse live verification of visible speech bubbles, action states, relationship changes, interruptions and transcript integrity remains pending. No economy or feature expansion.
