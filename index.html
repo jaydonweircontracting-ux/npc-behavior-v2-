@@ -1924,20 +1924,24 @@ function draw(){
    if(p.pregnantUntil){const mo=(totalGameMins-(p.pregnantSince||totalGameMins))/(30*1440);
     if(mo>3)ellipse(x,y+2*sc,Math.min(10,4+mo*0.6)*sc,Math.min(10,4+mo*0.6)*sc,'#f2a7c3')}}
   if((displaySettings.labels||p0===followPerson)&&(camera.zoom>=0.35||p0===followPerson)){ctx.font='600 '+(13*displaySettings.textScale)+'px system-ui';ctx.textAlign='center';
-   const nLabel=p.name+(p.sleeping?'  Zzz':''),nw=ctx.measureText(nLabel).width+8;
-   let ny=p.y-18;
-   for(let guard=0;guard<8;guard++){const hit=placedBoxes.find(r=>p.x-nw/2<r.x+r.w&&p.x+nw/2>r.x&&ny-12<r.y+r.h&&ny+3>r.y);if(!hit)break;ny=hit.y-4}
-   placedBoxes.push({x:p.x-nw/2,y:ny-12,w:nw,h:15});
-   ctx.lineWidth=displaySettings.contrast?5:3;ctx.strokeStyle=displaySettings.contrast?'#000':'#315c38';ctx.strokeText(nLabel,p.x,ny);
-   ctx.fillStyle=p0===followPerson?'#ffd91a':'#fff';ctx.fillText(nLabel,p.x,ny)}
+   const nLabel=p.name+(p.sleeping?'  Zzz':''),nw=ctx.measureText(nLabel).width+12;
+   const candidates=[];for(const dy of[-22,-42,-62,-82,-102])for(const dx of[0,-30,30,-58,58])candidates.push({x:p.x+dx,y:p.y+dy});
+   let chosen=null;
+   for(const c of candidates){const r={x:c.x-nw/2,y:c.y-13,w:nw,h:17};
+    if(!placedBoxes.some(q=>r.x<q.x+q.w&&r.x+r.w>q.x&&r.y<q.y+q.h&&r.y+r.h>q.y)){chosen={x:c.x,y:c.y,r};break}}
+   if(chosen){placedBoxes.push(chosen.r);ctx.lineWidth=displaySettings.contrast?5:3;
+    ctx.strokeStyle=displaySettings.contrast?'#000':'#315c38';ctx.strokeText(nLabel,chosen.x,chosen.y);
+    ctx.fillStyle=p0===followPerson?'#ffd91a':'#fff';ctx.fillText(nLabel,chosen.x,chosen.y)}}
   if(!p.dead){let ly=p.y-34;
    const wrap=t=>{const words=String(t).split(' '),lines=[];let cur='';
     for(const w of words){if((cur+' '+w).trim().length>26){lines.push(cur.trim());cur=w}else cur+=' '+w}
     if(cur.trim())lines.push(cur.trim());return lines};
    const box=(text,color)=>{if(!text)return;const _fs=11*displaySettings.textScale,_lh=14*displaySettings.textScale;ctx.font='600 '+_fs+'px system-ui';
     const lines=wrap(text),w=Math.max(...lines.map(l=>ctx.measureText(l).width))+14,h=lines.length*_lh+8;
-    let bx=p.x-w/2,by=ly-h;
-    for(let guard=0;guard<10;guard++){const hit=placedBoxes.find(r=>bx<r.x+r.w&&bx+w>r.x&&by<r.y+r.h&&by+h>r.y);if(!hit)break;by=hit.y-h-4}
+    let bx=p.x-w/2,by=ly-h,placed=false;
+    for(let guard=0;guard<18;guard++){const hit=placedBoxes.find(r=>bx<r.x+r.w&&bx+w>r.x&&by<r.y+r.h&&by+h>r.y);
+     if(!hit){placed=true;break}by=hit.y-h-5;if(guard%3===2)bx=p.x-w/2+(guard%2?1:-1)*Math.ceil(guard/3)*24}
+    if(!placed&&p0!==followPerson)return;
     placedBoxes.push({x:bx,y:by,w,h});
     ctx.fillStyle=displaySettings.contrast?'#000':'rgba(20,30,20,0.78)';ctx.beginPath();ctx.roundRect(bx,by,w,h,6);ctx.fill();
     ctx.strokeStyle=color;ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=color;
@@ -5718,15 +5722,15 @@ function renderDeath(p){
   (d.moments.length?d.moments.join('<br>'):'—')}
 function spawnAnimals(){
  if(animals.length)return;
- for(let i=0;i<14;i++)animals.push({kind:'rabbit',x:200+Math.random()*4000,
-  y:200+Math.random()*2600,hp:3,tx:0,ty:0,food:8,water:8,age:2});
- for(let i=0;i<7;i++)animals.push({kind:'fox',x:200+Math.random()*4000,
-  y:200+Math.random()*2600,hp:5,tx:0,ty:0,food:8,water:8,age:2});
- for(let i=0;i<4;i++)animals.push({kind:'wolf',x:600+Math.random()*3400,
-  y:400+Math.random()*2200,hp:12,tx:0,ty:0,food:8,water:8,age:2});
- for(let i=0;i<6;i++)animals.push({kind:'horse',x:400+Math.random()*3600,
-  y:300+Math.random()*2400,hp:20,tx:0,ty:0,food:8,water:8,age:4,
-  trust:0,owner:null})}
+ const wildPoint=minRadius=>{let x=600,y=400,tries=0;
+  do{x=200+Math.random()*4000;y=200+Math.random()*2600;tries++}
+  while(Math.hypot(x-1100,y-770)<minRadius&&tries<100);
+  if(Math.hypot(x-1100,y-770)<minRadius){x=3700+tries*3;y=2550}
+  return{x,y}};
+ for(let i=0;i<14;i++){const q=wildPoint(620);animals.push({kind:'rabbit',...q,hp:3,tx:0,ty:0,food:8,water:8,age:2})}
+ for(let i=0;i<7;i++){const q=wildPoint(620);animals.push({kind:'fox',...q,hp:5,tx:0,ty:0,food:8,water:8,age:2})}
+ for(let i=0;i<4;i++){const q=wildPoint(950);animals.push({kind:'wolf',...q,hp:12,tx:0,ty:0,food:8,water:8,age:2})}
+ for(let i=0;i<6;i++){const q=wildPoint(620);animals.push({kind:'horse',...q,hp:20,tx:0,ty:0,food:8,water:8,age:4,trust:0,owner:null})}
 function animalTick(mins){
  spawnAnimals();
  const peopleHash=spatialHash(people.filter(p=>!p.dead),300);
