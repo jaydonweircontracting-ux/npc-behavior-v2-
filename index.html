@@ -1343,8 +1343,7 @@ function drawTree(t){
   branch(x,y-14*s,x-6*s,y-40*s,2.8);branch(x,y-16*s,x+8*s,y-43*s,2.6);
   branch(x-17*s,y-28*s,x-24*s,y-36*s,1.6);branch(x+16*s,y-32*s,x+23*s,y-41*s,1.6);
   branch(x-6*s,y-40*s,x-11*s,y-48*s,1.4);branch(x+8*s,y-43*s,x+13*s,y-51*s,1.4);
-  if(weather.snow>0){ellipse(x-14*s,y-29*s,9*s,4*s,'#f4f8ff');
-   ellipse(x+13*s,y-33*s,9*s,4*s,'#f4f8ff');ellipse(x,y-44*s,8*s,4*s,'#ffffff')}
+  if(weather.snow>0){ellipse(x-14*s,y-29*s,6*s,2.5*s,'#dce8e9aa');ellipse(x+13*s,y-33*s,6*s,2.5*s,'#dce8e9aa');ellipse(x,y-44*s,5*s,2*s,'#dce8e9aa')}
   return}
  const cols=season==='Autumn'?['#7d4f1e','#9c6224','#b5762a','#cf8f34','#e6bc5e']:
   season==='Spring'?['#256b3c','#2f8a49','#38a052','#47b45f','#8fd184']:
@@ -1360,7 +1359,7 @@ function drawTree(t){
  if(season==='Autumn'){ctx.fillStyle='#c4552a';
   for(let i=0;i<6;i++){ctx.beginPath();
    ctx.arc(x+((i*29)%24-12)*s,y+(-18-(i*17)%20)*s,2.2*s,0,7);ctx.fill()}}
- if(weather.snow>1)ellipse(x,y-38*s,13*s,5*s,'rgba(244,248,255,0.88)');
+ if(weather.snow>1)ellipse(x,y-38*s,7*s,2.5*s,'rgba(220,232,238,0.5)');
 }
 function drawRock(r){
  let x=r.x,y=r.y,s=r.s;ellipse(x+2,y+5,s*1.1,s*.48,'#285c35aa');
