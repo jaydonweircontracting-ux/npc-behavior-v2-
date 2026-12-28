@@ -1477,17 +1477,17 @@ function actionEmote(p,now){
  const a=String(p.action||'').toLowerCase();
  if(!a||p.dead||p.inside)return null;
  const rules=[
-  [/chop|woodcut|harvest.{0,12}wood|fell.{0,8}tree|hitting the tree|carving wood/,'🪓','tree'],
+  [/chop|woodcut|harvest.{0,12}wood|fell.{0,8}tree|hitting the tree|carving wood|collecting wood|making a wood axe|making a wood sword|crafting a stone axe/,'🪓','tree'],
   [/min(e|ing)|ore|quarry|gathering stone|collecting stone/,'⛏️','rock'],
   [/berr(y|ies)|forag|gather/,'🫐','bush'],
-  [/inspect|explor|discover|search|look around/,'🔍','inspect'],
+  [/inspect|explor|discover|search|look around|looking around new ground/,'🔍','inspect'],
   [/fish|angling/,'🎣','water'],
-  [/talk|convers|introduc|chat|meeting the others/,'💬','talk'],
+  [/talk|convers|introduc|chat|meeting the others|discussing|teaching/,'💬','talk'],
   [/fire|campfire|flame/,'🔥','fire'],
   [/sleep|rest|nap/,'😴','sleep'],
   [/eat|food|cook|bake/,'🍞','eat'],
   [/drink|water/,'💧','drink'],
-  [/build|construct|hut/,'🏠','build']
+  [/build|construct|hut|furnace site|building a stone furnace/,'🏠','build']
  ];
  for(const [pattern,emoji,kind] of rules)if(pattern.test(a))return{emoji,kind,phase:now/210};
  return null;
