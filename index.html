@@ -5277,7 +5277,7 @@ function diseaseTick(mins){civTick(mins);mindTick(mins);tradeTick(mins);experime
    Math.random()<mins/1440*0.35){p.sick=3*1440;
    p.memories.push('I caught the sickness from '+q.name);
    chronicleEvent(p.name+' caught the sickness');break}}}
-function familyTick(mins){diseaseTick(mins);
+function familyTick(mins){prof('diseaseTick',()=>diseaseTick(mins));
  if(typeof people==='undefined')return;
  prof('weatherTick',()=>weatherTick());
  if(!skipping||totalGameMins%720<mins)prof('animalTick',()=>animalTick(mins));
