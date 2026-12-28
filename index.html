@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0553</div>
+<div id="buildNumber">BUILD #0554</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0553 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0554 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3457,8 +3457,56 @@ function genLine(p,rel){const o=DIALOGUE.open[Math.floor(Math.random()*8)],
  return voice==='direct'?su[0].toUpperCase()+su.slice(1)+'. '+f+'. '+q:
   voice==='warm'?o+' '+su+' — '+f+', truly. '+q:
   '...'+su+'. '+f+'.'}
+function directionDescription(guide,listener,key){
+ const target=guide.known&&guide.known[key];
+ if(!target||!Number.isFinite(target.x)||!Number.isFinite(target.y))return null;
+ const landmarks=[];
+ for(const k of Object.keys(guide.known||{})){
+  if(k===key)continue;
+  const v=guide.known[k];
+  if(v&&Number.isFinite(v.x)&&Number.isFinite(v.y))landmarks.push({name:k==='fire'?'campfire':k,x:v.x,y:v.y});
+ }
+ const origin=landmarks.sort((x,y)=>Math.hypot(x.x-listener.x,x.y-listener.y)-Math.hypot(y.x-listener.x,y.y-listener.y))[0]||{name:'where we are',x:listener.x,y:listener.y};
+ const dx=target.x-origin.x,dy=target.y-origin.y;
+ const angle=(Math.atan2(dy,dx)*180/Math.PI+360)%360;
+ const dirs=['east','south-east','south','south-west','west','north-west','north','north-east'];
+ const direction=dirs[Math.round(angle/45)%8];
+ const distance=Math.hypot(dx,dy);
+ const range=distance<100?'just a short walk':distance<300?'a little way':'a fair walk';
+ return{origin:origin.name,direction,distance:range,target:key};
+}
+function contextualAcknowledgement(listener,previous){
+ const t=String(previous.text||'').toLowerCase();
+ if(/[?]$/.test(t))return listener.traits&&listener.traits.curiosity>=6?'That is a good question. I need to think about it.':'I see what you mean. I had not thought of it that way.';
+ if(/sorry|apolog/i.test(t))return 'Thank you for saying that. It means something to me.';
+ if(/head (north|south|east|west)|from the .* look for/i.test(t))return 'I will remember that landmark and follow those directions.';
+ if(/hungry|food|berries/i.test(t))return 'We should make sure there is enough food for both of us.';
+ if(/cold|fire|warm/i.test(t))return 'I agree. We should keep warm and stay near the fire.';
+ return listener.traits&&listener.traits.kindness>=6?'I hear you. I am glad you told me.':'I understand. I had not considered it that way.';
+}
+function alternateDialogueTurns(lines,a,b){
+ const out=[];
+ for(const line of lines){
+  const previous=out[out.length-1];
+  if(previous&&previous.who===line.who){
+   const listener=line.who===a?b:a;
+   out.push({who:listener,text:contextualAcknowledgement(listener,previous)});
+  }
+  out.push(line);
+ }
+ return out;
+}
+function nextConversationTurn(c,mins){
+ c.timer-=mins;
+ if(c.timer>0)return null;
+ if(c.idx>=c.plan.lines.length)return{done:true,line:null};
+ const line=c.plan.lines[c.idx++];
+ c.timer=4;
+ return{done:false,line};
+}
 function buildPlan(a,b){
  const ra=relOf(a,b),rb=relOf(b,a),lines=[],firstA=a.name.split(' ')[0],firstB=b.name.split(' ')[0];
+ const firstMeeting=!ra.met;
  const say=(who,text)=>lines.push({who,text});
  let topic='getting to know each other',outcome={friend:2,trust:1,tension:0},share=null;
  if(!ra.met){
@@ -3585,11 +3633,18 @@ function buildPlan(a,b){
  if(topic!=='getting to know each other'){/* baby/child topic already set */}
  else if(shareK){
   const teacher=a.known[shareK]?a:b,learner=teacher===a?b:a;
-  topic='the '+shareK;share={teacher,learner,k:shareK};
-  say(teacher,'Have you found the '+shareK+' yet? '+LEARN[shareK][1].replace(/^./,c=>c.toUpperCase())+'.');
-  say(learner,learner.traits.curiosity>=6?'No, I hadn\'t. That\'s useful to know — thank you.':
-   'Not yet. I\'ll remember that.');
-  say(teacher,'It\'s over at about '+teacher.known[shareK].x+', '+teacher.known[shareK].y+'. Worth the walk.');
+  const route=directionDescription(teacher,learner,shareK);
+  topic='directions to the '+shareK;
+  share={teacher,learner,k:shareK,direction:route};
+  say(learner,'Do you know how I can reach the '+shareK+'? Is there a landmark I should follow?');
+  if(route){
+   say(teacher,'Yes. Start at the '+route.origin+', head '+route.direction+' for '+route.distance+', and look for the '+shareK+'.');
+   say(learner,'So from the '+route.origin+', I head '+route.direction+' and look for the '+shareK+'. I can remember that.');
+   say(teacher,'That is right. The '+route.origin+' is the landmark to start from.');
+  }else{
+   say(teacher,'I know where the '+shareK+' is, but I cannot describe a reliable landmark route yet.');
+   say(learner,'Then let us find a landmark together and work it out.');
+  }
   outcome={friend:3,trust:3,tension:0};
  }else if(ensureMind(a).rumours.length&&!ensureMind(b).rumours.includes(ensureMind(a).rumours[0])){
   topic='a warning';const rumour=ensureMind(a).rumours[0];
@@ -3722,7 +3777,9 @@ function buildPlan(a,b){
    a.partnerId===b.id?'Love you, '+firstA+'. See you at our spot.':
    b.traits.kindness>=6?'Me too, '+firstA+'. See you soon.':'See you, '+firstA+'.');
  }
- return{lines,topic,outcome,share}}
+ const orderedLines=alternateDialogueTurns(lines,a,b);
+ return{lines:orderedLines,topic,outcome,share,firstMeeting,
+  directionExchange:!!(share&&share.direction)}}
 function endConvo(interrupted){
  if(!convo)return;const{a,b,plan,record}=convo;
  a.speech='';b.speech='';
@@ -3906,18 +3963,18 @@ function socialTickOne(mins){
   // stopped, facing each other, then talk
   a.action='Talking with '+knownAs(a,b);
   b.action='Talking with '+knownAs(b,a);
-  convo.timer-=mins;
-  while(convo.timer<=0){
-   if(convo.idx>=convo.plan.lines.length){endConvo(convo.interrupting);return}
-   const line=convo.plan.lines[convo.idx++];
+  const turn=nextConversationTurn(convo,mins);
+  if(turn&&turn.done){endConvo(convo.interrupting);return}
+  if(turn&&turn.line){
+   const line=turn.line;
    if(convo.idx>=2){relOf(a,b).met=true;relOf(b,a).met=true;
     a.action='Talking with '+knownAs(a,b);b.action='Talking with '+knownAs(b,a)}
-   a.speech=line.who===a?line.text:'';b.speech=line.who===b?line.text:'';
+   a.speech='';b.speech='';
+   line.who.speech=line.text;
+   line.who.speechUntil=Date.now()+6000;
    line.who.thought='Talking with '+knownAs(line.who,line.who===a?b:a)+' about '+convo.plan.topic+'.';
-   // full name: first names collide (Nina Field vs Nina Fox) and
-   // merged speakers fake monologues/turn violations in transcripts
    convo.record.push({speaker:line.who.name,text:line.text});
-   convo.timer+=4}
+  }
   return}
  if(a.dead||b.dead)return;
  if(totalGameMins<convoCooldownUntil)return;
@@ -6282,7 +6339,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=553;
+const MY_BUILD=554;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
