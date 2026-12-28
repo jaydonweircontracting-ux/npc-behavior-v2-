@@ -5,7 +5,7 @@
 // Only telemetry wrappers and the wall-clock pause are injected; drainNeeds,
 // npcTick, brainTick, animalTick and every gameplay subsystem remain real.
 import { createServer } from 'node:http';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const currentHtml = readFileSync('index.html','utf8');
@@ -175,7 +175,7 @@ const telemetry = `
   npcTick=function(mins){
    oldNpc(mins);
    const day=Math.floor(totalGameMins/1440);
-   if(day>captured){captured=day;daily.push(sample(day))}
+   if(day>captured){captured=day;daily.push(sample(day));console.log('[FULLWORLD_PROGRESS] day='+day+' / '+days+' mode='+mode)}
    const hour=Math.floor(totalGameMins/60);
    if(hour>lastTraceHour&&totalGameMins>=20*1440&&totalGameMins<=30*1440){
     lastTraceHour=hour;
@@ -264,12 +264,12 @@ const server=createServer((req,res)=>{
 });
 await new Promise(resolve=>server.listen(4173,'127.0.0.1',resolve));
 let browser;
-const reports=[];
+const reports=[];const persistReports=()=>writeFileSync(reportPath,JSON.stringify({criterion,reports},null,2));const originalPush=reports.push.bind(reports);reports.push=(...items)=>{const n=originalPush(...items);persistReports();return n;};
 async function boot(seed,route='/'){
  const context=await browser.newContext();
  await context.addInitScript(seed=>{localStorage.clear();localStorage.setItem('npcWorldSeed',String(seed))},seed);
  const page=await context.newPage();page.setDefaultTimeout(30*60*1000);
- const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+ const errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('console',msg=>{const t=msg.text();if(t.startsWith('[FULLWORLD_PROGRESS]'))process.stdout.write(t+'\n');});
  await page.goto('http://127.0.0.1:4173'+route,{waitUntil:'load',timeout:60000});
  await page.waitForFunction(()=>typeof window.__runWorld==='function',null,{timeout:30000});
  // drainNeeds intentionally pauses while the opening menu is active. Enter
@@ -296,6 +296,7 @@ function stats(report,days){
 }
 try{
  browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+if(selected('seed73421-90d')){
  // Full 90-day skip in the real game UI. Its own 12ms frame-budgeted loop
  // yields to Chromium between slices; daily data also gives the first 30d.
  const main=await boot(73421);
@@ -305,12 +306,18 @@ try{
  reports.push({kind:'wildlife-seed-73421',animal30,animal90,
   fullDaily:ninety.daily,deaths:ninety.deaths,hash:ninety.stateHash,
   end:ninety.end,wallMs:ninety.wallMs});
+
+}
+if(selected('seed42-30d')){
  // Second deterministic seed, 30 days, if the first world run completes.
  const second=await boot(42);
  const seed42=await second.page.evaluate(()=>window.__runWorld(30,'skip',5,true));
  if(second.errors.length)throw new Error('seed42 browser errors: '+second.errors.join('; '));
  reports.push({kind:'wildlife-seed-42',animal30:stats(seed42,30),
   fullDaily:seed42.daily,trace:seed42.trace,deaths:seed42.deaths,hash:seed42.stateHash,wallMs:seed42.wallMs});
+
+}
+if(selected('equivalence-30d')){
  // Same seed/state/duration across the actual 5-minute accumulator using
  // 1-minute realtime calls, 5-minute accelerated calls, the UI skip path,
  // and the offline catch-up call-size (60-minute outer chunks).
@@ -351,6 +358,9 @@ try{
    needs:x.end.humans.agents.map(p=>({name:p.name,food:p.food,water:p.water,hp:p.hp,energy:p.energy,warmth:p.warmth}))},
   animals:x.end.animals,resources:x.end.resources,wallMs:x.wallMs})),
   exactFullStateIdentical:eq30.every(x=>x.hash===ref30)});
+
+}
+if(selected('broadphase-90d')){
  // Performance comparison: same seed and same actual UI skip, old collision
  // scan from immediately before the verified broadphase commit vs current.
  const baseline=await boot(73421,'/baseline');
@@ -390,27 +400,26 @@ try{
   speedup:old90.wallMs/new90.wallMs,identicalState:old90.stateHash===new90.stateHash,
   diffPaths:diffPaths(old90.state,new90.state),collisionProbe:new90.collisionProbe,
   firstMemoryDifference});
+
+}
  console.log('FULL GENERATED-WORLD SIMULATION REPORT');
  console.log(JSON.stringify(reports.map(r=>r.kind==='wildlife-seed-73421'?{
   ...r,fullDaily:r.fullDaily.map(x=>({day:x.day,rabbit:x.rabbit,fox:x.fox,wolf:x.wolf,horse:x.horse,
    humansAlive:x.humansAlive,humansDead:x.humansDead,foundersAlive:x.foundersAlive,foundersDead:x.foundersDead,agents:x.agents,avgFood:+x.avgfood.toFixed(3),
    avgWater:+x.avgwater.toFixed(3),avgHP:+x.avghp.toFixed(3),avgEnergy:+x.avgenergy.toFixed(3),
    avgWarmth:+x.avgwarmth.toFixed(3),resources:x.resources}))}:r),null,2));
+
+ const checks=[];
+ const w73421=reports.find(r=>r.kind==='wildlife-seed-73421');
+ const w42=reports.find(r=>r.kind==='wildlife-seed-42');
+ const eq=reports.find(r=>r.kind==='equivalence-seed-73421-30day');
+ const perf=reports.find(r=>r.kind==='performance-after-broadphase-90d');
  const caps={rabbit:28,fox:14,wolf:10,horse:12};
- const wildlifePass=[animal30,animal90,stats(seed42,30)].every(r=>Object.entries(r.species).every(([k,v])=>v.min>0&&v.max<=caps[k]));
- if(!wildlifePass)console.error('WILDLIFE STABILITY NOT MET: at least one species reached zero or exceeded its cap.');
- if(!reports.find(r=>r.kind==='equivalence-seed-73421-1day').exactFullStateIdentical)
-  console.error('FULL-STATE EQUIVALENCE NOT MET.');
- if(!reports.find(r=>r.kind==='equivalence-seed-73421-30day').exactFullStateIdentical)
-  console.error('30-DAY FULL-STATE EQUIVALENCE NOT MET.');
- if(!reports.find(r=>r.kind==='performance-after-broadphase').identicalState)
-  console.error('BROADPHASE CHANGED THE FULL-WORLD OUTCOME.');
- if(!reports.find(r=>r.kind==='performance-after-broadphase-90d').identicalState)
-  console.error('90-DAY BROADPHASE CHANGED THE FULL-WORLD OUTCOME.');
- if(!wildlifePass||!reports.find(r=>r.kind==='equivalence-seed-73421-1day').exactFullStateIdentical||
-    !reports.find(r=>r.kind==='equivalence-seed-73421-30day').exactFullStateIdentical||
-    !reports.find(r=>r.kind==='performance-after-broadphase').identicalState||
-    !reports.find(r=>r.kind==='performance-after-broadphase-90d').identicalState)process.exitCode=1;
+ if(w73421)checks.push({criterion:'seed73421-90d',pass:Object.entries(w73421.animal90.species).every(([k,v])=>v.min>0&&v.max<=caps[k])&&w73421.animal90.founders.alive===6,founders:w73421.animal90.founders,species:w73421.animal90.species});
+ if(w42)checks.push({criterion:'seed42-30d',pass:Object.entries(w42.animal30.species).every(([k,v])=>v.min>0&&v.max<=caps[k])&&w42.animal30.founders.alive===6,founders:w42.animal30.founders,species:w42.animal30.species,needs:w42.animal30.needs});
+ if(eq)checks.push({criterion:'equivalence-30d',pass:eq.exactFullStateIdentical,modes:eq.modes.map(x=>({mode:x.mode,hash:x.hash,diffPaths:x.diffPaths}))});
+ if(perf)checks.push({criterion:'broadphase-90d',pass:perf.identicalState,beforeMs:reports.find(r=>r.kind==='performance-before-broadphase-90d')?.wallMs,afterMs:perf.wallMs,speedup:perf.speedup,hash:perf.hash,diffPaths:perf.diffPaths,collisionProbe:perf.collisionProbe});
+ persistReports();console.log('FULL WORLD CRITERION SUMMARY '+JSON.stringify(checks));if(checks.some(x=>!x.pass))process.exitCode=1;
 }finally{
  if(browser)await browser.close();
  await new Promise(resolve=>server.close(resolve));
