@@ -522,10 +522,12 @@ function reconcilePartnerDeath(deceased){
  const addHistory=(person,other)=>{
   if(!person||!other)return false;
   person.partnerHistory=Array.isArray(person.partnerHistory)?person.partnerHistory:[];
+  // Keep the succession pointer durable even when the death-history event
+  // already exists (e.g. replay/reconciliation of a partially migrated save).
+  person.formerPartnerId=other.id;person.formerPartnerName=other.name;
   if(person.partnerHistory.some(h=>h&&h.endedByDeathId===deceased.id))return false;
   person.partnerHistory.push({personId:other.id,name:other.name,
    endedAt:totalGameMins,reason:'death',endedByDeathId:deceased.id});
-  person.formerPartnerId=other.id;person.formerPartnerName=other.name;
   return true};
  let changed=false;
  if(mate){
