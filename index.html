@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0458</div>
+<div id="buildNumber">BUILD #0459</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0458</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0459</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3826,7 +3826,7 @@ function renderPeople(){ // population/settlement dashboard from live state
  const hutsBuilding=(hut&&hut.stage<3?1:0)+extraHuts.filter(h=>h.stage<3).length;
  const fires=campfires.filter(f=>f.burning).length;
  const kinds={};for(const a of animals)kinds[a.kind]=(kinds[a.kind]||0)+1;
- const animalLine=Object.keys(kinds).sort().map(k=>kinds[k]+' '+k+(kinds[k]>1?(k==='fox'?'es':'s'):'')).join(' · ');
+ const animalLine=Object.keys(kinds).sort().map(k=>kinds[k]+' '+k+(kinds[k]>1?(k==='fox'?'es':k==='wolf'?'ves':'s'):'')).join(' · ');
  const stock=Object.entries(stockpile).filter(([,v])=>v>0)
   .map(([k,v])=>esc(k)+' '+Math.floor(v)).join(' · ');
  document.getElementById('peopleMeta').textContent=
@@ -4179,7 +4179,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=458;
+const MY_BUILD=459;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
