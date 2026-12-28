@@ -9,6 +9,11 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const currentHtml = readFileSync('index.html','utf8');
+const criterion=process.argv[2]||'all';
+const selected=(...names)=>criterion==='all'||names.includes(criterion);
+const reportDir='full-world-reports';
+mkdirSync(reportDir,{recursive:true});
+const reportPath=reportDir+'/'+criterion+'.json';
 function extractFunction(source,name){
  const start=source.indexOf('function '+name+'(');
  if(start<0)throw new Error('Missing '+name);
