@@ -1,7 +1,11 @@
 #!/usr/bin/env node
 // Deterministic path endpoint regression test using the actual runtime helper.
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 
+let diagnosticFixture = 'runtime-function-extraction';
+let diagnosticPositions = null;
+const reportPath = 'full-world-reports/movement-pathfinding.json';
+try {
 const source = readFileSync('index.html', 'utf8');
 function extract(name, nextName) {
   const start = source.indexOf('function ' + name + '(');
@@ -18,6 +22,7 @@ function run(blockedAt) {
 }
 let checks = 0;
 
+diagnosticFixture='blocked-endpoint'; diagnosticPositions={requestedCell:{cx:20,cy:20},grid:{cell:32,width:100,height:100}};
 // A fully blocked neighbourhood must report no usable cell, never return
 // the original blocked coordinates as if they were a valid path endpoint.
 const noCell = run(() => true);
@@ -26,6 +31,7 @@ if (noCell(20,20) !== null) {
 }
 checks++;
 
+diagnosticFixture='nearby-walkable-endpoint'; diagnosticPositions={requestedCell:{cx:1,cy:1},expectedCell:{cx:2,cy:1}};
 // The search must still recover the nearest walkable neighbour when one
 // exists inside the established 11-cell search radius.
 const nearby = run((x,y) => !(x === 2*CELL+20 && y === 1*CELL+20));
@@ -35,6 +41,7 @@ if (!recovered || recovered.cx !== 2 || recovered.cy !== 1) {
 }
 checks++;
 
+diagnosticFixture='already-walkable-endpoint'; diagnosticPositions={requestedCell:{cx:7,cy:9}};
 // Already-walkable cells remain unchanged.
 const free = run(() => false);
 const unchanged = free(7,9);
@@ -56,6 +63,7 @@ function runPath(nearestFreeCell, lineClear = () => false, blockedAt = () => tru
       nearestFreeCell,blockedAt,CELL,GW,GH,()=>0,()=>false,new Map(),'fixture',0);
 }
 
+diagnosticFixture='biome-aligned-fine-grid-fallback'; diagnosticPositions={start:{x:200,y:300},target:{x:600,y:300},opening:{xMin:384,xMax:416,yMin:380,yMax:402}};
 // The coarse path grid samples at +20 while the biome-aligned fallback
 // samples at +16. This 22px passage is visible to the fallback but missed
 // by coarse cell centres; exact segment checks must still pass.
@@ -104,6 +112,7 @@ function assertClearRoute(label,fixture,path,sx,sy,tx,ty) {
     throw new Error(label+': route did not finish at the requested walkable target');
 }
 
+diagnosticFixture='narrow-corridor'; diagnosticPositions={start:{x:100,y:420},target:{x:700,y:420},wallCellX:9,openingCellY:4};
 // A full-height wall with one narrow opening must route through the opening.
 const wall=new Set();
 for(let cy=0;cy<Math.ceil(800/CELL);cy++)if(cy!==4)wall.add('9,'+cy);
@@ -114,6 +123,7 @@ if(!corridorPath.some(p=>Math.floor(p.y/CELL)===4))
   throw new Error('narrow corridor: route did not use the only opening');
 checks++;
 
+diagnosticFixture='water-crossing'; diagnosticPositions={start:{x:100,y:420},target:{x:700,y:420},pondCells:{xMin:7,xMax:11,yMin:7,yMax:13}};
 // Pond/water cells are impassable; A* must take a clear shore-side route.
 const pondCells=new Set();
 for(let cy=7;cy<=13;cy++)for(let cx=7;cx<=11;cx++)
@@ -125,6 +135,7 @@ if(!shorePath.some(p=>Math.floor(p.y/CELL)<7||Math.floor(p.y/CELL)>13))
   throw new Error('water crossing: route did not skirt the blocked water');
 checks++;
 
+diagnosticFixture='path-wear-cache-revision'; diagnosticPositions={start:{x:100,y:420},target:{x:700,y:420},initialRevision:0,changedRevision:1};
 // A route cached under one road-cost revision must not be reused after
 // path wear crosses a road-tier boundary. Same obstacles, same endpoints,
 // changed movement costs: a fresh A* cache entry is required.
@@ -142,6 +153,7 @@ if(initialWearCacheSize!==1||sameRevisionCacheSize!==1||changedRevisionCacheSize
 }
 checks++;
 
+diagnosticFixture='hut-doorway'; diagnosticPositions={start:{x:9.5*CELL,y:14.5*CELL},target:{x:9.5*CELL,y:9.5*CELL},doorwayCell:{cx:9,cy:11}};
 // A hut footprint with a south doorway must remain reachable through that
 // opening rather than cutting through its walls.
 const hutCells=new Set();
@@ -169,6 +181,7 @@ if(!passesDoor)
   throw new Error('hut doorway: route did not pass through the south entrance');
 checks++;
 
+diagnosticFixture='sealed-destination'; diagnosticPositions={start:{x:100,y:420},target:{x:700,y:420},onlyOpenCell:{cx:2,cy:10}};
 // If the destination has no free cell within the bounded search radius,
 // A* must fail closed rather than return a path into the blocked region.
 const sealed=new Set();
@@ -179,6 +192,7 @@ if(sealedFixture.find(100,420,700,420).length!==0)
   throw new Error('sealed destination: A* returned a route into an enclosed region');
 checks++;
 
+diagnosticFixture='stuck-recovery'; diagnosticPositions={person:{x:100,y:100},target:{x:500,y:500},totalGameMins:60,retryUntil:90};
 // The 60-minute stuck-recovery branch must canonicalize an empty A* route
 // before movement continues into the next path-exhaustion/replan branch.
 const walkSource=extract('walkTo','refreshTabs');
@@ -205,6 +219,7 @@ function makeWalkHarness(now,findPathImpl,atApproachImpl,lineClearImpl,collision
   'let totalGameMins=clock.value;'+walkSource+';return {walkTo,setTime(v){totalGameMins=v;clock.value=v}};');
  return run({w:800,h:800},atApproachImpl,lineClearImpl,findPathImpl,()=>1,()=>false,()=>0,()=>100,()=>0,()=>false,()=>'grass',collisionImpl||(()=>{}),()=>{},clock);
 }
+diagnosticFixture='movement-progress-monotonicity'; diagnosticPositions={start:{x:100,y:100},target:{x:500,y:100},iterations:8};
 const clearLine=()=>true,clearArrival=(p,tp)=>Math.hypot(p.x-tp.x,p.y-tp.y)<=30;
 const osc=makeWalkHarness(0,(x,y,tx,ty)=>[{x:tx,y:ty}],clearArrival,clearLine);
 const mover={x:100,y:100,dead:false,hp:10,path:null,pathTarget:null,pathAt:0,lastPos:null,lastPosAt:0,pathProgressSinceCheck:0,pathBlockedUntil:0,inventory:{},equipped:{}};
@@ -217,15 +232,18 @@ for(let i=0;i<8;i++){
 }
 if(mover.x<=100)throw new Error('clear route made no forward progress');
 checks++;
+diagnosticFixture='obstructed-target-not-complete'; diagnosticPositions={person:{x:185,y:100},target:{x:200,y:100}};
 const blocked=makeWalkHarness(0,()=>[],(p,tp)=>Math.hypot(p.x-tp.x,p.y-tp.y)<=30&&false,()=>false);
 const blockedPerson={x:185,y:100,dead:false,hp:10,path:null,pathTarget:null,pathAt:0,lastPos:null,lastPosAt:0,pathProgressSinceCheck:0,pathBlockedUntil:0,inventory:{},equipped:{}};
 if(blocked.walkTo(blockedPerson,{x:200,y:100},1)!==false)throw new Error('obstructed target was reported complete from proximity alone');
 checks++;
+diagnosticFixture='separation-displacement-not-progress'; diagnosticPositions={person:{x:140,y:100},previousPosition:{x:100,y:100},target:{x:500,y:100},time:60};
 let separationRepaths=0;
 const separated=makeWalkHarness(60,()=>{separationRepaths++;return[];},(p,tp)=>Math.hypot(p.x-tp.x,p.y-tp.y)<=30,clearLine);
 const separatedPerson={x:140,y:100,dead:false,hp:10,path:[{x:500,y:100}],pathTarget:{x:500,y:100},pathAt:0,lastPos:{x:100,y:100},lastPosAt:0,pathProgressSinceCheck:0,pathBlockedUntil:0,inventory:{},equipped:{}};
 if(separated.walkTo(separatedPerson,{x:500,y:100},1)!==false||separationRepaths!==1||separatedPerson.pathBlockedUntil!==90)throw new Error('separation displacement falsely counted as navigation progress');
 checks++;
+diagnosticFixture='negligible-progress-retry-window'; diagnosticPositions={person:{x:100,y:100},target:{x:500,y:100},priorProgress:5.9,time:60};
 let negligibleRepaths=0;
 const negligible=makeWalkHarness(60,()=>{negligibleRepaths++;return[];},()=>false,clearLine);
 const negligiblePerson={x:100,y:100,dead:false,hp:10,path:[{x:500,y:100}],pathTarget:{x:500,y:100},pathAt:0,lastPos:{x:100,y:100},lastPosAt:0,pathProgressSinceCheck:5.9,pathBlockedUntil:0,inventory:{},equipped:{}};
@@ -233,3 +251,25 @@ negligible.walkTo(negligiblePerson,{x:500,y:100},1);negligible.walkTo(negligible
 if(negligibleRepaths!==1)throw new Error('negligible-progress route repathed repeatedly inside retry window');
 checks++;
 console.log('MOVEMENT PATH ENDPOINT PASS: '+checks+' checks; blocked endpoints, direct routes, narrow corridors, water avoidance, hut doorway, sealed-region failure, no oscillation, no separation-push false progress, no obstructed completion and no negligible-progress repath cycle.');
+mkdirSync('full-world-reports',{recursive:true});
+writeFileSync(reportPath,JSON.stringify({
+  test:'movement-pathfinding',seed:'deterministic-fixture-suite',
+  passed:true,checksCompleted:checks,fixture:'all',
+  positions:'Per-fixture inputs are encoded in the test; no stochastic world seed is used.',
+  assertions:{expected:'all movement/path invariants pass',actual:checks+' checks passed'},
+  failure:null
+},null,2)+'\\n');
+} catch(error) {
+  mkdirSync('full-world-reports',{recursive:true});
+  const message=String(error && error.message || error);
+  const report={
+    test:'movement-pathfinding',seed:'deterministic-fixture-suite',
+    passed:false,checksCompleted:checks,fixture:diagnosticFixture,
+    positions:diagnosticPositions,
+    assertion:{name:message,expected:'the active movement/path invariant passes',actual:message},
+    stack:String(error && error.stack || '')
+  };
+  writeFileSync(reportPath,JSON.stringify(report,null,2)+'\\n');
+  console.error('MOVEMENT PATH ENDPOINT FAILURE REPORT: '+JSON.stringify(report));
+  process.exitCode=1;
+}
