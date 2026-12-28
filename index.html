@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0697</div>
+<div id="buildNumber">BUILD #0698</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0697 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0698 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -199,7 +199,7 @@ const LAST=['Stone','River','Wolf','Oak','Fern','Clay','Hawk','Bear','Elm','Fox'
 // shipped this TDZ and the script died on load).
 const rngStates={};
 function mkPerson(x,y,female){const first=(female?FEMALE:MALE)[Math.floor(simRandom('mkPerson')*10)];
- return{id:simRandom('mkPerson').toString(36).slice(2,9),x,y,color:female?'#ff83b5':'#54a9ff',gender:female?'Female':'Male',
+ return{id:simRandom('mkPerson').toString(36).slice(2,9),x,y,_wearCell:wearKey(x,y),color:female?'#ff83b5':'#54a9ff',gender:female?'Female':'Male',
  name:first+' '+LAST[Math.floor(simRandom('mkPerson')*LAST.length)],age:20+Math.floor(simRandom('mkPerson')*21),
  face:female?Math.PI:0,str:1+Math.floor(simRandom('mkPerson')*10),dex:1+Math.floor(simRandom('mkPerson')*10),luck:1+Math.floor(simRandom('mkPerson')*10),int:1+Math.floor(simRandom('mkPerson')*10),combatLevel:1,statPoints:0,hp:10,food:10,water:10,inventory:{},memories:[],discoveries:[],known:{},thought:'',inspectTimer:0,ideas:[],partnerId:null,parentIds:[],childIds:[],pregnantUntil:0,lifespan:72+Math.floor(simRandom('mkPerson')*18)}}
 // Six founders begin as one readable campfire group, not six distant spawns.
@@ -6013,6 +6013,7 @@ function birth(mother,father){
     shirt:pick(M.shirt,F.shirt),pants:pick(M.pants,F.pants),
     pattern:pick(M.pattern,F.pattern,'plain'),shoes:pick(M.shoes,F.shoes,'#3a2c1c'),
     height:blend(M.height,F.height,1),build:blend(M.build,F.build,1)}}}
+ child._wearCell=wearKey(child.x,child.y);
  mother.childIds.push(child.id);father.childIds.push(child.id);mother.lastBirth=totalGameMins;
  people.push(child);
  for(const parent of[mother,father]){
@@ -7699,7 +7700,11 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  // mismatched path/target fixtures) so unsafe navigation is still rebuilt.
  for(const p of people){
   const target=p.pathTarget,path=Array.isArray(p.path)?p.path:[],
-   validTarget=target&&Number.isFinite(target.x)&&Number.isFinite(target.y)&&
+   hasRoute=!!target||path.length>0;
+  // An NPC with no route must remain unchanged; do not invent navigation
+  // defaults on load. Only validate actual in-flight route data.
+  if(!hasRoute)continue;
+  const validTarget=target&&Number.isFinite(target.x)&&Number.isFinite(target.y)&&
     target.x>=0&&target.y>=0&&target.x<WORLD.w&&target.y<WORLD.h,
    validPath=path.length>0&&path.length<=512&&path.every(w=>w&&
     Number.isFinite(w.x)&&Number.isFinite(w.y)&&w.x>=0&&w.y>=0&&
@@ -7707,20 +7712,11 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
    last=validPath?path[path.length-1]:null,
    routeConsistent=!path.length||(validPath&&last&&
     Math.hypot(last.x-target.x,last.y-target.y)<=80);
-  // A task may retain its target while waiting for a path rebuild. Preserve
-  // that valid target even when its transient path is empty. A populated path
-  // whose endpoint disagrees materially with its target is stale and cleared.
+  // Preserve a valid target while waiting for a path rebuild. Clear only
+  // populated routes whose target or waypoints are actually inconsistent.
   if(!validTarget||!routeConsistent){p.path=null;p.pathTarget=null;p.pathAt=0;
    p.pathBlockedUntil=0;p.lastPos=null;p.lastPosAt=totalGameMins;p.stuck=0}
-  else{
-   if(!validPath)p.path=null;
-   if(!Number.isFinite(p.pathAt))p.pathAt=totalGameMins;
-   if(!p.lastPos||!Number.isFinite(p.lastPos.x)||!Number.isFinite(p.lastPos.y)){
-    p.lastPos={x:p.x,y:p.y};p.lastPosAt=totalGameMins}
-   if(!Number.isFinite(p.lastPosAt))p.lastPosAt=totalGameMins;
-   if(!Number.isFinite(p.pathBlockedUntil))p.pathBlockedUntil=0;
-   if(!Number.isFinite(p.stuck))p.stuck=0
-  }
+  else if(!validPath)p.path=null;
  }
  // v1/v2 saves have no settlementAcc; start their scheduler remainder at zero.
  settlementAcc=(typeof s.settlementAcc==='number'&&Number.isFinite(s.settlementAcc))?
@@ -7880,7 +7876,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=697
+const MY_BUILD=698
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
