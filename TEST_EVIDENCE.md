@@ -479,3 +479,8 @@ mins<30 return disabling founding), founders migrate on foot
 
 migrateTo walked physically via walkTo in brainTick (survival
 interrupts food/water<=3), arrival memory, goal cleared.
+
+## BUILD #0537 — Migration pacing + arrival membership
+
+walkTo uses actual elapsed mins capped 30 (was hard 360 =
+16,200px/tick). Settlement membership pending until arrival.

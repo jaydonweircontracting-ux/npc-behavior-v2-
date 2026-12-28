@@ -34,9 +34,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0536</div>
+<div id="buildNumber">BUILD #0537</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0536</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0537</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -4018,8 +4018,10 @@ function brainTick(p,mins){
  if(p.dead)return;
  if(p.migrateTo&&p.food>3&&p.water>3){
   p.action='Travelling to found '+(p.settlement||'a new settlement');
-  if(walkTo(p,p.migrateTo,360)||
+  if(walkTo(p,p.migrateTo,Math.min(mins||30,30))||
    Math.hypot(p.x-p.migrateTo.x,p.y-p.migrateTo.y)<40){
+   if(p.pendingSettlement){p.settlement=p.pendingSettlement;
+    p.pendingSettlement=null}
    p.memories.push('I arrived and settled here');
    p.migrateTo=null}
   return}
@@ -4491,9 +4493,9 @@ function settlementTick(mins){
    const st={name,x:spot.x,y:spot.y,founder:founder.name,
     foundedDay:Math.floor(totalGameMins/1440),members:[founder.name],
     storage:{Wood:0,Berries:0},history:['Founded by '+founder.name]};
-   settlements.push(st);founder.settlement=name;
+   settlements.push(st);founder.pendingSettlement=name;
    const mate=people.find(q=>q.name===founder.partner);
-   if(mate){mate.settlement=name;st.members.push(mate.name)}
+   if(mate){mate.pendingSettlement=name;st.members.push(mate.name)}
    founder.migrateTo={x:spot.x-80,y:spot.y+40};
    if(mate)mate.migrateTo={x:spot.x-40,y:spot.y+60};
    extraHuts.push({x:spot.x,y:spot.y,stage:0,by:founder.name,progress:0});
@@ -5775,7 +5777,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=536;
+const MY_BUILD=537;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
