@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0701</div>
+<div id="buildNumber">BUILD #0702</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0701 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0702 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -7659,6 +7659,9 @@ function saveGame(){
  if(skipping||window.__importingSave)
   return window.__saveStatus||{ok:false,skipped:true,bytes:0,level:0};
  try{for(const p of people){
+  // Keep derived navigation state in the same canonical form loadGame rebuilds.
+  p._wearCell=wearKey(p.x,p.y);
+  if(Array.isArray(p.path)&&p.path.length===0)p.path=null;
   // Canonicalize actors without an active navigation target exactly as loadGame does.
   // These defaults must not appear only after reload and alter continuity hashes.
   if(!p.pathTarget&&(!p.path||!p.path.length)){
@@ -7897,7 +7900,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=701
+const MY_BUILD=702
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
