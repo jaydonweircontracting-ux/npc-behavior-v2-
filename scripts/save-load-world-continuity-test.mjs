@@ -18,7 +18,7 @@ const telemetry=String.raw`
  advance:async mins=>{let done=0;await new Promise(resolve=>{const slice=()=>{const t=performance.now();while(done<mins&&performance.now()-t<8){const n=Math.min(5,mins-done);advanceTime(n,'offline');done+=n}if(done<mins)requestAnimationFrame(slice);else resolve()};requestAnimationFrame(slice)});return done}};
 `;
 if(html.split(anchor).length!==2)throw new Error('Runtime instrumentation anchor missing');
-const offlineGate='const slice=()=>{\n  const t0=performance.now();\n  while(done<mins';
+const offlineGate='const slice=()=>{const t0=performance.now();\n  while(done<mins';
 if(!html.includes(offlineGate))throw new Error('offline slice gate anchor missing');
 const gatedHtml=html.replace(offlineGate,"const slice=()=>{if(window.__auditPauseOffline){requestAnimationFrame(slice);return}\n  const t0=performance.now();\n  while(done<mins");
 const instrumented=gatedHtml.replace(anchor,'\n'+telemetry+anchor);
