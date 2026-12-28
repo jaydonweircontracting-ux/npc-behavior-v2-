@@ -47,9 +47,17 @@ const chronicleEventReplacement='function chronicleEvent(text){window.__auditChr
 const chronicleInstrumented=tracedHtml.replace(chronicleEventAnchor,chronicleEventReplacement);
 const instrumented=chronicleInstrumented.replace(anchor,'\n'+telemetry+anchor);
 const server=createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(instrumented)});
-await new Promise(r=>server.listen(4173,'127.0.0.1',r));
+await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve)});
+const serverAddress=server.address();
+if(!serverAddress||typeof serverAddress==='string')throw new Error('Save/load audit server failed to bind an ephemeral port');
+const baseUrl='http://127.0.0.1:'+serverAddress.port;
 let browser;
-async function boot(){const context=await browser.newContext();await context.addInitScript(()=>{window.__auditPauseOffline=true;if(!sessionStorage.getItem('__saveLoadAuditInitialized')){localStorage.clear();localStorage.setItem('npcWorldSeed','73421');sessionStorage.setItem('__saveLoadAuditInitialized','1')}});const page=await context.newPage();page.setDefaultTimeout(180000);const errors=[];page.on('pageerror',e=>errors.push(String(e)));await page.goto('http://127.0.0.1:4173',{waitUntil:'load'});await page.waitForFunction(()=>window.__saveLoadAudit&&window.__menuOpen!==undefined);if(await page.evaluate(()=>window.__menuOpen!==false))await page.locator('#menuContinue').click();await page.waitForFunction(()=>window.__menuOpen===false);return{context,page,errors}}
+async function reloadStable(page){
+ await page.reload({waitUntil:'domcontentloaded'});
+ await page.waitForLoadState('load',{timeout:180000});
+ await page.waitForFunction(()=>window.__saveLoadAudit&&window.__menuOpen!==undefined,null,{timeout:180000});
+}
+async function boot(){const context=await browser.newContext();await context.addInitScript(()=>{window.__auditPauseOffline=true;if(!sessionStorage.getItem('__saveLoadAuditInitialized')){localStorage.clear();localStorage.setItem('npcWorldSeed','73421');sessionStorage.setItem('__saveLoadAuditInitialized','1')}});const page=await context.newPage();page.setDefaultTimeout(180000);const errors=[];page.on('pageerror',e=>errors.push(String(e)));await page.goto(''+baseUrl+'',{waitUntil:'load'});await page.waitForFunction(()=>window.__saveLoadAudit&&window.__menuOpen!==undefined);if(await page.evaluate(()=>window.__menuOpen!==false))await page.locator('#menuContinue').click();await page.waitForFunction(()=>window.__menuOpen===false);return{context,page,errors}}
 const advanceMode=async(page,mins,mode)=>page.evaluate(async({mins,mode})=>{let done=0;await new Promise(resolve=>{const slice=()=>{const t=performance.now();while(done<mins&&performance.now()-t<8){const n=Math.min(5,mins-done);advanceTime(n,mode);done+=n}if(done<mins)requestAnimationFrame(slice);else resolve()};requestAnimationFrame(slice)});return done},{mins,mode});
 const checkpointReplay=async()=>{
   const firstAnimalTraceDivergence=(a,b)=>{for(let i=0;i<Math.min(a.length,b.length);i++){
@@ -80,7 +88,7 @@ const checkpointReplay=async()=>{
   const reference=await b.page.evaluate(()=>{const saved=window.__saveLoadAudit.save();return{saved,state:window.__saveLoadAudit.state(),hash:window.__saveLoadAudit.hash()}});
   if(!reference.saved?.ok)throw new Error(name+' uninterrupted checkpoint save failed: '+JSON.stringify(reference.saved));
   if(reference.hash!==snap.hash)throw new Error(name+' uninterrupted checkpoint state diverged before reload: '+JSON.stringify({savedHash:snap.hash,referenceHash:reference.hash,differences:firstDifferences(snap.state,reference.state),firstQuantumDivergence:firstBranchDivergence}));
-  await a.page.reload({waitUntil:'load'});
+  await reloadStable(a.page);
   await a.page.waitForFunction(()=>window.__saveLoadAudit&&window.__menuOpen!==false&&Number.isFinite(window.__saveLoadAudit.offlineMins()));
   const loaded=await a.page.evaluate(()=>({state:window.__saveLoadAudit.state(),hash:window.__saveLoadAudit.hash(),offline:window.__saveLoadAudit.offlineMins(),diagnostics:{skipping:window.__saveLoadAudit.state().clock.skipping,skipNow:window.__skippingNow,saveStatus:window.__saveStatus,people:window.__saveLoadAudit.state().people.map(p=>({id:p.id,x:p.x,y:p.y,wearCell:p._wearCell,path:p.path,pathTarget:p.pathTarget})),loadTrace:window.__saveLoadAudit.loadTrace()}}));
   if(loaded.offline>0)throw new Error(name+' checkpoint unexpectedly accrued offline minutes: '+loaded.offline);
@@ -115,7 +123,7 @@ try{
  const first=await reload.page.evaluate(async()=>{await window.__saveLoadAudit.advance(1440);const save=window.__saveLoadAudit.save();return{save,geometry:window.__saveLoadAudit.geometry(),state:window.__saveLoadAudit.state(),hash:window.__saveLoadAudit.hash(),traceAtSave:window.__saveLoadAudit.trace(),emissionsAtSave:(window.__auditChronicleEmissions||[]).slice()}});
  if(!first.save?.ok)throw new Error('First save failed: '+JSON.stringify(first.save));
  await reload.page.evaluate(n=>{const k='npc-behavior-v2-save',s=JSON.parse(localStorage.getItem(k));s.savedAt=Date.now()-((n-10)/1.5*1000);localStorage.setItem(k,JSON.stringify(s))},1440);
- await reload.page.reload({waitUntil:'load'});
+ await reloadStable(reload.page);
  await reload.page.waitForFunction(()=>window.__saveLoadAudit&&Number.isFinite(window.__saveLoadAudit.offlineMins()));
  const actualOffline=await reload.page.evaluate(()=>window.__saveLoadAudit.offlineMins());
  const cacheWasInvalidated=await reload.page.evaluate(()=>window.__saveLoadAudit.cache().wasNull);
@@ -139,7 +147,7 @@ try{
  const repeatedStart=await repeated.page.evaluate(async()=>{await window.__saveLoadAudit.advance(1440);const saved=window.__saveLoadAudit.save();return{saved,geometry:window.__saveLoadAudit.geometry()}});
  if(!repeatedStart.saved?.ok)throw new Error('Repeated-reload branch initial save failed: '+JSON.stringify(repeatedStart.saved));
  for(let i=0;i<2;i++){
-  await repeated.page.reload({waitUntil:'load'});
+  await reloadStable(repeated.page);
   await repeated.page.waitForFunction(()=>window.__saveLoadAudit&&window.__menuOpen!==false&&Number.isFinite(window.__saveLoadAudit.offlineMins()));
   await repeated.page.locator('#menuContinue').click();
   await repeated.page.waitForFunction(()=>window.__menuOpen===false);
@@ -147,7 +155,7 @@ try{
   if(!saved?.ok)throw new Error('Repeated reload save '+(i+1)+' failed: '+JSON.stringify(saved));
  }
  await repeated.page.evaluate(n=>{const k='npc-behavior-v2-save',s=JSON.parse(localStorage.getItem(k));s.savedAt=Date.now()-((n-10)/1.5*1000);localStorage.setItem(k,JSON.stringify(s))},1440);
- await repeated.page.reload({waitUntil:'load'});
+ await reloadStable(repeated.page);
  await repeated.page.waitForFunction(()=>window.__saveLoadAudit&&Number.isFinite(window.__saveLoadAudit.offlineMins()));
  const repeatedOffline=await repeated.page.evaluate(()=>window.__saveLoadAudit.offlineMins());
  const repeatedCacheInvalidated=await repeated.page.evaluate(()=>window.__saveLoadAudit.cache().wasNull);
@@ -183,4 +191,4 @@ try{
  if(checkpointReplayResults.some(x=>x.replayEqual===false||x.loadEqual===false)||!saveRestoreIdentical||!identical||!repeatedIdentical||geometryDiff.length||repeatedGeometryDiff.length||!cacheValid||!repeatedCacheValid||!first.save?.ok||!after.save?.ok||!reference.finalSave?.ok||!repeatedAfter.save?.ok){console.error('SAVE/LOAD CONTINUITY NOT MET');process.exitCode=1}
  await reload.context.close();await uninterrupted.context.close();
 }catch(e){console.error(e);process.exitCode=1}
-finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
+finally{try{if(browser)await browser.close()}finally{server.closeAllConnections?.();server.closeIdleConnections?.();if(server.listening)await new Promise(r=>server.close(r))}}
