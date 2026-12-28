@@ -145,13 +145,19 @@ for(const cy of [9,10]){hutCells.add('8,'+cy);hutCells.add('11,'+cy)}
 const hutFixture=pathFixture(hutCells);
 const hutPath=hutFixture.find(380,580,380,380);
 if(!hutPath.length)throw new Error('hut doorway: interior target was not reachable');
-let hx=380,hy=580;
+let hx=380,hy=580,passesDoor=false;
 for(const point of hutPath){
   if(!hutFixture.lineClear(hx,hy,point.x,point.y))
     throw new Error('hut doorway: route crossed a wall');
+  // The smoothed path may skip the doorway cell as a waypoint. Verify the
+  // actual segment crosses the wall's doorway column at its centreline.
+  if((hy-460)*(point.y-460)<=0&&hy!==point.y){
+    const u=(460-hy)/(point.y-hy),crossX=hx+(point.x-hx)*u;
+    if(Math.floor(crossX/CELL)===9)passesDoor=true;
+  }
   hx=point.x;hy=point.y;
 }
-if(!hutPath.some(p=>Math.floor(p.x/CELL)===9&&Math.floor(p.y/CELL)===11))
+if(!passesDoor)
   throw new Error('hut doorway: route did not pass through the south entrance');
 checks++;
 
