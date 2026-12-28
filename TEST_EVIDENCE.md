@@ -974,3 +974,21 @@ Deterministic source harness, using the exact extracted `walkTo` and `separatePe
 - Both embedded JavaScript blocks compile. Source audit confirms one post-movement separation pass, depleted-rock collision filtering, optional fixture input, and the live position snapshot hook.
 
 Verification boundary: this deterministic harness validates movement/separation logic in controlled open terrain; it is not a full browser run or live Muse verification and does not exercise actual A* obstacle detours. Muse must capture `window.__movementSnapshot()` at start and after +7 days (preferably +8 days), inspect every NPC position, minGap/overlaps, and repeat crossing routes around real pond/tree/rock/hut obstacles. Also inspect #0563 workforce approach deadlock and identify what #0564 contains before claiming those issues resolved.
+
+
+## BUILD #0567 — renewable seedlings and permanent strategic resource nodes
+
+Parent HEAD: d9dedcf21ed68f993d29c15b64c11b9c2db9c1a1
+Code and evidence are included in this build commit.
+
+Implementation:
+- Every felled tree yields exactly 3 Wood + 1 Sapling across all four callers; removed the old 40% random drop and duplicate awards.
+- NPCs plant seedlings only on valid ground away from water, trees, rocks/boulders, bushes, huts, and map edges. Seedlings grow deterministically from size 0.18 to 0.68 over 30 in-game days; growth is capped and persisted with the tree object.
+- Added 24 seeded major boulders. Each permanently yields +2 Stone per gather and never depletes; ordinary small outcrops retain their existing finite 30-day cycle.
+- Removed the three-unit ore-tile exhaustion cap. First extraction establishes a persistent mine at that deposit. Level 1 yields 1 ore per 120 work-minutes; level 2 yields 2 ore per 60 minutes; level 3 yields 3 ore per 40 minutes. The deposit remains inexhaustible.
+- Mine upgrades trigger at 10 extracted ore (level 1→2) and 30 (level 2→3), if the miner has resources: level 2 costs 8 Wood + 4 Stone; level 3 costs 12 Wood + 8 Stone. Inventory is spent before stockpile. Mine structures and levels render visibly and persist in save/load. Save schema v6.
+- Added helper hooks for planting, seedling growth, mine creation, upgrade, and extraction.
+
+Verification boundary: both embedded scripts compile and source audit confirms the resource caps, save/load, and all tree-felling call sites. Deterministic helper fixtures are still required before marking tests passed; no live browser, Pages deployment, or Muse acceptance is claimed.
+
+Muse: verify a fresh seed's large boulders; repeatedly gather one beyond three harvests and confirm it never disappears; mine one ore tile beyond 30 units, upgrade twice and confirm the same deposit remains; fell trees through normal and hut paths for exactly 3 Wood + 1 Sapling; plant on valid/invalid ground; advance 30 days to maturity; save/reload during seedling growth and mine upgrade.

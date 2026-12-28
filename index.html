@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0566</div>
+<div id="buildNumber">BUILD #0567</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0566 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0567 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -209,7 +209,7 @@ function roadTier(x,y){const w=wearAt(x,y);
  return w>=6?'cobble road':w>=3?'dirt road':w>=1?'trail':'wild'}
 window.__roadTier=roadTier;
 let board={x:1160,y:650,posts:[]};
-let trees=[],rocks=[],bushes=[],flowers=[],grass=[],patches=[],campfires=[{x:1080,y:770,burning:true,until:12*60,by:"Founders"}],beds=[],stockpile={Wood:0,Berries:0,Bread:0,Wheat:0,Seeds:0,'Copper ore':0,'Tin ore':0,'Iron ore':0,Coal:0,Copper:0,Tin:0,Bronze:0,Iron:0,Charcoal:0},puddles=[],hut=null,extraHuts=[],chronicle=[],crops=[],animals=[],furnaces=[],minedOre={},pond={x:1530,y:440,rx:245,ry:155};
+let trees=[],rocks=[],bushes=[],mines=[],flowers=[],grass=[],patches=[],campfires=[{x:1080,y:770,burning:true,until:12*60,by:"Founders"}],beds=[],stockpile={Wood:0,Berries:0,Bread:0,Wheat:0,Seeds:0,'Copper ore':0,'Tin ore':0,'Iron ore':0,Coal:0,Copper:0,Tin:0,Bronze:0,Iron:0,Charcoal:0},puddles=[],hut=null,extraHuts=[],chronicle=[],crops=[],animals=[],furnaces=[],minedOre={},pond={x:1530,y:440,rx:245,ry:155};
 const MALE=['Thomas','James','John','Peter','David','Michael','Robert','William','Henry','George'];
 const FEMALE=['Eliza','Mary','Anna','Sarah','Emma','Laura','Kate','Nina','Clara','Rosa'];
 const LAST=['Stone','River','Wolf','Oak','Fern','Clay','Hawk','Bear','Elm','Fox','Ash','Brook','Field','Hill','Lake','Marsh','North','Pine','Reed','Vale'];
@@ -539,14 +539,18 @@ const SMELT_RECIPES={
  charcoal:{ore:{},chargeWood:2,hours:2,output:'Charcoal',needsHot:false}};
 const ORE_NAMES={copper:'Copper ore',tin:'Tin ore',iron:'Iron ore',coal:'Coal',gold:'Gold chunk',silver:'Silver chunk'};
 const oreTileCache={};
+function mineKey(tile){return tile.x+','+tile.y}
+function ensureMine(tile,kind){const key=mineKey(tile);let m=mines.find(q=>q.key===key);if(!m){m={key,tileX:tile.x,tileY:tile.y,x:tile.x*32+16,y:tile.y*32+16,kind,level:1,extracted:0,upgrades:0};mines.push(m)}return m}
+function upgradeMine(m,p){if(!m||!p||m.level>=3)return false;const cost=m.level===1?{Wood:8,Stone:4}:{Wood:12,Stone:8},inv=p.inventory||(p.inventory={});for(const k of Object.keys(cost))if((inv[k]||0)+(stockpile[k]||0)<cost[k])return false;for(const k of Object.keys(cost)){let need=cost[k],take=Math.min(inv[k]||0,need);inv[k]=(inv[k]||0)-take;need-=take;if(!inv[k])delete inv[k];if(need)stockpile[k]-=need}m.level++;m.upgrades=(m.upgrades||0)+1;chronicleEvent('Mine upgraded to level '+m.level+' ('+m.kind+') at '+placeName(m.x,m.y));p.memories.push('Upgraded the '+m.kind+' mine to level '+m.level+'. The deposit remains intact.');return true}
+function extractOre(p,tile,kind){if(!p||!tile||!kind||!ORE_NAMES[kind])return 0;const m=ensureMine(tile,kind),yieldCount=m.level;p.inventory=p.inventory||(Object.create(null));p.inventory[ORE_NAMES[kind]]=(p.inventory[ORE_NAMES[kind]]||0)+yieldCount;m.extracted=(m.extracted||0)+yieldCount;if((m.level===1&&m.extracted>=10)||(m.level===2&&m.extracted>=30))upgradeMine(m,p);minedOre[m.key]=m.extracted;return yieldCount}
+window.__ensureMine=ensureMine;window.__upgradeMine=upgradeMine;window.__extractOre=extractOre;
 function nearestOreTile(kind,cx,cy){
  const hit=oreTileCache[kind];
- if(hit&&(minedOre[hit.x+','+hit.y]||0)<3)return hit;
+ if(hit&&oreAtTile(hit.x,hit.y)===kind)return hit;
  for(let r=0;r<=90;r++)
   for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
    if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
    const x=Math.round(cx)+dx,y=Math.round(cy)+dy;
-   if((minedOre[x+','+y]||0)>=3)continue;
    if(oreAtTile(x,y)===kind){oreTileCache[kind]={x,y};return oreTileCache[kind]}}
  return null}
 function furnaceTick(mins){
@@ -580,11 +584,18 @@ function fellTree(p,tr){
  trees=trees.filter(t=>t!==tr);blockedGrid=null;
  p.inventory=p.inventory||{};
  p.inventory.Wood=(p.inventory.Wood||0)+3;
+ p.inventory.Sapling=(p.inventory.Sapling||0)+1;
  return true;
 }
 window.__fellTree=fellTree;
 // Berry bushes provide three harvests per growth cycle. The third
 // harvest removes the shrub for three in-game days before it regrows.
+function plantSapling(p){
+ if(!p||!p.inventory||!(p.inventory.Sapling>0))return false;
+ const offsets=[[70,0],[0,70],[-70,0],[0,-70],[95,45],[-95,45],[95,-45],[-95,-45],[130,0],[0,130],[-130,0],[0,-130]];
+ for(const [dx,dy] of offsets){const x=p.x+dx,y=p.y+dy;if(x<55||y<55||x>WORLD.w-55||y>WORLD.h-55)continue;if(Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.3)continue;if(trees.some(t=>Math.hypot(t.x-x,t.y-y)<58))continue;if(rocks.some(r=>!r.depleted&&Math.hypot(r.x-x,r.y-y)<r.s+28))continue;if(bushes.some(b=>!b.depleted&&Math.hypot(b.x-x,b.y-y)<28))continue;if([hut,...extraHuts].some(h=>h&&Math.hypot(h.x-x,h.y-y)<105))continue;p.inventory.Sapling--;if(!p.inventory.Sapling)delete p.inventory.Sapling;trees.push({x,y,s:0.18,h:0.5,sapling:true,plantedAt:totalGameMins});blockedGrid=null;p.memories.push('Planted a sapling at '+placeName(x,y));return true}return false}
+function growSaplings(mins){for(const t of trees)if(t.sapling){t.s=Math.min(0.68,t.s+mins/(30*1440)*0.5);if(t.s>=0.68){t.sapling=false;t.s=0.68;blockedGrid=null}}}
+window.__plantSapling=plantSapling;window.__growSaplings=growSaplings;
 function consumeBush(b){
  if(!b||b.depleted||!b.berries)return false;
  b.berries=false;b.harvests=(b.harvests||0)+1;
@@ -596,7 +607,7 @@ function consumeBush(b){
 // thirty in-game days. All gathering paths share this depletion gate.
 function gatherRock(p,r){
  if(!p||!r||r.depleted||!rocks.includes(r))return false;
- r.depleted=true;r.regrowAt=totalGameMins+30*1440;blockedGrid=null;
+ if(!r.infinite){r.depleted=true;r.regrowAt=totalGameMins+30*1440;blockedGrid=null}
  p.inventory=p.inventory||{};
  p.inventory.Stone=(p.inventory.Stone||0)+2;
  return true;
@@ -702,12 +713,10 @@ function industryAct(p,mins){
     walkTo(p,{x:tx,y:ty},mins);return true}
    p.action='Mining '+kind+' ore';
    p.thought='Chipping the '+kind+' out of the rock with my stone axe.';
+   const mine=ensureMine(tile,kind);
    p.mineProgress=(p.mineProgress||0)+mins;
-   if(p.mineProgress>=120){p.mineProgress=0;
-    const key=tile.x+','+tile.y;
-    minedOre[key]=(minedOre[key]||0)+1;
-    if(minedOre[key]>=3)delete oreTileCache[kind];
-    inv[ORE_NAMES[kind]]=(inv[ORE_NAMES[kind]]||0)+1;
+   if(p.mineProgress>=120/Math.max(1,mine.level||1)){p.mineProgress=0;
+    extractOre(p,tile,kind);
     if(!p.known.ore){p.known.ore={x:tx,y:ty,source:'discovered myself'};
      p.discoveries.push('Ore: coloured rock can be mined and melted in a hot fire');
      p.speech='This rock has '+kind+' in it!'}
@@ -1402,11 +1411,13 @@ function bathroomTick(mins){
    p.bladder=10}}}
 function inStartClearing(x,y,radius){return Math.hypot(x-1100,y-770)<radius}
 function generate(){
- rand=rngFactory(seed);trees=[];rocks=[];bushes=[];flowers=[];grass=[];patches=[];
+ rand=rngFactory(seed);trees=[];rocks=[];bushes=[];mines=[];flowers=[];grass=[];patches=[];
  // Broad decorative ground patches removed; terrain uses fine seeded texture instead.
  for(let i=0;i<800;i++){const x=rand()*WORLD.w,y=rand()*WORLD.h;if(!inStartClearing(x,y,630))grass.push({x,y,r:2+rand()*5,a:rand()*6.28})}
  for(let i=0;i<330;i++){let x=rand()*WORLD.w,y=rand()*WORLD.h;if(inStartClearing(x,y,680)||Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.35)continue;trees.push({x,y,s:.68+rand()*.8,h:rand()})}
  for(let i=0;i<150;i++){let x=rand()*WORLD.w,y=rand()*WORLD.h;if(inStartClearing(x,y,660)||Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.2)continue;rocks.push({x,y,s:7+rand()*17,r:rand()})}
+ // Major boulders are permanent strategic stone deposits.
+ let majorMade=0,majorAttempts=0;while(majorMade<24&&majorAttempts<240){majorAttempts++;let x=rand()*WORLD.w,y=rand()*WORLD.h;if(inStartClearing(x,y,700)||Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.25)continue;rocks.push({x,y,s:27+rand()*11,r:rand(),major:true,infinite:true});majorMade++}
  for(let i=0;i<240;i++){let x=rand()*WORLD.w,y=rand()*WORLD.h;if(inStartClearing(x,y,660)||Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.15)continue;bushes.push({x,y,s:9+rand()*12,berries:rand()<0.5})}
  for(let i=0;i<500;i++){const x=rand()*WORLD.w,y=rand()*WORLD.h;if(!inStartClearing(x,y,630))flowers.push({x,y,c:['#f4df8a','#f5f1e7','#e9a6bd','#b8c9f1'][Math.floor(rand()*4)]})}
 }
@@ -1447,6 +1458,7 @@ function drawTree(t){
    ctx.arc(x+((i*29)%24-12)*s,y+(-18-(i*17)%20)*s,2.2*s,0,7);ctx.fill()}}
 }
 
+function drawMine(m){const x=m.x,y=m.y,level=m.level||1;ellipse(x,y+9,28,10,'#285c35aa');ctx.fillStyle='#49351f';ctx.fillRect(x-14,y-3,28,14);ctx.fillStyle='#785334';ctx.fillRect(x-18,y-22,5,28);ctx.fillRect(x+13,y-22,5,28);ctx.strokeStyle='#b28a55';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x-19,y-20);ctx.lineTo(x,y-32);ctx.lineTo(x+19,y-20);ctx.stroke();ctx.fillStyle='#f0d18b';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillText('M'+level,x,y+5)}
 function drawRock(r){
  let x=r.x,y=r.y,s=r.s;ellipse(x+2,y+5,s*1.1,s*.48,'#285c35aa');
  ctx.beginPath();ctx.moveTo(x-s,y+2);ctx.lineTo(x-s*.72,y-s*.55);ctx.lineTo(x-s*.12,y-s*.9);ctx.lineTo(x+s*.7,y-s*.48);ctx.lineTo(x+s,y+2);ctx.closePath();ctx.fillStyle='#89958a';ctx.fill();ctx.strokeStyle='#68776c';ctx.lineWidth=2;ctx.stroke();
@@ -1784,12 +1796,13 @@ function draw(){
  // little ground tufts
  for(const g of grass){ctx.save();ctx.translate(g.x,g.y);ctx.rotate(g.a);ctx.strokeStyle='#3f873f88';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-g.r,2);ctx.quadraticCurveTo(-g.r*.3,-g.r,g.r*.2,-g.r*.8);ctx.moveTo(0,3);ctx.quadraticCurveTo(g.r*.5,-g.r*.8,g.r,0);ctx.stroke();ctx.restore()}
  // stones, shrubs, trees sorted by depth
- const items=[...rocks.filter(o=>!o.depleted).map(o=>({y:o.y,kind:'rock',o})),...bushes.filter(o=>!o.depleted).map(o=>({y:o.y,kind:'bush',o})),...trees.map(o=>({y:o.y,kind:'tree',o}))].sort((a,b)=>a.y-b.y);
+ const items=[...rocks.filter(o=>!o.depleted).map(o=>({y:o.y,kind:'rock',o})),...mines.map(o=>({y:o.y,kind:'mine',o})),...bushes.filter(o=>!o.depleted).map(o=>({y:o.y,kind:'bush',o})),...trees.map(o=>({y:o.y,kind:'tree',o}))].sort((a,b)=>a.y-b.y);
  for(const it of items){
   const shake=resourceActionShake(it,performance.now());
   const ox=shake?shake.x:0,oy=shake?shake.y:0;
   if(it.kind==='tree')drawTree(ox||oy?{...it.o,x:it.o.x+ox,y:it.o.y+oy}:it.o);
   else if(it.kind==='rock')drawRock(ox||oy?{...it.o,x:it.o.x+ox,y:it.o.y+oy}:it.o);
+  else if(it.kind==='mine')drawMine(it.o);
   else{const b=it.o,bx=b.x+ox,by=b.y+oy;
    ellipse(bx,by+3,b.s*1.2,b.s*.55,'#285b35aa');ellipse(bx,by,b.s,b.s*.72,'#397d42');ellipse(bx-b.s*.5,by-2,b.s*.62,b.s*.58,'#478e49');
    if(b.berries){ctx.fillStyle='#d33';for(let i=0;i<6;i++){ctx.beginPath();ctx.arc(bx-8+i*3.2,by-4+(i%2)*7,2.6,0,7);ctx.fill()}}}}
@@ -3202,8 +3215,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
     if(tr){p.action='Chopping wood for the hut';
      p.thought='I need more wood for the next piece of the hut.';
      if(walkTo(p,{x:tr.x-35,y:tr.y},mins)){
-      if(fellTree(p,tr)&&Math.random()<0.4)
-       p.inventory.Sapling=(p.inventory.Sapling||0)+1}
+      fellTree(p,tr)}
      continue}}
    if(totalGameMins>=30*1440&&p.age>=18&&p.inventory['Stone axe']&&hut&&hut.stage>=3&&
     people.filter(q=>!q.dead).length>=6&&
@@ -3233,8 +3245,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
      Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
     if(tr2){p.action='Chopping wood for our hut';
      if(walkTo(p,{x:tr2.x-35,y:tr2.y},mins)){
-      if(fellTree(p,tr2)&&Math.random()<0.4)
-       p.inventory.Sapling=(p.inventory.Sapling||0)+1}
+      fellTree(p,tr2)}
      continue}}
    if(p.age>=13){
     const wolf=animals.find(a=>a.kind==='wolf'&&a.hp>0&&
@@ -3346,11 +3357,9 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
    if(p.ideas.find(i=>i.id==='harvest-wood')&&p.age>=13){
     if((p.inventory.Sapling||0)>0){
      p.action='Planting a sapling';
-     p.thought='Planting this sapling so new trees grow and we do not run out.';
-     p.inventory.Sapling--;if(!p.inventory.Sapling)delete p.inventory.Sapling;
-     trees.push({x:p.x+40,y:p.y+30,s:0.18,h:Math.random(),sapling:true});
-     blockedGrid=null;
-     p.memories.push('Planted a sapling');refreshTabs(p);continue}
+     p.thought='Finding good ground to plant a seedling so another tree can grow.';
+     if(plantSapling(p)){p.speech='A new tree is planted. It will take time to grow.';refreshTabs(p)}
+     continue}
     if((p.inventory.Wood||0)<6){
      const n=nearestObj(p,'tree');
      if(n&&!n.t.sapling){
@@ -3361,14 +3370,10 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
       p.thought='Hitting the tree... it is starting to give.';
       if(p.chopTimer>=12){p.chopTimer=0;
        if(fellTree(p,n.t)){
-        const dropped=Math.random()<0.4;
-        if(dropped)p.inventory.Sapling=(p.inventory.Sapling||0)+1;
-        p.action='Collected 3 wood';
-        p.speech=dropped?'The tree fell. Got 3 wood, and a sapling dropped!':
-         'The tree fell. Got 3 wood.';
-        p.thought='Wood from the tree. '+(dropped?'And a sapling to plant.':'');
-        p.memories.push('Chopped a tree and collected 3 wood'+
-         (dropped?', and a sapling dropped':''));
+        p.action='Collected 3 wood and 1 sapling';
+        p.speech='The tree fell. Got 3 wood and a sapling to plant!';
+        p.thought='Wood for now, and a seedling to grow another tree.';
+        p.memories.push('Chopped a tree and collected 3 wood and 1 sapling');
         refreshTabs(p)}}
       continue}}}
    if(p.ideas.find(i=>i.id==='store-food')&&(p.inventory.Berries||0)<((p.childIds||[]).length?10:6)){
@@ -5354,8 +5359,7 @@ function familyTick(mins){prof('diseaseTick',()=>diseaseTick(mins));
  campfires=campfires.filter(f=>{if(f.burning&&totalGameMins>f.until)f.burning=false;
   return totalGameMins<f.until+7*1440});
  if(campfires.length>1)campfires=[campfires[0]];
- for(const t of trees)if(t.sapling){t.s+=mins/(30*1440)*0.5;
-  if(t.s>=0.68){t.sapling=false;blockedGrid=null}}
+ growSaplings(mins)
  for(const p of[...people]){
   if(p.dead)continue;
   ensureSocial(p);
@@ -6359,7 +6363,7 @@ function weatherTick(){
 }
 const SAVE_KEY='npc-behavior-v2-save';
 let skipping=false;
-const SAVE_SCHEMA=5; // v5 persists government treasury and its auditable coin ledger
+const SAVE_SCHEMA=6; // v6 persists permanent boulders, mine structures/upgrades, and tree seedlings
 // Quota-safe save (BUILD #0553): the old order wrote the backup
 // BEFORE the main save inside one try/catch, so once backup+main
 // exceeded the localStorage quota (~5MB; a year-old world was
@@ -6389,7 +6393,7 @@ function buildSaveString(level){
  weather,campfires,beds,stockpile,hut,extraHuts,merchantShop,governmentTreasury,settlements:window.__settlements||[],
  chronicle:chronicle.slice(level===0?-300:level===1?-150:-80),crops,animals,furnaces,minedOre,
  board:{...board,posts:(board.posts||[]).slice(level===0?-50:level===1?-25:-10)},
- trees,rocks,eventQueue,eventSeq,
+ trees,rocks,mines,eventQueue,eventSeq,
  pathWear:level===2?{}:Object.fromEntries(Object.entries(pathWear)
   .filter(e=>e[1]>=(level===0?0.7:1.5)).sort((a,b)=>b[1]-a[1])
   .slice(0,level===0?2000:500)),
@@ -6474,6 +6478,7 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  if(s.crops)crops=s.crops;
  if(s.animals)animals=s.animals;
  if(s.furnaces)furnaces=s.furnaces;
+ if(s.mines)mines=Array.isArray(s.mines)?s.mines:[];
  if(s.minedOre)minedOre=s.minedOre;
  if(Array.isArray(s.executedEvents))
   executedEvents=new Set(s.executedEvents.filter(
@@ -6583,7 +6588,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=566;
+const MY_BUILD=567;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
