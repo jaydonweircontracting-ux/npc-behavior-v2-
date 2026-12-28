@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0572</div>
+<div id="buildNumber">BUILD #0573</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0572 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0573 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3606,10 +3606,10 @@ function conversationRecall(a,b,ra,rb,say){
  const x=ra.lastExchange,y=rb.lastExchange;
  if(!x||!y||!x.topic||!x.otherLine||!y.otherLine||
   totalGameMins<x.at||totalGameMins-x.at>3*1440||
-  (ra.conversations||0)%3!==1)return null;
+  (ra.conversations||0)<2||(ra.conversations||0)%3!==2)return null;
  const firstA=a.name.split(' ')[0],firstB=b.name.split(' ')[0];
- say(a,firstB+', last time you said “'+x.otherLine+'” I kept thinking about it.');
- say(b,'I remember. You told me “'+y.otherLine+'”. I have been thinking about that too.');
+ say(a,firstB+', last time you said: “'+x.otherLine+'” I kept thinking about it.');
+ say(b,'I remember. You told me: “'+y.otherLine+'” I have been thinking about that too.');
  say(a,'Has anything changed your mind since then, '+firstB+'?');
  const response=b.traits.curiosity>=7?'I have noticed a little more since we spoke. I am still working it out.':
   b.traits.kindness>=7?'I am glad you remembered. It means something that you listened.':
@@ -6630,7 +6630,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=572;
+const MY_BUILD=573;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}

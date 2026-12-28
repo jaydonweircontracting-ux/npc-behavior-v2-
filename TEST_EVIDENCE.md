@@ -1075,3 +1075,22 @@ Implementation:
 - Relationship data already persists through existing save/load; save schema advanced to v8.
 
 Verification: both embedded JavaScript blocks compile; source audit confirms reciprocal actual-line storage, three-conversation cadence, three-day expiry, planner integration, transcript logging, and relationship save serialization. Deterministic callback and save/load fixtures still to run. No live browser/Muse acceptance claimed.
+
+
+## BUILD #0573 — conversation callback cadence and transcript polish
+
+Parent HEAD: 4b12e026f87fe58a920c0a1fc1e86a9880e82d0c
+
+- Corrected continuity cadence: callback is eligible on conversation 3, then every third conversation thereafter (3, 6, 9...), not immediately on conversation 2.
+- Polished quote punctuation while preserving exact previously recorded statements.
+- No other conversation behavior changed.
+
+Deterministic fixture verification against #0573:
+- Reciprocal memory: PASS — each participant stores their own last line and the other person's last actually spoken line, topic, timestamp and interruption flag.
+- Recall: PASS — generated follow-up quotes both recorded lines exactly and asks a new question; response selection follows the listener's traits.
+- Cadence: PASS — rejected after 1 completed conversation; eligible after 2 (third conversation); next eligible after 5 (sixth conversation).
+- Expiry: PASS — no callback after three in-game days.
+- Save/load: PASS — JSON round-trip preserves both relationship records and their lastExchange fields.
+- Both embedded JavaScript blocks compile; save schema v8 and conversation log recall flag verified.
+
+Still requires live transcript verification. No Pages deployment or Muse acceptance claimed.
