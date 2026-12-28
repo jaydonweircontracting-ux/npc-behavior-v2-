@@ -98,6 +98,7 @@ const requiredMarkers = [
   // Path endpoints must never fall back to a blocked cell after bounded search.
   'if(!start||!goal)return[]; // no route may start/end in a blocked cell',
   'traversal.dynamicReplan&&traversal.stuckRecovery&&',
+  'if(riverBankSeed!==seed){riverBankCandidates=null;riverBankSeed=seed}',
   ' return null}\nfunction findPath('
 ];
 
