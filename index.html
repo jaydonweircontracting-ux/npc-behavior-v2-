@@ -3002,8 +3002,7 @@ window.__townWorldAudit=function(seedList){
     totalGameMins+=5;walkTo(originActor,tp,5);
     let inserted=null;
     const wp=originActor.path&&originActor.path[0];
-    if(wp&&Math.hypot(wp.x-originActor.x,wp.y-originActor.y)>220&&
-       Math.hypot(wp.x-tp.x,wp.y-tp.y)>220){
+    if(wp&&Math.hypot(wp.x-originActor.x,wp.y-originActor.y)>220){
      const ox=(originActor.x+wp.x)/2,oy=(originActor.y+wp.y)/2;
      inserted={x:ox,y:oy,s:1.5,h:0.5,movementAudit:true};
      trees.push(inserted);blockedGrid=null;pathCache.clear();
