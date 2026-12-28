@@ -2241,3 +2241,27 @@ Verification:
 - Runtime and evidence re-fetched from `main`; build identity and menu label both #0650.
 
 Limits: deterministic extracted-function fixtures and source-contract checks, not live browser save/reload integration. Muse must verify actual hut entry/exit, sleeping and save/reload across death, including legacy saves and multiple huts. No CI/Muse acceptance claimed.
+
+
+## BUILD #0651 — partner references reconciled on death, lineage/history retained
+
+Initial main HEAD: `1b6dff7fe0091221c2d9d1858f64d72a4df0181e`. Runtime commits: `149c335a5f3acc727ed04f24090cb7c7b083f67f` and `de7d6f350837ca88f7010f5d854ef93240058785`. Build/menu sync: `c20f42d83b61c4d1937bec3a9e0031c1c2948b92`. Runtime blob SHA: `d8ea12f6eb7f2f70e4ffccd8289705fa9136caf5`.
+
+Confirmed defect: death marked an NPC dead but left their `partnerId` and the survivor's reciprocal `partnerId` intact. The survivor therefore remained marked partnered in core state; this affected relationship eligibility and happiness/household state even where some systems separately checked `dead`.
+
+Fix:
+- After family death notification, reconcile the deceased's current partner link and clear the surviving partner's pointer only if it still points to the deceased.
+- Persist a `partnerHistory` record on both people with the deceased's stable ID and death event identity; retain survivor grief memory.
+- Repair one-sided legacy links where the survivor points to a deceased NPC but the deceased has no current partner pointer.
+- Run reconciliation at the live death boundary and after all saved death records have been restored on load.
+- Never use `formerPartnerId` as a live relationship fallback; a later death of an ex-partner cannot terminate a current remarriage.
+- Preserve `parentIds`, `childIds`, name-keyed relationship memories and all lineage links for multi-generation history/kinship.
+- Existing save serialization spreads each person record, so the new partner history persists without a separate schema migration.
+
+Verification:
+- 10/10 source-contract checks passed.
+- 8 executable helper assertions passed: reciprocal cleanup; both-side history; survivor grief memory; repeated reconciliation idempotence; legacy one-sided pointer repair; former-partner safety; current remarriage untouched; parent/child lineage retained.
+- 3 additional JSON round-trip assertions passed: history and cleared pointer survive serialization/reload, multi-generation lineage remains, and no living NPC retains a partner pointer to a dead NPC.
+- Build header, menu and `MY_BUILD` re-fetched from `main` and all read #0651.
+
+Limits: extracted helper fixtures and source-contract checks, not a live browser simulation or user-save integration test. Muse must verify actual relationship eligibility, happiness, social pairing, marriage history, multi-generation family/kinship and repeated reloads. No CI/Muse acceptance claimed.
