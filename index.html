@@ -690,11 +690,12 @@ function industryAct(p,mins){
   p.thought='Ore stored by the furnace, ready to smelt.';return true}
  if(!f){ // build the first furnace from 6 stone
   if((inv.Stone||0)<6){
-   const rk=rocks.filter(r=>!r.depleted).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
-   if(!rk)return false;
+   const rockTarget=nearestObj(p,'rock');
+   if(!rockTarget)return false;
+   const rk=rockTarget.t.o;
    p.action='Gathering stone for a furnace';
    p.thought='The coloured rock in the ground might melt in a very hot fire. I need a stone furnace.';
-   if(walkTo(p,{x:rk.x-40,y:rk.y},mins)||Math.hypot(p.x-rk.x,p.y-rk.y)<70)
+   if(walkTo(p,rockTarget.tp,mins)||Math.hypot(p.x-rk.x,p.y-rk.y)<70)
     gatherRock(p,rk);
    return true}
   const spot=drySpot(hut.x+190,hut.y+110);
@@ -2562,15 +2563,21 @@ function objsOf(k){
  return[]}
 function targetPoint(p,t){
  if(t.pond){const a=Math.atan2(p.y-pond.y,p.x-pond.x),shore=1.12;return{x:pond.x+Math.cos(a)*pond.rx*shore,y:pond.y+Math.sin(a)*pond.ry*shore}}
- const clearance=(t.s||1)<3?28*(t.s||1)+24:(t.s||10)+22;
- let a=Math.atan2(p.y-t.y,p.x-t.x);
- for(let i=0;i<8;i++){const aa=a+i*Math.PI/4;
-  const pt={x:t.x+Math.cos(aa)*clearance,y:t.y+Math.sin(aa)*clearance};
-  if(typeof blockedAt!=='function'||!blockedAt(pt.x,pt.y))return pt}
- return{x:t.x+Math.cos(a)*clearance,y:t.y+Math.sin(a)*clearance}}
+ const radius=t.k==='rock'&&t.o?Math.max(36,(t.o.s||10)+16):36;
+ const a=Math.atan2(p.y-t.y,p.x-t.x);
+ for(let i=0;i<24;i++){const aa=a+i*Math.PI/12;
+  const pt={x:t.x+Math.cos(aa)*radius,y:t.y+Math.sin(aa)*radius};
+  const biome=biomeAt(pt.x,pt.y);
+  if(biome!=='water'&&biome!=='mountain'&&
+     (typeof blockedAt!=='function'||!blockedAt(pt.x,pt.y)))return pt}
+ return null}
 function nearestObj(p,k){let best=null,bd=1e9;
  for(const t of objsOf(k)){if(!t.pond&&Math.hypot((t.x-pond.x)/pond.rx,(t.y-pond.y)/pond.ry)<1.1)continue;
-  if(!t.pond){const tb=biomeAt(t.x,t.y);if(tb==='water'||tb==='mountain')continue}const tp=targetPoint(p,t);const d=Math.hypot(tp.x-p.x,tp.y-p.y);if(d<bd){bd=d;best={t,tp,d}}}
+  if(!t.pond){const tb=biomeAt(t.x,t.y);if(tb==='water'||tb==='mountain')continue}
+  const tp=targetPoint(p,t);if(!tp)continue;
+  // Do not repeatedly select a rock whose approach has no route.
+  if(k==='rock'&&!findPath(p.x,p.y,tp.x,tp.y).length)continue;
+  const d=Math.hypot(tp.x-p.x,tp.y-p.y);if(d<bd){bd=d;best={t,tp,d}}}
  return best}
 function waterCollision(p){
  const dx=(p.x-pond.x)/pond.rx,dy=(p.y-pond.y)/pond.ry,d=Math.hypot(dx,dy);
@@ -3413,9 +3420,9 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
      p.inventory['Stone axe']=1;p.action='Crafting a stone axe';
      p.speech='Made my stone axe.';p.memories.push('Crafted a stone axe');continue}
     if(!(p.inventory.Stone||0)){
-     const rk=rocks.filter(r=>!r.depleted).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
-     if(rk){p.action='Walking to gather stone';
-      if(walkTo(p,{x:rk.x-40,y:rk.y},mins)||Math.hypot(p.x-rk.x,p.y-rk.y)<70){
+     const rockTarget=nearestObj(p,'rock');
+     if(rockTarget){const rk=rockTarget.t.o;p.action='Walking to gather stone';
+      if(walkTo(p,rockTarget.tp,mins)||Math.hypot(p.x-rk.x,p.y-rk.y)<70){
        gatherRock(p,rk);
        p.action='Gathering stone';p.thought='These sharp stones will do.'}
       continue}}}
