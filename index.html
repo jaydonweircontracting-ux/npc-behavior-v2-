@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0692</div>
+<div id="buildNumber">BUILD #0693</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0692 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0693 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -2594,18 +2594,19 @@ function draw(){
    ctx.fillRect(0,0,canvas.width,canvas.height)}
   if(season==='Summer'){ctx.fillStyle='rgba(255,220,120,0.07)';
    ctx.fillRect(0,0,canvas.width,canvas.height)}}
- weather.intensity=((weather.intensity??0)+
+ weatherVisualIntensity+=
   (((weather.kind==='Rain'||weather.kind==='Thunderstorm'||
      weather.kind==='Snow'||weather.kind==='Snowstorm')?1:0)-
-   (weather.intensity??0))*0.02);
- if((weather.kind==='Rain'||weather.kind==='Thunderstorm')&&weather.intensity>0.03){
+   weatherVisualIntensity)*0.02;
+ const weatherIntensity=weatherVisualIntensity;
+ if((weather.kind==='Rain'||weather.kind==='Thunderstorm')&&weatherIntensity>0.03){
   ctx.strokeStyle='rgba(160,190,255,0.5)';ctx.lineWidth=1;ctx.beginPath();
-  for(let i=0;i<Math.round(90*weather.intensity);i++){const x=((i*97+performance.now()/6-camera.x*camera.zoom)%canvas.width+canvas.width)%canvas.width,
+  for(let i=0;i<Math.round(90*weatherIntensity);i++){const x=((i*97+performance.now()/6-camera.x*camera.zoom)%canvas.width+canvas.width)%canvas.width,
    y=((i*61+performance.now()/3-camera.y*camera.zoom)%canvas.height+canvas.height)%canvas.height;
    ctx.moveTo(x,y);ctx.lineTo(x-3,y+12)}ctx.stroke()}
- if((weather.kind==='Snow'||weather.kind==='Snowstorm')&&weather.intensity>0.03){
+ if((weather.kind==='Snow'||weather.kind==='Snowstorm')&&weatherIntensity>0.03){
   ctx.fillStyle='rgba(255,255,255,0.85)';
-  for(let i=0;i<Math.round(110*weather.intensity);i++){const x=((i*89+Math.sin(performance.now()/900+i)*20-camera.x*camera.zoom)%canvas.width+canvas.width)%canvas.width,
+  for(let i=0;i<Math.round(110*weatherIntensity);i++){const x=((i*89+Math.sin(performance.now()/900+i)*20-camera.x*camera.zoom)%canvas.width+canvas.width)%canvas.width,
    y=((i*53+performance.now()/14-camera.y*camera.zoom)%canvas.height+canvas.height)%canvas.height;
    ctx.beginPath();ctx.arc(x,y,2,0,7);ctx.fill()}}
  if(weather.kind==='Fog'){ctx.fillStyle='rgba(210,220,215,0.35)';
@@ -6380,6 +6381,8 @@ function familyTick(mins){prof('diseaseTick',()=>diseaseTick(mins));
 }
 // ---------- save / load ----------
 let weather={kind:'Clear',temp:16,snow:0,wind:2,day:-1,wet:0};
+// Render-only weather fade must never mutate authoritative saved simulation state.
+let weatherVisualIntensity=0;
 function drySpot(x,y){ // legacy bed placement; building placement uses settlementBuildSpot
  if(Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.35)
   return{x:pond.x-pond.rx-140,y:pond.y+80};
@@ -7627,8 +7630,8 @@ function buildSaveString(level){
  board:{...board,posts:(board.posts||[]).slice(level===0?-50:level===1?-25:-10)},
  trees,rocks,mines,eventQueue,eventSeq,
  pathWear:level===2?{}:Object.fromEntries(Object.entries(pathWear)
-  .filter(e=>e[1]>=(level===0?0.7:1.5)).sort((a,b)=>b[1]-a[1])
-  .slice(0,level===0?2000:500)),
+  .filter(e=>e[1]>(level===0?0:1.5)).sort((a,b)=>b[1]-a[1])
+  .slice(0,level===0?Object.keys(pathWear).length:500)),
  executedEvents:[...executedEvents].slice(level===0?-200:level===1?-100:-50),
  bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0,harvests:b.harvests||0,depleted:!!b.depleted}))},
  (k,v)=>{
@@ -7703,6 +7706,8 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  restoreActiveConversation(s.activeConversation);
  restoreActiveGroup(s.activeGroup);
  if(s.weather)weather=s.weather;
+ // Discard legacy render-only intensity; it is recomputed outside world state.
+ if(weather)delete weather.intensity;
  if(s.campfires)campfires=s.campfires;
  if(s.beds)beds=s.beds;
  if(s.stockpile)stockpile=s.stockpile;
@@ -7850,7 +7855,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=692
+const MY_BUILD=693
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
