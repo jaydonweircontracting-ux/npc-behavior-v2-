@@ -59,7 +59,8 @@ const telemetry = `
   row.humansAlive=alive.length;row.humansDead=people.length-alive.length;
   row.foundersAlive=founderIds.filter(id=>people.some(p=>p.id===id&&!p.dead)).length;
   row.foundersDead=founderIds.length-row.foundersAlive;
-  row.agents=people.map(p=>({name:p.name,dead:!!p.dead,food:p.food,water:p.water,hp:p.hp,\n   energy:p.brain?.body?.energy,warmth:p.brain?.body?.warmth,action:p.action}));
+  row.agents=people.map(p=>({name:p.name,dead:!!p.dead,food:p.food,water:p.water,hp:p.hp,
+   energy:p.brain?.body?.energy,warmth:p.brain?.body?.warmth,action:p.action}));
   for(const key of ['food','water','hp'])
    row['avg'+key]=alive.length?alive.reduce((n,p)=>n+(p[key]||0),0)/alive.length:0;
   for(const key of ['energy','warmth'])
@@ -141,7 +142,10 @@ const telemetry = `
   const wallMs=performance.now()-start,state=snapshot(),alive=people.filter(p=>!p.dead);
   return {days,mode,chunk,viaUi,wallMs,daily,deaths,stateHash:hash(state),
    stateSize:JSON.stringify(state).length,
-   end:{clock:state.clock,founders:{total:founderIds.length,alive:founderIds.filter(id=>people.some(p=>p.id===id&&!p.dead)).length,\n    dead:founderIds.filter(id=>people.some(p=>p.id===id&&p.dead)).length,\n    agents:founderIds.map(id=>{const p=people.find(q=>q.id===id);return{name:p?.name,dead:!!p?.dead}})},\n   humans:{alive:alive.length,dead:people.length-alive.length,
+   end:{clock:state.clock,founders:{total:founderIds.length,alive:founderIds.filter(id=>people.some(p=>p.id===id&&!p.dead)).length,
+    dead:founderIds.filter(id=>people.some(p=>p.id===id&&p.dead)).length,
+    agents:founderIds.map(id=>{const p=people.find(q=>q.id===id);return{name:p?.name,dead:!!p?.dead}})},
+   humans:{alive:alive.length,dead:people.length-alive.length,
     agents:alive.map(p=>({name:p.name,food:+p.food.toFixed(3),water:+p.water.toFixed(3),
      hp:+p.hp.toFixed(3),energy:+(p.brain?.body?.energy||0).toFixed(3),
      warmth:+(p.brain?.body?.warmth||0).toFixed(3),action:p.action}))},
