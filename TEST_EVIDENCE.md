@@ -391,3 +391,15 @@ console warning. Plan executor state wired into existing physical
 survival branches: travel to water -> drank -> plan cleared;
 travel to berries -> picked berries (real bush depletion, +2
 inventory, regrow timer). Pastime PASS.
+
+## BUILD #0524 — Economy: chunks, coins, trading
+
+Parent #0523 45ee180. Gold/silver veins minable into Gold chunk /
+Silver chunk (metal-axe owners). ITEM_VALUE + scarcity marketPrice.
+wealth/pay/tradeItem with conserved transfer, overpay+change,
+tradeLog, money concept learned by trading (known.money, memory,
+discovery). Hungry NPC with wealth buys berries from surplus
+neighbour. Coins ONLY in coinEra (2+ settlements communicating):
+mintCoins converts chunks to gold/silver coins, chronicle first
+coins. Headless ECON PASS: silver chunk bought berries, seller
+wealth 10, money known, mint blocked pre-coin-era, 0 errors.

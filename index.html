@@ -34,9 +34,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0523</div>
+<div id="buildNumber">BUILD #0524</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0523</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0524</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -507,7 +507,7 @@ const SMELT_RECIPES={
  bronze:{ore:{'Copper ore':1,'Tin ore':1},hours:8,output:'Bronze',needsHot:false},
  iron:{ore:{'Iron ore':1},hours:10,output:'Iron',needsHot:true},
  charcoal:{ore:{},chargeWood:2,hours:2,output:'Charcoal',needsHot:false}};
-const ORE_NAMES={copper:'Copper ore',tin:'Tin ore',iron:'Iron ore',coal:'Coal'};
+const ORE_NAMES={copper:'Copper ore',tin:'Tin ore',iron:'Iron ore',coal:'Coal',gold:'Gold chunk',silver:'Silver chunk'};
 const oreTileCache={};
 function nearestOreTile(kind,cx,cy){
  const hit=oreTileCache[kind];
@@ -631,6 +631,8 @@ function industryAct(p,mins){
  const oreTotal=oreKeys.reduce((n,k)=>n+(st[k]||0),0);
  if(!inv['Bronze axe']&&!inv['Iron axe']&&oreTotal<6&&!carried.length){
   let kind=(st['Copper ore']||0)<=(st['Tin ore']||0)?'copper':'tin';
+  if((inv['Bronze axe']||inv['Iron axe'])&&Math.random()<0.35)
+   kind=Math.random()<0.5?'gold':'silver';
   if((st['Copper ore']||0)>=2&&(st['Tin ore']||0)>=2)
    kind=(st['Iron ore']||0)>=1&&(st.Charcoal||0)+(st.Coal||0)<4?'coal':'iron';
   const tile=nearestOreTile(kind,hut.x/32,hut.y/32);
@@ -792,6 +794,70 @@ function carryCapacity(p){
   (p.equipped&&p.equipped.back==='Backpack'?15:0)}
 function encumbered(p){return carryWeight(p)>carryCapacity(p)}
 window.carryWeight=carryWeight;window.carryCapacity=carryCapacity;
+// ---- economy: mined chunks first, coins after multi-community society
+const ITEM_VALUE={Berries:1,Bread:3,Wood:1,Stone:1,Wheat:2,Meat:4,
+ 'Copper ore':3,'Tin ore':3,'Iron ore':4,Coal:2,Copper:6,Tin:6,Bronze:9,
+ Iron:12,'Gold chunk':25,'Silver chunk':10,'Gold coin':3,'Silver coin':1};
+const tradeLog=[];
+function marketPrice(item){
+ const base=ITEM_VALUE[item]||2;
+ let supply=(stockpile[item]||0);
+ for(const q of people)if(!q.dead)supply+=(q.inventory&&q.inventory[item])||0;
+ const demand=people.filter(q=>!q.dead).length;
+ return Math.round(base*Math.max(0.5,Math.min(3,demand/Math.max(1,supply)))*10)/10}
+function wealth(p){const i=p.inventory||{};
+ return (i['Gold chunk']||0)*25+(i['Silver chunk']||0)*10+
+  (i['Gold coin']||0)*3+(i['Silver coin']||0)+(p.gold||0)}
+function pay(buyer,seller,amount){
+ // pay in coins first, then silver/gold chunks; change in silver coins if minted
+ const bi=buyer.inventory,si=seller.inventory;let left=amount;
+ const give=(item,val)=>{while(left>=val&&(bi[item]||0)>0){
+  bi[item]--;if(!bi[item])delete bi[item];
+  si[item]=(si[item]||0)+1;left-=val}};
+ give('Silver coin',1);give('Gold coin',3);
+ give('Silver chunk',10);give('Gold chunk',25);
+ const over=(bi['Silver chunk']||0)>0?['Silver chunk',10]:
+  (bi['Gold chunk']||0)>0?['Gold chunk',25]:null;
+ if(left>0&&over){ // overpay with chunk, seller makes change if able
+  bi[over[0]]--;if(!bi[over[0]])delete bi[over[0]];
+  si[over[0]]=(si[over[0]]||0)+1;left-=over[1];
+  let change=-left;
+  while(change>=1&&(si['Silver coin']||0)>0){si['Silver coin']--;
+   if(!si['Silver coin'])delete si['Silver coin'];
+   bi['Silver coin']=(bi['Silver coin']||0)+1;change--}}
+ return left<=0}
+function tradeItem(buyer,seller,item){
+ if(buyer===seller||buyer.dead||seller.dead)return false;
+ if(!seller.inventory||!(seller.inventory[item]>0))return false;
+ const price=Math.max(1,Math.round(marketPrice(item)));
+ if(wealth(buyer)<price)return false;
+ if(!pay(buyer,seller,price))return false;
+ seller.inventory[item]--;if(!seller.inventory[item])delete seller.inventory[item];
+ buyer.inventory[item]=(buyer.inventory[item]||0)+1;
+ tradeLog.push({at:totalGameMins,buyer:buyer.name,seller:seller.name,item,price});
+ if(tradeLog.length>100)tradeLog.shift();
+ for(const p of [buyer,seller])if(!p.known.money){
+  p.known.money={source:'traded myself'};
+  p.memories.push('I understand money now: metal chunks and coins trade for goods');
+  p.discoveries.push('Money: valuable metal trades for food and goods')}
+ buyer.memories.push('Bought '+item+' from '+seller.name+' for '+price);
+ seller.memories.push('Sold '+item+' to '+buyer.name+' for '+price);
+ return true}
+function coinEra(){return typeof settlements!=='undefined'&&settlements.length>=2}
+function mintCoins(p){
+ if(!coinEra())return false; // coins only once communities communicate
+ const i=p.inventory;let made=0;
+ while((i['Gold chunk']||0)>0){i['Gold chunk']--;
+  if(!i['Gold chunk'])delete i['Gold chunk'];
+  i['Gold coin']=(i['Gold coin']||0)+8;made+=8}
+ while((i['Silver chunk']||0)>0){i['Silver chunk']--;
+  if(!i['Silver chunk'])delete i['Silver chunk'];
+  i['Silver coin']=(i['Silver coin']||0)+10;made+=10}
+ if(made){p.memories.push('Minted '+made+' coins from metal chunks');
+  if(!chronicle.some(e=>/first coins/i.test(e.text)))
+   chronicleEvent('First coins minted by '+p.name+' as communities trade')}
+ return made>0}
+window.__economy={marketPrice,wealth,tradeItem,mintCoins,coinEra,tradeLog,ITEM_VALUE};
 function backpackTick(mins){
  for(const p of people){
   if(p.dead||p.age<10)continue;
@@ -925,6 +991,31 @@ window.__diagnostics=function(){
   alive:people.filter(p=>!p.dead).length,
   animals:animals.length,issues,
   saveBytes:(localStorage.getItem('npc-behavior-v2-save')||'').length}};
+// Deterministic fingerprint of core simulation state (FNV-1a over a
+// canonical string). Same seed + same steps => same hash; used by
+// determinism/regression checks. Display/transient fields excluded.
+window.__stateHash=function(){
+ const r=v=>isFinite(v)?Math.round(v*100)/100:0;
+ const inv=o=>Object.keys(o||{}).sort()
+  .map(k=>k+':'+r(o[k])).join(',');
+ const parts=['seed:'+(typeof seed!=='undefined'?seed:'?'),
+  't:'+totalGameMins,'day:'+gameDay,
+  'stock:'+inv(stockpile),
+  'hut:'+(hut?hut.stage+','+r(hut.x)+','+r(hut.y):'none'),
+  'extraHuts:'+extraHuts.length,
+  'fires:'+campfires.filter(f=>f.burning).length,
+  'chron:'+chronicle.length,'events:'+eventQueue.length];
+ for(const p of[...people].sort((a,b)=>
+   String(a.id)<String(b.id)?-1:1))
+  parts.push(['p',p.id,p.dead?1:0,r(p.age),r(p.x),r(p.y),
+   r(p.hp),r(p.food),r(p.water),p.partnerId||'',
+   (p.childIds||[]).length,inv(p.inventory)].join('|'));
+ for(const a of animals)
+  parts.push(['a',a.kind,a.dead?1:0,r(a.x),r(a.y)].join('|'));
+ const s=parts.join(';');let h=0x811c9dc5;
+ for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);
+  h=Math.imul(h,0x01000193)>>>0}
+ return h.toString(16).padStart(8,'0')};
 window.__exportSave=function(){
  return localStorage.getItem('npc-behavior-v2-save')};
 window.__importSave=function(text){
@@ -3821,7 +3912,15 @@ function brainTick(p,mins){
       top[0]==='rest'?'rest and recover':'collect and consume','resume life'],
      started:totalGameMins,replans:(b.plan?b.plan.replans||0:0)+1};
    else b.plan.utility=Math.round(top[1]*10)/10;
-  }else if(b.plan&&top[1]<=0.5)b.plan=null;}
+  }else if(b.plan&&top[1]<=0.5)b.plan=null;
+  if(p.food<=5&&wealth(p)>=1&&!(p.inventory.Berries>0)){
+   const seller=people.find(q=>q!==p&&!q.dead&&q.age>=13&&
+    (q.inventory&&q.inventory.Berries>=3)&&
+    Math.hypot(q.x-p.x,q.y-p.y)<160);
+   if(seller&&tradeItem(p,seller,'Berries')){
+    p.speech='Thank you. A fair trade.';seller.speech='Pleasure doing business.'}}
+  if(coinEra()&&((p.inventory['Gold chunk']||0)+(p.inventory['Silver chunk']||0))>=2)
+   mintCoins(p);}
  if(p.memories.length>220)p.memories=p.memories.slice(-200);
  if(p.conversations.length>20)p.conversations=p.conversations.slice(-20);
  const e=b.emotions,t=p.traits;
@@ -4710,7 +4809,7 @@ document.getElementById('savesClose').addEventListener('click',()=>
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
-// ===== central death lifecycle (BUILD #0523) =====
+// ===== central death lifecycle (BUILD #0524) =====
 // One transition owns death: validated killPerson -> immutable record ->
 // exactly-one chronicle entry -> exactly-once family notification.
 // Outcomes: 'invalid' (no mutation), 'already_recorded' (first event wins),
@@ -5497,7 +5596,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=523;
+const MY_BUILD=524;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
