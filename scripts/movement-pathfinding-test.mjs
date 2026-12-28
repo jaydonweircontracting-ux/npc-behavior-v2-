@@ -269,7 +269,7 @@ writeFileSync(reportPath,JSON.stringify({
     assertion:{name:message,expected:'the active movement/path invariant passes',actual:message},
     stack:String(error && error.stack || '')
   };
-  writeFileSync(reportPath,JSON.stringify(report,null,2)+'\\n');
+  writeFileSync(reportPath,JSON.stringify(report,null,2));
   console.error('MOVEMENT PATH ENDPOINT FAILURE REPORT: '+JSON.stringify(report));
   process.exitCode=1;
 }
