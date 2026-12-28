@@ -1011,3 +1011,21 @@ Deterministic helper fixtures against the exact #0567 source:
 - Both embedded JS blocks compile; save payload includes trees, rocks (including infinite flags), and mines; load restores mine records and trees/rocks.
 
 Verification boundary: these are deterministic helper/source tests, not a full live browser simulation. Muse must verify fresh-seed boulder placement, repeated boulder harvesting, ore extraction and mine upgrade in the live world, NPC planting, 30-day maturation, and save/load during growth and mining. No Pages deployment or Muse acceptance is claimed.
+
+
+## BUILD #0569 — final deterministic resource fixtures
+
+Parent HEAD: e48bd160f507e57c0fee819de2e621d12c9204bb
+Evidence-only verification commit; no runtime source changes.
+
+Reran the exact helper fixtures against #0568 after the floating-point maturity correction:
+- Tree felling: PASS — +3 Wood/+1 Sapling exactly once; duplicate rejected.
+- Seedling planting: PASS — valid ground accepted; invalid/blocked ground rejected without consuming Sapling.
+- Growth: PASS — day 15 size 0.43 and immature; day 30 size exactly 0.68 and mature.
+- Permanent boulder: PASS — 50 harvests, +100 Stone, still present, not depleted.
+- Finite small-rock negative control: PASS — one +2 Stone harvest, duplicate rejected, depleted with 30-day timer.
+- Ore mine: PASS — one tile yielded 45 ore; level 1→2 at 10 extracted and 2→3 at 30; final level 3, 45 extracted, two upgrades, one unchanged mine record. Upgrade costs matched 8 Wood + 4 Stone, then 12 Wood + 8 Stone.
+- Seeded placement: PASS — ran the exact major-boulder placement loop across 100 distinct seeds; every seed generated exactly 24 permanent boulders.
+- Both embedded JavaScript blocks compile. Build marker #0568 and SAVE_SCHEMA 6 verified. Save payload contains trees, rocks (including `infinite`), and mines; load restores mine records and tree/rock arrays.
+
+All helper and seeded-generation fixtures pass. Remaining verification is live browser/Muse coverage, including visual placement, NPC behavior, real mining routes, and save/load through the UI. No Pages deployment or Muse acceptance is claimed.
