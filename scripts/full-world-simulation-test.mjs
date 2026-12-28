@@ -199,8 +199,20 @@ const telemetry = `
    return result;
   };
   killPerson=function(p,cause,context){
+   let pondTarget=null,riverTarget=null;
+   try{pondTarget=nearestObj(p,'pond')}catch(error){pondTarget={error:String(error)}}
+   try{riverTarget=nearestRiver(p.x,p.y)}catch(error){riverTarget={error:String(error)}}
    deaths.push({name:p.name,cause,day:gameDay,minute:totalGameMins,
-    food:p.food,water:p.water,hp:p.hp});
+    food:p.food,water:p.water,hp:p.hp,position:{x:p.x,y:p.y},
+    action:p.action,thought:p.thought,job:p.job,
+    knownPond:clone(p.known?.pond||null),pondTarget:clone(pondTarget),
+    riverTarget:clone(riverTarget),pond:{x:pond.x,y:pond.y,rx:pond.rx,ry:pond.ry},
+    path:clone(p.path||null),pathTarget:clone(p.pathTarget||null),
+    pathAt:p.pathAt,pathBlockedUntil:p.pathBlockedUntil,
+    lastPos:clone(p.lastPos||null),lastPosAt:p.lastPosAt,
+    pathProgressSinceCheck:p.pathProgressSinceCheck,stuck:p.stuck,
+    plan:clone(p.brain?.plan||null),inside:p.inside,insideHut:clone(p.insideHut||null),
+    inventory:clone(p.inventory||{})});
    return oldKill(p,cause,context)
   };
   npcTick=function(mins){
@@ -223,7 +235,7 @@ const telemetry = `
     persistProgress(progress);
     console.log('[FULLWORLD_CHUNK] day='+day+' hour='+hour+' elapsedMs='+progress.elapsedWallMs+' quanta='+quantumCount+' advanceCalls='+advanceCalls);
    }
-   if(hour>lastTraceHour&&totalGameMins>=20*1440&&totalGameMins<=30*1440){
+   if(hour>lastTraceHour&&totalGameMins>=15*1440&&totalGameMins<=30*1440){
     lastTraceHour=hour;
     const agents=people.map(p=>{
      const nearestBush=bushes.filter(b=>!b.depleted&&b.berries).reduce((best,b)=>{
