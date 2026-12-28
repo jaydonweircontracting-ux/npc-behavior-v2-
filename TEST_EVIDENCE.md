@@ -1545,3 +1545,25 @@ Verification against committed source:
 - Total: 8/8 source/compile/behaviour checks PASS.
 
 Limits: extracted actual-function fixture, not a full browser/world simulation. Personality dialogue quality, memory recall fidelity, save/load and multi-day relationship consistency still need Muse in-world verification. No CI or Muse acceptance is claimed.
+
+## BUILD #0607 — validate reciprocal memories before dialogue recall
+
+Parent main HEAD: `94e9105a57d9bf1fda13758e95bc5e28f8d97312` (river-survival changes retained).
+
+Confirmed defect: `conversationRecall()` validated only the A→B memory timestamp and quote. It did not verify that B→A's reciprocal record came from the same exchange, same topic and same two speaker lines. If the directional records diverged (for example through partial/legacy save data), the dialogue could confidently attribute stale or mismatched words to the other NPC and claim both remembered the same conversation.
+
+Fix:
+- Recall now requires both directional records, both speaker lines, matching timestamps, matching topics and exact reciprocal speaker-line agreement.
+- Any missing, stale, mismatched or expired reciprocal anchor suppresses the recall dialogue rather than inventing certainty.
+- Personality-conditioned follow-up response selection remains unchanged.
+- Build identity remains #0607. No economy or feature expansion.
+
+Verification against committed source:
+- Both embedded JavaScript blocks compile — 2/2 PASS.
+- Actual extracted `conversationRecall()` fixture: valid reciprocal exchange recalls correctly — PASS.
+- Stale timestamp, mismatched topic, misattributed quote, missing reciprocal line and expired memory are all rejected — 5/5 PASS.
+- High-kindness and high-curiosity listeners produce their existing distinct responses — 2/2 PASS.
+- HUD/menu/runtime build identity and guard source assertions — PASS.
+- Total: 10/10 compile/source/behaviour checks PASS.
+
+Limits: actual helper fixture and embedded-script compilation, not full browser/save-load simulation. In-world recall frequency, real legacy saves, personality dialogue variety and relationship effects still need Muse verification. No CI or Muse acceptance claimed.
