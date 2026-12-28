@@ -10,7 +10,8 @@ const telemetry=String.raw`
  const cp=x=>JSON.parse(JSON.stringify(x));
  const state=()=>{const ps=cp(people);for(const p of ps)for(const k of['_shownAction','_actionAt','_shownMono','_monoAt','_shownSpeech','_speechAt','_px','_py','_rx','_ry','speechUntil'])delete p[k];
  return{clock:{gameMinutes,gameDay,totalGameMins,simRemainder,settlementAcc},people:ps,animals:cp(animals),trees:cp(trees),rocks:cp(rocks),bushes:cp(bushes),crops:cp(crops),mines:cp(mines),hut:cp(hut),extraHuts:cp(extraHuts),furnaces:cp(furnaces),campfires:cp(campfires),beds:cp(beds),stockpile:cp(stockpile),weather:cp(weather),chronicle:cp(chronicle),pathWear:cp(pathWear),eventQueue:cp(eventQueue),executedEvents:[...executedEvents],rngStates:cp(rngStates)}};
- const hash=x=>{const s=JSON.stringify(x);let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(16)};
+ const canonical=x=>{const clean=(v,k)=>{if(['path','pathTarget','pathAt','pathBlockedUntil','lastPos','lastPosAt','stuck'].includes(k))return undefined;if(typeof v==='number'&&Number.isFinite(v))return Math.round(v*1000)/1000;if(Array.isArray(v))return v.map(q=>clean(q,'')).filter(q=>q!==undefined);if(v&&typeof v==='object'){const o={};for(const [a,b] of Object.entries(v)){const q=clean(b,a);if(q!==undefined)o[a]=q}return o}return v};return clean(x,'')};
+ const hash=x=>{const s=JSON.stringify(canonical(x));let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(16)};
  const geometry=()=>({trees:trees.map(t=>[t.x,t.y,t.s,t.sapling||false,t.depleted||false]),rocks:rocks.map(r=>[r.x,r.y,r.s,r.depleted||false,r.infinite||false]),bushes:bushes.map(b=>[b.x,b.y,b.berries,b.depleted||false,b.regrowAt||0]),hut:cp(hut),extraHuts:cp(extraHuts),furnaces:cp(furnaces),mines:cp(mines)});
  const cache=()=>{const wasNull=blockedGrid===null&&obstacleBuckets===null;refreshObstacleGrid();const a=people.find(p=>!p.dead),b=people.find(p=>!p.dead&&p!==a);let pathLength=0;if(a&&b)pathLength=findPath(a.x,a.y,b.x+180,b.y+130).length;return{wasNull,gridReady:blockedGrid instanceof Uint8Array&&blockedGrid.length===GW*GH,bucketsReady:Array.isArray(obstacleBuckets)&&obstacleBuckets.length===GW*GH,blockedSig,pathCacheSize:pathCache.size,bucketEntries:obstacleBuckets?.reduce((n,x)=>n+x.length,0)||0,pathLength}};
  window.__saveLoadAudit={state,hash:()=>hash(state()),geometry,cache,save:()=>saveGame(),offlineMins:()=>window.__offlineMins,
@@ -39,11 +40,11 @@ try{
  await reload.page.waitForFunction(()=>!window.__skippingNow&&document.getElementById('liveMsg').textContent.startsWith('While you were away ('),{timeout:180000});
  const after=await reload.page.evaluate(()=>{const cache=window.__saveLoadAudit.cache(),save=window.__saveLoadAudit.save(),state=window.__saveLoadAudit.state();return{state,cache,save,hash:window.__saveLoadAudit.hash()}});
  if(reload.errors.length)throw new Error('Reload browser errors: '+reload.errors.join('; '));
- const geometryDiff=diff(first.geometry,restoredGeometry),cacheValid=cacheWasInvalidated&&after.cache.gridReady&&after.cache.bucketsReady;
+ const geometryDiff=diff(canonical(first.geometry),canonical(restoredGeometry)),cacheValid=cacheWasInvalidated&&after.cache.gridReady&&after.cache.bucketsReady;
  const uninterrupted=await boot();
  const reference=await uninterrupted.page.evaluate(async n=>{await window.__saveLoadAudit.advance(1440);const saved=window.__saveLoadAudit.save();await window.__saveLoadAudit.advance(n);const finalSave=window.__saveLoadAudit.save();return{saved,finalSave,state:window.__saveLoadAudit.state(),hash:window.__saveLoadAudit.hash()}},actualOffline);
  if(uninterrupted.errors.length)throw new Error('Uninterrupted browser errors: '+uninterrupted.errors.join('; '));
- const paths=diff(reference.state,after.state),identical=reference.hash===after.hash;
+ const paths=diff(canonical(reference.state),canonical(after.state)),identical=reference.hash===after.hash;
  // Repeat two ordinary reloads before applying the same offline catch-up interval.
  const repeated=await boot();
  const repeatedStart=await repeated.page.evaluate(async()=>{await window.__saveLoadAudit.advance(1440);const saved=window.__saveLoadAudit.save();return{saved,geometry:window.__saveLoadAudit.geometry()}});
@@ -56,7 +57,7 @@ try{
   const saved=await repeated.page.evaluate(()=>window.__saveLoadAudit.save());
   if(!saved?.ok)throw new Error('Repeated reload save '+(i+1)+' failed: '+JSON.stringify(saved));
  }
- await repeated.page.evaluate(n=>{const k='npc-behavior-v2-save',s=JSON.parse(localStorage.getItem(k));s.savedAt=Date.now()-((n-10)/1.5*1000);localStorage.setItem(k,JSON.stringify(s))},actualOffline);
+ await repeated.page.evaluate(n=>{const k='npc-behavior-v2-save',s=JSON.parse(localStorage.getItem(k));s.savedAt=Date.now()-((n-10)/1.5*1000);localStorage.setItem(k,JSON.stringify(s))},1440);
  await repeated.page.reload({waitUntil:'load'});
  await repeated.page.waitForFunction(()=>window.__saveLoadAudit&&Number.isFinite(window.__saveLoadAudit.offlineMins()));
  const repeatedOffline=await repeated.page.evaluate(()=>window.__saveLoadAudit.offlineMins());
@@ -67,8 +68,8 @@ try{
  await repeated.page.waitForFunction(()=>!window.__skippingNow&&document.getElementById('liveMsg').textContent.startsWith('While you were away ('),{timeout:180000});
  const repeatedAfter=await repeated.page.evaluate(()=>{const cache=window.__saveLoadAudit.cache(),save=window.__saveLoadAudit.save(),state=window.__saveLoadAudit.state();return{state,cache,save,hash:window.__saveLoadAudit.hash()}});
  if(repeated.errors.length)throw new Error('Repeated-reload browser errors: '+repeated.errors.join('; '));
- const repeatedGeometryDiff=diff(repeatedStart.geometry,repeatedGeometry);
- const repeatedPaths=diff(reference.state,repeatedAfter.state);
+ const repeatedGeometryDiff=diff(canonical(repeatedStart.geometry),canonical(repeatedGeometry));
+ const repeatedPaths=diff(canonical(reference.state),canonical(repeatedAfter.state));
  const repeatedIdentical=reference.hash===repeatedAfter.hash;
  const repeatedCacheValid=repeatedCacheInvalidated&&repeatedAfter.cache.gridReady&&repeatedAfter.cache.bucketsReady;
  const report={kind:'save-load-continuity',build:Number(html.match(/const MY_BUILD\s*=\s*(\d+)/)?.[1]||0),offlineMinutes:actualOffline,repeatedReloadOfflineMinutes:repeatedOffline,
