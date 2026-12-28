@@ -349,8 +349,14 @@ const telemetry = `
     collisionProbe:{calls:collisionProbeCalls,mismatches:collisionProbeMismatches},
     stateHash,stateSize,end:finalEnd}};
   persistProgress(progress);
+  // Long-horizon runs have already durably written their complete evidence
+  // to the local report server. Return only compact metadata to Playwright:
+  // serializing the full 90-day state/memory trace after simulation can outlive
+  // the browser context even though the simulation itself completed.
+  if(days>=90)return {days,mode,chunk,viaUi,wallMs,daily,deaths,
+   collisionProbe:{calls:collisionProbeCalls,mismatches:collisionProbeMismatches},
+   stateHash,stateSize,end:finalEnd};
   return {days,mode,chunk,viaUi,wallMs,daily,deaths,trace,
-   memoryTrace:days===90?memoryTrace:undefined,
    collisionProbe:{calls:collisionProbeCalls,mismatches:collisionProbeMismatches},
    stateHash,stateSize,end:finalEnd,state};
  };
@@ -521,25 +527,16 @@ if(selected('broadphase-90d')){
  const optimized90=await boot(73421,'/?collisionProbe=1');
  const new90=await optimized90.page.evaluate(()=>window.__runWorld(90,'skip',5,true));
  if(optimized90.errors.length)throw new Error('90-day optimized browser errors: '+optimized90.errors.join('; '));
- const memoryAt=(events,minute)=>{
-  let state=events[0]?.state||[];
-  for(const event of events){if(event.minute>minute)break;state=event.state}
-  return state;
- };
- const eventMinutes=[...new Set([...old90.memoryTrace,...new90.memoryTrace].map(x=>x.minute))].sort((a,b)=>a-b);
- let firstMemoryDifference=null;
- for(const minute of eventMinutes){
-  const before=memoryAt(old90.memoryTrace,minute),after=memoryAt(new90.memoryTrace,minute);
-  if(hash(before)!==hash(after)){
-   firstMemoryDifference={minute,baselineHash:hash(before),broadphaseHash:hash(after),
-    diffPaths:diffPaths(before,after),baseline:before,broadphase:after};
-   break;
-  }
- }
- reports.push({kind:'performance-after-broadphase-90d',days:90,wallMs:new90.wallMs,hash:new90.stateHash,
-  speedup:old90.wallMs/new90.wallMs,identicalState:old90.stateHash===new90.stateHash,
-  diffPaths:diffPaths(old90.state,new90.state),collisionProbe:new90.collisionProbe,
-  firstMemoryDifference});
+ // Both 90-day simulations persist their full daily/final reports from
+ // inside Chromium. Compare the authoritative final-state hashes here; do not
+ // request or serialize the full 90-day state through page.evaluate.
+ reports.push({kind:'performance-after-broadphase-90d',days:90,
+  before:{wallMs:old90.wallMs,hash:old90.stateHash},
+  after:{wallMs:new90.wallMs,hash:new90.stateHash},
+  wallMs:new90.wallMs,speedup:old90.wallMs/new90.wallMs,
+  identicalState:old90.stateHash===new90.stateHash,
+  diffPaths:old90.stateHash===new90.stateHash?[]:['<state-hash>'],
+  collisionProbe:new90.collisionProbe});
 
 }
  console.log('FULL GENERATED-WORLD SIMULATION REPORT');
