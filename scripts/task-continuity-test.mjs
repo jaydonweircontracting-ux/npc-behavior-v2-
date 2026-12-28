@@ -44,7 +44,7 @@ try{
   return{nav,tasks,now:window.__npc().totalGameMins};
  },fixture.id);
  for(const [k,v] of Object.entries(restored.nav)){
-  const expected=k==='lastPos'?null:k==='lastPosAt'?restored.now:0;
+  const expected=['path','target','lastPos'].includes(k)?null:k==='lastPosAt'?restored.now:0;
   if(JSON.stringify(v)!==JSON.stringify(expected))throw new Error('stale navigation state after reload ('+k+'): '+JSON.stringify(v));
  }
  if(restored.tasks.goapFood?.phase!=='consume'||restored.tasks.fireTask?.type!=='tend'||
