@@ -217,6 +217,10 @@ const telemetry = `
      startBiome:biomeAt(p.x,p.y),startCell:{cx,cy,centerBiome:biomeAt(cx*CELL+20,cy*CELL+20),blocked:!!blockedGrid[cy*GW+cx]},
      nearestFree11:nearestFreeCell(cx,cy),nearestFree40,routeLength:route.length,routeFirst:route[0]||null,routeLast:route.at(-1)||null,
      lineClear:lineClear(p.x,p.y,pondTarget.tp.x,pondTarget.tp.y),
+     localReachability:(()=>{const free=nearestFreeCell(cx,cy);if(!free)return{nearestFree:null};
+      const map=worldReachabilityMap({x:free.cx*CELL+20,y:free.cy*CELL+20});
+      const gx=Math.floor(pondTarget.tp.x/CELL),gy=Math.floor(pondTarget.tp.y/CELL);
+      return{nearestFree:free,reachableCells:map.reduce((n,v)=>n+v,0),pondReachable:!!map[gy*GW+gx]}})(),
      nearbyTrees:trees.filter(t=>Math.hypot(t.x-p.x,t.y-p.y)<180).map(t=>({x:t.x,y:t.y,s:t.s,d:Math.hypot(t.x-p.x,t.y-p.y)})).slice(0,12),
      nearbyRocks:rocks.filter(t=>!t.depleted&&Math.hypot(t.x-p.x,t.y-p.y)<180).map(t=>({x:t.x,y:t.y,s:t.s,d:Math.hypot(t.x-p.x,t.y-p.y)})).slice(0,12)}}}catch(error){pondPathProbe={error:String(error)}}
    deaths.push({name:p.name,cause,day:gameDay,minute:totalGameMins,pondPathProbe,
