@@ -41,7 +41,7 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0629</div>
+<div id="buildNumber">BUILD #0630</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
 <div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0628 · A living world</div>
 <button id="menuContinue">Enter World</button>
@@ -7042,6 +7042,7 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
   const bak=localStorage.getItem(SAVE_KEY+'-backup');
   if(bak)s=JSON.parse(bak);else return}
  if(!s||!Array.isArray(s.people)||s.people.length<2)return;
+ window.__loadedExistingSave=true;
  if((s.schema||1)<SAVE_SCHEMA)s.schema=SAVE_SCHEMA; // migrate legacy saves; absent scheduler/shop fields default safely
  people=s.people;
  restoreRngStates(s.rngStates);
@@ -7121,7 +7122,8 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
 generate();loadGame();
 // Preserve established saves. Only a pristine six-founder, day-one world gets
 // the one-time opening formation migration; ordinary NPC movement is untouched.
-const pristineFounderStart=people.length===6&&gameDay===1&&totalGameMins===0&&
+const pristineFounderStart=!window.__loadedExistingSave&&
+ people.length===6&&gameDay===1&&totalGameMins===0&&
  people.every(p=>!p.dead&&!(p.parentIds||[]).length);
 if(pristineFounderStart){
  const campFormation=[[1030,730],[1060,700],[1110,715],[1030,810],[1060,840],[1110,825]];
@@ -7196,7 +7198,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=629
+const MY_BUILD=630
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
