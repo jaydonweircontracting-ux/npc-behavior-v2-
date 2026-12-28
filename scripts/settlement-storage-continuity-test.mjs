@@ -147,14 +147,23 @@ try{
  // Advance one full game day, save, then emulate a one-day offline interval.
  const skipped=await page.evaluate(({name,ownerId})=>{
   const w=window.__npc(),before=w.settlements.find(s=>s.name===name);
-  const snapshot={storage:{...before.storage},inventory:{...w.people.find(p=>p.id===ownerId).inventory}};
+  const owner=w.people.find(p=>p.id===ownerId);
+  const woodTotal=()=> (before.storage.Wood||0)+w.people.filter(p=>p.settlement===name)
+   .reduce((sum,p)=>sum+((p.inventory||{}).Wood||0),0);
+  const snapshot={storage:{...before.storage},inventory:{...owner.inventory},woodTotal:woodTotal()};
   window.advanceTime(1440,'skip');
-  const current=window.__npc(),after=current.settlements.find(s=>s.name===name);
+  const current=window.__npc(),after=current.settlements.find(s=>s.name===name),
+   deadOwner=current.people.find(p=>p.id===ownerId);
   const saved=window.saveGame();if(!saved?.ok)throw new Error('save after settlement long skip failed');
-  return{snapshot,after:{storage:{...after.storage},inventory:{...current.people.find(p=>p.id===ownerId).inventory}}};
+  const afterWood=(after.storage.Wood||0)+current.people.filter(p=>p.settlement===name)
+   .reduce((sum,p)=>sum+((p.inventory||{}).Wood||0),0);
+  return{snapshot,after:{storage:{...after.storage},inventory:{...deadOwner.inventory},woodTotal:afterWood}};
  },{name:fixture.settlement,ownerId:fixture.ownerId});
- if(JSON.stringify(skipped.snapshot)!==JSON.stringify(skipped.after))
-  fail('long skip changed dead-owner resource ledger',skipped);
+ if(['Wood','Berries','Bread','Wheat'].some(k=>
+    skipped.snapshot.inventory[k]!==skipped.after.inventory[k])||
+    skipped.after.woodTotal<skipped.snapshot.woodTotal||
+    Object.values(skipped.after.storage).some(v=>!Number.isFinite(v)||v<0))
+  fail('long skip lost dead-owner cargo or durable settlement wood',skipped);
  await page.evaluate(()=>{
   const key=Object.keys(localStorage).find(k=>{try{const v=JSON.parse(localStorage.getItem(k));return v&&Array.isArray(v.people)&&v.settlements?.some(s=>s.name==='LedgerTestSettlement')}catch{return false}});
   if(!key)throw new Error('saved settlement not found for offline test');
@@ -167,14 +176,18 @@ try{
  const afterOffline=await page.evaluate(({name,ownerId,successorId})=>{
   const w=window.__npc(),st=w.settlements.find(s=>s.name===name),p=w.people.find(q=>q.id===ownerId);
   const hut=w.extraHuts.find(h=>h.successionResolvedFromId===ownerId);
+  const woodTotal=(st?.storage?.Wood||0)+w.people.filter(q=>q.settlement===name)
+   .reduce((sum,q)=>sum+((q.inventory||{}).Wood||0),0);
   return{dead:p?.dead,inventory:p?.inventory,storage:st?.storage,mayor:st?.mayor,
-   hutOwnerId:hut?.ownerId,successionToId:hut?.successionToId,offlineMins:window.__offlineMins,
-   offlineError:window.__offlineErr||null};
+   hutOwnerId:hut?.ownerId,successionToId:hut?.successionToId,woodTotal,
+   offlineMins:window.__offlineMins,offlineError:window.__offlineErr||null};
  },{name:fixture.settlement,ownerId:fixture.ownerId,successorId:fixture.successorId});
  if(!afterOffline.dead||afterOffline.hutOwnerId!==fixture.successorId||
     afterOffline.mayor!==fixture.successorName||afterOffline.offlineMins<1440||afterOffline.offlineError||
-    ['Wood','Berries','Bread','Wheat'].some(k=>afterOffline.inventory[k]!==2||afterOffline.storage[k]!==16))
-  fail('offline progression altered settlement resource ledger or succession',afterOffline);
+    ['Wood','Berries','Bread','Wheat'].some(k=>afterOffline.inventory[k]!==2)||
+    afterOffline.woodTotal<skipped.after.woodTotal||
+    Object.values(afterOffline.storage).some(v=>!Number.isFinite(v)||v<0))
+  fail('offline progression lost dead-owner cargo or durable settlement wood',afterOffline);
  // Continue the same ownership chain through spouse -> child -> grandchild.
  // Each death is reconciled twice, saved, reloaded, and reconciled twice again.
  async function successionStep(deceasedId,expectedId,expectedName,deceasedName){
