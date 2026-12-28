@@ -3983,8 +3983,8 @@ window.__plan=p=>ensureMind(p).plan||null;
 // GOAP-lite planner (own code, pattern from goap-js/crashkonijn)
 const GOAP_ACTIONS=[
  {name:'eat carried food',pre:s=>s.hasFood&&s.hungry,eff:{hungry:false},cost:1},
- {name:'pick berries',pre:s=>s.knowsBush&&s.hasBush,eff:{hasFood:true},cost:3},
  {name:'buy food',pre:s=>s.hasWealth&&s.hasSeller,eff:{hasFood:true},cost:2},
+ {name:'pick berries',pre:s=>s.knowsBush&&s.hasBush,eff:{hasFood:true},cost:3},
  {name:'drink at pond',pre:s=>s.knowsPond&&s.thirsty,eff:{thirsty:false},cost:2},
  {name:'search for water',pre:s=>s.thirsty,eff:{knowsPond:true},cost:5},
  {name:'search for food',pre:s=>s.hungry,eff:{knowsBush:true},cost:5},
