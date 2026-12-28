@@ -3416,12 +3416,11 @@ function separatePeople(list=people){
     }
    }
   }
+  // Resolve terrain collision after each separation pass; otherwise pair pushes can leave actors inside obstacles.
+  for(const p of alive)obstacleCollision(p);
  }};
  relax(24);
- for(const p of alive)obstacleCollision(p);
  relax(8);
- // Separation can push an NPC back into terrain after the earlier collision pass.
- for(const p of alive)obstacleCollision(p);
 }
 window.__separatePeople=separatePeople;
 window.__resourceSnapshot=()=>({gameMinutes:totalGameMins,trees:trees.length,matureTrees:trees.filter(t=>!t.sapling).length,seedlings:trees.filter(t=>t.sapling).length,finiteRocks:rocks.filter(r=>!r.infinite&&!r.depleted).length,depletedRocks:rocks.filter(r=>r.depleted).length,infiniteBoulders:rocks.filter(r=>r.infinite&&!r.depleted).length,mines:mines.map(m=>({key:m.key,kind:m.kind,level:m.level,extracted:m.extracted,upgrades:m.upgrades}))});
