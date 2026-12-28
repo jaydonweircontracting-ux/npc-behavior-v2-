@@ -3748,7 +3748,7 @@ function socialTick(mins){
   if(!convo)convos.splice(i,1)}
  convo=convos[0]||null;
  if(convos.length<3&&!(skipping&&totalGameMins%1440>=mins)){
-  const before=convo;convo=null;socialTickOne(mins);
+  const before=convo;convo=null;socialTickOne(mins,busy);
   if(convo&&!convos.includes(convo)&&!busy.has(convo.a)&&!busy.has(convo.b)){convos.push(convo);busy.add(convo.a);busy.add(convo.b)}
   convo=convos[0]||null}}
 function socialTickOne(mins,excluded){
