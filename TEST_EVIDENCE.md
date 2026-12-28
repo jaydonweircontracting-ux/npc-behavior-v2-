@@ -603,3 +603,20 @@ Limitations remain explicit:
 - No real browser screenshot was captured. Chromium exists in the execution environment, but external network access is unavailable and the GitHub source could not be transferred into a local browser session. No screenshot is fabricated.
 - No live Pages deployment or Muse acceptance is claimed. The GitHub Actions push-run query and commit-status query returned no runs/statuses for the corrective SHA.
 - This is a deterministic code-level start audit, not a substitute for Muse's deployed browser screenshot and first-hour visual inspection.
+
+## BUILD #0548 — opening camera, camp perimeter and compact menu
+
+Code commit: 21976b7d428f74bdacb49e0de66f73ff362fa64a
+
+- Opening camera: PASS, camera is deliberately re-framed after save loading around world centre (1145,770), clears any follow-person camera lock, and selects a viewport-adaptive zoom in the 0.58–0.82 range. Simulation/save state is not reset.
+- Responsive viewport fixture: PASS, all six existing founder coordinates plus campfire and message board remain inside simulated 320×568, 390×844, 768×1024, 1366×768 and 1920×1080 viewports.
+- Founder layout: PASS, all six original founders and their coordinates remain unchanged.
+- Camp perimeter: PASS, deterministic seeded detail adds 112 grass tufts, 24 small field stones and 9 fallen logs in a ring 350–555px from camp centre. The central 320px remains intentionally uncluttered. Decoration is drawn only; it does not add harvestable objects or new simulation systems.
+- Menu: PASS, menu card width reduced from 420px to 300px maximum, title/buttons reduced, primary action renamed “Enter World”, and New Game / Save Game are under a native details element collapsed by default. Existing action IDs and handlers are preserved.
+- Build marker and update checker: PASS, both report BUILD #0548.
+- JavaScript syntax: PASS, both embedded script blocks compile.
+- Deterministic source/viewport checks: 13/13 PASS.
+
+Limitations:
+- This is code-level and calculated viewport evidence, not an actual browser screenshot. Muse must verify the deployed #0548 build visually, especially the grass/stone/log density and menu proportions.
+- GitHub Pages deployment and Muse acceptance are not claimed until their actual results are available.
