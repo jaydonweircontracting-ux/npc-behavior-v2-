@@ -1135,3 +1135,28 @@ The #0575 microbenchmark showed the spatial candidate builder is not worthwhile 
 - Developer benchmark now measures the production threshold/fallback path, not the indexed helper unconditionally.
 
 Verification: both embedded JavaScript blocks compile; threshold and profiler wiring audited. Equivalence and threshold benchmark rerun required. No live browser/deployment claim.
+
+
+## BUILD #0577 — social-pair equivalence and performance results
+
+Parent HEAD: f310f100ed67163b3ce3a4d1209f19be44e7c8e8
+Evidence-only test commit; no runtime source changes.
+
+Exact candidate equivalence:
+- Compared old all-pairs scan with production-threshold scan across 12 deterministic 500-adult layouts.
+- All 12/12 produced identical ordered candidate pairs and exact distances (about 1,310–1,402 pairs per layout).
+- Strict 220px boundary and original `(i,j)` ordering retained; random scoring therefore consumes candidates in the same order.
+- Both embedded JavaScript blocks compile.
+
+V8 synthetic microbenchmark (old scan vs production path, deterministic 4,400×3,040 world layouts; 180 scans for 6–300 actors, 60 scans for 600–1,000):
+| Adults | Candidate pairs | Old ms | New ms | Relative |
+|---:|---:|---:|---:|---:|
+| 6 | 0 | <1 | <1 | timing resolution |
+| 30 | 9 | 9 | 8 | 1.13× |
+| 64 | 19 | 39 | 36 | 1.08× |
+| 100 | 52 | 92 | 65 | 1.42× |
+| 300 | 483 | 799 | 262 | 3.05× |
+| 600 | 1,896 | 1,078 | 242 | 4.45× |
+| 1,000 | 5,322 | 3,034 | 492 | 6.17× |
+
+The benchmark motivated and includes the 64-adult threshold: small founder/small-village populations retain the original nested loop, while larger communities use spatial queries. These are isolated social-pair microbenchmarks, not whole-world 1d/7d/30d/1y browser timings. Live profiling and long-run browser measurements remain pending. No Pages deployment or Muse acceptance claimed.
