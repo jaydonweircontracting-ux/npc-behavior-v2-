@@ -499,3 +499,7 @@ arrival/membership.
 
 Contact shadows under trees/rocks/bushes, stronger grass tufts.
 Screenshot verified.
+
+## BUILD #0541 — Strict migration validation
+
+Number.isFinite (rejects null/string coercion).
