@@ -710,3 +710,6 @@ Code commit: 7864d90de33c94f026cf7f23cd56e8cdfcc34f92
   - Morgan Vale: "I can help you find it."
   - Avery Reed: "Thank you."
 - Verification boundary: this is deterministic helper-level regression evidence. It does not prove a real NPC has yet initiated and completed a direction exchange in the live browser. Muse screenshot/transcript verification remains required. No Pages deployment is claimed.
+
+
+- Build-marker follow-up: the first #0555 code commit retained the prior #0554 visible/updater labels. Corrected immediately in marker-only commit 2642910f3478abc0dc76a4dd75f7375e56925d27. Both visible labels and `MY_BUILD` now report #0555; both embedded scripts compile after the marker correction.
