@@ -199,7 +199,7 @@ const stuckPerson={x:100,y:100,dead:false,hp:100,
 const walkTo=new Function('WORLD','atApproach','lineClear','totalGameMins',
  'findPath','stageSpeed','encumbered','carryWeight','carryCapacity','wearAt',
  'riverAt','biomeAt','obstacleCollision','depositWear',
- walkSource+'\\nreturn walkTo;')(
+ walkSource+'\nreturn walkTo;')(
  {w:800,h:800},()=>false,()=>true,60,
  ()=>{
   stuckRepathCalls++;
