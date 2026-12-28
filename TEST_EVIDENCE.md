@@ -951,3 +951,26 @@ Verification:
 - Both embedded JavaScript blocks compile. #0564 helper fixtures remain applicable because this follow-up changes only resource selection guards.
 
 Verification boundary: source audit only; no live browser, Pages, or Muse #0565 acceptance is claimed. Muse should verify depleted rocks are skipped in both stone-gathering jobs and that GOAP selects another ripe bush rather than repeatedly targeting a depleted one.
+
+
+## BUILD #0566 — movement stability and crossing-path verification
+
+Parent HEAD: 6f1d43b0963583548559a4807255d320a52f07a7
+Code and evidence are included in this build commit.
+
+Jaydon directive: deep-verify movement, crossing paths, jitter, stuck actors, and position stability over more than seven in-game days. Scope is movement only; workforce/approach deadlock observations on #0563 and unknown #0564 are recorded separately and are not silently treated as resolved.
+
+Changes:
+- Moved the existing separation pass from the beginning of `npcTick` to the end, after every living NPC has completed movement for the simulation quantum. This resolves overlaps created by sequential walkers in the same tick instead of leaving crossings intersecting until the next tick, while keeping one separation pass per tick rather than doubling the hot-path cost.
+- Depleted rocks are ignored by physical collision as well as pathfinding, so a resource that has disappeared cannot continue acting as an invisible wall.
+- `separatePeople` accepts an optional actor list for deterministic isolated fixtures; normal simulation still defaults to the live `people` array.
+- Added read-only `window.__movementSnapshot()` for Muse to capture game-minute timestamp, all living NPC positions, minimum pair spacing, overlaps, path length/target, and recent movement telemetry before and after a seven-day run.
+- No speed, pathfinding-cost, survival, workforce, or settlement behavior was intentionally changed.
+
+Deterministic source harness, using the exact extracted `walkTo` and `separatePeople` functions with controlled open terrain and a direct route provider:
+- Two NPCs repeatedly cross the same 1,200px corridor in opposite directions for 10,080 one-minute ticks (7 full in-game days).
+- 746 completed trips; minimum observed separation 39px against the 38px collision target; zero overlap ticks; zero stalled checks; zero zero-movement ticks while en route; maximum movement step 45px; all positions remained finite and within world bounds.
+- Six coincident synthetic actors were separated to a 38.255px minimum gap; 40 additional separation passes caused 0px jitter after the first resolution.
+- Both embedded JavaScript blocks compile. Source audit confirms one post-movement separation pass, depleted-rock collision filtering, optional fixture input, and the live position snapshot hook.
+
+Verification boundary: this deterministic harness validates movement/separation logic in controlled open terrain; it is not a full browser run or live Muse verification and does not exercise actual A* obstacle detours. Muse must capture `window.__movementSnapshot()` at start and after +7 days (preferably +8 days), inspect every NPC position, minGap/overlaps, and repeat crossing routes around real pond/tree/rock/hut obstacles. Also inspect #0563 workforce approach deadlock and identify what #0564 contains before claiming those issues resolved.

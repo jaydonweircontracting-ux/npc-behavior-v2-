@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0565</div>
+<div id="buildNumber">BUILD #0566</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0565 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0566 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -2519,7 +2519,7 @@ function obstacleCollision(p){
    p.x=hh.x+dx/d*58;p.y=hh.y-10+dy/d*42}}
  for(const t of trees){const d=Math.hypot(p.x-t.x,p.y-t.y),r=16*t.s+6;
   if(d<r&&d>0){p.x=t.x+(p.x-t.x)/d*r;p.y=t.y+(p.y-t.y)/d*r}}
- for(const r0 of rocks){const d=Math.hypot(p.x-r0.x,p.y-r0.y),r=r0.s+6;
+ for(const r0 of rocks){if(r0.depleted)continue;const d=Math.hypot(p.x-r0.x,p.y-r0.y),r=r0.s+6;
   if(d<r&&d>0){p.x=r0.x+(p.x-r0.x)/d*r;p.y=r0.y+(p.y-r0.y)/d*r}}}
 function walkTo(p,tp,mins){if(p&&p.dead)return true;if(!tp||!isFinite(tp.x)||!isFinite(tp.y))return true;
  if(!isFinite(p.x)||!isFinite(p.y)){p.x=1000;p.y=800}
@@ -2842,8 +2842,8 @@ function preoccupy(p,mins){
    p.speech='This place is becoming a real home.'}
  return true}
 window.__pastime=p=>p&&p.pastime;
-function separatePeople(){
- const alive=people.filter(p=>!p.dead),order=new Map(alive.map((p,i)=>[p,i]));
+function separatePeople(list=people){
+ const alive=list.filter(p=>!p.dead),order=new Map(alive.map((p,i)=>[p,i]));
  const relax=passes=>{for(let pass=0;pass<passes;pass++){
   // Rebuild the grid after each relaxation pass because positions move,
   // but visit buckets directly: no per-person neighbour arrays and no
@@ -2873,7 +2873,18 @@ function separatePeople(){
  relax(8);
 }
 window.__separatePeople=separatePeople;
-function npcTick(mins){prof('runEvents',()=>runEvents());prof('separation',()=>separatePeople());
+window.__movementSnapshot=()=>{
+ const alive=people.filter(p=>!p.dead);let minGap=Infinity,overlaps=0;
+ for(let i=0;i<alive.length;i++)for(let j=i+1;j<alive.length;j++){
+  const d=Math.hypot(alive[i].x-alive[j].x,alive[i].y-alive[j].y);
+  minGap=Math.min(minGap,d);if(d<38)overlaps++}
+ return{gameMinutes:totalGameMins,alive:alive.length,minGap:minGap===Infinity?null:+minGap.toFixed(2),overlaps,
+  positions:alive.map(p=>({id:p.id,name:p.name,x:+p.x.toFixed(2),y:+p.y.toFixed(2),path:p.path?p.path.length:0,
+   target:p.pathTarget?{x:+p.pathTarget.x.toFixed(1),y:+p.pathTarget.y.toFixed(1)}:null,
+   lastMoveAge:p.lastPosAt==null?null:totalGameMins-p.lastPosAt,
+   lastMoveDistance:p.lastPos?+Math.hypot(p.x-p.lastPos.x,p.y-p.lastPos.y).toFixed(2):null}))};
+};
+function npcTick(mins){prof('runEvents',()=>runEvents());
  if(typeof people!=='undefined')people.forEach(p=>{ensurePerson(p);if(p.hp<=0&&!p.dead)(()=>{const nd=needsDeath(p);return killPerson(p,nd.cause,nd.context)})()});if(typeof people==='undefined'||typeof trees==='undefined')return;
  totalGameMins+=mins;governmentTick();prof('familyTick',()=>familyTick(mins));
  if(!skipping||convo||group||totalGameMins%1440<mins){prof('socialTick',()=>socialTick(mins));prof('groupTick',()=>groupTick(mins))}prof('waterCollision',()=>people.forEach(waterCollision));
@@ -3375,7 +3386,11 @@ function npcTick(mins){prof('runEvents',()=>runEvents());prof('separation',()=>s
   p.face=Math.atan2(n.tp.y-p.y,n.tp.x-p.x);p.action='Inspecting '+next;
   p.inspectTimer+=mins;
   if(p.inspectTimer>=Math.max(4,15-p.int)){p.inspectTimer=0;learn(p,next,n.tp)}
- }}
+ }
+ // Separate once after all actors move, so crossings are resolved in the
+ // same simulation quantum without doubling the separation hot-path cost.
+ prof('separation',()=>separatePeople());
+}
 // ---------- life stages / family ----------
 const YEAR_DAYS=360; // 360 in-game days = exactly 1 NPC year, matching the world calendar
 function lifeStage(p){return p.age<3?'Baby':p.age<6?'Toddler':p.age<13?'Child':p.age<18?'Teenager':
@@ -6568,7 +6583,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=565;
+const MY_BUILD=566;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
