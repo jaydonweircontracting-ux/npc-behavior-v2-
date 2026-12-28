@@ -774,3 +774,17 @@ Source verification:
 Screenshot description for Muse (design description, NOT a captured screenshot): the action emoji appears in a smaller dark circular badge just to one side of the NPC, rather than directly over the head/name label. While the NPC's speech bubble is visible, the icon disappears; when speech ends, it returns. During harvesting, the tool swing and matching resource shake remain visible.
 
 Verification boundary: no live browser screenshot or Pages deployment captured in this run. Muse must verify actual deployed appearance, including side placement around dense groups, no label/bubble overlap, speech hide/restore timing, and unchanged harvesting animation.
+
+
+## BUILD #0558 — settlement formation, campfire-centred placement and first-month housing gate
+
+Parent HEAD: 85cd32d7202bc0f7351f410c8b08b917aa29baa1
+Code commit: c25b0a536979838d969c54dceed4373bd4417ab2
+
+- Muse acceptance: #0557 PASS — action icons readable and speech clear.
+- First-month gate: PASS at source level. The main hut construction branch, family-hut branch, and secondary settlement founding/outpost branch all require `totalGameMins >= 30 * 1440`. Day 1 through day 30 therefore cannot create or advance a hut, create a family hut, or found a secondary settlement with its outpost hut. Existing progressed saves are not reset.
+- Main hut placement: replaced the fixed offset near the campfire with a deterministic candidate search around the campfire. Candidate sites remain outside the fire apron, message-board approach corridor, pond exclusion area, world-edge margin, and 260px clearance from existing structures.
+- Family hut placement: uses the same placement rules around the established main hut, with a wider ring and structure-clearance checks. It no longer relies on repeated random offsets that can keep landing in obstructed locations.
+- Existing NPC construction/material/progress rules and visual structure stages are unchanged. This build does not introduce roads or new settlement systems; existing path wear continues to emerge from NPC movement.
+- Exact-source invariant checks: PASS — all three first-month gates, campfire ring placement, family-hut spacing, board-corridor avoidance, pond avoidance, existing-building clearance, and visible/updater build markers (#0558) verified.
+- Verification boundary: source/invariant checks only. No live browser simulation, browser screenshot, Pages deployment, or Muse #0558 acceptance is claimed. Muse should inspect the first month (no houses), then advance beyond day 30 and verify that the first hut sits near the campfire without blocking the fire-to-board approach, and that later family huts are sensibly spaced.
