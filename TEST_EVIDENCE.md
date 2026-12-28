@@ -2397,7 +2397,7 @@ Limits:
 - A valid parent's carried-child visual attachment is intentionally retained; this fix prevents stale or unrelated carriers from causing repositioning.
 - No Muse acceptance claimed.
 
-## BUILD #0632 — teaching participant validation and knowledge provenance
+## BUILD #0656 — teaching participant validation and knowledge provenance
 
 Confirmed defect:
 - Teaching pastime completion replaced a learner's inherited knowledge provenance with only `taught by <teacher>`, losing the original discovery/source chain.
@@ -2435,3 +2435,45 @@ Limits:
 
 Repository state note:
 - At the start of this turn, the fetched `main` runtime identified itself as BUILD #0631, despite the preceding conversation reporting #0655. The #0655 runtime changes were not present in the fetched file. This commit is based on the actual fetched #0631 source and identifies itself as #0632; no claim is made that the intervening reported builds remain in the current runtime.
+
+## BUILD #0657 — group outing restore validation, death cancellation and exactly-once rewards
+
+Repository reconciliation:
+- The fetched main immediately before this fix was `dd6c0605afb679adce0c11bce9e1ee711aee6a7a`, labeled #0633 in the header, menu and `MY_BUILD`.
+- The #0631 commit `7c0a9bedf3d8ebc02c787e9877672389ee687aa5` is a descendant of #0655 `652f686c9ad762cbc8c31b52b1390c2d48c1cba1`, not an unrelated branch. However, comparing #0654 to #0631 shows the #0631 index replacement changed the runtime by 157 additions and 405 deletions.
+- The commit/evidence history for #0654 and #0655 remains present, but the runtime replacement dropped the #0654 group restore speaker guard and #0655 `isLivingParentOf` caregiving guard. Other runtime pieces from earlier work are also absent, including `window.__loadedSaveAt`, `ensureWorldLeader`, and merchant succession resolution metadata. Thus #0633–#0655 history/evidence exists, but those commits' complete runtime changes are not all present on main.
+- The prior teaching validation work was retained in the fetched runtime as `validTeachingPair`; its displayed #0632 identity was incorrect. This build restores monotonic build identity to #0657. This task does not claim to restore all unrelated reverted systems.
+
+Confirmed outing defect:
+- `restoreActiveGroup` rejected dead primary participants but accepted a dead speaker or a speaker ID unrelated to either outing participant. The #0654 guard existed in commit history but was absent from the current runtime.
+- `groupTick` silently discarded a group after participant death without requesting a save, leaving the previously saved active outing available to resume if the death/cancellation had not otherwise been persisted.
+- `endGroup` applied rewards without rechecking participant/speaker validity at the final reward boundary.
+
+Fix:
+- Restore now requires both participants and the speaker to exist, be alive with positive HP, and the speaker to be exactly one of the two participants.
+- `groupTick` revalidates the live participants and speaker before continuing; on death or stale references it clears the outing and requests a save.
+- `endGroup` repeats the same validation immediately before rewards. Invalid/dead activities are cancelled without friendship, trust, familiarity, memory or mood rewards.
+- A successful completion clears the active group and saves after awarding rewards. The existing null-group guard makes a repeated completion call inert, preventing duplicate rewards in the same saved runtime.
+- Existing serializer retains participant IDs, speaker ID, target, phase, activity timer and talk timer.
+
+Verification:
+- 13/13 executable assertions against extracted production functions passed:
+  1. valid living outing restores;
+  2. phase, timers and speaker survive restore;
+  3. dead participant/speaker rejected;
+  4. unrelated living speaker rejected;
+  5. dead unrelated speaker rejected;
+  6. zero-HP participant rejected;
+  7. missing speaker rejected;
+  8. serialization retains IDs, target and progress;
+  9. each participant receives one relationship reward;
+  10. each participant receives one completion memory;
+  11. repeated completion call is inert;
+  12. death cancels outing and requests save;
+  13. death at completion boundary grants no reward.
+- All inline JavaScript blocks compile successfully with `new Function`; no syntax errors.
+- No CI statuses reported.
+
+Limits:
+- Tests use extracted production functions and deterministic fixtures, not browser NPC scheduling, localStorage crash injection or in-world movement. A save request during time-skip can still be skipped by the existing save policy; Muse should verify normal-speed death cleanup and offline/skip transitions.
+- No Muse acceptance claimed.
