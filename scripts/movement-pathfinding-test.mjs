@@ -21,7 +21,6 @@ function run(blockedAt) {
   return new Function('blockedAt','CELL','GW','GH',
     nearestSource + '\nreturn nearestFreeCell;')(blockedAt,CELL,GW,GH);
 }
-let checks = 0;
 
 diagnosticFixture='blocked-endpoint'; diagnosticPositions={requestedCell:{cx:20,cy:20},grid:{cell:32,width:100,height:100}};
 // A fully blocked neighbourhood must report no usable cell, never return
@@ -259,7 +258,7 @@ writeFileSync(reportPath,JSON.stringify({
   positions:'Per-fixture inputs are encoded in the test; no stochastic world seed is used.',
   assertions:{expected:'all movement/path invariants pass',actual:checks+' checks passed'},
   failure:null
-},null,2)+'\\n');
+},null,2));
 } catch(error) {
   mkdirSync('full-world-reports',{recursive:true});
   const message=String(error && error.message || error);
