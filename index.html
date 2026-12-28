@@ -3223,7 +3223,8 @@ function walkTo(p,tp,mins){if(!p||p.dead||p.hp<=0)return false;
    p.thought='The way is blocked. I need another route.';return false}}
  if(p.lastPos&&totalGameMins-(p.lastPosAt||0)>=60){
   if(Math.hypot(p.x-p.lastPos.x,p.y-p.lastPos.y)<6){
-   p.path=findPath(p.x,p.y,tp.x,tp.y);p.pathAt=totalGameMins}
+   p.path=findPath(p.x,p.y,tp.x,tp.y);p.pathAt=totalGameMins;
+   if(!p.path.length)p.path=null}
   p.lastPos={x:p.x,y:p.y};p.lastPosAt=totalGameMins}
  if(!p.lastPos){p.lastPos={x:p.x,y:p.y};p.lastPosAt=totalGameMins}
  p.fording=!!riverAt(p.x,p.y);
