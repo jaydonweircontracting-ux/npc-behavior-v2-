@@ -61,6 +61,13 @@ jobs:
         run: node scripts/movement-separation-test.mjs
       - name: Test blocked path endpoint handling and movement progress invariants
         run: node scripts/movement-pathfinding-test.mjs
+      - name: Upload movement invariant diagnostic report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: movement-pathfinding-diagnostics
+          path: full-world-reports/movement-pathfinding.json
+          if-no-files-found: warn
       - name: Install headless browser for generated-world movement audit
         if: always()
         run: |
