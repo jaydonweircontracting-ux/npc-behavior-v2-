@@ -1784,3 +1784,8 @@ Verification:
 - Four deterministic fallback fixtures passed, including failed random attempts, water rejection, obstacle rejection, and no-valid-location handling.
 
 Limits: source-contract, script compilation and isolated placement-predicate fixtures. No live-world animal spawn sampling, no measured live wolf/camp distances, no depleted-resource target test, and no seedling/boulder/mine reachability simulation. CI and Muse acceptance are not claimed.
+
+
+### BUILD #0620 continuity note
+
+A subsequent independent BUILD #0620 commit advanced the runtime identity after the #0619 spawn-fallback patch. The validated animal spawn predicate and deterministic fallback remain present in current `main`; current runtime identity is `MY_BUILD=620`. This note does not claim that the separate #0620 changes were audited as part of the spawn fix.
