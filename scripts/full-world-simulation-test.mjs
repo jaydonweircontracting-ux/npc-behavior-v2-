@@ -182,14 +182,17 @@ async function boot(seed,route='/'){
  return {context,page,errors};
 }
 function stats(report,days){
- const rows=report.daily.filter(x=>x.day>=1&&x.day<=days); // day 0 is before first animalTick/spawn\n const last=rows.at(-1);
+ const rows=report.daily.filter(x=>x.day>=1&&x.day<=days); // day 0 is before first animalTick/spawn
+ const last=rows.at(-1);
  const species={};
  for(const k of ['rabbit','fox','wolf','horse']){
   const vals=rows.map(x=>x[k]),zero=rows.find(x=>x[k]===0);
   species[k]={min:Math.min(...vals),max:Math.max(...vals),end:vals.at(-1),
    extinctionDay:zero?zero.day:null,daily:rows.map(x=>[x.day,x[k]])}
  }
- return {days,species,founders:{total:report.end.founders.total,alive:last.foundersAlive,dead:last.foundersDead},\n  humans:{alive:last.humansAlive,dead:last.humansDead},\n  needs:last.agents.filter(p=>!p.dead).map(p=>({name:p.name,food:p.food,water:p.water,hp:p.hp,energy:p.energy,warmth:p.warmth})),
+ return {days,species,founders:{total:report.end.founders.total,alive:last.foundersAlive,dead:last.foundersDead},
+  humans:{alive:last.humansAlive,dead:last.humansDead},
+  needs:last.agents.filter(p=>!p.dead).map(p=>({name:p.name,food:p.food,water:p.water,hp:p.hp,energy:p.energy,warmth:p.warmth})),
   wallMs:report.wallMs}
 }
 try{
