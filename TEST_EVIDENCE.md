@@ -2630,19 +2630,19 @@ Limits:
 ### Regression harness integration
 - BUILD #0666 replaced full-list obstacle collision with spatial candidate buckets. The existing separation test initially failed because its isolated harness did not supply the new bucket/grid dependencies; this was a test-fixture integration failure, not evidence of a live runtime regression.
 - Updated `scripts/movement-separation-test.mjs` to build the same fixture candidate buckets and pass the required dependencies into the actual runtime collision function.
-- Expanded `scripts/movement-pathfinding-test.mjs` from three helper checks to six checks, including actual `findPath()` behavior for unresolved blocked starts, unresolved blocked destinations, and preservation of the clear direct-route shortcut.
+- Expanded `scripts/movement-pathfinding-test.mjs` from three helper checks to ten checks, including actual `findPath()` behavior for unresolved blocked starts/destinations, clear direct routes, a narrow obstacle corridor, pond/water avoidance, a hut south doorway, and a sealed region with no reachable endpoint.
 
 ### Final verification
 - Latest runtime build: `BUILD #0666`; header/menu and `MY_BUILD=666` agree.
 - Runtime blob SHA: `86153025f157c65ece232fab69bdb1593d763413`.
-- Latest main HEAD at verification: `da75fe8a1a69327ca3db7ac3d8e6c5424acac878`.
-- Core regression workflow run: `52257242498`; job `161602215058`; conclusion **success**.
+- Latest code/test HEAD at final verification: `ab62d90e437c06539dc4581c22959decc208a7b0`.
+- Core regression workflow run: `52257575957`; job `161603309091`; conclusion **success**.
 - CI log: `RUNTIME REGRESSION GUARD PASS: 299 function checks, 33 sentinels, consistent build identity.`
 - CI log: `MOVEMENT SEPARATION PASS: 3380 crossing/overlap scenarios; zero terrain penetrations; zero residual actor overlaps.`
-- CI log: `MOVEMENT PATH ENDPOINT PASS: 6 checks; blocked search returns null, A* rejects blocked endpoints, nearby recovery and direct-route behavior preserved.`
-- Path test final commit: `da75fe8a1a69327ca3db7ac3d8e6c5424acac878`; final test blob: `b118a41e89f97866a54e9ba70276ae55d6e479b3`.
+- CI log: `MOVEMENT PATH ENDPOINT PASS: 10 checks; blocked endpoint rejection, direct routes, narrow corridors, water avoidance, hut doorway reachability and sealed-region failure preserved.`
+- Path test final commit: `ab62d90e437c06539dc4581c22959decc208a7b0`; final test blob: `29a9b0c95127f1ef91104a6b95eeda96486af94f`.
 - Separation harness update commit: `9f912ac8c96f249eeff08d81bbe726872830d4b4`; final separation test blob: `bcfaf3cee9ed117a7953cfa4d7f7270d5cd2099e`.
-- The BUILD #0666 Pages deployment for commit `9f912ac8c96f249eeff08d81bbe726872830d4b4` completed successfully. A newer Pages run for the test-only HEAD `da75fe8a1a69327ca3db7ac3d8e6c5424acac878` was still in progress at this evidence update.
+- The BUILD #0666 Pages deployment completed successfully for an earlier code-identical commit; a newer Pages run for the test-only HEAD `ab62d90e437c06539dc4581c22959decc208a7b0` was in progress at this evidence update.
 - Muse verification is not available through the connected tools in this session; no Muse approval or acceptance is claimed.
 
 ### Scope
