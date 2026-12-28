@@ -34,9 +34,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0535</div>
+<div id="buildNumber">BUILD #0536</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0535</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0536</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -3090,18 +3090,51 @@ window.__conversationAnalysis=()=>{const topics={},lines={},speakers={};let tota
   for(const n of[c.a,c.b])if(n)names.add(n.split(' ')[0])}
  const norm=t=>{let x=' '+t+' ';for(const n of names)if(n)x=x.split(n).join('NAME');
   return x.trim().replace(/\s+/g,' ')};
+ // transcript regression checks: turn-taking, participants, empties,
+ // consecutive duplicates and monologues, with capped examples so a
+ // bad transcript names the offending conversation instead of a vibe.
+ const chk={emptyLines:0,sameSpeakerConsecutive:0,
+  duplicateConsecutive:0,nonParticipantLines:0,monologues:0,
+  shortConversations:0,examples:[]};
+ const flag=(kind,c,l)=>{chk[kind]++;
+  if(chk.examples.length<8)chk.examples.push({kind,day:c.day,
+   a:c.a,b:c.b,topic:c.topic,
+   line:l?String(l.speaker||'')+': '+String(l.text||'').slice(0,90):null})};
  for(const c of conversationLog){topics[c.topic]=(topics[c.topic]||0)+1;
   if(c.interrupted)interrupted++;
-  for(const l of c.lines){total++;speakers[l.speaker]=(speakers[l.speaker]||0)+1;
-   const key=norm(l.text);lines[key]=(lines[key]||0)+1}}
+  const ls=Array.isArray(c.lines)?c.lines:[];
+  if(ls.length<2)flag('shortConversations',c,null);
+  const who={};let prev=null;
+  for(const l of ls){total++;speakers[l.speaker]=(speakers[l.speaker]||0)+1;
+   who[l.speaker]=(who[l.speaker]||0)+1;
+   const key=norm(String(l.text||''));lines[key]=(lines[key]||0)+1;
+   if(!String(l.text||'').trim())flag('emptyLines',c,l);
+   const sp=String(l.speaker||'');
+   if(sp!==c.a&&sp!==c.b&&sp!==String(c.a||'').split(' ')[0]&&
+      sp!==String(c.b||'').split(' ')[0])
+    flag('nonParticipantLines',c,l);
+   if(prev){
+    if(prev.speaker===l.speaker)flag('sameSpeakerConsecutive',c,l);
+    if(norm(String(prev.text||''))===key&&key)
+     flag('duplicateConsecutive',c,l)}
+   prev=l}
+  if(ls.length>=4&&Object.values(who).some(n=>n/ls.length>0.8))
+   flag('monologues',c,null)}
  const top=o=>Object.entries(o).sort((x,y)=>y[1]-x[1]).slice(0,10);
  const uniq=Object.keys(lines).length;
+ const uniqueLinePct=total?Math.round(uniq/total*100):0;
+ chk.verdict=conversationLog.length<3?'INSUFFICIENT DATA':
+  (!chk.emptyLines&&!chk.nonParticipantLines&&
+   !chk.duplicateConsecutive&&!chk.monologues&&
+   uniqueLinePct>=50)?'PASS':'FAIL';
  return{conversations:conversationLog.length,interrupted,totalLines:total,
   avgLines:conversationLog.length?Math.round(total/conversationLog.length*10)/10:0,
   topicDiversity:Object.keys(topics).length,
-  uniqueLinePct:total?Math.round(uniq/total*100):0,
+  uniqueLinePct,
   repeatedLinePct:total?Math.round((total-uniq)/total*100):0,
+  transcriptChecks:chk,
   topTopics:top(topics),mostRepeatedLines:top(lines),topSpeakers:top(speakers)}};
+window.__transcriptCheck=()=>window.__conversationAnalysis().transcriptChecks;
 function pickLine(p,rel,options){
  rel.recentLines=(rel.recentLines||[]).filter(
   x=>totalGameMins-x.at<720);
@@ -3585,7 +3618,9 @@ function socialTickOne(mins){
     a.action='Talking with '+knownAs(a,b);b.action='Talking with '+knownAs(b,a)}
    a.speech=line.who===a?line.text:'';b.speech=line.who===b?line.text:'';
    line.who.thought='Talking with '+knownAs(line.who,line.who===a?b:a)+' about '+convo.plan.topic+'.';
-   convo.record.push({speaker:line.who.name.split(' ')[0],text:line.text});
+   // full name: first names collide (Nina Field vs Nina Fox) and
+   // merged speakers fake monologues/turn violations in transcripts
+   convo.record.push({speaker:line.who.name,text:line.text});
    convo.timer+=4}
   return}
  if(a.dead||b.dead)return;
@@ -5740,7 +5775,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=535;
+const MY_BUILD=536;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
