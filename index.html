@@ -1477,13 +1477,13 @@ function actionEmote(p,now){
  const a=String(p.action||'').toLowerCase();
  if(!a||p.dead||p.inside)return null;
  const rules=[
-  [/chop|woodcut|harvest.{0,12}wood|fell.{0,8}tree/,'🪓','tree'],
-  [/min(e|ing)|ore|quarry/,'⛏️','rock'],
+  [/chop|woodcut|harvest.{0,12}wood|fell.{0,8}tree|hitting the tree|carving wood/,'🪓','tree'],
+  [/min(e|ing)|ore|quarry|gathering stone|collecting stone/,'⛏️','rock'],
   [/berr(y|ies)|forag|gather/,'🫐','bush'],
   [/inspect|explor|discover|search|look around/,'🔍','inspect'],
   [/fish|angling/,'🎣','water'],
+  [/talk|convers|introduc|chat|meeting the others/,'💬','talk'],
   [/fire|campfire|flame/,'🔥','fire'],
-  [/talk|convers|introduc|chat/,'💬','talk'],
   [/sleep|rest|nap/,'😴','sleep'],
   [/eat|food|cook|bake/,'🍞','eat'],
   [/drink|water/,'💧','drink'],
@@ -2056,8 +2056,7 @@ function draw(){
    if(displaySettings.thoughts&&p0===followPerson&&p.action&&performance.now()-(p._actionAt||0)<3500){
     ctx.font='700 '+(12*displaySettings.textScale)+'px system-ui';ctx.lineWidth=displaySettings.contrast?5:3;ctx.strokeStyle=displaySettings.contrast?'#000':'#17351f';
     ctx.strokeText(p.action,p.x,ly);ctx.fillStyle='#3dff6e';ctx.fillText(p.action,p.x,ly);ly-=10}
-   if(displaySettings.labels||p0===followPerson)drawActionEmote(p,performance.now());
-   else drawActionEmote(p,performance.now());
+   drawActionEmote(p,performance.now());
    const mono=monologue(p);
    if(p._shownMono!==mono){p._shownMono=mono;p._monoAt=performance.now()}
    if(displaySettings.thoughts&&p0===followPerson&&mono)box(mono,'#ffe14d');
