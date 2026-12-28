@@ -484,3 +484,8 @@ interrupts food/water<=3), arrival memory, goal cleared.
 
 walkTo uses actual elapsed mins capped 30 (was hard 360 =
 16,200px/tick). Settlement membership pending until arrival.
+
+## BUILD #0538 — Migration lifecycle
+
+Settlement members empty until each founder independently arrives;
+arrival adds member exactly once + history entry.
