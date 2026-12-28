@@ -27,14 +27,14 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0483</div>
+<div id="buildNumber">BUILD #0485</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0483</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0485</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
 <div id="menuMsg"></div></div>
-<div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-mins="60">+1 hr</button><button data-mins="600">+10 hr</button><button data-mins="1440">+1 Day</button><button data-mins="518400">+1 Year</button><button data-mins="5184000">+10 Years</button><button data-mins="51840000">+100 Years</button><button id="hideSkip">Hide</button><button id="saveBtn">Save</button><button id="menuBtn">Menu</button><button id="historyBtn">History</button><button id="peopleBtn">People</button><button id="settingsBtn">Settings</button><button id="familyBtn">Family</button></div></div>
+<div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-mins="60">+1 hr</button><button data-mins="600">+10 hr</button><button data-mins="1440">+1 Day</button><button data-mins="518400">+1 Year</button><button data-mins="5184000">+10 Years</button><button data-mins="51840000">+100 Years</button><button id="hideSkip">Hide</button><button id="saveBtn">Save</button><button id="menuBtn">Menu</button><button id="historyBtn">History</button><button id="peopleBtn">People</button><button id="settingsBtn">Settings</button><button id="familyBtn">Family</button><button id="savesBtn">Saves</button></div></div>
 <div id='liveMsg'>checking…</div><div id='boardUi' style='display:none;position:fixed;left:12px;right:12px;top:90px;max-height:70vh;overflow:auto;background:rgba(20,34,24,.96);color:#e8f2e8;border-radius:14px;padding:16px;z-index:50'>
 <button onclick="document.getElementById('boardUi').style.display='none'" style='float:right'>✕</button>
 <b style='font-size:18px'>Town Message Board</b><div id='boardPosts' style='margin-top:10px'></div></div>
@@ -50,10 +50,16 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <div id='familyUi' style='display:none;position:fixed;left:12px;right:12px;top:90px;max-height:70dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:rgba(20,34,24,.96);color:#e8f2e8;border-radius:14px;padding:16px;z-index:50;font:14px/1.5 system-ui'>
 <button id='familyClose' aria-label='Close family' style='float:right;min-width:44px;min-height:44px;font-size:16px'>✕</button>
 <b style='font-size:18px'>Family Tree</b><div id='familyMeta' style='opacity:.8;margin-top:4px'></div><div id='familyList' style='margin-top:10px'></div></div>
+<div id='savesUi' style='display:none;position:fixed;left:12px;right:12px;top:90px;max-height:70dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:rgba(20,34,24,.96);color:#e8f2e8;border-radius:14px;padding:16px;z-index:50;font:14px/1.5 system-ui'>
+<button id='savesClose' aria-label='Close saves' style='float:right;min-width:44px;min-height:44px;font-size:16px'>✕</button>
+<b style='font-size:18px'>Save &amp; World Seed</b><div id='savesMeta' style='opacity:.85;margin-top:4px'></div><div id='savesList' style='margin-top:10px'></div></div>
 <div id='npcUi'><button id='npcClose'>✕</button><canvas id='portrait' width='72' height='72' style='float:left;margin-right:8px;border-radius:8px;background:#2a3a2a'></canvas><b id='npcName'></b><div class='tabs'><button id='tabStats'>Stats</button><button id='tabInv'>Inventory</button><button id='tabMem'>Memory</button><button id='tabDisc'>Discovery</button><button id='tabThought'>Thoughts</button><button id='tabFeel'>Feelings</button><button id='tabBrain'>Brain</button><button id='tabRel'>Relationship</button><button id='tabConv'>Conversation</button><button id='tabGoals'>Goals</button><button id='tabPri'>Priority</button><button id='tabCraft'>Crafting</button><button id='tabStudy'>Study</button><button id='tabCombat'>Combat</button><button id='tabSkills'>Skills</button><button id='tabStatPts'>Stat Points</button><button id='tabDeath'>Death</button><button id='tabEquip'>Equipment</button></div><div id='npcInfo'></div><div id='npcInv' style='display:none'>Empty</div><div id='npcMem' style='display:none'>No memories</div><div id='npcDisc' style='display:none'>No discoveries</div><div id='npcThought' style='display:none'>—</div><div id='npcFeel' style='display:none'>—</div><div id='npcBrain' style='display:none'>—</div><div id='npcRel' style='display:none'>No relationships</div><div id='npcConv' style='display:none'>No conversation</div><div id='npcGoals' style='display:none'>No goals</div><div id='npcPri' style='display:none'>1. Stay alive — HP not hitting 0</div><div id='npcCraft' style='display:none'>Nothing to craft</div><div id='npcStudy' style='display:none'>Nothing studied</div><div id='npcCombat' style='display:none'>Combat Level 1</div><div id='npcSkills' style='display:none'>No skills yet</div><div id='npcStatPts' style='display:none'>—</div><div id='npcDeath' style='display:none'>Alive</div><div id='npcEquip' style='display:none'>-</div></div><script>
 (()=>{
 const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
-let W=0,H=0,dpr=1,seed=73421,camera={x:1100,y:760,zoom:1,rot:0},drag=null,globeRot=0,globeTilt=0;
+let W=0,H=0,dpr=1,seed=(()=>{try{const sv=JSON.parse(localStorage.getItem('npc-behavior-v2-save')||'null');
+ if(sv&&isFinite(sv.seed))return sv.seed|0;
+ const st=parseInt(localStorage.getItem('npcWorldSeed'),10);
+ if(isFinite(st))return st|0}catch(e){}return 73421})(),camera={x:1100,y:760,zoom:1,rot:0},drag=null,globeRot=0,globeTilt=0;
 const clockDate=document.getElementById('gameDate'),clockTime=document.getElementById('gameTime');
 const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
 let gameMinutes=8*60,gameDay=1,lastClockTick=performance.now();
@@ -3919,13 +3925,90 @@ document.getElementById('settingsList').addEventListener('click',e=>{
  else if(t.dataset.speed){displaySettings.speed=Number(t.dataset.speed)}
  else return;
  saveDisplaySettings();renderSettings();draw()});
+// Save export/import + world seed. Export downloads the exact save JSON;
+// import validates before touching storage and keeps the current world in
+// the backup slot. A new seeded world also backs up first. The autosave
+// guard (__importingSave) stops the 5s interval overwriting either swap.
+function seedFromText(t){t=String(t||'').trim();if(!t)return null;
+ if(/^-?\d+$/.test(t))return parseInt(t,10)|0;
+ let h=2166136261;for(const c of t){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}
+ return h|0}
+window.__worldSeed=()=>seed;
+let savesMsg='',seedArmed=false;
+function renderSaves(){
+ const raw=localStorage.getItem(SAVE_KEY)||'';
+ const alive=people.filter(p=>!p.dead).length;
+ document.getElementById('savesMeta').textContent=
+  'World seed '+seed+' · Day '+gameDay+' · '+alive+' alive of '+people.length+
+  ' · save '+(raw?Math.round(raw.length/1024)+' KB':'not saved yet');
+ const btn='min-height:44px;border-radius:8px;border:1px solid #dcebd455;background:#315b40;color:#f4f7ef;font:600 13px system-ui;cursor:pointer;padding:8px 12px';
+ document.getElementById('savesList').innerHTML=
+  '<div style="display:flex;gap:6px;flex-wrap:wrap">'+
+  '<button id="saveExport" style="flex:1;'+btn+'">Export save file</button>'+
+  '<label style="flex:1;display:flex;align-items:center;justify-content:center;'+btn+'">Import save file'+
+  '<input id="saveImport" type="file" accept=".json,application/json" style="display:none"></label></div>'+
+  '<p style="opacity:.8;margin:8px 0 0">Import replaces this world; the current one is kept in the backup slot first. Invalid files change nothing.</p>'+
+  '<div style="margin:16px 0 6px"><b>New world seed</b></div>'+
+  '<div style="display:flex;gap:6px;flex-wrap:wrap">'+
+  '<input id="seedInput" type="text" inputmode="text" autocomplete="off" placeholder="Number or word, e.g. 12345 or fernwood" '+
+  'style="flex:2;min-height:44px;border-radius:8px;border:1px solid #dcebd455;background:#10241a;color:#f4f7ef;padding:8px 10px;font:14px system-ui">'+
+  '<button id="seedRandom" style="flex:1;'+btn+'">Random</button></div>'+
+  '<button id="seedStart" style="width:100%;margin-top:6px;'+btn+(seedArmed?';background:#8a4b2a':'')+'">'+
+  (seedArmed?'Tap again to start the new world (current world goes to backup)':'Start new world with this seed')+'</button>'+
+  '<p style="opacity:.8;margin:8px 0 0">Same seed = same terrain, biomes and rivers. The starting island and pond are always safe.</p>'+
+  (savesMsg?'<p id="savesMsg" style="margin:10px 0 0;color:#ffd94d">'+savesMsg+'</p>':'');
+ document.getElementById('savesUi').style.display='block';
+ document.getElementById('saveExport').onclick=()=>{
+  if(window.__skippingNow){savesMsg='Wait for the time skip to finish, then export.';renderSaves();return}
+  saveGame();
+  const text=localStorage.getItem(SAVE_KEY);
+  if(!text){savesMsg='Nothing to export yet.';renderSaves();return}
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));
+  a.download='npc-behavior-save-day'+gameDay+'-seed'+seed+'.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  savesMsg='Save exported ('+Math.round(text.length/1024)+' KB).';renderSaves()};
+ document.getElementById('saveImport').onchange=e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  f.text().then(text=>{
+   let d;try{d=JSON.parse(text)}catch(err){
+    savesMsg='That file is not valid save JSON — nothing changed.';renderSaves();return}
+   const ok=d&&Array.isArray(d.people)&&d.people.length>=2&&
+    d.people.every(q=>q&&typeof q.name==='string'&&isFinite(q.x)&&isFinite(q.y));
+   if(!ok){savesMsg='That file is not an NPC Behavior save — nothing changed.';renderSaves();return}
+   window.__importingSave=true;
+   const prev=localStorage.getItem(SAVE_KEY);
+   if(prev)localStorage.setItem(SAVE_KEY+'-backup',prev);
+   localStorage.setItem(SAVE_KEY,text);
+   localStorage.setItem('npcWorldSeed',String(isFinite(d.seed)?d.seed|0:73421));
+   sessionStorage.setItem('npc-skip-menu','1');location.reload();
+  }).catch(()=>{savesMsg='Could not read that file — nothing changed.';renderSaves()})};
+ document.getElementById('seedRandom').onclick=()=>{
+  document.getElementById('seedInput').value=String(1+Math.floor(Math.random()*999999));
+  seedArmed=false;renderSavesKeepInput()};
+ const renderSavesKeepInput=()=>{const v=document.getElementById('seedInput').value;
+  renderSaves();document.getElementById('seedInput').value=v};
+ document.getElementById('seedStart').onclick=()=>{
+  const v=document.getElementById('seedInput').value;
+  const ns=seedFromText(v);
+  if(ns===null){savesMsg='Type a seed first, or tap Random.';seedArmed=false;renderSavesKeepInput();return}
+  if(!seedArmed){seedArmed=true;savesMsg='New world seed will be '+ns+'.';renderSavesKeepInput();return}
+  window.__importingSave=true;
+  const prev=localStorage.getItem(SAVE_KEY);
+  if(prev)localStorage.setItem(SAVE_KEY+'-backup',prev);
+  localStorage.removeItem(SAVE_KEY);
+  localStorage.setItem('npcWorldSeed',String(ns));
+  sessionStorage.setItem('npc-skip-menu','1');location.reload()};}
+document.getElementById('savesBtn').addEventListener('click',()=>{seedArmed=false;savesMsg='';renderSaves()});
+document.getElementById('savesClose').addEventListener('click',()=>
+ document.getElementById('savesUi').style.display='none');
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
 function recordDeath(p){
  if(p.deathRecord)return;
  const warm=p.brain&&p.brain.body?p.brain.body.warmth:10;
- const cause=p.age>=65?'Old age':
+ const cause=(p.age>=65&&p.food>0&&p.water>0)?'Old age':
   p.food<=0&&p.water<=0?'Starvation and thirst — ran out of food and water':
   p.food<=0?'Starvation — ran out of food':
   p.water<=0?'Thirst — ran out of water':
@@ -4104,7 +4187,7 @@ function weatherTick(){
 const SAVE_KEY='npc-behavior-v2-save';
 let skipping=false;
 const SAVE_SCHEMA=2;
-function saveGame(){if(skipping)return;try{
+function saveGame(){if(skipping||window.__importingSave)return;try{
  for(const p of people){
   if(p.memories&&p.memories.length>120){
    const important=p.memories.filter(m=>
@@ -4132,7 +4215,7 @@ function saveGame(){if(skipping)return;try{
    journal:(p.journal||[]).slice(-10)}});
  const prev=localStorage.getItem(SAVE_KEY);
  if(prev)localStorage.setItem(SAVE_KEY+'-backup',prev);
- localStorage.setItem(SAVE_KEY,JSON.stringify({schema:SAVE_SCHEMA,savedAt:Date.now(),
+ localStorage.setItem(SAVE_KEY,JSON.stringify({schema:SAVE_SCHEMA,seed,savedAt:Date.now(),
  people:savePeople,gameMinutes,gameDay,totalGameMins,convoCooldownUntil,conversationLog:conversationLog.slice(-300),
  weather,campfires,beds,stockpile,hut,extraHuts,settlements:window.__settlements||[],
  chronicle:chronicle.slice(-300),crops,animals,furnaces,minedOre,
@@ -4246,7 +4329,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=483;
+const MY_BUILD=485;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
