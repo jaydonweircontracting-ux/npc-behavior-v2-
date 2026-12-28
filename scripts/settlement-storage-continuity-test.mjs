@@ -67,10 +67,6 @@ try{
   const audit=window.__settlementAudit();
   audit.haulTick(5);
   const transferred={inventory:{...owner.inventory},storage:{...st.storage}};
-  // The continuity fixture is about ownership/ledger transfer, not food access.
-  // Feed the successor after the ledger snapshot so natural starvation cannot
-  // invalidate the succession assertion during the two-day offline interval.
-  successor.food=100;successor.water=100;successor.inventory.Berries=100;successor.inventory.Bread=100;
   const saved=window.saveGame();if(!saved?.ok)throw new Error('save after storage transfer failed');
   return{ownerId:owner.id,successorId:successor.id,childId:child.id,
    grandchildId:grandchild.id,ownerName:owner.name,successorName:successor.name,
@@ -99,6 +95,11 @@ try{
  },{name:fixture.settlement,ownerId:fixture.ownerId});
  if(['Wood','Berries','Bread','Wheat'].some(k=>idempotent.storage[k]!==16||idempotent.inventory[k]!==2))
   fail('repeated haul tick duplicated a completed transfer',idempotent);
+
+  // The continuity fixture is about ownership/ledger transfer, not food access.
+  // Feed the successor after the ledger snapshot so natural starvation cannot
+  // invalidate the succession assertion during the two-day offline interval.
+  successor.food=100;successor.water=100;successor.inventory.Berries=100;successor.inventory.Bread=100;
 
  const death=await page.evaluate(({name,ownerId,successorId,ownerName,successorName})=>{
   const w=window.__npc(),owner=w.people.find(q=>q.id===ownerId),successor=w.people.find(q=>q.id===successorId);
