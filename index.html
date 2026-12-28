@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0655</div>
+<div id="buildNumber">BUILD #0631</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0655 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0631 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -92,7 +92,7 @@ function applyDisplaySettings(){document.body.classList.toggle('text-large',disp
  document.body.classList.toggle('high-contrast',!!displaySettings.contrast)}
 applyDisplaySettings();
 function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Energy',(p.brain&&p.brain.body?p.brain.body.energy:10),'#3ddc84'],['Light',(p.brain&&p.brain.body&&p.brain.body.light!==undefined?p.brain.body.light:10),'#ffd94d'],['Warmth',(p.brain&&p.brain.body&&p.brain.body.warmth!==undefined?p.brain.body.warmth:8),'#ff7a45'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+Math.max(0,Math.min(100,b[1]*10))+'%"></div></div>').join('')+'<br>'+(p.sleeping?'Sleeping':'Awake')+' · '+(p.action||'')}
-function drainNeeds(mins,forceStep){if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;let rem=mins,guard=0;const wasSkipping=skipping;if(mins>=60||forceStep)skipping=true;
+function drainNeeds(mins,forceStep){if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;let rem=mins,guard=0;const wasSkipping=skipping;if(mins>=60||forceStep||window.__simMode==='skip'||window.__simMode==='offline')skipping=true;
  while(rem>0&&guard++<300000){const step=Math.min(rem,30);rem-=step;gameMinutes+=step;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}const d0=step/(12*60)*10;
   people.forEach(p=>{if(p.dead)return;const rate=10/(12*60)*(p.age<3?0.15:p.age<13?0.4:1);['food','water'].forEach(k=>{const atZero=p[k]<=0?step:Math.max(0,step-p[k]/rate);p[k]=Math.max(0,p[k]-d0*(p.age<3?0.15:p.age<13?0.4:1));p.hp=Math.max(0,p.hp-atZero/(2*60)*10)});if(p.food>3&&p.water>3&&p.hp>0)p.hp=Math.min(10,p.hp+step/360);
   if(p.hp<=0&&!p.dead)(()=>{const nd=needsDeath(p);return killPerson(p,nd.cause,nd.context)})()});
@@ -118,11 +118,11 @@ function advanceTime(mins,mode){
  // Realtime remains 1-minute. Fractional remainder carries across calls
  // and saves, so 1-day, 30-day and 1-year skips cannot change AI cadence
  // merely because their outer batches differ.
- const q=5;
+ const q=(mode==='skip'||mode==='offline')?30:1;
  simRemainder+=mins;
  let quanta=Math.floor(simRemainder/q);
  if(quanta>0){simRemainder-=quanta*q;
-  while(quanta-->0)drainNeeds(q)}
+  while(quanta-->0)drainNeeds(q,mode==='offline'?60:undefined)}
  window.__simMode='realtime';
  return mins}
 window.__simRemainder=()=>simRemainder;
@@ -367,30 +367,13 @@ function riverAt(x,y){
  if(!isFinite(x)||!isFinite(y))return 0;
  return riverTiles().get(Math.floor(x/32)+','+Math.floor(y/32))||0}
 function nearestRiver(x,y){
- const tiles=riverTiles(),candidates=[];
- for(const[k,flow]of tiles){
-  const[tx,ty]=k.split(',').map(Number);
-  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
-   const rx=tx+dx,ry=ty+dy;
-   if(tiles.has(rx+','+ry))continue;
-   const wx=rx*32+16,wy=ry*32+16,b=biomeAt(wx,wy);
-   if(b==='water'||b==='mountain')continue;
-   const gx=Math.floor(wx/CELL),gy=Math.floor(wy/CELL);
-   if(gx<0||gy<0||gx>=GW||gy>=GH)continue;
-   const px=gx*CELL+CELL/2,py=gy*CELL+CELL/2;
-   if(blockedAt(px,py)||riverAt(px,py))continue;
-   const d=Math.hypot(px-x,py-y);
-   if(d>30&&gx===Math.floor(x/CELL)&&gy===Math.floor(y/CELL))continue;
-   candidates.push({x:px,y:py,flow,d});
-  }
- }
- candidates.sort((a,b)=>a.d-b.d);
- for(const c of candidates.slice(0,16)){
-  const path=findPath(x,y,c.x,c.y),last=path[path.length-1];
-  if(path.length&&last&&Math.hypot(last.x-c.x,last.y-c.y)<=30&&
-     (Math.hypot(last.x-x,last.y-y)>12||c.d<=30)&&lineClear(last.x,last.y,c.x,c.y))return c;
- }
- return null}
+ let best=null,bd=1e9;
+ for(const[k,flow]of riverTiles()){
+  const[tx,ty]=k.split(',').map(Number),cx=tx*32+16,cy=ty*32+16;
+  const b=biomeAt(cx,cy);if(b==='water'||b==='mountain')continue;
+  const d=Math.hypot(cx-x,cy-y);
+  if(d<bd){bd=d;best={x:cx,y:cy,flow,d}}}
+ return best}
 window.__riverAt=riverAt;window.__nearestRiver=nearestRiver;
 window.__riverTileCount=()=>riverTiles().size;
 function oreAtTile(x,y){
@@ -486,24 +469,13 @@ function boardTick(mins){
    p.memories.push('Posted a note on the town board');
    p.thought='I left a note on the board. Maybe someone will see it.'}}}
 // kingdom/society: leader, faith, justice, markets (Long Run port)
-function ensureWorldLeader(){
- const adults=people.filter(p=>!p.dead&&p.age>=18);
- let lead=window._leaderId?
-  adults.find(p=>p.id===window._leaderId)||null:null;
- if(!lead&&!window._leaderId)
-  lead=adults.find(p=>p.name===window._leader)||
-   adults.find(p=>p.job==='Mayor')||null;
- if(!lead&&adults.length>=6){
-  lead=adults.reduce((a,b)=>(b.int>a.int?b:a));
-  lead.job='Mayor';
-  chronicleEvent(lead.name+' became leader of the settlement');
-  lead.memories.push('Became leader and mayor of the settlement')}
- if(lead){window._leader=lead.name;window._leaderId=lead.id}
- else{window._leader=null;window._leaderId=null}
- return lead}
 function societyTick(mins){
  const adults=people.filter(p=>!p.dead&&p.age>=18);
- ensureWorldLeader();
+ if(adults.length>=6&&!window._leader){
+  const lead=adults.reduce((a,b)=>(b.int>a.int?b:a));
+  window._leader=lead.name;lead.job='Mayor';
+  chronicleEvent(lead.name+' became leader of the settlement');
+  lead.memories.push('Became leader and mayor of the settlement')}
  if(adults.length>=10&&simRandom('society')<mins/1440*0.1){
   const a=adults[Math.floor(simRandom('societyTick')*adults.length)],b=adults[Math.floor(simRandom('societyTick')*adults.length)];
   if(a!==b&&(a.inventory['Silver coin']||0)>=3){a.inventory['Silver coin']-=3;if(!a.inventory['Silver coin'])delete a.inventory['Silver coin'];
@@ -1153,19 +1125,14 @@ function ensureMerchant(){
  let m=shopOwner();
  if(!m&&merchantShop){
   const old=people.find(p=>p.id===merchantShop.formerOwnerId);
-  if(old&&old.dead){
-   merchantSuccession(old);
-   m=shopOwner();
-  }else{
-   const family=old?adults.filter(q=>q.id===old.partnerId||
-    (old.childIds||[]).includes(q.id)||(old.parentIds||[]).includes(q.id)):[],
-    pool=family.length?family:adults;
-   m=pool.slice().sort((a,b)=>wealth(b)-wealth(a))[0]||null;
-   if(m){m.job='Merchant';merchantShop.ownerId=m.id;
-    merchantShop.ownerName=m.name;merchantShop.vacantSince=0;
-    m.memories.push('I inherited the town shop from the previous merchant.');
-    chronicleEvent(m.name+' inherited the town shop')}
-  }
+  const family=old?adults.filter(q=>q.id===old.partnerId||
+   (old.childIds||[]).includes(q.id)||(old.parentIds||[]).includes(q.id)):[],
+   pool=family.length?family:adults;
+  m=pool.slice().sort((a,b)=>wealth(b)-wealth(a))[0]||null;
+  if(m){m.job='Merchant';merchantShop.ownerId=m.id;
+   merchantShop.ownerName=m.name;merchantShop.vacantSince=0;
+   m.memories.push('I inherited the town shop from the previous merchant.');
+   chronicleEvent(m.name+' inherited the town shop')}
  }
  if(!m&&!merchantShop){
   m=adults.slice().sort((a,b)=>wealth(b)-wealth(a))[0];
@@ -1220,11 +1187,7 @@ function tradeShopItem(buyer,seller,item){
  refreshTabs(buyer);refreshTabs(seller);return true
 }
 function merchantSuccession(deceased){
- if(!merchantShop||!deceased||
-  (merchantShop.ownerId!==deceased.id&&
-   !(merchantShop.ownerId==null&&merchantShop.formerOwnerId===deceased.id)))return null;
- if(merchantShop.successionResolvedFromId===deceased.id&&shopOwner())
-  return shopOwner();
+ if(!merchantShop||merchantShop.ownerId!==deceased.id)return null;
  const adults=people.filter(p=>p!==deceased&&!p.dead&&p.age>=18);
  const family=adults.filter(q=>q.id===deceased.partnerId||
   (deceased.childIds||[]).includes(q.id)||(deceased.parentIds||[]).includes(q.id));
@@ -1234,19 +1197,14 @@ function merchantSuccession(deceased){
   (wealth(a)+(a.job==='Merchant'?20:0)+(a.traits8?a.traits8.charm:0)))[0]||null;
  deceased.job='Former Merchant';merchantShop.formerOwnerId=deceased.id;
  merchantShop.formerOwnerName=deceased.name;
- merchantShop.successionResolvedFromId=deceased.id;
- merchantShop.successionResolvedAt=totalGameMins;
  if(successor){
   successor.job='Merchant';merchantShop.ownerId=successor.id;
   merchantShop.ownerName=successor.name;merchantShop.vacantSince=0;
-  merchantShop.successionToId=successor.id;
   successor.memories.push('I inherited '+merchantShop.name+' and its remaining stock from '+deceased.name);
   chronicleEvent(successor.name+' succeeded '+deceased.name+' as keeper of the Town Market');
  }else{
   merchantShop.ownerId=null;merchantShop.ownerName='';merchantShop.vacantSince=totalGameMins;
-  if(merchantShop.vacancyRecordedForId!==deceased.id){
-   merchantShop.vacancyRecordedForId=deceased.id;
-   chronicleEvent('The Town Market became vacant after '+deceased.name+' died; its stock awaits a successor')}
+  chronicleEvent('The Town Market became vacant after '+deceased.name+' died; its stock awaits a successor');
  }
  return successor
 }
@@ -2608,21 +2566,7 @@ function objsOf(k){
  if(k==='flower')return flowers.map(o=>({k,x:o.x,y:o.y,o}));
  return[]}
 function targetPoint(p,t){
- if(t.pond){
-  const dx=(p.x-pond.x)/pond.rx,dy=(p.y-pond.y)/pond.ry,d=Math.hypot(dx,dy)||1;
-  const sx=Math.floor(p.x/CELL),sy=Math.floor(p.y/CELL);
-  for(let shore=Math.max(1.25,Math.min(d,1.7));shore<=2.4;shore+=0.08){
-   const raw={x:pond.x+dx/d*pond.rx*shore,y:pond.y+dy/d*pond.ry*shore};
-   const cx=Math.floor(raw.x/CELL),cy=Math.floor(raw.y/CELL);
-   if(cx<0||cy<0||cx>=GW||cy>=GH)continue;
-   const pt={x:cx*CELL+CELL/2,y:cy*CELL+CELL/2},b=biomeAt(pt.x,pt.y);
-   const edge=Math.hypot((pt.x-pond.x)/pond.rx,(pt.y-pond.y)/pond.ry);
-   if(edge<1.12||b==='water'||b==='mountain'||blockedAt(pt.x,pt.y))continue;
-   if(cx===sx&&cy===sy&&Math.hypot(pt.x-p.x,pt.y-p.y)>30)continue;
-   return pt;
-  }
-  return null
- }
+ if(t.pond){const a=Math.atan2(p.y-pond.y,p.x-pond.x),shore=1.12;return{x:pond.x+Math.cos(a)*pond.rx*shore,y:pond.y+Math.sin(a)*pond.ry*shore}}
  const size=t.o?t.o.s:t.s;
  const radius=t.k==='tree'&&t.o?Math.max(40,22*(size||1)+18):
   t.k==='rock'&&t.o?Math.max(36,(size||10)+18):
@@ -2902,13 +2846,6 @@ function obstacleCollision(p){
   if(d<r&&d>0){p.x=t.x+(p.x-t.x)/d*r;p.y=t.y+(p.y-t.y)/d*r}}
  for(const r0 of rocks){if(r0.depleted)continue;const d=Math.hypot(p.x-r0.x,p.y-r0.y),r=r0.s+6;
   if(d<r&&d>0){p.x=r0.x+(p.x-r0.x)/d*r;p.y=r0.y+(p.y-r0.y)/d*r}}}
-// Family care requires a live child->parent lineage edge. This is the
-// authoritative link for caregiving; names and stale childIds alone are not.
-function isLivingParentOf(parent,child){
- return!!parent&&!!child&&!parent.dead&&!child.dead&&
-  parent.hp>0&&child.hp>0&&parent.id!=null&&child.id!=null&&
-  Array.isArray(child.parentIds)&&
-  child.parentIds.some(id=>String(id)===String(parent.id))}
 function atApproach(p,tp,radius){
  return!!p&&!p.dead&&p.hp>0&&!!tp&&Number.isFinite(tp.x)&&Number.isFinite(tp.y)&&
   Math.hypot(tp.x-p.x,tp.y-p.y)<=(radius==null?30:radius)&&
@@ -2943,10 +2880,37 @@ function walkTo(p,tp,mins){if(!p||p.dead||p.hp<=0)return false;
   let wp=p.path&&p.path[0];
   while(wp&&Math.hypot(wp.x-p.x,wp.y-p.y)<12){p.path.shift();wp=p.path[0]}
   if(!wp){
+   // Path exhausted. findPath ends at the goal cell centre when the exact
+   // target is not line-clear from there (pond shore points sit on the
+   // blocked boundary), so repathing returns the same single waypoint at
+   // our feet forever: NPCs stood at the cell centre and died of thirst
+   // 48px from the water (fresh world, 2/6 alive at day 1).
+   // Walk the last stretch on foot instead; collision still applies and
+   // a water/mountain goal still ends at the shore.
+   const td=Math.hypot(tp.x-p.x,tp.y-p.y),gb=biomeAt(tp.x,tp.y);
+   if(td>=1&&td<=90&&gb!=='mountain'&&(gb!=='water'||riverAt(tp.x,tp.y))){ // river tiles are fordable
+    // Steer the last stretch: try headings fanning out from the target
+    // direction, each walked with real collision, keep the one ending
+    // closest to the target. A single straight push pins forever when a
+    // trunk sits on the line (collision pushes back to the same point).
+    const base=Math.atan2(tp.y-p.y,tp.x-p.x),move=Math.min(step,td+24);
+    const sx=p.x,sy=p.y;let best=null;
+    for(const off of[0,0.6,-0.6,1.2,-1.2,1.9,-1.9,2.6,-2.6,Math.PI]){
+     p.x=sx;p.y=sy;const ux=Math.cos(base+off),uy=Math.sin(base+off);
+     let rem=move;
+     while(rem>0){const inc=Math.min(10,rem);rem-=inc;
+      p.x+=ux*inc;p.y+=uy*inc;obstacleCollision(p)}
+     const endD=Math.hypot(tp.x-p.x,tp.y-p.y),moved=Math.hypot(p.x-sx,p.y-sy);
+     if(moved>3&&(!best||endD<best.endD))best={x:p.x,y:p.y,endD};
+     if(best&&best.endD<8)break}
+    if(best){p.x=best.x;p.y=best.y;depositWear(p)}
+    else{p.x=sx;p.y=sy}
+    p.face=Math.atan2(tp.y-p.y,tp.x-p.x);break}
    p.path=findPath(p.x,p.y,tp.x,tp.y);p.pathTarget={x:tp.x,y:tp.y};p.pathAt=totalGameMins;
    if(!p.path.length){p.pathBlockedUntil=totalGameMins+30;
     p.action='Finding a clear way around';p.thought='The way is blocked. I need another route.';return false}
    p.pathBlockedUntil=0;wp=p.path[0];
+   if(Math.hypot(wp.x-p.x,wp.y-p.y)<12)break;
   }
   if(!lineClear(p.x,p.y,wp.x,wp.y)){
    p.path=findPath(p.x,p.y,tp.x,tp.y);p.pathTarget={x:tp.x,y:tp.y};p.pathAt=totalGameMins;
@@ -3358,7 +3322,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
     const morning=hour>=6&&hour<12;
     if(b.body.energy>=9.5||(morning&&b.body.energy>=7)||p.food<=5||p.water<=5){
      p.sleeping=false;p.sleepSpot=null;if(p.inside){p.inside=false;const ih=p.insideHut||homeHutFor(p)||hut;p.x=ih?ih.x:p.x;p.y=ih?ih.y+55:p.y;p.insideHut=null;p.action='Coming out of the hut'}
-     b.lastSleepHours=Math.round((totalGameMins-(Number.isFinite(p.sleepStart)?p.sleepStart:totalGameMins))/60*10)/10;
+     b.lastSleepHours=Math.round((totalGameMins-(p.sleepStart||totalGameMins))/60*10)/10;
      dream(p)}
     else continue}}
   if(p.age<13){ // children stay near parents and depend on them
@@ -3390,7 +3354,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
   // survival branch: travel -> gather/buy -> consume -> clear/replan.
   if(goapFoodTick(p,mins))continue;
   // eat from inventory first
-  if(p.food<=5&&!(p.water<=5&&p.water<=p.food)&&(p.inventory.Berries||0)>0){p.inventory.Berries--;if(!p.inventory.Berries)delete p.inventory.Berries;
+  if(p.food<=5&&!(p.food>2&&p.water<=5&&p.water<=p.food&&p.known['pond'])&&(p.inventory.Berries||0)>0){p.inventory.Berries--;if(!p.inventory.Berries)delete p.inventory.Berries;
    p.food=Math.min(10,p.food+5);p.action='Eating berries';p.thought='Eating berries. That helps.';
    p.memories.push('Ate berries and recovered food');
    for(const q of people)if(q!==p&&!q.dead&&q.age>=6&&!q.known['berry bush']&&
@@ -3399,14 +3363,23 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
     if(simRandom('npcTick')<0.6)learn(q,'berry bush',{x:p.x,y:p.y})}
    refreshTabs(p);continue}
   // survival: thirst / hunger at 5, lower one first, if they know the source
-  const needWater=p.water<=5&&p.known['pond'],needFood=p.food<=5&&p.known['berry bush'];
+  // A nearby river is drinkable whether or not the pond has been
+  // discovered yet; thirst must not wait on pond knowledge alone.
+  const rv0=p.water<=5?nearestRiver(p.x,p.y):null;
+  const needWater=p.water<=5&&(p.known['pond']||(rv0&&rv0.d<420)),needFood=p.food<=5&&p.known['berry bush'];
   if(needWater&&(!needFood||p.water<=p.food)){
-   const n=nearestObj(p,'pond');
-   const rv=nearestRiver(p.x,p.y);
+   const n=p.known['pond']?nearestObj(p,'pond'):null;
+   const rv=rv0;
    const useRiver=!!rv&&(!n||rv.d<Math.hypot(n.tp.x-p.x,n.tp.y-p.y));
    const drinkTp=useRiver?{x:rv.x,y:rv.y}:n&&n.tp;
    {const b=ensureMind(p);if(b.plan)b.plan.step='travel to water'}p.action='Going to drink';p.thought=useRiver?'I am thirsty. The river is closer than the pond.':'I am thirsty. Heading to the water.';
-   if(drinkTp&&walkTo(p,drinkTp,mins)&&atApproach(p,drinkTp,30)){p.water=10;{const b=ensureMind(p);if(b.plan){b.plan.step='drank';b.plan=null}}p.action='Drinking';p.thought=useRiver?'Drinking from the river. Better.':'Drinking from the pond. Better.';
+   if(drinkTp)walkTo(p,drinkTp,mins); // return is arrived(); position below decides
+   // Standing at the bank/shore after walking there is drinking range:
+   // a tree stamp on the obstacle grid between the NPC and the exact
+   // river-tile centre must not veto it (thirst deaths 24px from water).
+   const atWaterEdge=drinkTp&&Math.hypot(p.x-drinkTp.x,p.y-drinkTp.y)<=42&&
+    (useRiver||Math.hypot((p.x-pond.x)/pond.rx,(p.y-pond.y)/pond.ry)<1.35);
+   if(drinkTp&&(atApproach(p,drinkTp,30)||atWaterEdge)){p.water=10;{const b=ensureMind(p);if(b.plan){b.plan.step='drank';b.plan=null}}p.action='Drinking';p.thought=useRiver?'Drinking from the river. Better.':'Drinking from the pond. Better.';
     p.memories.push(useRiver?'Drank from the river and recovered thirst':'Drank from the pond and recovered thirst');
     for(const q of people)if(q!==p&&!q.dead&&q.age>=6&&!q.known['pond']&&
      Math.hypot(q.x-p.x,q.y-p.y)<180){
@@ -3595,7 +3568,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
    if(totalGameMins>=30*1440&&p.age>=13&&p.inventory['Stone axe']&&(!hut||hut.stage<3)){
     if(!hut){const f=campfires[0]||{x:p.x,y:p.y};
      const hs=settlementBuildSpot(f.x,f.y,extraHuts,230);
-     hut={x:hs.x,y:hs.y,stage:0,by:p.name,builtBy:p.name,ownerId:p.id,ownerName:p.name,progress:0,deliveredWood:0};
+     hut={x:hs.x,y:hs.y,stage:0,by:p.name,progress:0,deliveredWood:0};
      p.thought='We need shelter. I will establish a site, gather timber, haul it here, then build it piece by piece.';
      p.memories.push('Started building a wooden hut at camp')}
     const result=constructionStep(p,hut,mins,'the first hut',1500,1);
@@ -3612,7 +3585,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
     if(!nh&&extraHuts.filter(h=>h.stage<3).length<2){
      const spot=settlementBuildSpot(hut.x,hut.y,[hut,...extraHuts],390,campfires[0]||hut);
      if(!spot)continue;
-     nh={x:spot.x,y:spot.y,stage:0,by:p.name,builtBy:p.name,ownerId:p.id,ownerName:p.name,progress:0,deliveredWood:0,entrance:{...spot.entrance}};
+     nh={x:spot.x,y:spot.y,stage:0,by:p.name,progress:0,deliveredWood:0,entrance:{...spot.entrance}};
      extraHuts.push(nh);p.memories.push('Our family is growing. I will build our own hut nearby.');
      chronicleEvent(p.name+' started a new hut — settlement growing')}
     if(nh){
@@ -3760,10 +3733,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
    if(preoccupy(p,mins))continue;
    p.action='Idle';continue}
   const n=nearestObj(p,next);
-  if(!n){p.path=null;p.pathTarget=null;p.pathAt=0;p.pathBlockedUntil=0;
-   p.inspectTimer=0;p.action='Idle';
-   p.thought='I cannot find a reachable '+next+' right now. I will look again later.';
-   continue}
+  if(!n)continue;
   if(!walkTo(p,n.tp,mins)){p.action='Walking to '+next;p.thought='Walking to a '+next+' to inspect it.';p.inspectTimer=0;continue}
   p.face=Math.atan2(n.tp.y-p.y,n.tp.x-p.x);p.action='Inspecting '+next;
   p.inspectTimer+=mins;
@@ -3788,69 +3758,14 @@ function relScore(r){if(!r||!r.met)return 0;
  return Math.max(0,Math.min(10,Math.round(((r.friendship/25)*5+(r.trust/20)*3+
  Math.min(20,r.familiarity)/20*2-r.tension/5)*10)/10))}
 function personById(id){return people.find(p=>p.id===id)}
-function hutOwner(h){
- if(!h)return null;
- if(h.ownerId!=null)return people.find(p=>p&&p.id===h.ownerId&&!p.dead)||null;
- return people.find(p=>p&&!p.dead&&p.name===h.by)||null
-}
-function reconcileHutDeath(deceased){
- if(!deceased)return 0;
- let changed=0;
- for(const h of [hut,...extraHuts]){
-  if(!h)continue;
-  const isOwner=h.ownerId===deceased.id||
-   (h.ownerId==null&&h.by===deceased.name);
-  if(!isOwner)continue;
-  if(h.successionResolvedFromId===deceased.id){
-   if(h.successionToId&&people.some(p=>p&&p.id===h.successionToId&&!p.dead))continue;
-   if(h.vacancyRecordedForId===deceased.id)continue
-  }
-  h.familyAccessIds=[...new Set([...(Array.isArray(h.familyAccessIds)?h.familyAccessIds:[]),
-   deceased.id,deceased.partnerId,...(deceased.childIds||[]),...(deceased.parentIds||[])].filter(Boolean))];
-  const adults=people.filter(p=>p&&p!==deceased&&!p.dead&&p.age>=18);
-  const partner=adults.find(p=>p.id===deceased.partnerId);
-  const children=adults.filter(p=>(deceased.childIds||[]).includes(p.id))
-   .sort((a,b)=>b.age-a.age||String(a.id).localeCompare(String(b.id)));
-  const parents=adults.filter(p=>(deceased.parentIds||[]).includes(p.id))
-   .sort((a,b)=>b.age-a.age||String(a.id).localeCompare(String(b.id)));
-  const successor=partner||children[0]||parents[0]||null;
-  h.builtBy=h.builtBy||h.by||deceased.name;
-  h.successionResolvedFromId=deceased.id;
-  h.successionResolvedAt=totalGameMins;
-  if(successor){
-   h.ownerId=successor.id;h.ownerName=successor.name;
-   h.successionToId=successor.id;h.vacantSince=0;
-   const memory='I inherited the family hut from '+deceased.name;
-   if(!successor.memories.includes(memory))successor.memories.push(memory);
-   if(h.successionEventForId!==deceased.id){
-    h.successionEventForId=deceased.id;
-    chronicleEvent(successor.name+' inherited the family hut from '+deceased.name)}
-  }else{
-   h.ownerId=null;h.ownerName='';h.successionToId=null;
-   h.vacantSince=totalGameMins;
-   if(h.vacancyRecordedForId!==deceased.id){
-    h.vacancyRecordedForId=deceased.id;
-    chronicleEvent('The hut built by '+deceased.name+' became vacant after their death')}
-  }
-  changed++
- }
- return changed
-}
-function homeHutFor(p){ // own family hut first, then partner/parents, else communal main hut
+function homeHutFor(p){ // own family hut first (privacy), then partner's, then parents', else main hut
  const done=extraHuts.filter(h=>h.stage>=3);
- let h=done.find(q=>q.ownerId!=null?
-  (q.ownerId===p.id||(q.familyAccessIds||[]).includes(p.id)):
-  q.by===p.name);if(h)return h;
+ let h=done.find(h=>h.by===p.name);if(h)return h;
  const partner=p.partnerId?personById(p.partnerId):null;
- if(partner&&!partner.dead){h=done.find(q=>q.ownerId!=null?
-  (q.ownerId===partner.id||(q.familyAccessIds||[]).includes(partner.id)):
-  q.by===partner.name);if(h)return h}
+ if(partner){h=done.find(h=>h.by===partner.name);if(h)return h}
  for(const pid of (p.parentIds||[])){const par=personById(pid);
-  if(par&&!par.dead){h=done.find(q=>q.ownerId!=null?
-   (q.ownerId===par.id||(q.familyAccessIds||[]).includes(par.id)):
-   q.by===par.name);if(h)return h}}
+  if(par){h=done.find(h=>h.by===par.name);if(h)return h}}
  return (hut&&hut.stage>=3)?hut:null}
-
 // ---------- social system ----------
 const INTERESTS=['nature','food','exploring','building','stories','the weather','animals','making tools'];
 function ensureSocial(p){
@@ -4559,22 +4474,12 @@ function endConvo(interrupted){
    plan.share.direction.distance+').');
   unlockIdeas(learner);refreshTabs(learner)}}
  convoCooldownUntil=totalGameMins+Math.max(360,780-(a.traits.sociability+b.traits.sociability)*20);
- // Revalidate at completion: a participant may have died, acquired a
- // partner, or become ineligible since the courtship plan was created.
- if(!interrupted&&plan.outcome.romance&&!a.dead&&!b.dead&&
-    a.age>=18&&b.age>=18&&!a.partnerId&&!b.partnerId&&!areKin(a,b)){
-  for(const r of[ra,rb]){
-   r.romanceStage=Math.max(1,r.romanceStage||0);
-   r.courting=(r.courting||0)+1}
-  if((ra.courting||0)>=3&&!a.dead&&!b.dead&&
-     !a.partnerId&&!b.partnerId&&!areKin(a,b)){
+ if(plan.outcome.romance&&!areKin(a,b)&&!a.partnerId&&!b.partnerId){
+  for(const r of[ra,rb]){r.romanceStage=Math.max(1,r.romanceStage||0);r.courting=(r.courting||0)+1}
+  if((ra.courting||0)>=3&&!a.partnerId&&!b.partnerId){
    a.partnerId=b.id;b.partnerId=a.id;
-   const eventA='Became partners with '+b.name;
-   const eventB='Became partners with '+a.name;
-   a.memories=Array.isArray(a.memories)?a.memories:[];
-   b.memories=Array.isArray(b.memories)?b.memories:[];
-   if(!a.memories.includes(eventA))a.memories.push(eventA);
-   if(!b.memories.includes(eventB))b.memories.push(eventB);
+   a.memories.push('Became partners with '+b.name);
+   b.memories.push('Became partners with '+a.name);
    a.thought=b.name.split(' ')[0]+' is my partner now.';
    b.thought=a.name.split(' ')[0]+' is my partner now.'}}
  const act=plan.outcome.group;convo=null;
@@ -4591,28 +4496,22 @@ function startGroup(a,b,act){
   y:(pond.y+((a.known['berry bush']&&a.known['berry bush'].y!==undefined)?a.known['berry bush'].y:a.y))/2};label='resting spot'}
  group={a,b,act,target,label,phase:'travel',timer:0,talkTimer:15,speaker:a};
  for(const p of[a,b]){p.thought='Heading to the '+label+' with '+(p===a?b:a).name.split(' ')[0]+'.'}}
-function endGroup(doneText,success=true){
- if(!group)return false;const{a,b}=group;group=null;
+function endGroup(doneText){
+ if(!group)return;const{a,b,act,label}=group;
  for(const[p,other]of[[a,b],[b,a]]){
-  p.speech='';
-  if(success){
-   p.mood=Math.min(10,p.mood+2);
-   const r=relOf(p,other);r.friendship+=3;r.trust+=2;r.familiarity+=1;
-   p.thought='That was good, doing that with '+other.name.split(' ')[0]+'.';
-  }else p.thought=doneText+'. I should choose something else.';
-  p.action='Idle';p.path=null;p.pathTarget=null;p.pathAt=0;p.pathBlockedUntil=0;
-  p.memories.push(doneText+' with '+other.name);refreshTabs(p)}
- convoCooldownUntil=totalGameMins+360;saveGame();return true}
+  p.speech='';p.mood=Math.min(10,p.mood+2);
+  const r=relOf(p,other);r.friendship+=3;r.trust+=2;r.familiarity+=1;
+  p.memories.push(doneText+' with '+other.name);
+  p.thought='That was good, doing that with '+other.name.split(' ')[0]+'.';
+  refreshTabs(p)}
+ group=null;convoCooldownUntil=totalGameMins+360;saveGame()}
 function groupTick(mins){
  if(!group)return;const{a,b,act,target,label}=group;
- if(a.dead||b.dead){const survivor=a.dead?b:a;group=null;
-  if(survivor&&!survivor.dead){survivor.speech='';survivor.action='Idle';
-   survivor.path=null;survivor.pathTarget=null;survivor.pathAt=0;survivor.pathBlockedUntil=0;
-   survivor.thought='Our trip ended before we could finish.'}return}
+ if(a.dead||b.dead){group=null;return}
  if(a.food<=5||a.water<=5||b.food<=5||b.water<=5){
   const needy=a.food<=2||a.water<=2?a:b;
   needy.speech='I need to sort food and water first — sorry.';
-  endGroup('Had to cut short a trip to the '+label,false);return}
+  endGroup('Had to cut short a trip to the '+label);return}
  // talk while travelling
  group.talkTimer-=mins;
  if(group.talkTimer<=0){group.talkTimer=25;
@@ -4647,12 +4546,12 @@ function groupTick(mins){
   if(sameTarget&&atApproach(a,target,30)&&Math.hypot(b.x-target.x,b.y-target.y)<=70&&
      lineClear(b.x,b.y,target.x,target.y)&&n.t.o&&consumeBush(n.t.o)){
    for(const p of[a,b])p.inventory.Berries=(p.inventory.Berries||0)+2;
-   endGroup('Gathered berries')}else endGroup('The berries were gone',false)}
+   endGroup('Gathered berries')}else endGroup('The berries were gone')}
  else if(act==='pond'){
   if(atApproach(a,target,30)&&Math.hypot(b.x-target.x,b.y-target.y)<=70&&
      lineClear(b.x,b.y,target.x,target.y)){
    a.water=10;b.water=10;endGroup('Walked to the pond and drank')}
-  else endGroup('Could not reach the pond safely',false)}
+  else endGroup('Could not reach the pond safely')}
  else if(act==='explore'){endGroup('Explored somewhere new')}
  else endGroup('Rested')}
 function socialTick(mins){
@@ -5162,7 +5061,10 @@ function goapFoodTick(p,mins){
  if(p.food>5){if(p.goapFood)delete p.goapFood;return false}
  // When thirst is at least as urgent as hunger, let the survival branch
  // handle water before this food plan; otherwise food work can starve a thirsty NPC.
- if(p.water<=5&&p.water<=p.food){if(p.goapFood)delete p.goapFood;return false}
+ // Defer eating for water only if drinking is actually possible (pond
+ // known) and hunger is not critical. Otherwise NPCs who had not found
+ // water yet picked berries forever and starved holding 20+ of them.
+ if(p.food>2&&p.water<=5&&p.water<=p.food&&p.known&&p.known['pond']){if(p.goapFood)delete p.goapFood;return false}
  const inv=p.inventory||(p.inventory={});
  const eatCarried=()=>{
   const item=['Berries','Bread','Meat'].find(k=>(inv[k]||0)>0);
@@ -5618,11 +5520,9 @@ function attractionTo(p,other){
  return Math.max(0,Math.min(10,compatibility(p,other)*0.7+
   r.friendship/12+r.trust/15-r.tension/3+h.libido/4+h.oxytocin/6-h.stressHormone/5))}
 function romanceSegment(a,b,ra,rb,lines,firstA,firstB){
- if(!a||!b||a===b||a.dead||b.dead||a.age<18||b.age<18||a.gender===b.gender)return null;
- if((a.partnerId||b.partnerId)&&
-    !(a.partnerId===b.id&&b.partnerId===a.id))return null;
+ if(a.age<18||b.age<18||a.gender===b.gender)return null;
  const score=relScore(ra);
- if(a.partnerId===b.id&&b.partnerId===a.id){
+ if(a.partnerId===b.id){
   lines.push({who:a,text:'I am glad it is you and me out here, '+firstB+'.'});
   lines.push({who:b,text:'Me too. We make a good team.'});
   return{partner:true}}
@@ -5652,10 +5552,6 @@ function birth(mother,father){
  const female=simRandom('birth')<0.5;
  const childSpawn=findWorldSpawn(mother.x+15,mother.y+10,mother,mother,24);
  if(!childSpawn)return null;
- // Commit pregnancy only after a valid birth location exists. The existing
- // save below then persists this with the child and reciprocal family links.
- mother.pregnantUntil=0;mother.babyCount=1;
- mother.memories.push('Went into labour');
  let child=mkPerson(childSpawn.x,childSpawn.y,female);
  let guard=0;
  while(people.some(p=>p.name===child.name)&&guard++<20)child=mkPerson(childSpawn.x,childSpawn.y,female);
@@ -5747,32 +5643,12 @@ function happinessTick(mins){
    chronicleEvent(np.name+' immigrated to the settlement')}}}
 function normalizeLegacyFamily(p){
  if(!p)return;
- // Never let a deceased NPC's legacy spouse name recreate a live link.
- if(p.dead){p.partnerId=null;delete p.partner;return}
- const recordDeathPartner=(survivor,deceased)=>{
-  if(!survivor||!deceased||!deceased.dead)return;
-  survivor.partnerHistory=Array.isArray(survivor.partnerHistory)?
-   survivor.partnerHistory:[];
-  if(!survivor.partnerHistory.some(h=>h&&h.endedByDeathId===deceased.id))
-   survivor.partnerHistory.push({personId:deceased.id,name:deceased.name,
-    endedAt:totalGameMins,reason:'death',endedByDeathId:deceased.id});
-  survivor.formerPartnerId=deceased.id;
-  survivor.formerPartnerName=deceased.name;
-  survivor.memories=Array.isArray(survivor.memories)?survivor.memories:[];
-  const memory='My partner '+deceased.name+' died.';
-  if(!survivor.memories.includes(memory))survivor.memories.push(memory);
-  if(deceased.partnerId===survivor.id)deceased.partnerId=null;
- };
  if(p.partnerId){
   const mate=personById(p.partnerId);
-  if(!mate||mate.dead){
-   if(mate)recordDeathPartner(p,mate);
-   p.partnerId=null;
-  }else if(mate.partnerId==null)mate.partnerId=p.id;
+  if(mate&&mate.partnerId==null)mate.partnerId=p.id;
   delete p.partner;
  }else if(typeof p.partner==='string'&&p.partner){
-  // Legacy names are ambiguous; migrate only to a living, unclaimed NPC.
-  const mate=people.find(q=>q!==p&&!q.dead&&q.name===p.partner);
+  const mate=people.find(q=>q!==p&&q.name===p.partner);
   if(mate&&(mate.partnerId==null||mate.partnerId===p.id)){
    p.partnerId=mate.id;mate.partnerId=p.id;
   }
@@ -5810,8 +5686,7 @@ function settlementTick(mins){
  const alive=people.filter(p=>!p.dead).length;
  if(totalGameMins>=30*1440&&alive>=12&&settlements.length<3&&simRandom('settlementTick')<mins/(1440*90)){
   const founder=people.find(p=>!p.dead&&p.age>=20&&p.partnerId&&
-   p.traits8&&p.traits8.ambition>=6&&!p.settlement&&
-    !p.pendingSettlement&&!p.migrateTo);
+   p.traits8&&p.traits8.ambition>=6&&!p.settlement);
   if(founder){const ang=simRandom('settlementTick')*Math.PI*2;
    const sx=Math.max(300,Math.min(4100,(hut?hut.x:1100)+Math.cos(ang)*1400));
    const sy=Math.max(300,Math.min(2700,(hut?hut.y:760)+Math.sin(ang)*1000));
@@ -5826,7 +5701,7 @@ function settlementTick(mins){
    if(mate)mate.pendingSettlement=name;
    founder.migrateTo={x:spot.x-80,y:spot.y+40};
    if(mate)mate.migrateTo={x:spot.x-40,y:spot.y+60};
-   extraHuts.push({x:spot.x,y:spot.y,stage:0,by:founder.name,builtBy:founder.name,ownerId:founder.id,ownerName:founder.name,progress:0,entrance:{...spot.entrance}});
+   extraHuts.push({x:spot.x,y:spot.y,stage:0,by:founder.name,progress:0,entrance:{...spot.entrance}});
    founder.memories.push('I founded '+name);
    chronicleEvent(founder.name+' founded the settlement of '+name)}}}
 function haulTick(mins){if(typeof people==='undefined')return;
@@ -5991,12 +5866,15 @@ function familyTick(mins){prof('diseaseTick',()=>diseaseTick(mins));
    const partner=personById(p.partnerId);
    if(partner&&!partner.dead){
     if(p.pregnantUntil&&totalGameMins>=p.pregnantUntil){
-     const newborn=birth(p,partner);
-     if(newborn){
-      p.speech='The baby is coming! It is time!';
-      partner.speech='I am here. Breathe. Our child is almost here.';
-     }
-    }
+     p.pregnantUntil=0;
+     p.speech='The baby is coming! It is time!';
+     partner.speech='I am here. Breathe. Our child is almost here.';
+     p.memories.push('Went into labour');
+     const n=p.babyCount||1;p.babyCount=1;
+     for(let i=0;i<n;i++)birth(p,partner);
+     if(n>1){p.speech=n===2?'Twins! We have twins!':'Triplets! Three babies!';
+      p.memories.push('Gave birth to '+(n===2?'twins':'triplets'));
+      partner.memories.push('We had '+(n===2?'twins':'triplets')+'!')}}
     else if(!p.pregnantUntil&&hut&&hut.stage>=3&&(p.childIds||[]).length<4&&
      (!p.lastBirth||totalGameMins-p.lastBirth>YEAR_DAYS*1440*2)&&
      simRandom('reproduction')<mins/1440*0.2*
@@ -6013,12 +5891,10 @@ function familyTick(mins){prof('diseaseTick',()=>diseaseTick(mins));
      partner.memories.push(p.name+' is pregnant with our child')}}}
   // babies cannot move themselves: parents pick them up and place them down
   if(p.age<3){
-   const parents=(p.parentIds||[]).map(personById)
-    .filter(q=>isLivingParentOf(q,p));
-   const caregiver=parents.slice().sort((a,b)=>
-    Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]||null;
+   const parents=(p.parentIds||[]).map(personById).filter(q=>q&&!q.dead);
+   const mother=parents.find(q=>q.gender==='Female');
    const carrier=p.carriedBy?personById(p.carriedBy):null;
-   if(isLivingParentOf(carrier,p)){
+   if(carrier&&!carrier.dead){
     p.x=carrier.x+16;p.y=carrier.y+12;
     const resting=/Resting|Sleeping|Talking|Eating|Drinking|settled/i.test(carrier.action||'');
     if(resting){p.carriedBy=null;
@@ -6027,7 +5903,8 @@ function familyTick(mins){prof('diseaseTick',()=>diseaseTick(mins));
      p.x=carrier.x+30;p.y=carrier.y+20}
    }else{
     p.carriedBy=null;
-    const near=caregiver;
+    const near=parents.sort((x,y)=>Math.hypot(x.x-p.x,x.y-p.y)-
+     Math.hypot(y.x-p.x,y.y-p.y))[0];
     if(near){
      const moving=/Walking|Going|Heading|Exploring|Collecting|Gathering|Bringing|Cupping|Seeking|Finding/i
       .test(near.action||'');
@@ -6037,15 +5914,14 @@ function familyTick(mins){prof('diseaseTick',()=>diseaseTick(mins));
       near.thought='Picked up '+p.name.split(' ')[0]+' to bring them with me.'}
      else if(d>=70&&(p.food<=5||p.water<=5)){
       near.thought='I hear '+p.name.split(' ')[0]+' crying. I need to get to them.'}}}
-   if(caregiver&&(p.food<=6||p.water<=6)&&caregiver.food>5&&caregiver.water>5&&
-    atApproach(caregiver,{x:p.x+25,y:p.y},30)){
+   if(mother&&(p.food<=6||p.water<=6)&&mother.food>5&&mother.water>5&&
+    atApproach(mother,{x:p.x+25,y:p.y},30)){
     p.food=Math.min(10,p.food+4);p.water=Math.min(10,p.water+4);
-    caregiver.food=Math.max(0,caregiver.food-0.5);
-    caregiver.water=Math.max(0,caregiver.water-0.5)}}
+    mother.food=Math.max(0,mother.food-0.5);mother.water=Math.max(0,mother.water-0.5)}}
   // parents feed hungry young children
   if(p.age>=18)for(const cid of(p.childIds||[])){
    const c=personById(cid);
-   if(isLivingParentOf(p,c)&&c.age<13&&c.food<=5&&p.food>5&&p.water>5&&(p.inventory.Berries||0)>0&&
+   if(c&&!c.dead&&c.age<13&&c.food<=5&&p.food>5&&p.water>5&&(p.inventory.Berries||0)>0&&
     atApproach(p,{x:c.x+25,y:c.y},30)){
     p.inventory.Berries--;if(!p.inventory.Berries)delete p.inventory.Berries;
     c.food=Math.min(10,c.food+5);p.speech='Here, eat these berries.';
@@ -6487,36 +6363,6 @@ function eligibleRelatives(p){
   if(isParent||isPartner||isChild||isSibling)
    out.push({q,isParent,isPartner,isChild,isSibling})}
  return out}
-function reconcilePartnerDeath(deceased){
- if(!deceased||!deceased.id)return false;
- const formerId=deceased.partnerId||null;
- const mate=formerId?personById(formerId):
-  people.find(q=>q&&q!==deceased&&!q.dead&&q.partnerId===deceased.id)||null;
- const addHistory=(person,other)=>{
-  if(!person||!other)return false;
-  person.partnerHistory=Array.isArray(person.partnerHistory)?person.partnerHistory:[];
-  if(person.partnerHistory.some(h=>h&&h.endedByDeathId===deceased.id))return false;
-  person.partnerHistory.push({personId:other.id,name:other.name,
-   endedAt:totalGameMins,reason:'death',endedByDeathId:deceased.id});
-  person.formerPartnerId=other.id;person.formerPartnerName=other.name;
-  return true};
- let changed=false;
- if(mate){
-  changed=addHistory(deceased,mate)||changed;
-  if(mate.partnerId===deceased.id){
-   changed=addHistory(mate,deceased)||changed;
-   mate.partnerId=null;
-   mate.memories=Array.isArray(mate.memories)?mate.memories:[];
-   if(!mate.memories.includes('My partner '+deceased.name+' died.'))
-    mate.memories.push('My partner '+deceased.name+' died.');
-   mate.thought='I have lost my partner, '+deceased.name+'.';
-   refreshTabs(mate);
-   changed=true;
-  }
- }
- if(deceased.partnerId){deceased.partnerId=null;changed=true}
- return changed
-}
 function notifyFamilyOfDeath(p){
  // grief thought for close family handled inside via addThought
  const notified=new Set(Array.isArray(p._deathNotifiedIds)?
@@ -6558,38 +6404,10 @@ function chronicleHasDeath(p,cause){
   return text.startsWith(p.name+' died at age ')&&
    text.endsWith(' — '+cause)})}
 function ensureDeathChronicle(p,cause,force){
- // The completion flag can outlive a bounded chronicle save window.
- // Trust the actual event ledger, and reconstruct a missing death entry once.
- if(chronicleHasDeath(p,cause)){p._deathChronicleDone=true;return}
- chronicleEvent(p.name+' died at age '+Math.floor(p.age)+' — '+cause);
+ if(p._deathChronicleDone)return;
+ if(force||!chronicleHasDeath(p,cause))
+  chronicleEvent(p.name+' died at age '+Math.floor(p.age)+' — '+cause);
  p._deathChronicleDone=true}
-function reconcileSettlementDeath(deceased){
- if(!deceased)return;
- for(const st of settlements){
-  if(!st||typeof st.name!=='string')continue;
-  if(Array.isArray(st.members)&&
-     !people.some(q=>q&&q!==deceased&&!q.dead&&
-      q.settlement===st.name&&q.name===deceased.name))
-   st.members=st.members.filter(name=>name!==deceased.name);
-  if(st.mayor!==deceased.name)continue;
-  const members=people.filter(q=>q&&!q.dead&&q.age>=16&&
-   q.settlement===st.name);
-  const successor=members.slice().sort((a,b)=>
-   ((b.traits8?b.traits8.genius+b.traits8.charm+b.traits8.loyalty/10:0)-
-    (a.traits8?a.traits8.genius+a.traits8.charm+a.traits8.loyalty/10:0)))[0]||null;
-  st.mayor=successor?successor.name:null;
-  if(successor){
-   const memory='I became Mayor of '+st.name;
-   if(!successor.memories.includes(memory))successor.memories.push(memory);
-   const event=successor.name+' became Mayor of '+st.name;
-   if(!st.history.includes(event))st.history.push(event);
-   chronicleEvent(event);
-  }else{
-   const vacancy=st.name+' has no living Mayor after '+deceased.name+' died';
-   if(!st.history.includes(vacancy))st.history.push(vacancy);
-   chronicleEvent(vacancy)}
- }
- window.__settlements=settlements}
 function killPerson(p,cause,context){
  if(!isHumanPerson(p))return'invalid';
  if(p.dead&&p.deathRecord)return'already_recorded';
@@ -6601,44 +6419,9 @@ function killPerson(p,cause,context){
  p.hp=Math.min(p.hp,0);
  p.dead=true;p.deathRecord=record;
  p._deathCause=cause;p._deathContext=record.context;
- p.speech='';p.action='Dead';p.path=null;p.pathTarget=null;p.pathAt=0;
- p.pathBlockedUntil=0;p.goapFood=null;p.fireTask=null;p.sleeping=false;p.sleepSpot=null;
- // Death is a task boundary: remove outgoing work and every live participant
- // reference before the next tick or an immediate save can observe stale IDs.
- p.carriedBy=null;p.pastime=null;p.migrateTo=null;p.pendingSettlement=null;
- for(const q of people){if(!q||q===p||q.dead)continue;
-  if(q.carriedBy===p.id){
-   q.carriedBy=null;
-   if(q.age<3)q.action='Lying where placed';
-   q.path=null;q.pathTarget=null;q.pathAt=0;q.pathBlockedUntil=0;
-   q.thought='I need to stay here safely.'}
-  if(q.pastime&&String(q.pastime.targetId)===String(p.id)){
-   q.pastime=null;q.path=null;q.pathTarget=null;q.pathAt=0;
-   q.pathBlockedUntil=0;q.action='Idle';q.speech='';
-   q.thought='I cannot continue that task now.'}
- }
- if(group&&(group.a===p||group.b===p)){
-  const survivor=group.a===p?group.b:group.a;group=null;
-  if(survivor&&!survivor.dead){survivor.speech='';survivor.action='Idle';
-   survivor.path=null;survivor.pathTarget=null;survivor.pathAt=0;survivor.pathBlockedUntil=0;
-   survivor.thought='Our trip ended because '+p.name+' died.'}
- }
- const activeConvo=convo;let endedActive=false;
- for(let i=convos.length-1;i>=0;i--){
-  const c=convos[i];if(c&&(c.a===p||c.b===p)){convo=c;endConvo(true);convos.splice(i,1);endedActive=true}
- }
- if(!endedActive&&activeConvo&&(activeConvo.a===p||activeConvo.b===p)){
-  convo=activeConvo;endConvo(true)}
- convo=convos[0]||null;
+ p.speech='';
  ensureDeathChronicle(p,cause,true);
  notifyFamilyOfDeath(p);
- reconcilePartnerDeath(p);
- reconcileHutDeath(p);
- reconcileSettlementDeath(p);
- if((window._leaderId&&window._leaderId===p.id)||
-    (!window._leaderId&&window._leader===p.name)){
-  window._leader=null;window._leaderId=null;
-  ensureWorldLeader()}
  merchantSuccession(p);
  return'recorded'}
 function mapLegacyCause(c){
@@ -6797,17 +6580,6 @@ function reconcileAllDeaths(){
    p.deathRecord=deepFreezeDeath(copy);
    p._deathContext=p.deathRecord.context}
   seenEvents.add(p.deathRecord.eventId)}
- // Repair settlement rosters/mayors and merchant succession after all
- // death records are restored. This covers saves captured before a death
- // transfer as well as legacy saves whose loader already cleared ownerId.
- for(const p of people)if(p&&p.dead){
-  reconcilePartnerDeath(p);
-  reconcileHutDeath(p);
-  reconcileSettlementDeath(p);
-  if(merchantShop&&(merchantShop.ownerId===p.id||
-     (merchantShop.ownerId==null&&merchantShop.formerOwnerId===p.id)))
-   merchantSuccession(p);
- }
  return counts}
 window.__death={killPerson,reconcileDeath,reconcileAllDeaths,needsDeath,
  validDeathContext,validDeathRecord,causes:deathCauses,
@@ -6866,8 +6638,6 @@ function animalTick(mins){
  for(const a of animals){
   if(a.hp<=0)continue;
   a.food=a.food??8;a.water=a.water??8;a.age=(a.age||1)+mins/518400;
-  a.huntCooldown=Math.max(0,(a.huntCooldown||0)-mins);
-  a.reproCooldown=Math.max(0,(a.reproCooldown||0)-mins);
   a.food-=mins/1440*0.8;a.water-=mins/1440*1;
   if(a.food<=0||a.water<=0)a.hp-=mins/720;
   const near=peopleHash.near(a.x,a.y,300);
@@ -6890,17 +6660,16 @@ function animalTick(mins){
    }
    return Math.hypot(tx-a.x,ty-a.y)};
   if(a.water<=4){ // drink at whichever is nearer: river or pond shore
-   const rv=nearestRiver(a.x,a.y),pondPt=targetPoint(a,{pond:true})||{x:pond.x+pond.rx*1.4,y:pond.y};
+   const rv=nearestRiver(a.x,a.y),pondPt={x:pond.x+pond.rx*1.15,y:pond.y};
    const tp=(rv&&rv.d<Math.hypot(pondPt.x-a.x,pondPt.y-a.y))?rv:pondPt;
    moveTo(tp.x,tp.y,12);
    if(riverAt(a.x,a.y)||atApproach(a,tp,30))a.water=10;
   }else if(a.kind==='wolf'){
    const pack=animals.filter(w=>w.kind==='wolf'&&w.hp>0);
-   const animalPrey=animals.filter(o=>o!==a&&
-    (o.kind==='rabbit'||o.kind==='fox')&&o.hp>0)
+   const animalPrey=animals.filter(o=>o!==a&&o.kind!=='wolf'&&o.hp>0)
     .sort((x,y)=>Math.hypot(x.x-a.x,x.y-a.y)-Math.hypot(y.x-a.x,y.y-a.y))[0];
    // group of people scares wolves off unless pack outnumbers + starving
-   const bold=pack.length>=2&&near.length<=1&&a.food<=2.5;
+   const bold=pack.length>=2&&near.length<=1&&a.food<=3;
    if(near.length>=2&&!bold){
     moveTo(a.x+(a.x-prey.x),a.y+(a.y-prey.y),16);
    }else if(bold&&prey&&Math.hypot(prey.x-a.x,prey.y-a.y)<500){
@@ -6911,24 +6680,22 @@ function animalTick(mins){
      prey.thought='Wolves! They are surrounding me!';
      if(prey.hp<=0&&!prey.dead){killPerson(prey,'Killed by a wolf pack',{source:'wolf',victimId:prey.id,victimName:prey.name,packSize:pack.length,predatorKind:'wolf',...deathTime()});
       }}
-   }else if(animalPrey&&a.food<=2.5){
+   }else if(animalPrey&&(a.food<=6||
+     Math.hypot(animalPrey.x-a.x,animalPrey.y-a.y)<260)){
     const d=moveTo(animalPrey.x,animalPrey.y,16);
-    if(d<36&&a.huntCooldown<=0){animalPrey.hp-=1.5;a.huntCooldown=360;
-     if(animalPrey.hp<=0){a.food=10;a.huntCooldown=1440;
+    if(d<36){animalPrey.hp-=mins/20;
+     if(animalPrey.hp<=0){a.food=10;
       chronicleEvent('A wolf killed a '+animalPrey.kind)}}
    }else wander(a,mins);
-  }else if(a.kind==='fox'&&a.food<=2.5){
+  }else if(a.kind==='fox'&&a.food<=5){
    const rabbit=animals.filter(o=>o.kind==='rabbit'&&o.hp>0)
     .sort((x,y)=>Math.hypot(x.x-a.x,x.y-a.y)-Math.hypot(y.x-a.x,y.y-a.y))[0];
    if(rabbit){const d=moveTo(rabbit.x,rabbit.y,16);
-    if(d<32&&a.huntCooldown<=0){rabbit.hp-=1.5;a.huntCooldown=360;
-     if(rabbit.hp<=0){a.food=10;a.huntCooldown=1440;
-      chronicleEvent('A fox killed a rabbit')}}}
+    if(d<32){rabbit.hp-=mins/20;if(rabbit.hp<=0)a.food=10}}
    else wander(a,mins);
   }else{
-   if((a.kind==='rabbit'||a.kind==='horse')&&a.food<=6&&
-      ['grass','forest'].includes(biomeAt(a.x,a.y)))
-    a.food=Math.min(10,a.food+mins/(a.kind==='horse'?360:300));
+   if(a.kind==='rabbit'&&a.food<=6&&['grass','forest'].includes(biomeAt(a.x,a.y)))
+    a.food=Math.min(10,a.food+mins/300);
    if(a.kind==='rabbit'){
     const threat=[...people.filter(p=>!p.dead),
      ...animals.filter(o=>(o.kind==='fox'||o.kind==='wolf')&&o.hp>0)]
@@ -6952,31 +6719,25 @@ function animalTick(mins){
   a.y=Math.max(40,Math.min(WORLD.h-40,a.y))}
  animals=animals.filter(a=>a.hp>0);
  // reproduction: fed adults of same kind nearby, capped
- const caps={rabbit:28,fox:14,wolf:10,horse:12};
- for(const kind of['rabbit','fox','wolf','horse']){
-  const list=animals.filter(a=>a.kind===kind&&a.hp>0);
-  const rate=kind==='rabbit'?0.25:kind==='fox'?0.10:kind==='wolf'?0.08:0.06;
-  const cooldown=kind==='rabbit'?7:kind==='fox'?14:kind==='wolf'?21:30;
-  const eligible=list.filter(a=>a.food>5&&a.water>5&&(a.age||1)>=1&&
-   (a.reproCooldown||0)<=0);
-  const pressure=Math.min(8,eligible.length);
-  if(list.length>=2&&list.length<caps[kind]&&eligible.length&&
-   simRandom('animalTick')<mins/1440*rate*pressure){
-   const mom=eligible[Math.floor(simRandom('animalTick')*eligible.length)];
-   const spawn=findWorldSpawn(mom.x+20,mom.y+14,mom,mom,20);
-   if(spawn){mom.reproCooldown=cooldown*1440;animals.push({kind,...spawn,
-    hp:kind==='wolf'?12:kind==='fox'?5:kind==='horse'?20:3,
-    tx:0,ty:0,food:8,water:8,age:0,reproCooldown:0});
-    chronicleEvent('A baby '+kind+' was born')}}}
+ const caps={rabbit:28,fox:14,wolf:10};
+ for(const kind of['rabbit','fox','wolf']){
+  const list=animals.filter(a=>a.kind===kind);
+  if(list.length>=2&&list.length<caps[kind]&&
+   simRandom('animalTick')<mins/1440*(kind==='rabbit'?0.25:0.08)){
+   const mom=list.find(a=>a.food>5&&a.water>5&&(a.age||1)>=1);
+   if(mom){const spawn=findWorldSpawn(mom.x+20,mom.y+14,mom,mom,20);
+    if(spawn){animals.push({kind,...spawn,
+     hp:kind==='wolf'?12:kind==='fox'?5:3,tx:0,ty:0,
+     food:8,water:8,age:0});
+     chronicleEvent('A baby '+kind+' was born')}}}}
  // last-resort immigration so species never fully die out
- for(const kind of['rabbit','fox','wolf','horse']){
-  if(!animals.some(a=>a.kind===kind&&a.hp>0)&&simRandom('animalTick')<mins/1440*0.2){
+ for(const kind of['rabbit','fox','wolf']){
+  if(!animals.some(a=>a.kind===kind)&&simRandom('animalTick')<mins/1440*0.2){
    const origin=campfires[0]||{x:1100,y:770};
    const spawn=findWorldSpawn(100+simRandom('animalTick')*2000,
     100+simRandom('animalTick')*1300,origin,null,20);
    if(spawn){animals.push({kind,...spawn,
-    hp:kind==='wolf'?12:kind==='fox'?5:kind==='horse'?20:3,
-    tx:0,ty:0,food:8,water:8,age:2});
+    hp:kind==='wolf'?12:kind==='fox'?5:3,tx:0,ty:0,food:8,water:8,age:2});
     chronicleEvent('A wild '+kind+' wandered into the area')}}}}
 function wander(a,mins){
  if(!a.tx||Math.hypot(a.tx-a.x,a.ty-a.y)<30){
@@ -7205,16 +6966,16 @@ function restoreActiveConversation(saved){
  if(!saved||typeof saved!=='object'||!saved.plan)return false;
  const byId=id=>people.find(p=>p&&String(p.id)===String(id));
  const a=byId(saved.aId),b=byId(saved.bId),initiator=byId(saved.initiatorId);
- if(!a||!b||!initiator||a.dead||b.dead||initiator.dead)return false;
+ if(!a||!b||!initiator||a.dead||b.dead)return false;
  const lines=Array.isArray(saved.plan.lines)?saved.plan.lines.map(l=>({who:byId(l.whoId),text:String(l.text||'')})):[];
- if(!lines.length||lines.some(l=>!l.who||l.who.dead))return false;
+ if(!lines.length||lines.some(l=>!l.who))return false;
  const share=saved.plan.share?{teacher:byId(saved.plan.share.teacherId),
   learner:byId(saved.plan.share.learnerId),k:saved.plan.share.k,
   direction:saved.plan.share.direction&&typeof saved.plan.share.direction==='object'?{...saved.plan.share.direction}:null}:null;
- if(share&&(!share.teacher||!share.learner||share.teacher.dead||share.learner.dead))return false;
+ if(share&&(!share.teacher||!share.learner))return false;
  const rumour=saved.plan.rumour?{listener:byId(saved.plan.rumour.listenerId),
   text:String(saved.plan.rumour.text||'')}:null;
- if(rumour&&(!rumour.listener||rumour.listener.dead))return false;
+ if(rumour&&!rumour.listener)return false;
  const idx=Math.max(0,Math.min(lines.length,Math.floor(Number(saved.idx)||0)));
  convo={a,b,initiator,idx,timer:Number.isFinite(saved.timer)?saved.timer:0,
   approachSince:Number.isFinite(saved.approachSince)?saved.approachSince:null,
@@ -7242,7 +7003,7 @@ function restoreActiveGroup(saved){
  const a=byId(saved.aId),b=byId(saved.bId),speaker=byId(saved.speakerId);
  const acts=['gather','pond','explore','rest'];
  const t=saved.target;
- if(!a||!b||!speaker||a===b||a.dead||b.dead||speaker.dead||(speaker!==a&&speaker!==b)||!acts.includes(saved.act)||
+ if(!a||!b||!speaker||a===b||a.dead||b.dead||!acts.includes(saved.act)||
   !t||!Number.isFinite(t.x)||!Number.isFinite(t.y)||
   t.x<0||t.y<0||t.x>=WORLD.w||t.y>=WORLD.h)return false;
  group={a,b,speaker,act:saved.act,label:String(saved.label||saved.act),
@@ -7266,20 +7027,13 @@ function buildSaveString(level){
    thoughts:(p.thoughts||[]).slice(-20),
    conversations:(p.conversations||[]).slice(-4),
    journal:(p.journal||[]).slice(-10)}});
- const savedChronicle=chronicle.slice(level===0?-300:level===1?-150:-80);
- // Keep every recorded death in the durable save even when the ordinary
- // chronicle is reduced to its compact fallback window.
- for(const p of people){if(!p.dead||!p.deathRecord)continue;
-  const text=p.name+' died at age '+Math.floor(p.deathRecord.age)+' — '+p.deathRecord.cause;
-  if(!savedChronicle.some(e=>{const t=e&&e.text?e.text:String(e||'');return t===text}))
-   savedChronicle.push({year:p.deathRecord.year||1,text})}
  return JSON.stringify({schema:SAVE_SCHEMA,seed,savedAt:Date.now(),
- rngStates:{...rngStates},people:savePeople,worldLeaderId:window._leaderId||null,gameMinutes,gameDay,totalGameMins,deathSeq,simRemainder,settlementAcc,convoCooldownUntil,
+ rngStates:{...rngStates},people:savePeople,gameMinutes,gameDay,totalGameMins,deathSeq,simRemainder,settlementAcc,convoCooldownUntil,
  conversationLog:conversationLog.slice(level===0?-300:level===1?-100:-30),
  activeConversation:serializeActiveConversation(),
  activeGroup:serializeActiveGroup(),
  weather,campfires,beds,stockpile,hut,extraHuts,merchantShop,governmentTreasury,settlements:window.__settlements||[],
- chronicle:savedChronicle,crops,animals,furnaces,minedOre,
+ chronicle:chronicle.slice(level===0?-300:level===1?-150:-80),crops,animals,furnaces,minedOre,
  board:{...board,posts:(board.posts||[]).slice(level===0?-50:level===1?-25:-10)},
  trees,rocks,mines,eventQueue,eventSeq,
  pathWear:level===2?{}:Object.fromEntries(Object.entries(pathWear)
@@ -7288,8 +7042,8 @@ function buildSaveString(level){
  executedEvents:[...executedEvents].slice(level===0?-200:level===1?-100:-50),
  bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0,harvests:b.harvests||0,depleted:!!b.depleted}))},
  (k,v)=>{
-  if(k==='relationships'||k==='path'||
-     k==='_shownMono'||k==='_monoAt'||k==='_wearCell')
+  if(k==='relationships'||k==='path'||k==='pathTarget'||k==='pathAt'||
+     k==='_shownMono'||k==='_monoAt'||k==='lastPos'||k==='lastPosAt'||k==='_wearCell')
    return undefined;
   return typeof v==='number'&&Number.isFinite(v)?
    Math.round(v*1000)/1000:v})}
@@ -7327,17 +7081,9 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
   const bak=localStorage.getItem(SAVE_KEY+'-backup');
   if(bak)s=JSON.parse(bak);else return}
  if(!s||!Array.isArray(s.people)||s.people.length<2)return;
- // Keep the timestamp from whichever save (primary or backup) actually loaded.
- window.__loadedSaveAt=Number.isFinite(s.savedAt)?s.savedAt:0;
- // A backup may have a different seed than the corrupt primary save used at startup.
- // Regenerate deterministic base resources before applying saved depletion by index.
- if(Number.isFinite(s.seed)&&(s.seed|0)!==seed){seed=s.seed|0;generate()}
  window.__loadedExistingSave=true;
  if((s.schema||1)<SAVE_SCHEMA)s.schema=SAVE_SCHEMA; // migrate legacy saves; absent scheduler/shop fields default safely
  people=s.people;
- window._leaderId=typeof s.worldLeaderId==='string'?s.worldLeaderId:null;
- window._leader=window._leaderId?
-  (people.find(p=>p.id===window._leaderId)||{}).name||null:null;
  restoreRngStates(s.rngStates);
  // Restore RNG before migrations: ensureSocial may make seeded decisions.
  people.forEach(p=>{ensureSocial(p);migrateLegacyGold(p)});
@@ -7346,7 +7092,7 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  settlementAcc=(typeof s.settlementAcc==='number'&&Number.isFinite(s.settlementAcc))?
   Math.max(0,Math.min(1439.999,s.settlementAcc)):0;
  simRemainder=(typeof s.simRemainder==='number'&&isFinite(s.simRemainder))?
-  Math.max(0,Math.min(4.999,s.simRemainder)):0;
+  Math.max(0,Math.min(29.999,s.simRemainder)):0;
  convoCooldownUntil=s.convoCooldownUntil||0;conversationLog=Array.isArray(s.conversationLog)?s.conversationLog:[];
  restoreActiveConversation(s.activeConversation);
  restoreActiveGroup(s.activeGroup);
@@ -7369,17 +7115,13 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
   for(const item of ['Bread','Berries'])
    if(!Number.isFinite(merchantShop.stock[item])||merchantShop.stock[item]<0)
     delete merchantShop.stock[item];
-  // Keep a dead owner's ID until reconcileAllDeaths can apply the same
-  // succession path as a live death. Only clear genuinely orphaned IDs.
-  if(merchantShop.ownerId!=null&&
-     !people.some(p=>p.id===merchantShop.ownerId)){
+  if(!people.some(p=>p.id===merchantShop.ownerId&&!p.dead)){
    merchantShop.formerOwnerId=merchantShop.ownerId||merchantShop.formerOwnerId;
    merchantShop.ownerId=null;merchantShop.ownerName='';merchantShop.vacantSince=totalGameMins}
  }
  if(s.board)board=s.board;
  if(s.hut)hut=s.hut;
- if(s.extraHuts)extraHuts=s.extraHuts;
- if(Array.isArray(s.settlements)){settlements=s.settlements;window.__settlements=settlements}
+ if(s.extraHuts)extraHuts=s.extraHuts;if(s.settlements)window.__settlements=s.settlements;
  if(s.chronicle)chronicle=s.chronicle;
  if(s.crops)crops=s.crops;
  if(s.animals)animals=s.animals;
@@ -7438,8 +7180,9 @@ resize();
 // converts at clock rate 1.5 game-min/real-sec, simulated with the same
 // time-skip engine in responsive slices, capped at 30 game days.
 (function offlineProgress(){try{
- const savedAt=window.__loadedSaveAt;if(!Number.isFinite(savedAt)||savedAt<=0)return;
- let mins=Math.floor((Date.now()-savedAt)/1000*1.5);window.__offlineMins=mins;
+ const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
+ const s=JSON.parse(raw);if(!s.savedAt)return;
+ let mins=Math.floor((Date.now()-s.savedAt)/1000*1.5);window.__offlineMins=mins;
  if(mins<60)return;
  mins=Math.min(mins,30*1440);
  const before={people:people.length,dead:people.filter(p=>p.dead).length,day:gameDay};
@@ -7494,7 +7237,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=655
+const MY_BUILD=631
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
