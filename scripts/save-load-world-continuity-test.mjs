@@ -70,7 +70,7 @@ const checkpointReplay=async()=>{
   await a.page.waitForFunction(()=>window.__saveLoadAudit&&window.__menuOpen!==false&&Number.isFinite(window.__saveLoadAudit.offlineMins()));
   const loaded=await a.page.evaluate(()=>({state:window.__saveLoadAudit.state(),hash:window.__saveLoadAudit.hash(),offline:window.__saveLoadAudit.offlineMins()}));
   if(loaded.offline>0)throw new Error(name+' checkpoint unexpectedly accrued offline minutes: '+loaded.offline);
-  const loadEqual=loaded.hash===snap.hash;
+  const loadDiffPaths=diff(canonical(snap.state),canonical(loaded.state),40);const loadDiffValues=loadDiffPaths.map(path=>({path,before:valueAt(snap.state,path),after:valueAt(loaded.state,path)}));const loadEqual=loaded.hash===snap.hash;
   await a.page.locator('#menuContinue').click();await a.page.waitForFunction(()=>window.__menuOpen===false);
   const [replayed,reference]=await Promise.all([a.page.evaluate(()=>({state:window.__saveLoadAudit.state(),hash:window.__saveLoadAudit.hash()})),b.page.evaluate(()=>({state:window.__saveLoadAudit.state(),hash:window.__saveLoadAudit.hash()}))]);
   const ah=replayed.hash,bh=reference.hash;
