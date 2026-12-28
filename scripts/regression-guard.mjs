@@ -3,7 +3,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const htmlPath = resolve(process.cwd(), process.argv[2] || 'index.html');
+const sourcePath = process.argv.slice(2).find(arg => !arg.startsWith('--')) || 'index.html';
+const htmlPath = resolve(process.cwd(), sourcePath);
 const source = readFileSync(htmlPath, 'utf8');
 
 const requiredFunctions = [
