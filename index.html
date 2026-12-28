@@ -41,7 +41,7 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0642</div>
+<div id="buildNumber">BUILD #0643</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
 <div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0642 · A living world</div>
 <button id="menuContinue">Enter World</button>
@@ -6423,6 +6423,33 @@ function ensureDeathChronicle(p,cause,force){
  if(chronicleHasDeath(p,cause)){p._deathChronicleDone=true;return}
  chronicleEvent(p.name+' died at age '+Math.floor(p.age)+' — '+cause);
  p._deathChronicleDone=true}
+function reconcileSettlementDeath(deceased){
+ if(!deceased)return;
+ for(const st of settlements){
+  if(!st||typeof st.name!=='string')continue;
+  if(Array.isArray(st.members)&&
+     !people.some(q=>q&&q!==deceased&&!q.dead&&
+      q.settlement===st.name&&q.name===deceased.name))
+   st.members=st.members.filter(name=>name!==deceased.name);
+  if(st.mayor!==deceased.name)continue;
+  const members=people.filter(q=>q&&!q.dead&&q.age>=16&&
+   q.settlement===st.name);
+  const successor=members.slice().sort((a,b)=>
+   ((b.traits8?b.traits8.genius+b.traits8.charm+b.traits8.loyalty/10:0)-
+    (a.traits8?a.traits8.genius+a.traits8.charm+a.traits8.loyalty/10:0)))[0]||null;
+  st.mayor=successor?successor.name:null;
+  if(successor){
+   const memory='I became Mayor of '+st.name;
+   if(!successor.memories.includes(memory))successor.memories.push(memory);
+   const event=successor.name+' became Mayor of '+st.name;
+   if(!st.history.includes(event))st.history.push(event);
+   chronicleEvent(event);
+  }else{
+   const vacancy=st.name+' has no living Mayor after '+deceased.name+' died';
+   if(!st.history.includes(vacancy))st.history.push(vacancy);
+   chronicleEvent(vacancy)}
+ }
+ window.__settlements=settlements}
 function killPerson(p,cause,context){
  if(!isHumanPerson(p))return'invalid';
  if(p.dead&&p.deathRecord)return'already_recorded';
@@ -6465,6 +6492,7 @@ function killPerson(p,cause,context){
  convo=convos[0]||null;
  ensureDeathChronicle(p,cause,true);
  notifyFamilyOfDeath(p);
+ reconcileSettlementDeath(p);
  if((window._leaderId&&window._leaderId===p.id)||
     (!window._leaderId&&window._leader===p.name)){
   window._leader=null;window._leaderId=null;
@@ -6627,6 +6655,9 @@ function reconcileAllDeaths(){
    p.deathRecord=deepFreezeDeath(copy);
    p._deathContext=p.deathRecord.context}
   seenEvents.add(p.deathRecord.eventId)}
+ // Repair settlement rosters and dead mayors after all people/death records
+ // have been restored; repeated loads are idempotent.
+ for(const p of people)if(p&&p.dead)reconcileSettlementDeath(p);
  return counts}
 window.__death={killPerson,reconcileDeath,reconcileAllDeaths,needsDeath,
  validDeathContext,validDeathRecord,causes:deathCauses,
@@ -7299,7 +7330,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=642
+const MY_BUILD=643
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
