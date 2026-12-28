@@ -439,3 +439,9 @@ Parent #0528 32b146c. Merchant surplus-buying branch fixed
 pillars prosperity/food/loyalty/security. Road tier visuals
 trail/dirt/cobble. Research RCT/AoE/Cossacks/M&B/Kenshi + OSS
 inventory in GAME_STUDY. ECON + PASTIME PASS.
+
+## BUILD #0530 — Horses
+
+Parent #0529 d0afb2a. 6 wild horses spawn, drawn large brown.
+Adults feed berries to build trust; trust>=3 tames (owner, chronicle,
+memory). Riding speed x1.8. Pastime PASS.
