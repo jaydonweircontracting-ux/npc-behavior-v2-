@@ -1988,3 +1988,33 @@ Verification:
 - Re-fetched committed runtime source from main; confirmed BUILD #0632 and the restore assignment.
 
 Limits: no browser save/reload test with populated settlements; no live migration arrival/membership/ownership validation; no in-world construction/material-pile progress round-trip; no accumulator boundary timing test; no CI status checks or Muse acceptance claimed.
+
+
+## BUILD #0633 — offline progression uses the timestamp of the save actually recovered
+
+Parent main HEAD: `2ac224e245e5deb66e7169be81a6eb4077a13849`. Runtime fix: `065c601cd3e2398521f4744dbe0ad55dfa827c1b`.
+
+Confirmed defect: when the primary save JSON was corrupt, `loadGame()` recovered the backup successfully. However, the later offline-progression startup block independently re-read and parsed only the primary save key. Parsing the same corrupt primary threw into its catch block, silently skipping offline progression even though a valid backup world had loaded. This also meant the elapsed-time baseline was not tied to the save that was actually restored.
+
+Fix:
+- Capture `savedAt` from the validated save object selected by `loadGame()` (primary or backup) as `window.__loadedSaveAt`.
+- Offline progression uses that timestamp directly instead of reparsing the primary localStorage entry.
+- Preserve the existing 60-minute minimum, 1.5 game-minutes/real-second rate, 30-game-day cap, responsive 60-minute simulation slices, and same simulation engine.
+- No clock, season, weather, simulation quantum or gameplay rules changed. Runtime identity BUILD #0633.
+
+Verification:
+- 11/11 checks passed:
+  - Selected-save timestamp is captured only after save validation.
+  - Offline progression reads the captured timestamp.
+  - Offline startup no longer reparses primary storage.
+  - Capture occurs before the offline runner.
+  - Existing 30-day cap remains.
+  - Weather is serialized/restored.
+  - Day, clock and simulation remainder are serialized/restored.
+  - Season remains derived from restored game day.
+  - Timestamp fixture calculates expected offline elapsed minutes.
+  - Equal timestamps produce zero elapsed progression.
+  - Future timestamps do not produce positive offline progression.
+- Re-fetched committed runtime source from main and confirmed BUILD #0633.
+
+Limits: no browser test with a deliberately corrupted primary and valid backup; no wall-clock wait or offline catch-up end-to-end; no day/season boundary visual check; no weather transition round-trip; no fractional remainder drift measurement; no CI status checks or Muse acceptance claimed.
