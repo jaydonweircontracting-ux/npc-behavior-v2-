@@ -673,3 +673,22 @@ Code commit: 72ee610a18882ccf48a5bcfde5532116290c9706
 - Test boundary: this is a deterministic algorithm-level movement/separation fixture using the current movement speed and separation parameters; it is not a live browser run of the complete walkTo/pathfinding/obstacle stack. Muse must still visually verify post-hour movement and absence of stacking in the running game.
 - Source checks: PASS — both embedded JavaScript blocks compile; build/updater markers agree at #0552; all three identified terrain oval renderers absent; replacement gravel/path/snow textures present; fine ground speckle retained; old broad patch generator remains absent.
 - No live browser screenshot, Pages deployment, or Muse acceptance is claimed for #0552.
+
+
+## BUILD #0554 — conversation turn-taking, introductions and landmark directions
+
+Code commit: b883b134f7daf508a78643d0a6658ed83a26c199
+
+- Conversation scheduler: replaced catch-up multi-line emission with a single dialogue turn per simulation tick. Each emitted turn clears both participants' speech bubbles, then publishes only the active speaker's line. This prevents a large elapsed-time tick from collapsing several alternating replies into one visible bubble.
+- Dialogue plan repair: consecutive planned lines from the same NPC now receive a context-sensitive listener acknowledgement before the next line. This preserves alternating speaker ownership and supplies a relevant bridge for questions, apologies, directions, food needs, and weather/warmth.
+- First meetings: the plan records whether the pair has met before; the transcript analyzer now checks that the first two recorded lines introduce the two actual participants in order.
+- Landmark directions: when one NPC knows a location the other does not, the learner asks how to reach it and requests a landmark. The knowledgeable NPC describes a known landmark, compass direction, approximate distance band, and target. The learner repeats the route for confirmation. On successful knowledge transfer, the route is retained in the learner's memories. Raw world coordinates are no longer spoken as directions.
+- Deterministic helper fixture: PASS — alternating turn repair; first-meeting introduction order fixture; known campfire-to-pond route resolves to east; exactly one dialogue line is emitted per eligible tick; all five fixture turns are delivered in order.
+- Fixture transcript (synthetic helper test, not a live NPC/browser transcript):
+  - Avery Reed: "Hello, I am Avery."
+  - Morgan Vale: "I understand. I had not considered it that way."
+  - Avery Reed: "Do you know where the pond is?"
+  - Morgan Vale: "I can help you find it."
+  - Avery Reed: "Thank you."
+- Exact-source checks: PASS — both embedded JavaScript blocks compile; build display/menu and updater markers agree at #0554; single-turn scheduler wired into socialTickOne; landmark directions wired into buildPlan; same-speaker alternation normalization wired into buildPlan; transcript analyzer includes first-meeting and direction failure counters.
+- Verification boundary: the deterministic fixture exercises the conversation helper functions, not the full running NPC world. No real in-game conversation transcript, live browser screenshot, Pages deployment, or Muse acceptance is claimed for #0554. Muse must verify first introductions, contextual replies, and a genuine ask/give landmark exchange in the deployed game.
