@@ -1810,3 +1810,23 @@ Verification:
 - Five deterministic resource-selector fixtures passed: mature tree selection, seedling-only no-target result, depleted berry exclusion, depleted rock exclusion, and berry/non-berry bush separation.
 
 Limits: source-contract, syntax compilation and isolated selector fixtures. No live NPC task simulation, no actual seedling pathfinding observation, no boulder/mineshaft path reachability test, and no save/reload run. CI and Muse acceptance are not claimed.
+
+ 
+## BUILD #0622 — reject inaccessible mountain ore targets
+
+Parent main HEAD: `577bbf0870a1fe237c4270f62bb8dccb61060561`.
+
+Confirmed defect: `nearestOreTile()` accepted any tile where `oreAtTile()` found the requested ore, including mountain-biome tiles. The movement/pathfinding system treats mountains as impassable. The function also returned a cached ore tile after checking only that the ore kind still matched, so an inaccessible cached mountain deposit could keep being selected. The mining planner then repeatedly attempted to approach that location rather than choosing an accessible deposit.
+
+Fix: a shared local predicate now requires both the requested ore and a walkable biome at the tile's world-space centre; water and mountain tiles are rejected. The same predicate validates cached results and every new search candidate. If no walkable deposit is found within the existing search radius, the selector returns null rather than sending an NPC to an inaccessible tile. Search radius, ore generation, mine yields, and mining progression are unchanged. No new systems added. Runtime identity #0622.
+
+Verification:
+- fresh search skips mountain ore and chooses walkable ore — PASS
+- cached mountain ore invalidated and replaced — PASS
+- no walkable ore returns null — PASS
+- valid cached walkable ore retained — PASS
+- Embedded JavaScript syntax compilation: 2/2 passed.
+- Isolated selector fixtures cover fresh search, invalid cached mountain deposit, no walkable deposit, and valid cached deposit.
+- Source review confirms major boulders remain infinite stone deposits and the shared rock target path is unchanged.
+
+Limits: no live-world mining simulation, no measured route to a generated deposit, no boulder obstacle/approach test, no mine save/reload test. CI and Muse acceptance are not claimed.
