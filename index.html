@@ -24,12 +24,19 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #mainMenu button{width:min(280px,80vw);padding:15px;border:1px solid #dcebd455;border-radius:12px;background:#315b40;color:#f4f7ef;font:700 17px system-ui;cursor:pointer}
 #mainMenu button:active{background:#527e56;transform:scale(.98)}
 #menuMsg{min-height:18px;font-size:13px;color:#9fe8a8}
+body.text-large #worldClock,body.text-large #npcUi,body.text-large #historyUi,body.text-large #peopleUi,body.text-large #settingsUi,body.text-large #familyUi,body.text-large #savesUi,body.text-large #boardUi{font-size:17px!important;line-height:1.55!important}
+body.text-large #timeSkips button,body.text-large #npcUi .tabs button{font-size:14px!important}
+body.text-xlarge #worldClock,body.text-xlarge #npcUi,body.text-xlarge #historyUi,body.text-xlarge #peopleUi,body.text-xlarge #settingsUi,body.text-xlarge #familyUi,body.text-xlarge #savesUi,body.text-xlarge #boardUi{font-size:20px!important;line-height:1.6!important}
+body.text-xlarge #timeSkips button,body.text-xlarge #npcUi .tabs button{font-size:16px!important}
+body.high-contrast #worldClock,body.high-contrast #npcUi,body.high-contrast #historyUi,body.high-contrast #peopleUi,body.high-contrast #settingsUi,body.high-contrast #familyUi,body.high-contrast #savesUi,body.high-contrast #boardUi,body.high-contrast #buildNumber,body.high-contrast #liveMsg{background:#000!important;color:#fff!important;border:2px solid #fff!important}
+body.high-contrast #timeSkips button,body.high-contrast #mainMenu button{background:#000!important;color:#fff!important;border:2px solid #fff!important}
+body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0492</div>
+<div id="buildNumber">BUILD #0493</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0492</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0493</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -66,12 +73,18 @@ let gameMinutes=8*60,gameDay=1,lastClockTick=performance.now();
 let selectedPerson=null;let followPerson=null;window.__selected=()=>selectedPerson;window.__select=p=>{selectedPerson=p;followPerson=p};
 // Display settings: player preference only, persisted outside the world save
 // so toggling never touches simulation state. Selected NPC name always shows.
-let displaySettings={labels:true,speech:true,thoughts:true,cone:true,speed:1};
+let displaySettings={labels:true,speech:true,thoughts:true,cone:true,speed:1,textScale:1,contrast:false};
 try{const _ds=JSON.parse(localStorage.getItem('npcDisplaySettings')||'null');
  if(_ds&&typeof _ds==='object'){for(const k of['labels','speech','thoughts','cone'])
   if(typeof _ds[k]==='boolean')displaySettings[k]=_ds[k];
-  if([0.5,1,2,4].includes(_ds.speed))displaySettings.speed=_ds.speed}}catch(e){}
+  if([0.5,1,2,4].includes(_ds.speed))displaySettings.speed=_ds.speed;
+  if([1,1.25,1.5].includes(_ds.textScale))displaySettings.textScale=_ds.textScale;
+  if(typeof _ds.contrast==='boolean')displaySettings.contrast=_ds.contrast}}catch(e){}
 window.__displaySettings=()=>displaySettings;
+function applyDisplaySettings(){document.body.classList.toggle('text-large',displaySettings.textScale===1.25);
+ document.body.classList.toggle('text-xlarge',displaySettings.textScale===1.5);
+ document.body.classList.toggle('high-contrast',!!displaySettings.contrast)}
+applyDisplaySettings();
 function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Energy',(p.brain&&p.brain.body?p.brain.body.energy:10),'#3ddc84'],['Light',(p.brain&&p.brain.body&&p.brain.body.light!==undefined?p.brain.body.light:10),'#ffd94d'],['Warmth',(p.brain&&p.brain.body&&p.brain.body.warmth!==undefined?p.brain.body.warmth:8),'#ff7a45'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+Math.max(0,Math.min(100,b[1]*10))+'%"></div></div>').join('')+'<br>'+(p.sleeping?'Sleeping':'Awake')+' · '+(p.action||'')}
 function drainNeeds(mins,forceStep){if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;let rem=mins,guard=0;const wasSkipping=skipping;if(mins>=1440||forceStep)skipping=true;
  while(rem>0&&guard++<300000){const step=Math.min(rem,Math.min(30,forceStep||(mins>=1440?30:5)));rem-=step;gameMinutes+=step;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}const d0=step/(12*60)*10;
@@ -1357,7 +1370,7 @@ function draw(){
   if(p.inside){const hx2=p.insideHut?p.insideHut.x:hut?hut.x:p.x,hy2=p.insideHut?p.insideHut.y:hut?hut.y:p.y;
    const key2=Math.round(hx2)+','+Math.round(hy2),slot=insideSeen[key2]||0;insideSeen[key2]=slot+1;
    if((displaySettings.labels||p===followPerson)&&(camera.zoom>=0.35||p===followPerson)){const label=p.name+' (inside)'+(p.sleeping?' Zzz':'');
-    ctx.font='600 12px system-ui';ctx.textAlign='center';
+    ctx.font='600 '+(12*displaySettings.textScale)+'px system-ui';ctx.textAlign='center';
     const tw=ctx.measureText(label).width,ly=hy2-92-slot*17;
     ctx.fillStyle='rgba(20,26,20,0.72)';ctx.beginPath();
     if(ctx.roundRect)ctx.roundRect(hx2-tw/2-6,ly-11,tw+12,16,8);else ctx.rect(hx2-tw/2-6,ly-11,tw+12,16);
@@ -1509,28 +1522,28 @@ function draw(){
     ctx.moveTo(x+11*sc,y+3*sc);ctx.lineTo(x+18*sc,y-7*sc);ctx.stroke()}
    if(p.pregnantUntil){const mo=(totalGameMins-(p.pregnantSince||totalGameMins))/(30*1440);
     if(mo>3)ellipse(x,y+2*sc,Math.min(10,4+mo*0.6)*sc,Math.min(10,4+mo*0.6)*sc,'#f2a7c3')}}
-  if((displaySettings.labels||p===followPerson)&&(camera.zoom>=0.35||p===followPerson)){ctx.font='600 13px system-ui';ctx.textAlign='center';
+  if((displaySettings.labels||p===followPerson)&&(camera.zoom>=0.35||p===followPerson)){ctx.font='600 '+(13*displaySettings.textScale)+'px system-ui';ctx.textAlign='center';
    const nLabel=p.name+(p.sleeping?'  Zzz':''),nw=ctx.measureText(nLabel).width+8;
    let ny=p.y-18;
    for(let guard=0;guard<8;guard++){const hit=placedBoxes.find(r=>p.x-nw/2<r.x+r.w&&p.x+nw/2>r.x&&ny-12<r.y+r.h&&ny+3>r.y);if(!hit)break;ny=hit.y-4}
    placedBoxes.push({x:p.x-nw/2,y:ny-12,w:nw,h:15});
-   ctx.lineWidth=3;ctx.strokeStyle='#315c38';ctx.strokeText(p.name,p.x,ny);
+   ctx.lineWidth=displaySettings.contrast?5:3;ctx.strokeStyle=displaySettings.contrast?'#000':'#315c38';ctx.strokeText(nLabel,p.x,ny);
    ctx.fillStyle=p===followPerson?'#ffd91a':'#fff';ctx.fillText(nLabel,p.x,ny)}
   if(!p.dead){let ly=p.y-34;
    const wrap=t=>{const words=String(t).split(' '),lines=[];let cur='';
     for(const w of words){if((cur+' '+w).trim().length>26){lines.push(cur.trim());cur=w}else cur+=' '+w}
     if(cur.trim())lines.push(cur.trim());return lines};
-   const box=(text,color)=>{if(!text)return;ctx.font='600 11px system-ui';
-    const lines=wrap(text),w=Math.max(...lines.map(l=>ctx.measureText(l).width))+14,h=lines.length*14+8;
+   const box=(text,color)=>{if(!text)return;const _fs=11*displaySettings.textScale,_lh=14*displaySettings.textScale;ctx.font='600 '+_fs+'px system-ui';
+    const lines=wrap(text),w=Math.max(...lines.map(l=>ctx.measureText(l).width))+14,h=lines.length*_lh+8;
     let bx=p.x-w/2,by=ly-h;
     for(let guard=0;guard<10;guard++){const hit=placedBoxes.find(r=>bx<r.x+r.w&&bx+w>r.x&&by<r.y+r.h&&by+h>r.y);if(!hit)break;by=hit.y-h-4}
     placedBoxes.push({x:bx,y:by,w,h});
-    ctx.fillStyle='rgba(20,30,20,0.78)';ctx.beginPath();ctx.roundRect(bx,by,w,h,6);ctx.fill();
+    ctx.fillStyle=displaySettings.contrast?'#000':'rgba(20,30,20,0.78)';ctx.beginPath();ctx.roundRect(bx,by,w,h,6);ctx.fill();
     ctx.strokeStyle=color;ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=color;
-    lines.forEach((l,i)=>ctx.fillText(l,p.x,by+15+i*14));ly=by-4};
+    lines.forEach((l,i)=>ctx.fillText(l,p.x,by+4+_fs+i*_lh));ly=by-4};
    if(p._shownAction!==p.action){p._shownAction=p.action;p._actionAt=performance.now()}
    if(displaySettings.thoughts&&p===followPerson&&p.action&&performance.now()-(p._actionAt||0)<3500){
-    ctx.font='700 12px system-ui';ctx.lineWidth=3;ctx.strokeStyle='#17351f';
+    ctx.font='700 '+(12*displaySettings.textScale)+'px system-ui';ctx.lineWidth=displaySettings.contrast?5:3;ctx.strokeStyle=displaySettings.contrast?'#000':'#17351f';
     ctx.strokeText(p.action,p.x,ly);ctx.fillStyle='#3dff6e';ctx.fillText(p.action,p.x,ly);ly-=10}
    const mono=monologue(p);
    if(p._shownMono!==mono){p._shownMono=mono;p._monoAt=performance.now()}
@@ -3910,7 +3923,9 @@ function renderSettings(){ // display preferences; saved to localStorage, not th
   '<button data-setting="'+key+'" aria-pressed="'+displaySettings[key]+'" style="min-width:76px;min-height:44px;border-radius:8px;border:1px solid #dcebd455;background:'+(displaySettings[key]?'#527e56':'#315b40')+';color:#f4f7ef;font:600 13px system-ui;cursor:pointer">'+(displaySettings[key]?'On':'Off')+'</button></div>';
  document.getElementById('settingsList').innerHTML=
   row('labels','Name labels')+row('speech','Speech bubbles')+
-  row('thoughts','Thoughts + current action (selected)')+row('cone','Sight cone (selected)')+
+  row('thoughts','Thoughts + current action (selected)')+row('cone','Sight cone (selected)')+row('contrast','High contrast')+
+  '<div style="margin:14px 0 6px">Text size</div><div style="display:flex;gap:6px;flex-wrap:wrap">'+
+  [[1,'Normal'],[1.25,'Large'],[1.5,'Extra large']].map(v=>'<button data-textscale="'+v[0]+'" aria-pressed="'+(displaySettings.textScale===v[0])+'" style="flex:1;min-height:44px;border-radius:8px;border:1px solid #dcebd455;background:'+(displaySettings.textScale===v[0]?'#527e56':'#315b40')+';color:#f4f7ef;font:600 13px system-ui;cursor:pointer">'+v[1]+'</button>').join('')+'</div>'+
   '<div style="margin:14px 0 6px">Game speed</div><div style="display:flex;gap:6px;flex-wrap:wrap">'+
   [0.5,1,2,4].map(v=>'<button data-speed="'+v+'" aria-pressed="'+(displaySettings.speed===v)+'" style="flex:1;min-height:44px;border-radius:8px;border:1px solid #dcebd455;background:'+(displaySettings.speed===v?'#527e56':'#315b40')+';color:#f4f7ef;font:600 13px system-ui;cursor:pointer">'+v+'x</button>').join('')+'</div>'+
   '<p style="opacity:.8;margin:12px 0 0">The selected NPC\u2019s name always shows. Settings are kept on this device and do not change your saved world.</p>';
@@ -3923,8 +3938,9 @@ document.getElementById('settingsList').addEventListener('click',e=>{
  const t=e.target.closest('button');if(!t)return;
  if(t.dataset.setting){displaySettings[t.dataset.setting]=!displaySettings[t.dataset.setting]}
  else if(t.dataset.speed){displaySettings.speed=Number(t.dataset.speed)}
+ else if(t.dataset.textscale){displaySettings.textScale=Number(t.dataset.textscale)}
  else return;
- saveDisplaySettings();renderSettings();draw()});
+ saveDisplaySettings();applyDisplaySettings();renderSettings();draw()});
 // Save export/import + world seed. Export downloads the exact save JSON;
 // import validates before touching storage and keeps the current world in
 // the backup slot. A new seeded world also backs up first. The autosave
@@ -4330,7 +4346,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=492;
+const MY_BUILD=493;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
