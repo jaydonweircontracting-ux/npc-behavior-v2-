@@ -1462,3 +1462,22 @@ Verification run in a deterministic V8 fixture harness against the revised colli
 Existing collision regression retained: #0597 reports 12/12 deterministic wall layouts reached their destination with zero blocked-wall movement samples. #0596's 10px lineClear sampling and #0599's clear-approach arrival guard remain unchanged.
 
 Scope and limits: one runtime file changed; no economy or feature work. The new fixtures exercise synthetic biome tiles and the exact tile/grid geometry and movement step rules; they are not a full generated-world/browser sweep. The 12-layout #0597 evidence covers obstacle walls, not every real biome coastline or mountain boundary. Live browser/mobile verification, multiple real seeds, animal long-skip performance, and Muse's independent acceptance remain pending. REA evidence ev_fc52e8dc was supplied by Muse and is treated as completed; it was not rerun.
+
+
+## BUILD #0602 — urgent conversation interruption respects survival and relationship outcomes
+
+Parent code commit: 49480fc725163054c51121b02b43226513663ce8
+
+Defects found in the conversation audit:
+1. A participant at critical hunger/thirst (food or water <=2) only triggered the urgent exit after at least two dialogue turns. During approach or early dialogue, the conversation could continue despite the survival need.
+2. `endConvo(true)` still applied the plan's full friendship, trust, tension, promise, romance and group outcome even though the conversation had been cut short. This rewarded unfinished exchanges as completed social events.
+
+Fix:
+- Critical hunger/thirst now triggers the existing two-line apology/farewell interruption at any conversation stage; it no longer waits for `convo.idx>1`.
+- On interrupted completion, neutralize friendship/trust/tension changes and suppress promise, romance progression and follow-on group activity. Preserve the actual transcript, interruption flag, reciprocal last-exchange memory, and the factual memory that the conversation was cut short.
+- No economy or new feature work.
+
+Verification:
+- Fetched the committed source from main and compiled both embedded JavaScript blocks with the V8 Function parser — 2/2 PASS.
+- Source assertions against the committed functions: BUILD #0602 marker present; urgent interruption has no dialogue-index gate; survival apology/farewell text retained; interrupted outcome neutralization present; romance/group suppressed; interruption flag retained in conversation log — 6/6 PASS.
+- These are source/compile checks, not a full runtime simulation. Live browser behaviour, death interruption, urgent needs during approach/first turn, transcript/memory accuracy, relationship deltas and Muse acceptance require independent in-world verification.
