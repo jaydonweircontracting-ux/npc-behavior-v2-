@@ -34,9 +34,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0525</div>
+<div id="buildNumber">BUILD #0526</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0525</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0526</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -799,12 +799,17 @@ const ITEM_VALUE={Berries:1,Bread:3,Wood:1,Stone:1,Wheat:2,Meat:4,
  'Copper ore':3,'Tin ore':3,'Iron ore':4,Coal:2,Copper:6,Tin:6,Bronze:9,
  Iron:12,'Gold chunk':25,'Silver chunk':10,'Gold coin':3,'Silver coin':1};
 const tradeLog=[];
+const priceCache={};
 function marketPrice(item){
  const base=ITEM_VALUE[item]||2;
  let supply=(stockpile[item]||0);
  for(const q of people)if(!q.dead)supply+=(q.inventory&&q.inventory[item])||0;
  const demand=people.filter(q=>!q.dead).length;
- return Math.round(base*Math.max(0.5,Math.min(3,demand/Math.max(1,supply)))*10)/10}
+ const raw=base*Math.max(0.5,Math.min(3,demand/Math.max(1,supply)));
+ const prev=priceCache[item];
+ const smoothed=prev===undefined?raw:Math.max(prev*0.8,Math.min(prev*1.2,raw));
+ priceCache[item]=smoothed;
+ return Math.round(smoothed*10)/10}
 function wealth(p){const i=p.inventory||{};
  return (i['Gold chunk']||0)*25+(i['Silver chunk']||0)*10+
   (i['Gold coin']||0)*3+(i['Silver coin']||0)+(p.gold||0)}
@@ -846,7 +851,7 @@ function tradeItem(buyer,seller,item){
  if(!pay(buyer,seller,price))return false;
  seller.inventory[item]--;if(!seller.inventory[item])delete seller.inventory[item];
  buyer.inventory[item]=(buyer.inventory[item]||0)+1;
- tradeLog.push({at:totalGameMins,buyer:buyer.name,seller:seller.name,item,price});
+ tradeLog.push({at:totalGameMins,buyer:buyer.name,seller:seller.name,item,price,fromSettlement:buyer.settlement||'home',toSettlement:seller.settlement||'home'});
  if(tradeLog.length>100)tradeLog.shift();
  for(const p of [buyer,seller])if(!p.known.money){
   p.known.money={source:'traded myself'};
@@ -855,7 +860,8 @@ function tradeItem(buyer,seller,item){
  buyer.memories.push('Bought '+item+' from '+seller.name+' for '+price);
  seller.memories.push('Sold '+item+' to '+buyer.name+' for '+price);
  return true}
-function coinEra(){return typeof settlements!=='undefined'&&settlements.length>=2&&tradeLog.length>=3}
+function coinEra(){return typeof settlements!=='undefined'&&settlements.length>=2&&
+ tradeLog.some(t=>t.fromSettlement&&t.toSettlement&&t.fromSettlement!==t.toSettlement)}
 function mintCoins(p){
  if(!coinEra())return false; // coins only once communities communicate
  const i=p.inventory;let made=0;
@@ -869,7 +875,16 @@ function mintCoins(p){
   if(!chronicle.some(e=>/first coins/i.test(e.text)))
    chronicleEvent('First coins minted by '+p.name+' as communities trade')}
  return made>0}
-window.__economy={marketPrice,wealth,tradeItem,mintCoins,coinEra,tradeLog,ITEM_VALUE};
+function ensureMerchant(){
+ const adults=people.filter(p=>!p.dead&&p.age>=18);
+ if(adults.length<6)return null;
+ let m=adults.find(p=>p.job==='Merchant');
+ if(!m){m=adults.slice().sort((a,b)=>wealth(b)-wealth(a))[0];
+  if(wealth(m)>=10){m.job='Merchant';
+   m.memories.push('I am the merchant now. People come to me to trade.');
+   chronicleEvent(m.name+' became the first merchant')}}
+ return m||null}
+window.__economy={marketPrice,wealth,tradeItem,mintCoins,coinEra,tradeLog,ITEM_VALUE,ensureMerchant};
 function backpackTick(mins){
  for(const p of people){
   if(p.dead||p.age<10)continue;
@@ -3931,6 +3946,7 @@ function brainTick(p,mins){
     Math.hypot(q.x-p.x,q.y-p.y)<160);
    if(seller&&tradeItem(p,seller,'Berries')){
     p.speech='Thank you. A fair trade.';seller.speech='Pleasure doing business.'}}
+  ensureMerchant();
   if(coinEra()&&((p.inventory['Gold chunk']||0)+(p.inventory['Silver chunk']||0))>=2)
    mintCoins(p);}
  if(p.memories.length>220)p.memories=p.memories.slice(-200);
@@ -4821,7 +4837,7 @@ document.getElementById('savesClose').addEventListener('click',()=>
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
-// ===== central death lifecycle (BUILD #0525) =====
+// ===== central death lifecycle (BUILD #0526) =====
 // One transition owns death: validated killPerson -> immutable record ->
 // exactly-one chronicle entry -> exactly-once family notification.
 // Outcomes: 'invalid' (no mutation), 'already_recorded' (first event wins),
@@ -5608,7 +5624,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=525;
+const MY_BUILD=526;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}

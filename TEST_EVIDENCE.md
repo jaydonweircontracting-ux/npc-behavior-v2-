@@ -412,3 +412,9 @@ mutation; overpay chunk accepted as agreed price when seller has
 no change. Mint value conserved (gold chunk -> 8 gold + 1 silver
 coin = 25). coinEra requires 2+ settlements AND trade contact.
 ECON PASS.
+
+## BUILD #0526 — Connected economy
+
+Parent #0525 6441eaf. coinEra requires trade between distinct
+settlements. Prices smoothed max 20% move. Merchant role emerges
+(richest adult, wealth>=10, chronicle). ECON PASS.
