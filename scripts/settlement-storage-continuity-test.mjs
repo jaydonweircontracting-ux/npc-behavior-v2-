@@ -177,12 +177,13 @@ try{
  await page.reload({waitUntil:'load'});await page.locator('#menuContinue').click();
  await page.waitForFunction(()=>document.getElementById('liveMsg')?.textContent.includes('population'),
   {timeout:120000});
- const afterOffline=await page.evaluate(({name,ownerId,successorId})=>{
+ const afterOffline=await page.evaluate(({name,ownerId,successorId,startMinute})=>{
   const w=window.__npc(),st=w.settlements.find(s=>s.name===name),p=w.people.find(q=>q.id===ownerId),
    successor=w.people.find(q=>q.id===successorId);
   const hut=w.extraHuts.find(h=>h.continuityFixture==='settlement-storage-test');
   const woodTotal=(st?.storage?.Wood||0)+w.people.filter(q=>q.settlement===name)
    .reduce((sum,q)=>sum+((q.inventory||{}).Wood||0),0);
+  const rows=window.__woodAudit.rows.filter(r=>r.minute>startMinute);const sum=k=>rows.reduce((n,r)=>n+(r[k]||0),0);const firstRow=rows[0],lastRow=rows.at(-1);const woodLedger={rows:rows.length,harvestCount:sum('harvestCount'),harvestWood:sum('harvestWood'),inventoryDelta:sum('inventoryDelta'),storageDelta:sum('storageDelta'),deliveredDelta:sum('deliveredDelta'),netAfterHarvest:sum('netAfterHarvest'),first:{minute:firstRow?.minute,inventory:firstRow?.inventoryBefore,storage:firstRow?.storageBefore,delivered:firstRow?.deliveredBefore,total:firstRow?.totalBefore},last:{minute:lastRow?.minute,inventory:lastRow?.inventoryAfter,storage:lastRow?.storageAfter,delivered:lastRow?.deliveredAfter,total:lastRow?.totalAfter}};
   const ranking=w.people.filter(q=>!q.dead&&q.age>=16&&q.settlement===name).map(q=>({id:q.id,name:q.name,genius:q.traits8?.genius||0,charm:q.traits8?.charm||0,loyalty:q.traits8?.loyalty||0,scoreWithLoyalty:(q.traits8?.genius||0)+(q.traits8?.charm||0)+(q.traits8?.loyalty||0)/10,scoreWithoutLoyalty:(q.traits8?.genius||0)+(q.traits8?.charm||0)}));
   const expectedMayor=w.people.filter(q=>!q.dead&&q.age>=16&&q.settlement===name)
    .sort((a,b)=>((b.traits8?b.traits8.genius+b.traits8.charm+b.traits8.loyalty/10:0)-
@@ -199,8 +200,8 @@ try{
     inventory:successor?.inventory,settlement:successor?.settlement},
    settlementMembers:w.people.filter(q=>q.settlement===name).map(q=>({id:q.id,name:q.name,dead:q.dead,
     hp:q.hp,age:q.age,food:q.food,water:q.water,deathRecord:q.deathRecord})),
-   woodTotal,offlineMins:window.__offlineMins,offlineError:window.__offlineErr||null,ledger:window.__woodAudit.rows.slice(),ledgerRows:window.__woodAudit.rows.length};
- },{name:fixture.settlement,ownerId:fixture.ownerId,successorId:fixture.successorId});
+   woodTotal,offlineMins:window.__offlineMins,offlineError:window.__offlineErr||null,woodLedger,ledgerRows:rows.length};
+ },{name:fixture.settlement,ownerId:fixture.ownerId,successorId:fixture.successorId,startMinute:skipped.snapshot.minute});
  if(!afterOffline.dead||afterOffline.hutOwnerId!==fixture.successorId||
     afterOffline.mayor!==afterOffline.expectedMayor||afterOffline.mayorEventCount!==1||
     afterOffline.offlineMins<1440||afterOffline.offlineError||
