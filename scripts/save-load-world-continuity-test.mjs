@@ -37,7 +37,7 @@ try{
  await reload.page.waitForFunction(()=>window.__menuOpen!==false);
  await reload.page.locator('#menuContinue').click();
  await reload.page.waitForFunction(()=>!window.__skippingNow&&document.getElementById('liveMsg').textContent.startsWith('While you were away ('),{timeout:180000});
- const after=await reload.page.evaluate(()=>({state:window.__saveLoadAudit.state(),cache:window.__saveLoadAudit.cache(),save:window.__saveLoadAudit.save(),hash:window.__saveLoadAudit.hash()}));
+ const after=await reload.page.evaluate(()=>{const cache=window.__saveLoadAudit.cache(),save=window.__saveLoadAudit.save(),state=window.__saveLoadAudit.state();return{state,cache,save,hash:window.__saveLoadAudit.hash()}});
  if(reload.errors.length)throw new Error('Reload browser errors: '+reload.errors.join('; '));
  const geometryDiff=diff(first.geometry,restoredGeometry),cacheValid=cacheWasInvalidated&&after.cache.gridReady&&after.cache.bucketsReady;
  const uninterrupted=await boot();
