@@ -1110,3 +1110,16 @@ Reran deterministic fixtures against the exact #0573 source:
 - Both embedded JavaScript blocks compile; build marker #0573, save schema v8 and conversation-log recall flag verified.
 
 Helper-level/source fixtures only; actual in-world dialogue and transcript quality still need Muse live verification. No deployment or Muse acceptance claimed.
+
+
+## BUILD #0575 — spatially indexed social-pair selection
+
+Parent HEAD: 8b701250966d1f36fae186f4823cf3d1de8a517d
+
+Implementation:
+- Added allocation-light `spatialHash.eachNear(x,y,r,visit)` while preserving existing `near()` API and behavior.
+- Replaced all-adult O(n²) conversation candidate distance checks with local 220px spatial queries.
+- Candidate pairs are sorted back into original `(i,j)` order before relationship eligibility and random scoring. This preserves candidate order and RNG consumption for the same world state; strict `<220px` eligibility is retained.
+- Added `socialPairBuild` profiler bucket and expanded developer benchmark to report 100 social-pair scans and candidate count alongside biome/spatial benchmarks.
+
+Verification: both embedded JavaScript blocks compile; source audit confirms old nested all-pairs loop is removed, local query retains strict distance boundary and candidate ordering, and benchmark/profiler output is wired. Exact candidate equivalence and microbenchmark fixtures still to run. No live browser/deployment claim.

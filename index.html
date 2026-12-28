@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0573</div>
+<div id="buildNumber">BUILD #0575</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0573 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0575 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -840,7 +840,11 @@ function spatialHash(items,cell){
   const k=Math.floor(it.x/cell)+','+Math.floor(it.y/cell);
   if(!map.has(k))map.set(k,[]);
   map.get(k).push(it)}
- return{near(x,y,r){
+ return{eachNear(x,y,r,visit){
+  for(let cx=Math.floor((x-r)/cell);cx<=Math.floor((x+r)/cell);cx++)
+   for(let cy=Math.floor((y-r)/cell);cy<=Math.floor((y+r)/cell);cy++){
+    const bucket=map.get(cx+','+cy);if(bucket)for(const it of bucket){const d=Math.hypot(it.x-x,it.y-y);if(d<=r)visit(it,d)}}
+ },near(x,y,r){
   const out=[];
   for(let cx=Math.floor((x-r)/cell);cx<=Math.floor((x+r)/cell);cx++)
    for(let cy=Math.floor((y-r)/cell);cy<=Math.floor((y+r)/cell);cy++){
@@ -849,6 +853,17 @@ function spatialHash(items,cell){
      if(Math.hypot(it.x-x,it.y-y)<=r)out.push(it)}
   return out}}}
 // utility AI: score actions, pick highest (deterministic tie-break)
+function nearbySocialPairs(adults){
+ const order=new Map(adults.map((p,i)=>[p,i]));
+ const grid=spatialHash(adults,220),out=[];
+ for(let i=0;i<adults.length;i++){
+  const a=adults[i],nearby=[];
+  grid.eachNear(a.x,a.y,220,(b,d)=>{const j=order.get(b);if(j>i&&d<220)nearby.push({j,b,d})});
+  nearby.sort((x,y)=>x.j-y.j);
+  for(const n of nearby)out.push({a,b:n.b,d:n.d});
+ }
+ return out
+}
 function utilityPick(p,options){
  let best=null,bestScore=-1;
  for(const o of options){
@@ -863,8 +878,12 @@ window.__bench=function(){
  const hash=spatialHash(animals,200);
  const t1=performance.now();
  for(let i=0;i<2000;i++)hash.near(1000,800,300);
+ const adults=people.filter(p=>!p.dead&&p.age>=13);
+ const t2=performance.now();let socialCandidates=0;
+ for(let i=0;i<100;i++)socialCandidates=nearbySocialPairs(adults).length;
+ const socialPairs100ms=Math.round(performance.now()-t2);
  return{biome2000ms:Math.round(biomeMs),
-  spatial2000ms:Math.round(performance.now()-t1),
+  spatial2000ms:Math.round(t2-t1),socialPairs100ms,socialCandidates,
   people:people.length,animals:animals.length}};
 // kinship guard: no inbreeding, monogamy only
 function areKin(a,b){
@@ -4164,15 +4183,14 @@ function socialTickOne(mins){
  else{const adults=people.filter(p=>!p.dead&&p.age>=13&&
    p.food>6&&p.water>6);
   // every pair eligible, scored by sociability, loneliness, unmet
+  const candidates=prof('socialPairBuild',()=>nearbySocialPairs(adults));
   const pairs=[];
-  for(let i=0;i<adults.length;i++)for(let j=i+1;j<adults.length;j++){
-   const d=Math.hypot(adults[i].x-adults[j].x,adults[i].y-adults[j].y);
-   if(d<220&&!(relOf(adults[i],adults[j]).approachFailUntil>totalGameMins)&&
-    !(relOf(adults[j],adults[i]).approachFailUntil>totalGameMins)){
-    const unmet=!relOf(adults[i],adults[j]).met?4:0;
-    const score=adults[i].traits.sociability+
-     adults[j].traits.sociability+unmet+Math.random()*6-d/60;
-    pairs.push({a:adults[i],b:adults[j],score})}}
+  for(const candidate of candidates){const pa=candidate.a,pb=candidate.b,d=candidate.d;
+   if(!(relOf(pa,pb).approachFailUntil>totalGameMins)&&
+      !(relOf(pb,pa).approachFailUntil>totalGameMins)){
+    const unmet=!relOf(pa,pb).met?4:0;
+    const score=pa.traits.sociability+pb.traits.sociability+unmet+Math.random()*6-d/60;
+    pairs.push({a:pa,b:pb,score})}}
   pairs.sort((x,y)=>y.score-x.score);
   if(pairs.length){a=pairs[0].a;b=pairs[0].b}
   else{
@@ -6630,7 +6648,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=573;
+const MY_BUILD=575;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
@@ -6721,7 +6739,7 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
  document.getElementById('devBench').onclick=()=>{
   const r=window.__bench?window.__bench():null;
   lastBench=r?('Benchmark: biome x2000 '+r.biome2000ms+'ms · spatial x2000 '+
-   r.spatial2000ms+'ms · people '+r.people+' · animals '+r.animals):
+   r.spatial2000ms+'ms · social pairs x100 '+r.socialPairs100ms+'ms ('+r.socialCandidates+' pairs) · people '+r.people+' · animals '+r.animals):
    'Benchmark unavailable';
   renderPerf()};
  document.getElementById('devProfReset').onclick=()=>{
