@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0643</div>
+<div id="buildNumber">BUILD #0644</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0643 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0644 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -92,7 +92,7 @@ function applyDisplaySettings(){document.body.classList.toggle('text-large',disp
  document.body.classList.toggle('high-contrast',!!displaySettings.contrast)}
 applyDisplaySettings();
 function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Energy',(p.brain&&p.brain.body?p.brain.body.energy:10),'#3ddc84'],['Light',(p.brain&&p.brain.body&&p.brain.body.light!==undefined?p.brain.body.light:10),'#ffd94d'],['Warmth',(p.brain&&p.brain.body&&p.brain.body.warmth!==undefined?p.brain.body.warmth:8),'#ff7a45'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+Math.max(0,Math.min(100,b[1]*10))+'%"></div></div>').join('')+'<br>'+(p.sleeping?'Sleeping':'Awake')+' · '+(p.action||'')}
-function drainNeeds(mins,forceStep){if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;let rem=mins,guard=0;const wasSkipping=skipping;if(mins>=60||forceStep||window.__simMode==='skip'||window.__simMode==='offline')skipping=true;
+function drainNeeds(mins,forceStep){if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;let rem=mins,guard=0;const wasSkipping=skipping;if(mins>=60||forceStep)skipping=true;
  while(rem>0&&guard++<300000){const step=Math.min(rem,30);rem-=step;gameMinutes+=step;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}const d0=step/(12*60)*10;
   people.forEach(p=>{if(p.dead)return;const rate=10/(12*60)*(p.age<3?0.15:p.age<13?0.4:1);['food','water'].forEach(k=>{const atZero=p[k]<=0?step:Math.max(0,step-p[k]/rate);p[k]=Math.max(0,p[k]-d0*(p.age<3?0.15:p.age<13?0.4:1));p.hp=Math.max(0,p.hp-atZero/(2*60)*10)});if(p.food>3&&p.water>3&&p.hp>0)p.hp=Math.min(10,p.hp+step/360);
   if(p.hp<=0&&!p.dead)(()=>{const nd=needsDeath(p);return killPerson(p,nd.cause,nd.context)})()});
@@ -118,11 +118,11 @@ function advanceTime(mins,mode){
  // Realtime remains 1-minute. Fractional remainder carries across calls
  // and saves, so 1-day, 30-day and 1-year skips cannot change AI cadence
  // merely because their outer batches differ.
- const q=(mode==='skip'||mode==='offline')?30:1;
+ const q=5;
  simRemainder+=mins;
  let quanta=Math.floor(simRemainder/q);
  if(quanta>0){simRemainder-=quanta*q;
-  while(quanta-->0)drainNeeds(q,mode==='offline'?60:undefined)}
+  while(quanta-->0)drainNeeds(q)}
  window.__simMode='realtime';
  return mins}
 window.__simRemainder=()=>simRemainder;
@@ -6716,6 +6716,7 @@ function animalTick(mins){
  for(const a of animals){
   if(a.hp<=0)continue;
   a.food=a.food??8;a.water=a.water??8;a.age=(a.age||1)+mins/518400;
+  a.huntCooldown=Math.max(0,(a.huntCooldown||0)-mins);
   a.food-=mins/1440*0.8;a.water-=mins/1440*1;
   if(a.food<=0||a.water<=0)a.hp-=mins/720;
   const near=peopleHash.near(a.x,a.y,300);
@@ -6758,22 +6759,24 @@ function animalTick(mins){
      prey.thought='Wolves! They are surrounding me!';
      if(prey.hp<=0&&!prey.dead){killPerson(prey,'Killed by a wolf pack',{source:'wolf',victimId:prey.id,victimName:prey.name,packSize:pack.length,predatorKind:'wolf',...deathTime()});
       }}
-   }else if(animalPrey&&(a.food<=6||
-     Math.hypot(animalPrey.x-a.x,animalPrey.y-a.y)<260)){
+   }else if(animalPrey&&a.food<=3){
     const d=moveTo(animalPrey.x,animalPrey.y,16);
-    if(d<36){animalPrey.hp-=mins/20;
-     if(animalPrey.hp<=0){a.food=10;
+    if(d<36&&a.huntCooldown<=0){animalPrey.hp-=1.5;a.huntCooldown=180;
+     if(animalPrey.hp<=0){a.food=10;a.huntCooldown=720;
       chronicleEvent('A wolf killed a '+animalPrey.kind)}}
    }else wander(a,mins);
-  }else if(a.kind==='fox'&&a.food<=5){
+  }else if(a.kind==='fox'&&a.food<=3){
    const rabbit=animals.filter(o=>o.kind==='rabbit'&&o.hp>0)
     .sort((x,y)=>Math.hypot(x.x-a.x,x.y-a.y)-Math.hypot(y.x-a.x,y.y-a.y))[0];
    if(rabbit){const d=moveTo(rabbit.x,rabbit.y,16);
-    if(d<32){rabbit.hp-=mins/20;if(rabbit.hp<=0)a.food=10}}
+    if(d<32&&a.huntCooldown<=0){rabbit.hp-=1.5;a.huntCooldown=180;
+     if(rabbit.hp<=0){a.food=10;a.huntCooldown=720;
+      chronicleEvent('A fox killed a rabbit')}}}
    else wander(a,mins);
   }else{
-   if(a.kind==='rabbit'&&a.food<=6&&['grass','forest'].includes(biomeAt(a.x,a.y)))
-    a.food=Math.min(10,a.food+mins/300);
+   if((a.kind==='rabbit'||a.kind==='horse')&&a.food<=6&&
+      ['grass','forest'].includes(biomeAt(a.x,a.y)))
+    a.food=Math.min(10,a.food+mins/(a.kind==='horse'?360:300));
    if(a.kind==='rabbit'){
     const threat=[...people.filter(p=>!p.dead),
      ...animals.filter(o=>(o.kind==='fox'||o.kind==='wolf')&&o.hp>0)]
@@ -6797,25 +6800,28 @@ function animalTick(mins){
   a.y=Math.max(40,Math.min(WORLD.h-40,a.y))}
  animals=animals.filter(a=>a.hp>0);
  // reproduction: fed adults of same kind nearby, capped
- const caps={rabbit:28,fox:14,wolf:10};
- for(const kind of['rabbit','fox','wolf']){
-  const list=animals.filter(a=>a.kind===kind);
+ const caps={rabbit:28,fox:14,wolf:10,horse:12};
+ for(const kind of['rabbit','fox','wolf','horse']){
+  const list=animals.filter(a=>a.kind===kind&&a.hp>0);
+  const chance=kind==='rabbit'?0.25:kind==='horse'?0.05:0.08;
   if(list.length>=2&&list.length<caps[kind]&&
-   simRandom('animalTick')<mins/1440*(kind==='rabbit'?0.25:0.08)){
-   const mom=list.find(a=>a.food>5&&a.water>5&&(a.age||1)>=1);
+   simRandom('animalTick')<mins/1440*chance){
+   const mom=list.find(a=>a.food>5&&a.water>5&&(a.age||1)>=1&&
+    (a.reproCooldown||0)<=0);
    if(mom){const spawn=findWorldSpawn(mom.x+20,mom.y+14,mom,mom,20);
-    if(spawn){animals.push({kind,...spawn,
-     hp:kind==='wolf'?12:kind==='fox'?5:3,tx:0,ty:0,
-     food:8,water:8,age:0});
+    if(spawn){mom.reproCooldown=30*1440;animals.push({kind,...spawn,
+     hp:kind==='wolf'?12:kind==='fox'?5:kind==='horse'?20:3,
+     tx:0,ty:0,food:8,water:8,age:0,reproCooldown:0});
      chronicleEvent('A baby '+kind+' was born')}}}}
  // last-resort immigration so species never fully die out
- for(const kind of['rabbit','fox','wolf']){
-  if(!animals.some(a=>a.kind===kind)&&simRandom('animalTick')<mins/1440*0.2){
+ for(const kind of['rabbit','fox','wolf','horse']){
+  if(!animals.some(a=>a.kind===kind&&a.hp>0)&&simRandom('animalTick')<mins/1440*0.2){
    const origin=campfires[0]||{x:1100,y:770};
    const spawn=findWorldSpawn(100+simRandom('animalTick')*2000,
     100+simRandom('animalTick')*1300,origin,null,20);
    if(spawn){animals.push({kind,...spawn,
-    hp:kind==='wolf'?12:kind==='fox'?5:3,tx:0,ty:0,food:8,water:8,age:2});
+    hp:kind==='wolf'?12:kind==='fox'?5:kind==='horse'?20:3,
+    tx:0,ty:0,food:8,water:8,age:2});
     chronicleEvent('A wild '+kind+' wandered into the area')}}}}
 function wander(a,mins){
  if(!a.tx||Math.hypot(a.tx-a.x,a.ty-a.y)<30){
@@ -7185,7 +7191,7 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  settlementAcc=(typeof s.settlementAcc==='number'&&Number.isFinite(s.settlementAcc))?
   Math.max(0,Math.min(1439.999,s.settlementAcc)):0;
  simRemainder=(typeof s.simRemainder==='number'&&isFinite(s.simRemainder))?
-  Math.max(0,Math.min(29.999,s.simRemainder)):0;
+  Math.max(0,Math.min(4.999,s.simRemainder)):0;
  convoCooldownUntil=s.convoCooldownUntil||0;conversationLog=Array.isArray(s.conversationLog)?s.conversationLog:[];
  restoreActiveConversation(s.activeConversation);
  restoreActiveGroup(s.activeGroup);
@@ -7330,7 +7336,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=643
+const MY_BUILD=644
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
