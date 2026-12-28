@@ -7,6 +7,7 @@ on:
       - 'index.html'
       - 'scripts/regression-guard.mjs'
       - 'scripts/movement-separation-test.mjs'
+      - 'scripts/movement-pathfinding-test.mjs'
       - 'development/INDEX_HTML_EDITING_RULES.md'
       - 'development/INDEX_HTML_CHANGE_OVERRIDE.md'
       - '.github/workflows/regression-guard.yml'
@@ -36,3 +37,5 @@ jobs:
         run: node scripts/regression-guard.mjs --self-test
       - name: Test NPC separation against terrain collisions
         run: node scripts/movement-separation-test.mjs
+      - name: Test blocked path endpoint handling
+        run: node scripts/movement-pathfinding-test.mjs
