@@ -888,3 +888,28 @@ Source-level microbenchmark:
 Verification boundary / next live measurement:
 - The 1,332ms → 1,086ms result is a focused separation microbenchmark, not a full one-year world benchmark. The brain-throttle change has not yet been measured in a live world. No claim is made that #0561 has reached the under-10-second target, preserved the exact #0560 births/deaths under a live year, or passed Muse.
 - Muse must run the same three fresh-world +1 Year workload and report wall-clock time, final population/deaths/births, in-game year elapsed, save completion/size, and profiler totals (especially separation, diseaseTick, brainTick, familyTick, socialTick, and groupTick). Reset profiler before each year run. Compare against the #0560 ~40s baseline. If still above 10s, use the measured hottest subsystem for the next narrow optimization.
+
+
+## BUILD #0562 — finite three-wood tree harvesting
+
+Parent HEAD: a6d24760c8bc5277b64ce509c6468b012d72fb2a
+Code commit: 094f59d1ad06a54fd3e3d3fe110bc12a4fdf8b8a
+
+Jaydon directive: every tree yields exactly 3 wood total. After it is felled, the harvestable tree disappears. No repeat harvest from the same tree. A stump or future seedling regrowth is acceptable; this build removes the tree and preserves the existing sapling-drop/planting path.
+
+Implementation:
+- Added one shared `fellTree(p, tr)` gate. It rejects null trees, saplings, already-depleted trees, and stale tree references no longer present in the world array. It marks the tree depleted, removes it from `trees`, invalidates `blockedGrid`, and credits exactly +3 Wood.
+- Routed all four tree-felling paths through the shared gate: ordinary woodcutting, first hut construction, family hut construction, and the normal NPC harvest-wood behavior.
+- Removed tool/job bonuses that previously gave 5 or 8 wood for a tree. Tools and jobs no longer multiply a tree's finite yield.
+- Preserved the 12-minute chopping action, existing action/speech/memory feedback, woodcutting XP, and 40% sapling-drop behavior where those paths already supported it. Saplings remain non-harvestable.
+- Repeated calls against the same stale tree object cannot grant additional wood. Each newly harvested tree is a separate three-wood resource.
+
+Source-level fixture executed against the exact committed helper:
+1. First harvest of a live tree: returns true, inventory increases from 0 to exactly 3, tree array becomes empty, and blocked-grid cache is invalidated.
+2. Second and third harvest attempts against the same stale tree reference: both return false; inventory remains 3.
+3. Sapling harvest attempt: rejected; sapling remains in the tree array.
+4. A distinct second tree can be felled once and adds exactly another 3 wood (total 6); it is then removed.
+5. JavaScript syntax: PASS — both embedded script blocks compile.
+6. Source audit: all four harvest callers use the shared helper; no direct tree-array removal remains outside the helper; former 5/8 tree-yield expressions are absent.
+
+Verification boundary: this is an exact helper-level/source audit, not a full live browser or Muse acceptance test. Muse should verify that a founder chops one tree, receives +3 total, sees the tree disappear, and cannot obtain more wood from that same tree after further ticks; also check the hut-construction and woodcutter paths. No Pages deployment or Muse screenshot is claimed here.
