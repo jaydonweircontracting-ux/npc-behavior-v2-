@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0690</div>
+<div id="buildNumber">BUILD #0691</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0690 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0691 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -7759,6 +7759,9 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  if(Array.isArray(s.trees))trees=s.trees;
  if(Array.isArray(s.rocks))rocks=s.rocks;
  if(s.bushes)s.bushes.forEach((sb,i)=>{if(bushes[i]){bushes[i].berries=!!sb.berries;bushes[i].regrowAt=sb.regrowAt||0;bushes[i].harvests=sb.harvests||0;bushes[i].depleted=!!sb.depleted}});
+ // Geometry arrays above replace the generated world. Discard its path
+ // grid and collision buckets even when the saved clock is still at minute 0.
+ blockedGrid=null;obstacleBuckets=null;obstacleCheckedAt=-1;
  deathSeq=isFinite(s.deathSeq)?s.deathSeq:0;
  reconcileAllDeaths(); // after people+chronicle restore, before offline progression
 }catch(e){}}
@@ -7841,7 +7844,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=690
+const MY_BUILD=691
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
