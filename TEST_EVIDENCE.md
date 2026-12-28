@@ -2078,3 +2078,22 @@ Verification:
 - Re-fetched committed runtime source from main.
 
 Limits: these are source-contract and arithmetic fixtures, not a live browser save/reload run. No injected crash at a JavaScript instruction boundary; normal browser save and task-completion handlers are synchronous, so a periodic save cannot interleave halfway through the reward sequence. No live book completion/reward duplication test or live sleep wake-up/dream count test. CI/Muse acceptance not claimed.
+
+
+## BUILD #0636 — prevent repeated settlement founding while a founder is migrating
+
+Parent main HEAD: `45f9600673f3d61106ef315a06352af109d9b680`. Runtime commit: `79324b3fc31ccac20a9a2e1529c35d29fd965e45`.
+
+Confirmed defect: `settlementTick()` selected an ambitious adult whenever `!p.settlement`. Founding sets `pendingSettlement` and `migrateTo`, but `p.settlement` is intentionally assigned only on arrival. Since the scheduler retries daily, a founder still travelling remained eligible and could found another settlement, overwrite the original pending destination, and leave the first settlement orphaned.
+
+Fix:
+- Exclude founders with an existing `pendingSettlement` or `migrateTo` from new settlement selection.
+- Preserve the existing `!p.settlement` check and all founding, travel, arrival, membership, history, and settlement-cap rules.
+- No crafting recipe, resource cost, furnace timing, or reward logic changed. Runtime identity BUILD #0636.
+
+Verification:
+- 5/5 source/build-contract checks passed: build header, menu build label, runtime identity, and the migration eligibility guard.
+- 5/5 deterministic eligibility fixtures passed: fresh eligible founder remains eligible; pending founder, travelling founder, and already-settled founder are excluded; unrelated eligible founder remains eligible.
+- The regression is specifically that a pending/travelling founder can no longer be selected for a second founding before arrival.
+
+Limits: no live browser save/reload while a founder is migrating; no end-to-end settlement arrival/membership/history round-trip; no furnace or crafting crash/reload fault injection; no CI status checks or Muse acceptance claimed.
