@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0549</div>
+<div id="buildNumber">BUILD #0550</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0549 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0550 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -205,9 +205,10 @@ function mkPerson(x,y,female){const first=(female?FEMALE:MALE)[Math.floor(Math.r
  return{id:Math.random().toString(36).slice(2,9),x,y,color:female?'#ff83b5':'#54a9ff',gender:female?'Female':'Male',
  name:first+' '+LAST[Math.floor(Math.random()*LAST.length)],age:20+Math.floor(Math.random()*21),
  face:female?Math.PI:0,str:1+Math.floor(Math.random()*10),dex:1+Math.floor(Math.random()*10),luck:1+Math.floor(Math.random()*10),int:1+Math.floor(Math.random()*10),combatLevel:1,statPoints:0,hp:10,food:10,water:10,inventory:{},memories:[],discoveries:[],known:{},thought:'',inspectTimer:0,ideas:[],partnerId:null,parentIds:[],childIds:[],pregnantUntil:0,lifespan:72+Math.floor(Math.random()*18)}}
-let people=[mkPerson(1250,760,false),mkPerson(1340,760,true),
- mkPerson(950,620,false),mkPerson(1040,620,true),
- mkPerson(950,920,false),mkPerson(1040,920,true)];
+// Six founders begin as one readable campfire group, not six distant spawns.
+let people=[mkPerson(1030,730,false),mkPerson(1060,700,true),
+ mkPerson(1110,715,false),mkPerson(1030,810,true),
+ mkPerson(1060,840,false),mkPerson(1110,825,true)];
 // Opening composition: camp, board and all founders are framed together.
 function rngFactory(s){let a=s>>>0;return()=>{a+=0x6D2B79F5;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 let rand;
@@ -1362,7 +1363,7 @@ function bathroomTick(mins){
 function inStartClearing(x,y,radius){return Math.hypot(x-1100,y-770)<radius}
 function generate(){
  rand=rngFactory(seed);trees=[];rocks=[];bushes=[];flowers=[];grass=[];patches=[];
- for(let i=0;i<125;i++){const x=rand()*WORLD.w,y=rand()*WORLD.h,rx=60+rand()*170,ry=35+rand()*105;if(!inStartClearing(x,y,850))patches.push({x,y,rx,ry,h:rand()})}
+ // Broad decorative ground patches removed; terrain uses fine seeded texture instead.
  for(let i=0;i<800;i++){const x=rand()*WORLD.w,y=rand()*WORLD.h;if(!inStartClearing(x,y,630))grass.push({x,y,r:2+rand()*5,a:rand()*6.28})}
  for(let i=0;i<330;i++){let x=rand()*WORLD.w,y=rand()*WORLD.h;if(inStartClearing(x,y,680)||Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.35)continue;trees.push({x,y,s:.68+rand()*.8,h:rand()})}
  for(let i=0;i<150;i++){let x=rand()*WORLD.w,y=rand()*WORLD.h;if(inStartClearing(x,y,660)||Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.2)continue;rocks.push({x,y,s:7+rand()*17,r:rand()})}
@@ -1540,10 +1541,15 @@ function draw(){
   else if(b==='forest'||b==='denseForest')col='#38542a';
   else col=grassShades[Math.floor(((hash2(tx>>2,ty>>2,seed^0x6a55)*0.7+hash2(tx,ty,seed^0x6a55)*0.3))*3)%3];
   ctx.fillStyle=col;ctx.fillRect(gx,gy,CELL+1,CELL+1);
-  if(camera.zoom>0.4&&e>=SEA_LEVEL){ctx.fillStyle='rgba(30,45,20,0.18)';
-   const hh=hash2(tx*3,ty*3,seed);
-   ctx.fillRect(gx+hh*24,gy+((hh*97)%1)*24,3,2);
-   ctx.fillRect(gx+((hh*57)%1)*24,gy+hh*20,2,3)}
+  // Fine, seeded ground speckle replaces broad flat patch/ellipse overlays.
+  if(e>=SEA_LEVEL&&camera.zoom>0.35){
+   for(let k=0;k<9;k++){
+    const h1=hash2(tx*17+k*13,ty*19-k*7,seed^0x51ed);
+    const h2=hash2(tx*23-k*5,ty*11+k*17,seed^0x73a1);
+    const tone=k%3===0?'rgba(28,62,30,.16)':k%3===1?'rgba(190,204,135,.13)':'rgba(44,83,39,.11)';
+    ctx.fillStyle=tone;ctx.fillRect(gx+3+h1*(CELL-7),gy+3+h2*(CELL-7),1.2+(k%2),1.2+(k%2));
+   }
+  }
   // hillshade: NW light, slopes shadowed like The Long Run
   if(e>=SEA_LEVEL&&camera.zoom>0.35){
    const slope=(elevationAt(tx+1,ty)-e)+(elevationAt(tx,ty+1)-e);
@@ -1598,10 +1604,8 @@ function draw(){
   ctx.fillStyle=(w>=6?'rgba(128,126,120,':w>=3?'rgba(146,110,66,':'rgba(160,130,84,')+Math.min(0.65,0.15+w*0.06)+')';
   ctx.beginPath();ctx.ellipse(gx+16,gy+16,17,13,0,0,7);ctx.fill()}
  // soft natural variation
- // Low-opacity irregular ground patches replace broad flat ellipses.
- for(const p of patches){ctx.save();ctx.translate(p.x,p.y);ctx.beginPath();
-  for(let i=0;i<10;i++){const a=i/10*Math.PI*2,mod=.78+hash2(i,Math.floor(p.x/32),seed)*.38,x=Math.cos(a)*p.rx*mod,y=Math.sin(a)*p.ry*mod;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
-  ctx.closePath();ctx.fillStyle=p.h>.5?'rgba(125,184,93,.11)':'rgba(77,153,75,.08)';ctx.fill();ctx.restore()}
+ // Broad terrain patches are intentionally absent; fine speckle is applied
+ // per terrain cell above so the ground keeps its biome texture without blobs.
  // infinite procedural detail: trees/rocks/bushes/flowers per cell hash
  {const hash=(a,b)=>{let n=Math.sin(a*127.1+b*311.7+seed)*43758.5453;
    return n-Math.floor(n)};
@@ -6159,17 +6163,19 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  reconcileAllDeaths(); // after people+chronicle restore, before offline progression
 }catch(e){}}
 generate();loadGame();
-// Keep simulation state on load, but start with a deliberate camp establishing shot.
-followPerson=null;camera.x=1145;camera.y=770;
-// Fit the six original founders, fire and board into the actual opening viewport.
+// Preserve established saves. Only a pristine six-founder, day-one world gets
+// the one-time opening formation migration; ordinary NPC movement is untouched.
+const pristineFounderStart=people.length===6&&gameDay===1&&totalGameMins===0&&
+ people.every(p=>!p.dead&&!(p.parentIds||[]).length);
+if(pristineFounderStart){
+ const campFormation=[[1030,730],[1060,700],[1110,715],[1030,810],[1060,840],[1110,825]];
+ people.forEach((p,i)=>{p.x=campFormation[i][0];p.y=campFormation[i][1];p.path=null;p.pathTarget=null;p.stuck=0});
+}
+followPerson=null;camera.x=1080;camera.y=770;
 function frameOpeningFounders(){
- const founders=people.filter(p=>!p.dead).slice(0,6);
- const points=[...founders,{x:1080,y:770},{x:1160,y:650}];
- const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
- const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
- const spanX=Math.max(220,maxX-minX+140),spanY=Math.max(220,maxY-minY+180);
- camera.x=(minX+maxX)/2;camera.y=(minY+maxY)/2;
- camera.zoom=Math.max(0.075,Math.min(0.82,(innerWidth-56)/spanX,(innerHeight-104)/(spanY*0.82)));
+ // Camp-centred, close framing keeps founders in the centre third.
+ camera.x=1080;camera.y=770;
+ camera.zoom=Math.min(0.92,Math.max(0.78,Math.min((innerWidth-42)/300,(innerHeight-120)/300)));
 }
 frameOpeningFounders();
 resize();
@@ -6234,7 +6240,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=549;
+const MY_BUILD=550;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
