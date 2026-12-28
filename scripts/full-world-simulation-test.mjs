@@ -157,7 +157,19 @@ const telemetry = `
 `;
 function instrument(html){
  if(html.split(anchor).length!==2)throw new Error('Could not locate runtime instrumentation point');
- return html.replace(anchor,'\n'+telemetry+'\n})();\n\nconst MY_BUILD=');
+ return html.replace(anchor,'\\n'+telemetry+'\\n})();\\n\\nconst MY_BUILD=');
+}
+function diffPaths(a,b,limit=12){
+ const out=[];
+ const visit=(x,y,path)=>{
+  if(out.length>=limit||Object.is(x,y))return;
+  if(!x||!y||typeof x!=='object'||typeof y!=='object'||Array.isArray(x)!==Array.isArray(y)){
+   out.push(path||'<root>');return;
+  }
+  const keys=new Set([...Object.keys(x),...Object.keys(y)]);
+  for(const k of keys){if(out.length>=limit)break;visit(x[k],y[k],path?path+'.'+k:k);}
+ };
+ visit(a,b,'');return out;
 }
 const server=createServer((req,res)=>{
  const html=req.url==='/baseline'?baselineHtml:currentHtml;
