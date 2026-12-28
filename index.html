@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0693</div>
+<div id="buildNumber">BUILD #0694</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0693 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0694 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -7635,7 +7635,7 @@ function buildSaveString(level){
  executedEvents:[...executedEvents].slice(level===0?-200:level===1?-100:-50),
  bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0,harvests:b.harvests||0,depleted:!!b.depleted}))},
  (k,v)=>{
-  if(k==='relationships'||k==='path'||
+  if(k==='relationships'||
      k==='_shownMono'||k==='_monoAt'||k==='_wearCell')
    return undefined;
   return typeof v==='number'&&Number.isFinite(v)?
@@ -7692,11 +7692,28 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  // Restore RNG before migrations: ensureSocial may make seeded decisions.
  people.forEach(p=>{ensureSocial(p);migrateLegacyGold(p)});
  gameMinutes=s.gameMinutes;gameDay=s.gameDay;totalGameMins=s.totalGameMins||0;
- // Routes are derived from the loaded world, not durable task progress.
- // The save omits p.path but retains its companion cooldown/target fields;
- // clear the whole transient navigation state so active tasks can replan now.
- for(const p of people){p.path=null;p.pathTarget=null;p.pathAt=0;
-  p.pathBlockedUntil=0;p.lastPos=null;p.lastPosAt=totalGameMins;p.stuck=0}
+ // Keep a valid in-flight route so reload does not silently change an NPC's
+ // destination and movement history. Reject malformed/stale routes (including
+ // mismatched path/target fixtures) so unsafe navigation is still rebuilt.
+ for(const p of people){
+  const target=p.pathTarget,last=Array.isArray(p.path)&&p.path[p.path.length-1];
+  const validRoute=Array.isArray(p.path)&&p.path.length>0&&p.path.length<=512&&
+   p.path.every(w=>w&&Number.isFinite(w.x)&&Number.isFinite(w.y)&&
+    w.x>=0&&w.y>=0&&w.x<WORLD.w&&w.y<WORLD.h)&&
+   target&&Number.isFinite(target.x)&&Number.isFinite(target.y)&&
+   target.x>=0&&target.y>=0&&target.x<WORLD.w&&target.y<WORLD.h&&
+   last&&Math.hypot(last.x-target.x,last.y-target.y)<=45;
+  if(!validRoute){p.path=null;p.pathTarget=null;p.pathAt=0;
+   p.pathBlockedUntil=0;p.lastPos=null;p.lastPosAt=totalGameMins;p.stuck=0}
+  else{
+   if(!Number.isFinite(p.pathAt))p.pathAt=totalGameMins;
+   if(!p.lastPos||!Number.isFinite(p.lastPos.x)||!Number.isFinite(p.lastPos.y)){
+    p.lastPos={x:p.x,y:p.y};p.lastPosAt=totalGameMins}
+   if(!Number.isFinite(p.lastPosAt))p.lastPosAt=totalGameMins;
+   if(!Number.isFinite(p.pathBlockedUntil))p.pathBlockedUntil=0;
+   if(!Number.isFinite(p.stuck))p.stuck=0
+  }
+ }
  // v1/v2 saves have no settlementAcc; start their scheduler remainder at zero.
  settlementAcc=(typeof s.settlementAcc==='number'&&Number.isFinite(s.settlementAcc))?
   Math.max(0,Math.min(1439.999,s.settlementAcc)):0;
@@ -7855,7 +7872,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=693
+const MY_BUILD=694
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
