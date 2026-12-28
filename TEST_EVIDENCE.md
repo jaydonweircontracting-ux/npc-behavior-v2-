@@ -1094,3 +1094,19 @@ Deterministic fixture verification against #0573:
 - Both embedded JavaScript blocks compile; save schema v8 and conversation log recall flag verified.
 
 Still requires live transcript verification. No Pages deployment or Muse acceptance claimed.
+
+
+## BUILD #0574 — conversation continuity fixture results
+
+Parent HEAD: aaadd4c1e7a17aa509c0bb9e02fb39bf92713829
+Evidence-only test commit; no runtime source changes.
+
+Reran deterministic fixtures against the exact #0573 source:
+- Reciprocal last-line memory: PASS — each side stores the last actual line spoken by the other participant and its own last line, with topic and timestamp.
+- Exact callback: PASS — Anna recalled Thomas's recorded “I can bring a branch.”; Thomas recalled Anna's recorded “We should mark the edge.”; the callback asks whether anything changed and returns a trait-shaped response.
+- Cadence: PASS — no recall after one completed conversation; eligible on conversation 3 (two prior completed); next eligible on conversation 6 (five prior completed).
+- Expiry: PASS — callback is rejected after three in-game days.
+- Save/load: PASS — relationship `lastExchange` fields survive JSON round-trip.
+- Both embedded JavaScript blocks compile; build marker #0573, save schema v8 and conversation-log recall flag verified.
+
+Helper-level/source fixtures only; actual in-world dialogue and transcript quality still need Muse live verification. No deployment or Muse acceptance claimed.
