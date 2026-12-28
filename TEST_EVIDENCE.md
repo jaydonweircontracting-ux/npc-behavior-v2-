@@ -2018,3 +2018,33 @@ Verification:
 - Re-fetched committed runtime source from main and confirmed BUILD #0633.
 
 Limits: no browser test with a deliberately corrupted primary and valid backup; no wall-clock wait or offline catch-up end-to-end; no day/season boundary visual check; no weather transition round-trip; no fractional remainder drift measurement; no CI status checks or Muse acceptance claimed.
+
+
+## BUILD #0634 — preserve NPC travel destinations and progress timers
+
+Parent main HEAD: `15d44538ae1f887f39ce18a3ce72ac415cfc32cf`. Runtime fix: `fe15eea96d0d20faf63ee436ca93e456e09bb64b`.
+
+Confirmed defect: the save JSON replacer deliberately omitted `pathTarget`, `pathAt`, `lastPos`, and `lastPosAt` from every NPC record, in addition to the transient `path` array. The active task data (reading, sleeping, migration, and GOAP food plan) was retained, but travelling NPCs lost their persisted movement destination and stuck-detection progress baseline on reload. This reset travel-progress diagnostics/timers and could make the next movement tick choose/re-evaluate a destination without the previous route target context.
+
+Fix:
+- Continue omitting `path` itself so routes are recalculated safely from the restored position against current obstacles.
+- Preserve `pathTarget`, `pathAt`, `lastPos`, and `lastPosAt` as ordinary NPC save data.
+- Existing reading progress, sleep state/spot/start, migration destination, gathering plan, retry deadlines and task timers remain serialized through the NPC record.
+- No task selection, movement speed, reward, crafting, hauling, or survival rules changed. Runtime identity BUILD #0634.
+
+Verification:
+- 11/11 executable/source checks passed:
+  - Partial book and reading progress survive JSON save serialization.
+  - Sleep state, destination and start timer survive.
+  - Migration destination survives.
+  - GOAP gathering phase, source coordinates and progress timer survive.
+  - Travel destination and route age survive.
+  - Blocked-route retry deadline survives.
+  - Stuck-detection position and timer survive.
+  - Transient path array remains omitted for safe repathing.
+  - BUILD #0634 identity present.
+  - Save replacer no longer excludes the four progress markers.
+  - Loader restores saved NPC records directly.
+- Re-fetched committed runtime source from main.
+
+Limits: no browser save/reload test with live NPCs performing each task; no live crafting/hauling completion test; no reward ledger instrumentation or exactly-once reward stress test; no collision/path reroute visual check; no CI status checks or Muse acceptance claimed. Reading reward completion is performed synchronously with clearing `p.reading`, but live reload-at-completion-boundary remains unverified.
