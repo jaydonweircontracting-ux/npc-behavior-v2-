@@ -1938,3 +1938,29 @@ Verification:
 - Save payload continues serializing the full NPC records (`people:savePeople`); ordinary NPC fields including position, needs and inventory are retained in the person object by the existing serializer. No changes to those fields were made.
 
 Limits: no live browser save/reload with a moved six-founder day-one world, no full position/needs/inventory round-trip matrix, no quota stress test, and no Muse verification. CI status and live Pages deployment are not claimed.
+
+
+## BUILD #0631 — restore the accepted save seed before deterministic resource regeneration
+
+Parent main HEAD: `0d0195dca9d402963fb7085d5671063f11ee3e2c`. Runtime fix: `ccfd66a744055485f22e9b76b6d0cbaf14cbff85`.
+
+Confirmed defect: the startup seed is read from the primary localStorage save before `generate()`. If the primary JSON is corrupt, `loadGame()` falls back to the backup, but previously never changed the already-selected seed to the backup's `s.seed`. Generated bushes therefore belonged to the wrong seeded world; saved bush depletion/regrowth was then applied by array index to those mismatched bushes. The loader already restores saved trees and rocks as complete arrays, but bush state is intentionally overlaid on deterministic generated bushes.
+
+Fix:
+- After validating the selected primary or backup save, compare its saved seed with the startup seed.
+- If different and finite, restore the saved seed and rerun deterministic `generate()` before applying saved people, trees, rocks and bush depletion/regrowth state.
+- Matching seeds do not regenerate; saves without a seed remain backward-compatible.
+- No resource quantities, depletion rules, regrowth timing, settlement rules, time progression or NPC task mechanics changed. Runtime identity BUILD #0631.
+
+Verification:
+- 6/6 checks passed:
+  - Seed mismatch triggers exactly one regeneration.
+  - Matching seed does not regenerate.
+  - Missing seed remains compatible and does not regenerate.
+  - Source branch exists after save validation.
+  - Regeneration occurs before saved people/resource state is restored.
+  - Runtime build identity is `MY_BUILD=631`.
+- Re-fetched committed `index.html` from main and verified resource restoration order.
+- Isolated executable fixtures validated the seed selection branch.
+
+Limits: no live browser test corrupting primary storage and recovering from backup; no visual resource-by-resource depletion/regrowth round-trip; no live settlement/hut, seasonal clock or individual task persistence matrix; no CI status checks or Muse acceptance claimed.
