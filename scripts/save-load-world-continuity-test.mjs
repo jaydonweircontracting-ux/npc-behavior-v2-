@@ -80,7 +80,8 @@ try{
  const repeatedIdentical=reference.hash===repeatedAfter.hash;
  const repeatedCacheValid=repeatedCacheInvalidated&&repeatedAfter.cache.gridReady&&repeatedAfter.cache.bucketsReady;
  const report={kind:'save-load-continuity',build:Number(html.match(/const MY_BUILD\s*=\s*(\d+)/)?.[1]||0),offlineMinutes:actualOffline,repeatedReloadOfflineMinutes:repeatedOffline,
- saveRestoreHashBefore: first.hash,saveRestoreHashAfter:loadedHash,saveRestoreIdentical,saveRestoreDiffPaths:saveRestoreDiff,\n uninterruptedHash:reference.hash,reloadHash:after.hash,identical,diffPaths:paths,
+ saveRestoreHashBefore: first.hash,saveRestoreHashAfter:loadedHash,saveRestoreIdentical,saveRestoreDiffPaths:saveRestoreDiff,
+ uninterruptedHash:reference.hash,reloadHash:after.hash,identical,diffPaths:paths,
  repeatedReloads:2,repeatedReloadHash:repeatedAfter.hash,repeatedReloadIdentical:repeatedIdentical,repeatedReloadDiffPaths:repeatedPaths,
  geometry:{generatedVsRestoredIdentical:geometryDiff.length===0,diffPaths:geometryDiff,repeatedReloadGeneratedVsRestoredIdentical:repeatedGeometryDiff.length===0,repeatedReloadDiffPaths:repeatedGeometryDiff},
  caches:{invalidatedBeforeRebuild:cacheWasInvalidated,rebuilt:cacheValid,...after.cache,repeatedReloadInvalidatedBeforeRebuild:repeatedCacheInvalidated,repeatedReloadRebuilt:repeatedCacheValid,...repeatedAfter.cache},
