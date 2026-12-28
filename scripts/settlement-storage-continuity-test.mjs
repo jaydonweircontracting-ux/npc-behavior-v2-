@@ -181,12 +181,18 @@ try{
   const hut=w.extraHuts.find(h=>h.successionResolvedFromId===ownerId);
   const woodTotal=(st?.storage?.Wood||0)+w.people.filter(q=>q.settlement===name)
    .reduce((sum,q)=>sum+((q.inventory||{}).Wood||0),0);
+  const expectedMayor=w.people.filter(q=>!q.dead&&q.age>=16&&q.settlement===name)
+   .sort((a,b)=>((b.traits8?b.traits8.genius+b.traits8.charm+b.traits8.loyalty/10:0)-
+    (a.traits8?a.traits8.genius+a.traits8.charm+a.traits8.loyalty/10:0)))[0];
+  const mayorEvent=st?.mayor+' became Mayor of '+name;
   return{dead:p?.dead,inventory:p?.inventory,storage:st?.storage,mayor:st?.mayor,
+   expectedMayor:expectedMayor?.name,mayorEventCount:(st?.history||[]).filter(x=>x===mayorEvent).length,
    hutOwnerId:hut?.ownerId,successionToId:hut?.successionToId,woodTotal,
    offlineMins:window.__offlineMins,offlineError:window.__offlineErr||null};
  },{name:fixture.settlement,ownerId:fixture.ownerId,successorId:fixture.successorId});
  if(!afterOffline.dead||afterOffline.hutOwnerId!==fixture.successorId||
-    afterOffline.mayor!==fixture.successorName||afterOffline.offlineMins<1440||afterOffline.offlineError||
+    afterOffline.mayor!==afterOffline.expectedMayor||afterOffline.mayorEventCount!==1||
+    afterOffline.offlineMins<1440||afterOffline.offlineError||
     ['Wood','Berries','Bread','Wheat'].some(k=>afterOffline.inventory[k]!==2)||
     afterOffline.woodTotal<skipped.after.woodTotal||
     Object.values(afterOffline.storage).some(v=>!Number.isFinite(v)||v<0))
