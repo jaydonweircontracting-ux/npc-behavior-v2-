@@ -330,23 +330,30 @@ const telemetry = `
   progress={...progress,stage:'hash-complete',hashWallMs,stateHash};
   persistProgress(progress);console.log('[FULLWORLD_HASH_END] wallMs='+hashWallMs+' hash='+stateHash);
   const wallMs=performance.now()-start;
-  progress={...progress,stage:'completed',lastCompletedDay:Math.floor(totalGameMins/1440),currentDay:Math.floor(totalGameMins/1440),elapsedWallMs:Date.now()-auditStartedAt,advanceCalls,quantumCount,wallMs};
-  persistProgress(progress);
-  return {days,mode,chunk,viaUi,wallMs,daily,deaths,trace,
-   memoryTrace:days===90?memoryTrace:undefined,
-   collisionProbe:{calls:collisionProbeCalls,mismatches:collisionProbeMismatches},
-   stateHash,
-   stateSize,
-   end:{clock:state.clock,founders:{total:founderIds.length,alive:founderIds.filter(id=>people.some(p=>p.id===id&&!p.dead)).length,
-    dead:founderIds.filter(id=>people.some(p=>p.id===id&&p.dead)).length,
-    agents:founderIds.map(id=>{const p=people.find(q=>q.id===id);return{name:p?.name,dead:!!p?.dead}})},
+  const finalEnd={clock:state.clock,founders:{total:founderIds.length,alive:founderIds.filter(id=>people.some(p=>p.id===id&&!p.dead)).length,
+   dead:founderIds.filter(id=>people.some(p=>p.id===id&&p.dead)).length,
+   agents:founderIds.map(id=>{const p=people.find(q=>q.id===id);return{name:p?.name,dead:!!p?.dead}})},
    humans:{alive:alive.length,dead:people.length-alive.length,
     agents:alive.map(p=>({name:p.name,food:+p.food.toFixed(3),water:+p.water.toFixed(3),
      hp:+p.hp.toFixed(3),energy:+(p.brain?.body?.energy||0).toFixed(3),
      warmth:+(p.brain?.body?.warmth||0).toFixed(3),action:p.action}))},
-    animals:Object.fromEntries(['rabbit','fox','wolf','horse'].map(k=>
-     [k,animals.filter(a=>a.kind===k&&a.hp>0).length])),
-    resources:daily.at(-1)?.resources},state};
+   animals:Object.fromEntries(['rabbit','fox','wolf','horse'].map(k=>
+    [k,animals.filter(a=>a.kind===k&&a.hp>0).length])),
+   resources:daily.at(-1)?.resources};
+  progress={...progress,stage:'completed',lastCompletedDay:Math.floor(totalGameMins/1440),
+   currentDay:Math.floor(totalGameMins/1440),elapsedWallMs:Date.now()-auditStartedAt,
+   advanceCalls,quantumCount,wallMs,stateHash,stateSize,
+   // Persist the complete final-day evidence from inside Chromium before the
+   // page.evaluate promise resolves or Node performs any post-run processing.
+   finalReport:{days,mode,chunk,viaUi,wallMs,daily,deaths,trace,
+    memoryTrace:days===90?memoryTrace:undefined,
+    collisionProbe:{calls:collisionProbeCalls,mismatches:collisionProbeMismatches},
+    stateHash,stateSize,end:finalEnd}};
+  persistProgress(progress);
+  return {days,mode,chunk,viaUi,wallMs,daily,deaths,trace,
+   memoryTrace:days===90?memoryTrace:undefined,
+   collisionProbe:{calls:collisionProbeCalls,mismatches:collisionProbeMismatches},
+   stateHash,stateSize,end:finalEnd,state};
  };
  window.__pauseClockLoop=true;
 `;
