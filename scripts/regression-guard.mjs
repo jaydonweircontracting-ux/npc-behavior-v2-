@@ -88,6 +88,7 @@ const requiredMarkers = [
   'window.__loadedSaveAt=Number.isFinite(s.savedAt)?s.savedAt:0',
   'const savedAt=window.__loadedSaveAt','p.pathTarget={x:tp.x,y:tp.y}',
   'p.pathAt=totalGameMins','Number.isFinite(p.sleepStart)?p.sleepStart:totalGameMins',
+  'p.pathBlockedUntil=0;p.lastPos=null;p.lastPosAt=totalGameMins;p.stuck=0',
   'eventQueue,eventSeq','executedEvents:[...executedEvents]',
   // Family/death/succession and interaction integrity.
   'if(!childSpawn)return null','chronicleHasDeath(p,cause)',
