@@ -41,7 +41,7 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0630</div>
+<div id="buildNumber">BUILD #0631</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
 <div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0628 · A living world</div>
 <button id="menuContinue">Enter World</button>
@@ -7042,6 +7042,9 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
   const bak=localStorage.getItem(SAVE_KEY+'-backup');
   if(bak)s=JSON.parse(bak);else return}
  if(!s||!Array.isArray(s.people)||s.people.length<2)return;
+ // A backup may have a different seed than the corrupt primary save used at startup.
+ // Regenerate deterministic base resources before applying saved depletion by index.
+ if(Number.isFinite(s.seed)&&(s.seed|0)!==seed){seed=s.seed|0;generate()}
  window.__loadedExistingSave=true;
  if((s.schema||1)<SAVE_SCHEMA)s.schema=SAVE_SCHEMA; // migrate legacy saves; absent scheduler/shop fields default safely
  people=s.people;
@@ -7198,7 +7201,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=630
+const MY_BUILD=631
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
