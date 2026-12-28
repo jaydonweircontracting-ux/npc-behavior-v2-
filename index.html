@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0696</div>
+<div id="buildNumber">BUILD #0697</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0696 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0697 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -7621,7 +7621,7 @@ function buildSaveString(level){
   if(!savedChronicle.some(e=>{const t=e&&e.text?e.text:String(e||'');return t===text}))
    savedChronicle.push({year:p.deathRecord.year||1,text})}
  return JSON.stringify({schema:SAVE_SCHEMA,seed,savedAt:Date.now(),
- rngStates:{...rngStates},people:savePeople,worldLeaderId:window._leaderId||null,gameMinutes,gameDay,totalGameMins,deathSeq,simRemainder,settlementAcc,convoCooldownUntil,
+ rngStates:{...rngStates},people:savePeople,worldLeaderId:window._leaderId||null,civStage:window._civStage??null,tech:window._tech??null,gameMinutes,gameDay,totalGameMins,deathSeq,simRemainder,settlementAcc,convoCooldownUntil,
  conversationLog:conversationLog.slice(level===0?-300:level===1?-100:-30),
  activeConversation:serializeActiveConversation(),
  activeGroup:serializeActiveGroup(),
@@ -7685,6 +7685,9 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  // restored position so the first post-load movement does not deposit wear twice.
  for(const p of people)p._wearCell=wearKey(p.x,p.y);
  window._leaderId=typeof s.worldLeaderId==='string'?s.worldLeaderId:null;
+ // Preserve one-time civilization milestone guards so reload does not
+ // duplicate settlement/technology chronicle entries on the next tick.
+ window._civStage=s.civStage??null;window._tech=s.tech??null;
  window._leader=window._leaderId?
   (people.find(p=>p.id===window._leaderId)||{}).name||null:null;
  restoreRngStates(s.rngStates);
@@ -7877,7 +7880,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=696
+const MY_BUILD=697
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
