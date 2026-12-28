@@ -41,7 +41,7 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0632</div>
+<div id="buildNumber">BUILD #0633</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
 <div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0628 · A living world</div>
 <button id="menuContinue">Enter World</button>
@@ -7042,6 +7042,8 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
   const bak=localStorage.getItem(SAVE_KEY+'-backup');
   if(bak)s=JSON.parse(bak);else return}
  if(!s||!Array.isArray(s.people)||s.people.length<2)return;
+ // Keep the timestamp from whichever save (primary or backup) actually loaded.
+ window.__loadedSaveAt=Number.isFinite(s.savedAt)?s.savedAt:0;
  // A backup may have a different seed than the corrupt primary save used at startup.
  // Regenerate deterministic base resources before applying saved depletion by index.
  if(Number.isFinite(s.seed)&&(s.seed|0)!==seed){seed=s.seed|0;generate()}
@@ -7145,9 +7147,8 @@ resize();
 // converts at clock rate 1.5 game-min/real-sec, simulated with the same
 // time-skip engine in responsive slices, capped at 30 game days.
 (function offlineProgress(){try{
- const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
- const s=JSON.parse(raw);if(!s.savedAt)return;
- let mins=Math.floor((Date.now()-s.savedAt)/1000*1.5);window.__offlineMins=mins;
+ const savedAt=window.__loadedSaveAt;if(!Number.isFinite(savedAt)||savedAt<=0)return;
+ let mins=Math.floor((Date.now()-savedAt)/1000*1.5);window.__offlineMins=mins;
  if(mins<60)return;
  mins=Math.min(mins,30*1440);
  const before={people:people.length,dead:people.filter(p=>p.dead).length,day:gameDay};
@@ -7202,7 +7203,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=632
+const MY_BUILD=633
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
