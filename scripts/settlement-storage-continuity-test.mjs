@@ -96,10 +96,13 @@ try{
  if(['Wood','Berries','Bread','Wheat'].some(k=>idempotent.storage[k]!==16||idempotent.inventory[k]!==2))
   fail('repeated haul tick duplicated a completed transfer',idempotent);
 
-  // The continuity fixture is about ownership/ledger transfer, not food access.
-  // Feed the successor after the ledger snapshot so natural starvation cannot
-  // invalidate the succession assertion during the two-day offline interval.
-  successor.food=100;successor.water=100;
+  // Keep the designated successor alive during the offline interval without
+  // adding carried goods that could change the completed-haul ledger.
+  await page.evaluate(({successorId})=>{
+   const successor=window.__npc().people.find(p=>p.id===successorId);
+   if(!successor)throw new Error('settlement successor missing before offline continuity check');
+   successor.food=100;successor.water=100;
+  },{successorId:fixture.successorId});
 
  const death=await page.evaluate(({name,ownerId,successorId,ownerName,successorName})=>{
   const w=window.__npc(),owner=w.people.find(q=>q.id===ownerId),successor=w.people.find(q=>q.id===successorId);
