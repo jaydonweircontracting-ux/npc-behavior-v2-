@@ -2651,6 +2651,8 @@ function preoccupy(p,mins){
  return true}
 window.__pastime=p=>p&&p.pastime;
 function npcTick(mins){prof('runEvents',()=>runEvents());
+ separatePeople();
+ function separatePeople(){
  // Stable deterministic separation, including exact coordinate overlaps.
   for(let pass=0;pass<3;pass++)for(let i=0;i<people.length;i++)for(let j=i+1;j<people.length;j++){
    const a=people[i],b=people[j];if(a.dead||b.dead)continue;
@@ -2661,7 +2663,10 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
      const ang=((v>>>0)/4294967296)*Math.PI*2;dx=Math.cos(ang);dy=Math.sin(ang);d=1}
     const push=(38-d)/2+0.5;a.x-=dx/d*push;a.y-=dy/d*push;b.x+=dx/d*push;b.y+=dy/d*push;
     a.x=Math.max(40,Math.min(WORLD.w-40,a.x));a.y=Math.max(40,Math.min(WORLD.h-40,a.y));
-    b.x=Math.max(40,Math.min(WORLD.w-40,b.x));b.y=Math.max(40,Math.min(WORLD.h-40,b.y))}}if(typeof people!=='undefined')people.forEach(p=>{ensurePerson(p);if(p.hp<=0&&!p.dead)(()=>{const nd=needsDeath(p);return killPerson(p,nd.cause,nd.context)})()});if(typeof people==='undefined'||typeof trees==='undefined')return;
+    b.x=Math.max(40,Math.min(WORLD.w-40,b.x));b.y=Math.max(40,Math.min(WORLD.h-40,b.y))}}
+}
+window.__separatePeople=separatePeople;
+if(typeof people!=='undefined')people.forEach(p=>{ensurePerson(p);if(p.hp<=0&&!p.dead)(()=>{const nd=needsDeath(p);return killPerson(p,nd.cause,nd.context)})()});if(typeof people==='undefined'||typeof trees==='undefined')return;
  totalGameMins+=mins;prof('familyTick',()=>familyTick(mins));
  if(!skipping||convo||group||totalGameMins%1440<mins){prof('socialTick',()=>socialTick(mins));prof('groupTick',()=>groupTick(mins))}prof('waterCollision',()=>people.forEach(waterCollision));
  for(const b of bushes)if(!b.berries&&b.regrowAt&&totalGameMins>=b.regrowAt){b.berries=true;b.regrowAt=0}
@@ -5687,6 +5692,20 @@ function spawnAnimals(){
  for(let i=0;i<6;i++)animals.push({kind:'horse',x:400+Math.random()*3600,
   y:300+Math.random()*2400,hp:20,tx:0,ty:0,food:8,water:8,age:4,
   trust:0,owner:null})}
+window.__startAudit=()=>{
+ spawnAnimals();
+ const living=people.filter(p=>!p.dead),gaps=[];
+ for(let i=0;i<living.length;i++)for(let j=i+1;j<living.length;j++)
+  gaps.push(Math.hypot(living[i].x-living[j].x,living[i].y-living[j].y));
+ return{people:living.map(p=>({id:p.id,x:p.x,y:p.y})),
+  minSpacing:gaps.length?Math.min(...gaps):null,
+  fire:campfires[0]||null,board:{x:board.x,y:board.y},
+  wolves:animals.filter(a=>a.kind==='wolf').map(a=>Math.hypot(a.x-1100,a.y-770)),
+  spawnClutter:{trees:trees.filter(t=>inStartClearing(t.x,t.y,470)).length,
+   rocks:rocks.filter(t=>inStartClearing(t.x,t.y,430)).length,
+   bushes:bushes.filter(t=>inStartClearing(t.x,t.y,360)).length,
+   flowers:flowers.filter(t=>inStartClearing(t.x,t.y,420)).length}};
+};
 function animalTick(mins){
  spawnAnimals();
  const peopleHash=spatialHash(people.filter(p=>!p.dead),300);
