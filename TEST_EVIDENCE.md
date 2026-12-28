@@ -1367,3 +1367,14 @@ Defect: `drainNeeds()` let long-skip NPCs replenish thirst/food using Euclidean 
 Fix: LOD thirst now resolves the pond through `nearestObj()` and calls the same `walkTo()`/A* route used by normal NPCs; water is restored only when that movement reports arrival. LOD food similarly resolves a live berry bush through `nearestObj()`, physically walks there, and calls `consumeBush()` only after arrival. Carried food remains handled first. Long skips still use the same 30-minute quanta and normal movement speed/carry penalties.
 
 Verification: both embedded JavaScript blocks compile. Extracted `drainNeeds()` fixture confirms (1) failed/incomplete travel does not teleport or refill water, (2) water restores only after `walkTo` reports arrival, (3) a bush behind an incomplete route is not harvested, and (4) bush consumption occurs only after arrival. Source audit confirms the Euclidean `reach` shortcut is removed and both resource types use `nearestObj` + `walkTo`. Full browser obstacle-crossing and 1-day/30-day/1-year live tests remain pending. No economy/features added.
+
+
+## BUILD #0596 — close path-smoothing collision gaps
+
+Parent HEAD: c4fe49dfe67683f25c61f7af05f1c31215478360
+
+Defect found during integration testing of #0595: A* used `lineClear()` to smooth grid paths, but it sampled only every 20 world-pixels while `walkTo()` physically advanced in 10-pixel increments. A diagonal smoothed segment could clip the corner of a blocked terrain/obstacle cell between samples. A constructed wall-corner fixture showed an NPC entering the blocked region even though the pathfinder reported a route around it; the NPC could then be pushed/stalled and incorrectly complete a resource approach.
+
+Fix: sample `lineClear()` at intervals no larger than 10 world-pixels, matching the movement substep granularity. The A* grid, diagonal corner-cut prevention and route smoothing remain otherwise unchanged.
+
+Verification: both embedded JavaScript blocks compile. Re-ran the actual extracted `nearestFreeCell`, `lineClear`, `findPath`, `walkTo` and `drainNeeds` functions against a wall-corner fixture. The path now detours via the free lower corridor, reaches the pond, restores water only on arrival, and records zero positions inside the blocked wall. Browser stress tests across varied obstacle layouts and Muse verification pending. No economy/features added.
