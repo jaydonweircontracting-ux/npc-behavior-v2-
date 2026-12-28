@@ -2219,3 +2219,25 @@ Verification:
 - Re-fetched runtime from `main` after code and build identity changes.
 
 Limits: deterministic extracted-function fixtures and source checks, not live browser save/reload integration. Actual stock restock, customer tasks interrupted by merchant death, ledger UI and multiple real-world reload cycles require Muse verification. No CI/Muse acceptance claimed.
+
+
+## BUILD #0650 — stable hut ownership, family succession and access after death
+
+Initial main HEAD observed for this task: `1b0f8ae181e31838817ed261428bbf0d2b5d0d67`. Hut runtime commits: `3a1d019fe00ff735b9aab553bf7092d03558427b`, `4531beca57af1bc1d9dbf4edf0f32c59320993be`. Build/menu sync commit: `0c847a696f2717272594de9682115e5525cc3753`. Final runtime blob SHA: `e346fcac62b1900599e3947555d7ed664b75b248`.
+
+Confirmed defect: huts used builder display name (`by`) as their only ownership identity. Death cleanup did not reconcile this field, and `homeHutFor()` resolved huts by name/family display-name links. This left ownership stale/ambiguous after death and gave no explicit persisted succession or vacancy result. Legacy huts had the same name-only representation.
+
+Fix:
+- New main, family and settlement-founded huts now store stable `ownerId` / `ownerName` while retaining `by` / `builtBy` for historical builder presentation.
+- Death cleanup transfers ownership to the surviving partner first, then an adult child, then an adult parent; otherwise it marks the hut vacant.
+- Store succession source/destination, timestamp, vacancy marker and a family access ID list. Repeated death reconciliation is idempotent and does not reset vacancy time or duplicate events.
+- Apply reconciliation both at the live death boundary and after all people and hut structures are restored during load, repairing legacy name-only huts.
+- `homeHutFor()` resolves inherited ownership and retained family access for surviving partner/children/parents, so the existing entry/sleep path can still find the hut. Main hut remains the existing communal fallback.
+- No construction, pathfinding, sleep duration or resource rules changed.
+
+Verification:
+- 13/13 source-contract checks passed.
+- 10 executable extracted-helper assertions passed: partner succession; family access IDs retained; partner, child and sibling sleep/entry resolution; private-hut isolation; repeated reconciliation exactly once; next-generation transfer; family access after second succession; vacancy exactly once; vacancy timestamp stable.
+- Runtime and evidence re-fetched from `main`; build identity and menu label both #0650.
+
+Limits: deterministic extracted-function fixtures and source-contract checks, not live browser save/reload integration. Muse must verify actual hut entry/exit, sleeping and save/reload across death, including legacy saves and multiple huts. No CI/Muse acceptance claimed.
