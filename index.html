@@ -2992,14 +2992,25 @@ window.__townWorldAudit=function(seedList){
   seed=sd;rand=rngFactory(seed);people=[];animals=[];hut=null;extraHuts=[];furnaces=[];
   reset();generate();
   const origin=campfires[0]||{x:1100,y:770},seen=worldReachabilityMap(origin);
-  const riverBank=nearestRiver(origin.x,origin.y);
-  let riverBankDistance=Infinity;
-  if(riverBank)for(const k of riverTiles().keys()){
-   const [rx,ry]=k.split(',').map(Number);
-   riverBankDistance=Math.min(riverBankDistance,
-    Math.hypot(riverBank.x-(rx*32+16),riverBank.y-(ry*32+16)));
+  const riverBank=nearestRiver(origin.x,origin.y),riverBankTiles=riverTiles();
+  const expectedRiverBanks=new Set();
+  for(const k of riverBankTiles.keys()){
+   const [tx,ty]=k.split(',').map(Number);
+   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+    const rx=tx+dx,ry=ty+dy;if(riverBankTiles.has(rx+','+ry))continue;
+    const wx=rx*32+16,wy=ry*32+16,b=biomeAt(wx,wy);
+    if(b==='water'||b==='mountain')continue;
+    const gx=Math.floor(wx/CELL),gy=Math.floor(wy/CELL);
+    if(gx<0||gy<0||gx>=GW||gy>=GH)continue;
+    expectedRiverBanks.add(gx+','+gy);
+   }
   }
-  const riverBankValid=!!riverBank&&riverBankDistance<=50;
+  const riverBankDistance=riverBank?Math.min(...[...riverBankTiles.keys()].map(k=>{
+   const [rx,ry]=k.split(',').map(Number);
+   return Math.hypot(riverBank.x-(rx*32+16),riverBank.y-(ry*32+16));
+  })):Infinity;
+  const riverBankValid=!!riverBank&&expectedRiverBanks.has(
+   Math.floor(riverBank.x/CELL)+','+Math.floor(riverBank.y/CELL));
   const site=settlementBuildSpot(origin.x,origin.y,[],230,origin);
   const resources=[...trees.map(o=>[o,'tree']),...rocks.map(o=>[o,'rock']),
    ...bushes.map(o=>[o,'berry bush'])];
