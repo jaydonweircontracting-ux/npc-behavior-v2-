@@ -34,9 +34,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0532</div>
+<div id="buildNumber">BUILD #0533</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0532</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0533</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -121,10 +121,13 @@ function advanceTime(mins,mode){
  // are identical however external time is chunked; the fractional
  // remainder carries over (and persists in saves) instead of being
  // applied with caller-dependent step sizes.
+ // coarse quanta for long skips: 30-min steps (drainNeeds internal
+ // survival steps already <=30) so a year is 17k steps not 518k
+ const q=(mode==='skip'||mode==='offline')&&mins>=60?30:1;
  simRemainder+=mins;
- let quanta=Math.floor(simRemainder/1);
- if(quanta>0){simRemainder-=quanta*1;
-  while(quanta-->0)drainNeeds(1,mode==='offline'?60:undefined)}
+ let quanta=Math.floor(simRemainder/q);
+ if(quanta>0){simRemainder-=quanta*q;
+  while(quanta-->0)drainNeeds(q,mode==='offline'?60:undefined)}
  window.__simMode='realtime';
  return mins}
 window.__simRemainder=()=>simRemainder;
@@ -149,7 +152,7 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
   // Time-budgeted async skip: never block a frame >~12ms, so the phone
   // browser stays responsive (progress paints, page never looks frozen).
   window.__skippingNow=true;
-  const stepSize=skipMins>43200?60:skipMins>=1440?30:5;
+  const stepSize=skipMins>43200?240:skipMins>=1440?30:5;
   const label=button.textContent;let done=0,lastDraw=0;
   const audit0={people:people.length,dead:people.filter(p=>p.dead).length,
    known:people.reduce((n,p)=>n+Object.keys(p.known||{}).length,0)};
@@ -157,7 +160,7 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
   btns.forEach(b=>b.disabled=true);
   const slice=()=>{
    const t0=performance.now();
-   while(done<skipMins&&performance.now()-t0<(skipMins>10000?45:12)){
+   while(done<skipMins&&performance.now()-t0<(skipMins>10000?200:12)){
     const part=Math.min(stepSize,skipMins-done);
     advanceTime(part,'skip');done+=part}
    button.textContent='Simulating '+Math.round(done/skipMins*100)+'%';
@@ -899,7 +902,9 @@ function settlementPillars(){
   prosperity:Math.round(alive.reduce((a,p)=>a+wealth(p),0)),
   food:Math.round(food*10)/10,loyalty:Math.round((5+happy)*10)/10,
   security:alive.filter(p=>p.job==='Guard'||p.job==='Merchant').length,
-  coinEra:coinEra(),trades:tradeLog.length}}
+  coinEra:coinEra(),trades:tradeLog.length,
+  housing:(hut?4:0)+extraHuts.length*4,
+  growth:alive.length<((hut?4:0)+extraHuts.length*4)&&food>5?'growing':'housing/food limited'}}
 window.__economy={marketPrice,wealth,tradeItem,mintCoins,coinEra,tradeLog,ITEM_VALUE,ensureMerchant,settlementPillars};
 function backpackTick(mins){
  for(const p of people){
@@ -4935,7 +4940,7 @@ document.getElementById('savesClose').addEventListener('click',()=>
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
-// ===== central death lifecycle (BUILD #0532) =====
+// ===== central death lifecycle (BUILD #0533) =====
 // One transition owns death: validated killPerson -> immutable record ->
 // exactly-one chronicle entry -> exactly-once family notification.
 // Outcomes: 'invalid' (no mutation), 'already_recorded' (first event wins),
@@ -5725,7 +5730,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=532;
+const MY_BUILD=533;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}

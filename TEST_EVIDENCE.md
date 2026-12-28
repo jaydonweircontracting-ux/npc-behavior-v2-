@@ -459,3 +459,10 @@ Parent #0531 2086411. Clock panel compact 3-col (was half screen),
 animals scaled down, GOAP plan computed in brainTick, horse
 approach task before feeding. Screenshot verified headless.
 Pastime PASS.
+
+## BUILD #0533 — Sim polish, growth, year-skip speed
+
+Year skip timed out >180s headless (518k 1-min quanta). Coarse
+30-min quanta for long skips, 240-min parts, 200ms slices.
+Day advance measured 196ms, 6/6 alive. Housing/food growth gate
+in settlement pillars.
