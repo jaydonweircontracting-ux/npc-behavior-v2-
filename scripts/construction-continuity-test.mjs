@@ -33,7 +33,7 @@ try{
    if(window.__fellTree(p,tree)!==false)throw new Error('same tree yielded twice');
   }
   const result={id:p.id,wood:p.inventory.Wood||0,saplings:p.inventory.Sapling||0,
-   treesBefore:before,treesAfter:w.trees.length};
+   treesBefore:before,treesAfter:window.__npc().trees.length};
   if(result.wood!==6||result.saplings!==2||result.treesAfter!==before-2)
    throw new Error('harvest accounting mismatch '+JSON.stringify(result));
   const site={x:p.x,y:p.y,stage:0,by:'CONTINUITY_TEST',progress:0,deliveredWood:0,
