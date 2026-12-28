@@ -3075,6 +3075,15 @@ window.__townWorldAudit=function(seedList){
   const water=targetPoint(origin,{pond:true});
   const waterReachable=!!water&&!blockedAt(water.x,water.y)&&
    !!seen[Math.floor(water.y/CELL)*GW+Math.floor(water.x/CELL)];
+  const waterHome=nearestAnimalWaterAnchor(origin.x,origin.y);
+  const homeLand=biomeAt(waterHome.x,waterHome.y)!=='water'&&
+   biomeAt(waterHome.x,waterHome.y)!=='mountain'&&!blockedAt(waterHome.x,waterHome.y);
+  const homeNearRiver=[...riverBankTiles.keys()].some(k=>{
+   const[rx,ry]=k.split(',').map(Number);
+   return Math.hypot(waterHome.x-(rx*32+16),waterHome.y-(ry*32+16))<=100});
+  const homePondEdge=Math.hypot((waterHome.x-pond.x)/pond.rx,(waterHome.y-pond.y)/pond.ry);
+  const waterHomeValid=homeLand&&findPath(origin.x,origin.y,waterHome.x,waterHome.y).length>0&&
+   (homeNearRiver||(homePondEdge>=1.1&&homePondEdge<=2.5));
   const biomes=new Set();
   for(let y=160;y<WORLD.h;y+=320)for(let x=160;x<WORLD.w;x+=320)biomes.add(biomeAt(x,y));
   const founders=[[1030,730],[1060,700],[1110,715],[1030,810],[1060,840],[1110,825]];
@@ -3091,9 +3100,9 @@ window.__townWorldAudit=function(seedList){
    waterReachable,foodSources:bushes.filter(b=>b.berries).length,
    trees:trees.length,rocks:rocks.length,bushes:bushes.length,
    unreachableResources:unreachable,bounds,movement:traversal,crossing,
-   riverBankValid,riverBankDistance:Number.isFinite(riverBankDistance)?+riverBankDistance.toFixed(2):null,
+   riverBankValid,riverBankDistance:Number.isFinite(riverBankDistance)?+riverBankDistance.toFixed(2):null,waterHomeValid,
    pass:first===second&&biomes.size>=3&&foundersValid&&!!animalSpawn&&
-    !!site&&waterReachable&&riverBankValid&&bushes.some(b=>b.berries)&&trees.length>0&&rocks.length>0&&unreachable===0&&bounds&&
+    !!site&&waterReachable&&riverBankValid&&waterHomeValid&&bushes.some(b=>b.berries)&&trees.length>0&&rocks.length>0&&unreachable===0&&bounds&&
     traversal.initialPath&&traversal.dynamicReplan&&traversal.stuckRecovery&&
     traversal.taskArrival&&traversal.obstacleRemoved&&crossing.overlaps===0&&crossing.bothArrived,
    fingerprint:first};
