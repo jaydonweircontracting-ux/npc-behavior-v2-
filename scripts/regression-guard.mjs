@@ -58,7 +58,13 @@ const requiredFunctions = [
   'compatibility','attractionTo','settlementStage','deathCauses','cloneDeathData',
   'deepFreezeDeath','warmthOf','isHumanPerson','spawnGroundClear',
   'makeBook','skillLevel','learnerMult',
-  'saveDisplaySettings','checkUpdate','canSee','showMenu'
+  'saveDisplaySettings','checkUpdate','canSee','showMenu',
+  // Startup, world rendering, interaction and core information panels.
+  'applyDisplaySettings','renderStats','drawHexView','drawRivers','drawTree',
+  'drawMine','drawRock','drawPond','draw','drawConstructionPile','screenToWorld',
+  'zoomAt','resize','renderThoughts','renderCraft','renderStudy','renderBrain',
+  'renderSkills','renderDiscovery','renderGoals','renderSettings','renderFeelings',
+  'renderRel','renderConv','showMenu'
 ];
 
 const requiredMarkers = [
