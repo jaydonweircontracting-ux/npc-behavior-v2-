@@ -27,14 +27,14 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0479</div>
+<div id="buildNumber">BUILD #0480</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0479</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0480</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
 <div id="menuMsg"></div></div>
-<div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-mins="60">+1 hr</button><button data-mins="600">+10 hr</button><button data-mins="1440">+1 Day</button><button data-mins="518400">+1 Year</button><button data-mins="5184000">+10 Years</button><button data-mins="51840000">+100 Years</button><button id="hideSkip">Hide</button><button id="saveBtn">Save</button><button id="menuBtn">Menu</button><button id="historyBtn">History</button><button id="peopleBtn">People</button><button id="settingsBtn">Settings</button></div></div>
+<div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-mins="60">+1 hr</button><button data-mins="600">+10 hr</button><button data-mins="1440">+1 Day</button><button data-mins="518400">+1 Year</button><button data-mins="5184000">+10 Years</button><button data-mins="51840000">+100 Years</button><button id="hideSkip">Hide</button><button id="saveBtn">Save</button><button id="menuBtn">Menu</button><button id="historyBtn">History</button><button id="peopleBtn">People</button><button id="settingsBtn">Settings</button><button id="familyBtn">Family</button></div></div>
 <div id='liveMsg'>checking…</div><div id='boardUi' style='display:none;position:fixed;left:12px;right:12px;top:90px;max-height:70vh;overflow:auto;background:rgba(20,34,24,.96);color:#e8f2e8;border-radius:14px;padding:16px;z-index:50'>
 <button onclick="document.getElementById('boardUi').style.display='none'" style='float:right'>✕</button>
 <b style='font-size:18px'>Town Message Board</b><div id='boardPosts' style='margin-top:10px'></div></div>
@@ -47,6 +47,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <div id='settingsUi' style='display:none;position:fixed;left:12px;right:12px;top:90px;max-height:70dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:rgba(20,34,24,.96);color:#e8f2e8;border-radius:14px;padding:16px;z-index:50;font:14px/1.5 system-ui'>
 <button id='settingsClose' aria-label='Close settings' style='float:right;min-width:44px;min-height:44px;font-size:16px'>✕</button>
 <b style='font-size:18px'>Settings</b><div id='settingsList' style='margin-top:10px'></div></div>
+<div id='familyUi' style='display:none;position:fixed;left:12px;right:12px;top:90px;max-height:70dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:rgba(20,34,24,.96);color:#e8f2e8;border-radius:14px;padding:16px;z-index:50;font:14px/1.5 system-ui'>
+<button id='familyClose' aria-label='Close family' style='float:right;min-width:44px;min-height:44px;font-size:16px'>✕</button>
+<b style='font-size:18px'>Family Tree</b><div id='familyMeta' style='opacity:.8;margin-top:4px'></div><div id='familyList' style='margin-top:10px'></div></div>
 <div id='npcUi'><button id='npcClose'>✕</button><canvas id='portrait' width='72' height='72' style='float:left;margin-right:8px;border-radius:8px;background:#2a3a2a'></canvas><b id='npcName'></b><div class='tabs'><button id='tabStats'>Stats</button><button id='tabInv'>Inventory</button><button id='tabMem'>Memory</button><button id='tabDisc'>Discovery</button><button id='tabThought'>Thoughts</button><button id='tabFeel'>Feelings</button><button id='tabBrain'>Brain</button><button id='tabRel'>Relationship</button><button id='tabConv'>Conversation</button><button id='tabGoals'>Goals</button><button id='tabPri'>Priority</button><button id='tabCraft'>Crafting</button><button id='tabStudy'>Study</button><button id='tabCombat'>Combat</button><button id='tabSkills'>Skills</button><button id='tabStatPts'>Stat Points</button><button id='tabDeath'>Death</button><button id='tabEquip'>Equipment</button></div><div id='npcInfo'></div><div id='npcInv' style='display:none'>Empty</div><div id='npcMem' style='display:none'>No memories</div><div id='npcDisc' style='display:none'>No discoveries</div><div id='npcThought' style='display:none'>—</div><div id='npcFeel' style='display:none'>—</div><div id='npcBrain' style='display:none'>—</div><div id='npcRel' style='display:none'>No relationships</div><div id='npcConv' style='display:none'>No conversation</div><div id='npcGoals' style='display:none'>No goals</div><div id='npcPri' style='display:none'>1. Stay alive — HP not hitting 0</div><div id='npcCraft' style='display:none'>Nothing to craft</div><div id='npcStudy' style='display:none'>Nothing studied</div><div id='npcCombat' style='display:none'>Combat Level 1</div><div id='npcSkills' style='display:none'>No skills yet</div><div id='npcStatPts' style='display:none'>—</div><div id='npcDeath' style='display:none'>Alive</div><div id='npcEquip' style='display:none'>-</div></div><script>
 (()=>{
 const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
@@ -3863,6 +3866,43 @@ function renderPeople(){ // population/settlement dashboard from live state
 document.getElementById('peopleBtn').addEventListener('click',renderPeople);
 document.getElementById('peopleClose').addEventListener('click',()=>
  document.getElementById('peopleUi').style.display='none');
+function renderFamily(){ // family tree from live parent/partner/child links
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const genOf=new Map();
+ const gen=(p,seen)=>{if(genOf.has(p.id))return genOf.get(p.id);
+  if(seen.has(p.id))return 1;seen.add(p.id);
+  const parents=(p.parentIds||[]).map(personById).filter(Boolean);
+  const g=parents.length?Math.max(...parents.map(q=>gen(q,seen)))+1:1;
+  genOf.set(p.id,g);return g};
+ for(const p of people)gen(p,new Set());
+ const gens=[...new Set(people.map(p=>genOf.get(p.id)))].sort((a,b)=>a-b);
+ const founders=people.filter(p=>!(p.parentIds||[]).length).length;
+ const born=people.length-founders;
+ const couples=people.filter(p=>p.partnerId&&personById(p.partnerId)&&p.id<p.partnerId).length;
+ const alive=people.filter(p=>!p.dead).length;
+ document.getElementById('familyMeta').textContent=
+  gens.length+' generation'+(gens.length===1?'':'s')+' · '+founders+' founders · '+
+  born+' born here · '+couples+' couple'+(couples===1?'':'s')+' · '+
+  alive+' alive'+(people.length-alive?' · '+(people.length-alive)+' dead':'');
+ const line=p=>{
+  const partner=p.partnerId?personById(p.partnerId):null;
+  const parents=(p.parentIds||[]).map(personById).filter(Boolean);
+  const kids=(p.childIds||[]).map(personById).filter(Boolean);
+  return '<li><b>'+esc(p.name)+'</b> · '+Math.floor(p.age)+' · '+esc(lifeStage(p))+
+   (p.dead?' · dead':'')+
+   (partner?' · partner '+esc(partner.name):'')+
+   (parents.length?' · parents '+parents.map(q=>esc(q.name)).join(' + '):' · founder')+
+   (kids.length?' · '+kids.length+' child'+(kids.length===1?'':'ren')+': '+
+    kids.map(q=>esc(q.name)).join(', '):'')+'</li>'};
+ document.getElementById('familyList').innerHTML=people.length?
+  gens.map(g=>'<b>Generation '+g+'</b><ul style="margin:4px 0 12px;padding-left:20px">'+
+   people.filter(p=>genOf.get(p.id)===g).sort((a,b)=>b.age-a.age).map(line).join('')+
+   '</ul>').join(''):
+  'Nobody yet. Start a new game from the menu.';
+ document.getElementById('familyUi').style.display='block'}
+document.getElementById('familyBtn').addEventListener('click',renderFamily);
+document.getElementById('familyClose').addEventListener('click',()=>
+ document.getElementById('familyUi').style.display='none');
 function renderSettings(){ // display preferences; saved to localStorage, not the world save
  const row=(key,label)=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0"><span>'+label+'</span>'+
   '<button data-setting="'+key+'" aria-pressed="'+displaySettings[key]+'" style="min-width:76px;min-height:44px;border-radius:8px;border:1px solid #dcebd455;background:'+(displaySettings[key]?'#527e56':'#315b40')+';color:#f4f7ef;font:600 13px system-ui;cursor:pointer">'+(displaySettings[key]?'On':'Off')+'</button></div>';
@@ -4210,7 +4250,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=479;
+const MY_BUILD=480;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
