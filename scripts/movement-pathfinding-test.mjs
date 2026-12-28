@@ -79,5 +79,91 @@ if (directPath.length !== 1 || directPath[0].x !== 400 || directPath[0].y !== 40
 }
 checks++;
 
+
+// Exercise the actual A* implementation on deterministic fixture maps. The
+// blocked-cell predicate models the runtime's 40px obstacle grid; lineClear
+// samples it at the runtime's 10px interval.
+function pathFixture(blockedCells) {
+  const blockedAt=(x,y)=>{
+    if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0||x>=800||y>=800)return true;
+    return blockedCells.has(Math.floor(x/CELL)+','+Math.floor(y/CELL));
+  };
+  const lineClear=(x1,y1,x2,y2)=>{
+    const d=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(d/10));
+    for(let i=1;i<n;i++)if(blockedAt(x1+(x2-x1)*i/n,y1+(y2-y1)*i/n))return false;
+    return true;
+  };
+  const nearest=run(blockedAt);
+  const find=new Function('WORLD','refreshObstacleGrid','biomeAt','lineClear',
+    'nearestFreeCell','blockedAt','wearAt','riverAt','pathCache','blockedSig',
+    'CELL','GW','GH',pathSource+'\\nreturn findPath;')(
+      {w:800,h:800},()=>{},()=>'grass',lineClear,nearest,blockedAt,
+      ()=>0,()=>false,new Map(),'fixture',CELL,20,20);
+  return {find,lineClear,blockedAt};
+}
+function assertClearRoute(label,fixture,path,tx,ty) {
+  if(!path.length)throw new Error(label+': A* returned no route');
+  let x=80,y=400;
+  for(const point of path){
+    if(!fixture.lineClear(x,y,point.x,point.y))
+      throw new Error(label+': smoothed route crosses a blocked cell');
+    x=point.x;y=point.y;
+  }
+  if(Math.hypot(x-tx,y-ty)>1)
+    throw new Error(label+': route did not finish at the requested walkable target');
+}
+
+// A full-height wall with one narrow opening must route through the opening.
+const wall=new Set();
+for(let cy=0;cy<20;cy++)if(cy!==4)wall.add('9,'+cy);
+const corridor=pathFixture(wall);
+const corridorPath=corridor.find(100,420,700,420);
+assertClearRoute('narrow corridor',corridor,corridorPath,700,420);
+if(!corridorPath.some(p=>Math.floor(p.y/CELL)===4))
+  throw new Error('narrow corridor: route did not use the only opening');
+checks++;
+
+// Pond/water cells are impassable; A* must take a clear shore-side route.
+const pondCells=new Set();
+for(let cy=7;cy<=13;cy++)for(let cx=7;cx<=11;cx++)
+  if(((cx-9)/2)**2+((cy-10)/3)**2<=1)pondCells.add(cx+','+cy);
+const shore=pathFixture(pondCells);
+const shorePath=shore.find(100,420,700,420);
+assertClearRoute('water crossing',shore,shorePath,700,420);
+if(!shorePath.some(p=>Math.floor(p.y/CELL)<7||Math.floor(p.y/CELL)>13))
+  throw new Error('water crossing: route did not skirt the blocked water');
+checks++;
+
+// A hut footprint with a south doorway must remain reachable through that
+// opening rather than cutting through its walls.
+const hutCells=new Set();
+for(let cx=8;cx<=11;cx++){
+  hutCells.add(cx+',8');
+  if(cx!==9)hutCells.add(cx+',11');
+}
+for(const cy of [9,10]){hutCells.add('8,'+cy);hutCells.add('11,'+cy)}
+const hutFixture=pathFixture(hutCells);
+const hutPath=hutFixture.find(380,580,380,380);
+if(!hutPath.length)throw new Error('hut doorway: interior target was not reachable');
+let hx=380,hy=580;
+for(const point of hutPath){
+  if(!hutFixture.lineClear(hx,hy,point.x,point.y))
+    throw new Error('hut doorway: route crossed a wall');
+  hx=point.x;hy=point.y;
+}
+if(!hutPath.some(p=>Math.floor(p.x/CELL)===9&&Math.floor(p.y/CELL)===11))
+  throw new Error('hut doorway: route did not pass through the south entrance');
+checks++;
+
+// If the destination has no free cell within the bounded search radius,
+// A* must fail closed rather than return a path into the blocked region.
+const sealed=new Set();
+for(let cy=0;cy<20;cy++)for(let cx=0;cx<20;cx++)
+  if(!(cx===2&&cy===10))sealed.add(cx+','+cy);
+const sealedFixture=pathFixture(sealed);
+if(sealedFixture.find(100,420,700,420).length!==0)
+  throw new Error('sealed destination: A* returned a route into an enclosed region');
+checks++;
+
 console.log('MOVEMENT PATH ENDPOINT PASS: ' + checks +
-  ' checks; blocked search returns null, A* rejects blocked endpoints, nearby recovery and direct-route behavior preserved.');
+  ' checks; blocked endpoint rejection, direct routes, narrow corridors, water avoidance, hut doorway reachability and sealed-region failure preserved.');
