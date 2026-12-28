@@ -2648,3 +2648,42 @@ Limits:
 ### Scope
 - Runtime path endpoint behavior was corrected in BUILD #0665; BUILD #0666's spatial collision broadphase was audited and the test harness was adapted to it.
 - No economy or gameplay features were added. Full-world browser traversal, long-duration stuck recovery, and Muse acceptance remain open evidence items.
+
+
+## BUILD #0669–#0671 — generated-world movement validation
+
+### Confirmed runtime defects and targeted corrections
+- BUILD #0669 fixed a confirmed stale-cache defect introduced by BUILD #0668: `nearestRiver()` cached river-bank candidates without recording the world seed. Loading/regenerating a different seed could therefore reuse approach cells from the previous river layout. The cache now rebuilds whenever `riverBankSeed !== seed`.
+- BUILD #0670 added a bounded animal movement replan in the wildlife `moveTo` path: one replan maximum per movement attempt, and only when the newly calculated route differs from the existing route. This prevents repeated identical route recalculation within one animal movement call.
+- BUILD #0671 is the build identity used for the full generated-world verification pass.
+- No economy or new gameplay features were added.
+
+### Generated-world movement integration
+- Added `scripts/generated-world-movement-test.mjs`, running the shipped runtime in headless Chromium and calling the actual generated-world audit hook.
+- Five deterministic world seeds: `1`, `42`, `73421`, `20261228`, and `0xdecafbad`.
+- In each world, the audit uses NPC-shaped actors with the runtime's actual `walkTo()`, `findPath()`, `obstacleCollision()`, `atApproach()`, and `separatePeople()` functions.
+- Verified dynamic obstacle insertion and route replanning, a forced 60-game-minute stuck recovery, resource-task arrival, obstacle removal and path recalculation, and two NPCs crossing paths without overlap.
+- Five of five generated worlds passed. The run reported 10 travel quanta across the selected routes.
+
+### Regression results on BUILD #0671
+- Runtime regression guard: **299 function checks, 35 sentinels**, consistent build identity.
+- Separation/collision: **3,380 scenarios**, zero terrain penetrations and zero residual actor overlaps.
+- Pathfinding: **10 checks**, including blocked endpoints, direct paths, narrow corridors, water avoidance, hut doorway reachability and sealed-region rejection.
+- Generated-world movement: **5/5 seeds passed** for dynamic replan, 60-minute stuck recovery, task arrival, obstacle removal and crossing paths.
+- GitHub Actions run `52259461970`, job `161609475141`: the targeted suites passed. The additional full-world wildlife/equivalence/performance step was still running at the time this entry was recorded; overall workflow conclusion is therefore **pending**, not passed.
+- Pages deployment run `52259460384` for the same code/test commit completed successfully.
+
+### Source identities
+- BUILD #0669 river-bank cache fix: `1852b2a83715cc1e85228780f01d2ed0164c12bd`.
+- BUILD #0670 animal movement replan fix: `376024813e387bf90e7f9598b017cefabc6b08ad`.
+- BUILD #0671 build identity: `0614d4d826269d1cfca12c2506013764432cadf9`.
+- Latest code/test HEAD at this evidence update: `d10e827b6198682326d2290b44d4446fc3a65125`.
+- Runtime blob: `3a7298c7b83cf1f239b47a4404161d21be0bd59b`.
+- Regression guard blob: `cacbf4d0def89d696824eb20a45b442777cbc479`.
+- Generated-world movement test blob: `98e1b6043f3eb139557378ca0b864897051d2cc8`.
+- Full-world simulation test blob: `b4c4bdb0e9d1b229b603720840e9251f78fd614f`.
+- Workflow blob: `54e80cee5e9b639855c2f75b8d9b3fc51872baeb`.
+
+### Remaining verification
+- The full-world 90-day wildlife, fixed-step equivalence and collision-broadphase comparison has not yet reported a final result; do not mark the overall regression workflow green until it completes.
+- Muse verification is not available through the connected tools in this session. No Muse approval or acceptance is claimed.
