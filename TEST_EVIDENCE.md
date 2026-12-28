@@ -1567,3 +1567,20 @@ Verification against committed source:
 - Total: 10/10 compile/source/behaviour checks PASS.
 
 Limits: actual helper fixture and embedded-script compilation, not full browser/save-load simulation. In-world recall frequency, real legacy saves, personality dialogue variety and relationship effects still need Muse verification. No CI or Muse acceptance claimed.
+
+## BUILD #0608 — correct shared-grief relationship wording
+
+Parent main HEAD: `35428c9f3faa19cc9f7f8c2fdae546a858766a60`.
+
+Confirmed defect: shared-grief dialogue always told the second NPC, "Our child should still be here with us." The death system explicitly marks grief for a deceased child, partner, parent or sibling. When two NPCs shared grief over a partner, parent or sibling (or had different family relationships to the same deceased person), the dialogue falsely called the deceased their child. This was a concrete relationship/family-memory contradiction.
+
+Fix: replaced the false specific relationship claim with "We should still have them here with us." The shared loss is still acknowledged; grief topic, four-turn exchange and existing friend/trust outcomes are unchanged. Build identity advanced to #0608. No new system or economy work.
+
+Verification:
+- Both embedded JavaScript blocks compile — 2/2 PASS.
+- Extracted actual grief branch exercised for child/child, partner/partner, parent/parent, sibling/sibling and mixed child/sibling grief — 5/5 PASS.
+- All cases retain the grief topic and existing +3 friendship / +3 trust / 0 tension plan — PASS.
+- No incorrect child assertion remains in the branch — PASS.
+- HUD/menu/runtime build markers checked — PASS.
+
+Limits: deterministic extracted-branch fixtures and script compilation, not full browser simulation. Muse must verify actual family deaths, grief memory, relationship-specific conversations and save/load in-world. CI and Muse acceptance not claimed.
