@@ -913,3 +913,25 @@ Source-level fixture executed against the exact committed helper:
 6. Source audit: all four harvest callers use the shared helper; no direct tree-array removal remains outside the helper; former 5/8 tree-yield expressions are absent.
 
 Verification boundary: this is an exact helper-level/source audit, not a full live browser or Muse acceptance test. Muse should verify that a founder chops one tree, receives +3 total, sees the tree disappear, and cannot obtain more wood from that same tree after further ticks; also check the hut-construction and woodcutter paths. No Pages deployment or Muse screenshot is claimed here.
+
+
+## BUILD #0564 — finite rock and berry-bush resource cycles
+
+Parent HEAD: 148eed874b6129424d11b1312166ac617965a80d
+Code and evidence are included in this build commit.
+
+Jaydon directive: make all harvestable resource types finite, including rocks and berry bushes; depleted resources must disappear and later regrow. Preserve the accepted #0562 tree-depletion behavior and the intervening #0563 conversation-approach fix.
+
+Implementation:
+- Added one shared `gatherRock(p, rock)` gate for both stone-gathering paths (stone-axe crafting and furnace construction). Each rock yields exactly +2 Stone once, then is hidden and unavailable for 30 in-game days. Duplicate/stale harvests are rejected. Regrowth restores the same rock at its original position and invalidates the obstacle grid so pathfinding sees it again.
+- Added one shared `consumeBush(bush)` gate across normal foraging, child-care gathering, stored-food gathering, group gathering, GOAP food gathering, and LOD survival. A bush gives three harvests per growth cycle. The first two harvests restore berries after 12 in-game hours; the third harvest hides the whole bush for three in-game days, then restores it with berries and resets its harvest count.
+- Depleted rocks and bushes are excluded from rendering, inspection/target selection, nearest-resource selection, and obstacle collision. Rock state and bush lifecycle state are serialized and restored, including timers and bush harvest count, so reload cannot reset depletion.
+- Existing tree `fellTree` behavior remains unchanged. Build labels and updater marker advanced to #0564.
+
+Source-level fixtures executed against the exact edited helpers and regrowth loop:
+1. Rock: first harvest grants exactly +2 Stone, marks the rock depleted for 30 days, and invalidates the obstacle grid; repeated harvest is rejected with no extra Stone; regrowth restores the rock.
+2. Bush: first and second harvests schedule 12-hour regrowth; third harvest marks the bush depleted for three days; a fourth harvest attempt is rejected; the regrowth loop restores berries, clears depletion, and resets harvest count.
+3. JavaScript syntax: PASS — both embedded script blocks compile.
+4. Source audit: all six bush-consumption paths use the shared gate; only the shared helper mutates `berries=false` and awards rock Stone; rock state and bush lifecycle fields are included in save/load; depleted resources are filtered from rendering and pathfinding.
+
+Verification boundary: these are source/helper-level tests, not a full live browser simulation. No Pages deployment, screenshot, or Muse #0564 acceptance is claimed. Muse should verify both stone-gathering routes, every berry-gathering route, visible disappearance, no duplicate yields, exact regrowth timing, and save/reload while each resource is depleted.
