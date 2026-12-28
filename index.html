@@ -3728,7 +3728,11 @@ function rememberConversationExchange(p,other,r,record,topic,interrupted){
 }
 function conversationRecall(a,b,ra,rb,say){
  const x=ra.lastExchange,y=rb.lastExchange;
- if(!x||!y||!x.topic||!x.otherLine||!y.otherLine||
+ if(!x||!y||!x.topic||!x.otherLine||!x.myLine||!y.otherLine||!y.myLine||
+  // Both directional memories must describe the same completed exchange.
+  // Never quote one NPC's stale or mismatched memory as the other's words.
+  x.at!==y.at||x.topic!==y.topic||x.myLine!==y.otherLine||
+  x.otherLine!==y.myLine||
   totalGameMins<x.at||totalGameMins-x.at>3*1440||
   (ra.conversations||0)<2||(ra.conversations||0)%3!==2)return null;
  const firstA=a.name.split(' ')[0],firstB=b.name.split(' ')[0];
