@@ -82,7 +82,7 @@ try{
   const context={source:'combat',attackerId:successor.id,attackerName:successor.name,
    victimId:owner.id,victimName:owner.name,damage:100,day:1,totalMins:w.totalGameMins};
   const outcome=window.__death.killPerson(owner,'Combat',context);
-  return{outcome,dead:owner.dead,partnerBefore,successorPartnerBefore,formerPartnerId:owner.formerPartnerId,partnerHistoryCount:(owner.partnerHistory||[]).filter(h=>h&&h.endedByDeathId===owner.id).length,inventory:{...owner.inventory},storage:{...st.storage},
+  return{outcome,dead:owner.dead,partnerBefore,successorPartnerBefore,formerPartnerId:owner.formerPartnerId,formerPartnerDeathId:owner.formerPartnerDeathId,partnerHistoryCount:(owner.partnerHistory||[]).filter(h=>h&&h.endedByDeathId===owner.id).length,inventory:{...owner.inventory},storage:{...st.storage},
    mayor:st.mayor,hutOwnerId:hut?.ownerId,formerPartnerId:owner.formerPartnerId,
    successionToId:hut?.successionToId,history:st.history.slice()};
  },{name:fixture.settlement,ownerId:fixture.ownerId,successorId:fixture.successorId,
