@@ -751,3 +751,26 @@ Code follow-up: b94fb2d954cc5d4ff6872ad1d00420480fa9256d
 - Exact-source action audit now maps these additional action strings: "Collecting wood from camp" → 🪓; "Crafting a stone axe" and "Making a wood axe" → 🪓; "Looking around new ground" → 🔍; "Discussing" and "Teaching" → 💬; "Walking to the furnace site" → 🏠.
 - Remaining unmapped actions are intentional neutral/travel/support/medical/reading/planting/idle or non-user-facing status strings; no fabricated category icon is assigned to them.
 - This follow-up retains the original 16-case regression mapping and both embedded scripts compile.
+
+
+## BUILD #0557 — Muse feedback: action icon collision correction
+
+Code commit: f2725a8ca8f5e7d306d4f7442d545acdda5d1c28
+
+Muse screenshot #0556 reported that floating action icons obscured speech bubbles and labels. Corrective changes:
+- Reduced badge radius from 17px to 11.5px and emoji font from 23px to 16px.
+- Moved the badge laterally beside the NPC (25 world-pixels from its centre), with deterministic side selection per NPC.
+- Reduced bob amplitude while preserving the gentle floating motion.
+- Calculate the speech-bubble visibility window before drawing the icon. When that NPC's speech bubble is active and speech display is enabled, suppress its action badge for the same frame; render the speech bubble normally.
+- Kept harvesting arm/tool swing and nearby matching resource shake unchanged.
+
+Source verification:
+- Both embedded JavaScript blocks compile.
+- Badge-size, lateral-offset, and speech-visibility gate checks pass.
+- Speech bubble render path remains active.
+- Harvest swing and resource-shake render paths remain present.
+- Both visible build labels and update marker identify BUILD #0557.
+
+Screenshot description for Muse (design description, NOT a captured screenshot): the action emoji appears in a smaller dark circular badge just to one side of the NPC, rather than directly over the head/name label. While the NPC's speech bubble is visible, the icon disappears; when speech ends, it returns. During harvesting, the tool swing and matching resource shake remain visible.
+
+Verification boundary: no live browser screenshot or Pages deployment captured in this run. Muse must verify actual deployed appearance, including side placement around dense groups, no label/bubble overlap, speech hide/restore timing, and unchanged harvesting animation.
