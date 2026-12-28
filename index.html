@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0488</div>
+<div id="buildNumber">BUILD #0489</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0488</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0489</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -829,7 +829,7 @@ function relationshipTick(mins){
     p.memories.push('Fought '+q.name);
     q.memories.push(p.name+' attacked me');
     r.tension=Math.max(0,r.tension-3);
-    if(q.hp<=0){q.dead=true;recordDeath(q);
+    if(q.hp<=0){killPerson(q,'Combat');
      p.memories.push('I killed '+q.name);
      chronicleEvent(p.name+' killed '+q.name+' in a fight')}
     continue}
@@ -2039,7 +2039,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
  if(!skipping||convo||group||totalGameMins%1440<mins){prof('socialTick',()=>socialTick(mins));prof('groupTick',()=>groupTick(mins))}prof('waterCollision',()=>people.forEach(waterCollision));
  for(const b of bushes)if(!b.berries&&b.regrowAt&&totalGameMins>=b.regrowAt){b.berries=true;b.regrowAt=0}
  for(const p of people){
-  if(!p.dead&&p.hp<=0){p.dead=true;recordDeath(p)}
+  if(!p.dead&&p.hp<=0){killPerson(p)}
   if(p.dead)continue;
   if(p.action&&p.action!==p._lastAction){
    p._lastAction=p.action;
@@ -3725,7 +3725,7 @@ function familyTick(mins){diseaseTick(mins);
   if(p.dead)continue;
   ensureSocial(p);
   p.age+=mins/(YEAR_DAYS*1440);
-  if(p.age>=(p.lifespan||80)){p.dead=true;p.hp=0;p.action='Died of old age';p.speech='';
+  if(p.age>=(p.lifespan||80)){p.hp=0;killPerson(p,'Old age');p.action='Died of old age';p.speech='';
    for(const q of people)if(q!==p&&(q.parentIds||[]).includes(p.id)||q.partnerId===p.id){
     q.memories.push(p.name+' died of old age at '+Math.floor(p.age));
     q.mood=Math.max(-10,q.mood-5);refreshTabs(q)}
@@ -4077,7 +4077,7 @@ function animalTick(mins){
     const d=moveTo(prey.x+Math.cos(ang)*30,prey.y+Math.sin(ang)*30,15);
     if(d<50){prey.hp=Math.max(0,prey.hp-mins/40);
      prey.thought='Wolves! They are surrounding me!';
-     if(prey.hp<=0&&!prey.dead){prey.dead=true;recordDeath(prey);
+     if(prey.hp<=0&&!prey.dead){killPerson(prey,'Killed by a wolf pack');
       prey.deathRecord.cause='Killed by a wolf pack'}}
    }else if(animalPrey&&(a.food<=6||
      Math.hypot(animalPrey.x-a.x,animalPrey.y-a.y)<260)){
@@ -4330,7 +4330,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=488;
+const MY_BUILD=489;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
