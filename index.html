@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0616</div>
+<div id="buildNumber">BUILD #0617</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0616 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0617 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -6478,10 +6478,15 @@ function wander(a,mins){
   const cb=biomeAt(a.x,a.y),nb=biomeAt(nx,ny);
   if((nb==='water'||nb==='mountain')&&cb!=='water'&&cb!=='mountain'){
    a.tx=0;a.ty=0; // shore/peak ahead: pick a new wander target next tick
-   if(biomeAt(nx,a.y)!=='water'&&biomeAt(nx,a.y)!=='mountain')a.x=nx;
-   else if(biomeAt(a.x,ny)!=='water'&&biomeAt(a.x,ny)!=='mountain')a.y=ny;
+   if(biomeAt(nx,a.y)!=='water'&&biomeAt(nx,a.y)!=='mountain'&&!blockedAt(nx,a.y))a.x=nx;
+   else if(biomeAt(a.x,ny)!=='water'&&biomeAt(a.x,ny)!=='mountain'&&!blockedAt(a.x,ny))a.y=ny;
    else break}
-  else{a.x=nx;a.y=ny}}
+  else if(!blockedAt(nx,ny)){a.x=nx;a.y=ny}
+  else{
+   a.tx=0;a.ty=0; // obstacle ahead: abandon this route instead of crossing it
+   if(!blockedAt(nx,a.y)&&biomeAt(nx,a.y)!=='water'&&biomeAt(nx,a.y)!=='mountain')a.x=nx;
+   else if(!blockedAt(a.x,ny)&&biomeAt(a.x,ny)!=='water'&&biomeAt(a.x,ny)!=='mountain')a.y=ny;
+   else break}}
  a.x=Math.max(40,Math.min(WORLD.w-40,a.x));
  a.y=Math.max(40,Math.min(WORLD.h-40,a.y))}
 
@@ -6882,7 +6887,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=616
+const MY_BUILD=617
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
