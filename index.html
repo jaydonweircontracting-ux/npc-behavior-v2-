@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0700</div>
+<div id="buildNumber">BUILD #0701</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0699 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0701 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -4789,7 +4789,7 @@ function applyConversationRumour(plan,interrupted){
  return true;
 }
 function endConvo(interrupted){
- if(!convo)return;const{a,b,plan,record}=convo;
+ if(!convo)return;convo._ending=true;const{a,b,plan,record}=convo;
  // An interrupted exchange is a clean exit, not a completed social reward.
  // Keep its transcript/memory, but do not award full relationship outcomes,
  // promises, romance progression or a follow-on group activity.
@@ -4964,6 +4964,7 @@ function socialTick(mins){
  const busy=new Set();
  for(const c of convos){busy.add(c.a);busy.add(c.b)}
  for(let i=convos.length-1;i>=0;i--){
+  if(!convos[i]||convos[i]._ending){convos.splice(i,1);continue}
   convo=convos[i];socialTickOne(mins);
   if(!convo)convos.splice(i,1)}
  convo=convos[0]||null;
@@ -7549,7 +7550,7 @@ function serializeActiveConversation(c=convo){
    recall:!!plan.recall,directionExchange:!!plan.directionExchange}}
 }
 function serializeActiveConversations(){
- const active=convos.length?convos:(convo?[convo]:[]);
+ const active=(convos.length?convos:(convo?[convo]:[])).filter(c=>c&&!c._ending);
  return active.map(c=>serializeActiveConversation(c)).filter(Boolean)
 }
 function restoreActiveConversation(saved,append=false){
@@ -7579,9 +7580,11 @@ function restoreActiveConversation(saved,append=false){
 }
 function restoreActiveConversations(saved){
  convo=null;convos=[];
- for(const item of(Array.isArray(saved)?saved:[]))restoreActiveConversation(item,true);
+ const entries=Array.isArray(saved)?saved:(saved&&typeof saved==='object'?[saved]:[]);
+ let restored=0;
+ for(const item of entries)if(restoreActiveConversation(item,true))restored++;
  convo=convos[0]||null;
- return convos.length>0
+ return restored===entries.length
 }
 // Group outings are live tasks too: persist participant IDs and progress,
 // then reconnect references after NPC records have been restored.
@@ -7636,7 +7639,7 @@ function buildSaveString(level){
  return JSON.stringify({schema:SAVE_SCHEMA,seed,savedAt:Date.now(),
  rngStates:{...rngStates},people:savePeople,worldLeaderId:window._leaderId||null,civStage:window._civStage??null,tech:window._tech??null,gameMinutes,gameDay,totalGameMins,deathSeq,simRemainder,settlementAcc,convoCooldownUntil,
  conversationLog:conversationLog.slice(level===0?-300:level===1?-100:-30),
- activeConversation:serializeActiveConversation(),
+ activeConversation:serializeActiveConversations(),
  activeGroup:serializeActiveGroup(),
  weather,campfires,beds,stockpile,hut,extraHuts,merchantShop,governmentTreasury,settlements:window.__settlements||[],
  chronicle:savedChronicle,crops,animals,furnaces,minedOre,
@@ -7742,7 +7745,7 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  simRemainder=(typeof s.simRemainder==='number'&&isFinite(s.simRemainder))?
   Math.max(0,Math.min(4.999,s.simRemainder)):0;
  convoCooldownUntil=s.convoCooldownUntil||0;conversationLog=Array.isArray(s.conversationLog)?s.conversationLog:[];
- restoreActiveConversation(s.activeConversation);
+ restoreActiveConversations(s.activeConversation);
  restoreActiveGroup(s.activeGroup);
  if(s.weather)weather=s.weather;
  // Discard legacy render-only intensity; it is recomputed outside world state.
@@ -7894,7 +7897,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=700
+const MY_BUILD=701
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
