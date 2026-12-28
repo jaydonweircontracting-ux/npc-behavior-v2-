@@ -110,6 +110,8 @@ const requiredMarkers = [
   // Task completions and resource yields must remain idempotent across saves.
   'if(r.pagesRead>=b.pages){\n  p.reading=null;p.booksRead=(p.booksRead||0)+1;',
   'if(site.progress>=workThreshold){site.progress=0;site.deliveredWood-=cost;site.stage++;',
+  // First shelter must be eligible before the 30-day survival checkpoint.
+  'if(p.age>=13&&p.inventory[\'Stone axe\']&&(!hut||hut.stage<3)){',
   'if(!p||!r||r.depleted||!rocks.includes(r))return false;',
   'if(!p||!tr||tr.sapling||tr.depleted||!trees.includes(tr))return false;',
   'window.__npc=()=>({people,convo,convos,totalGameMins,hut,extraHuts,homeHutFor,weather,campfires,beds,stockpile,furnaces,chronicle,pathWear,trees,rocks,settlements});',
@@ -291,6 +293,12 @@ if (process.argv.includes('--self-test')) {
   if (!auditRuntime(treeHarvestRegression).some(x => x === 'missing sentinel: ' + treeHarvestMarker)) {
     console.error('SELF-TEST FAILED: tree wrapper passed to fellTree accepted'); process.exitCode = 1;
   } else console.log('SELF-TEST PASS: tree wrapper passed to fellTree rejected');
+
+  const shelterGateMarker = requiredMarkers.find(marker => marker.startsWith("if(p.age>=13&&p.inventory['Stone axe']"));
+  const delayedShelterRegression = source.replace(shelterGateMarker,"if(totalGameMins>=30*1440&&p.age>=13&&p.inventory['Stone axe']&&(!hut||hut.stage<3)){");
+  if (!auditRuntime(delayedShelterRegression).some(x => x === 'missing sentinel: ' + shelterGateMarker)) {
+    console.error('SELF-TEST FAILED: day-30-only shelter construction gate was accepted'); process.exitCode = 1;
+  } else console.log('SELF-TEST PASS: day-30-only shelter construction gate rejected');
 
   const badIdentity = source.replace(/const MY_BUILD\s*=\s*\d+/, 'const MY_BUILD=0');
   if (!auditRuntime(badIdentity).some(x => x.startsWith('build identity mismatch:'))) {
