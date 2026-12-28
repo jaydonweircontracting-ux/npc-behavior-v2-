@@ -244,6 +244,12 @@ if (process.argv.includes('--self-test')) {
     console.error('SELF-TEST FAILED: broadphase collision fallback removal accepted'); process.exitCode = 1;
   } else console.log('SELF-TEST PASS: missing exact broadphase collision fallback rejected');
 
+  const navigationResetMarker = requiredMarkers.find(marker => marker.startsWith('p.pathBlockedUntil=0;p.lastPos=null;'));
+  const navigationResetRegression = source.replace(navigationResetMarker,'/* stale navigation state retained across load */');
+  if (!auditRuntime(navigationResetRegression).some(x => x === 'missing sentinel: ' + navigationResetMarker)) {
+    console.error('SELF-TEST FAILED: stale navigation state after load was accepted'); process.exitCode = 1;
+  } else console.log('SELF-TEST PASS: stale NPC navigation state after load rejected');
+
   const merchantPriorityMarker = requiredMarkers.find(marker => marker.startsWith('const merchantNeedsSurvival='));
   const merchantPriorityRegression = source.replace(merchantPriorityMarker,'const merchantNeedsSurvival=false;');
   if (!auditRuntime(merchantPriorityRegression).some(x => x === 'missing sentinel: ' + merchantPriorityMarker)) {
