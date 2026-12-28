@@ -111,6 +111,7 @@ const requiredMarkers = [
   'window.__npc=()=>({people,convo,convos,totalGameMins,hut,extraHuts,homeHutFor,weather,campfires,beds,stockpile,furnaces,chronicle,pathWear,trees,rocks,settlements});',
   'window.__settlementAudit=()=>({haulTick,tradeTick});',
   'const partnerId=deceased.partnerId||deceased.formerPartnerId;',
+  'person.formerPartnerId=other.id;person.formerPartnerName=other.name;',
   'site.deliveredWood+=load;site.lastDeliveryAt=totalGameMins;',
   // Path endpoints must never fall back to a blocked cell after bounded search.
   'if(!start||!goal)return[]; // no route may start/end in a blocked cell',
