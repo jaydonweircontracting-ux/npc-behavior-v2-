@@ -2544,13 +2544,22 @@ function refreshObstacleGrid(){
    if(Math.hypot((cx*CELL+20-pond.x)/pond.rx,(cy*CELL+20-pond.y)/pond.ry)<1.12)
     blockedGrid[cy*GW+cx]=1;
   // Biome terrain: ocean/lake and mountain are not walkable (rivers stay
-  // fordable). Same grid as trees/rocks/huts so A*, lineClear and blockedAt
-  // all agree; cell-centre sample matches the other stamps. biomeAt is
-  // tile-cached, so grid rebuilds stay cheap.
+  // fordable). The 40px path grid does not align with the 32px biome tiles,
+  // so inspect every biome-tile intersection instead of only the grid centre.
+  // Marking the whole overlapping path cell blocked keeps A* edges safe.
   for(let cy=0;cy<GH;cy++)for(let cx=0;cx<GW;cx++){
    if(blockedGrid[cy*GW+cx])continue;
-   const b=biomeAt(cx*CELL+20,cy*CELL+20);
-   if(b==='water'||b==='mountain')blockedGrid[cy*GW+cx]=1}}
+   const x0=cx*CELL,x1=(cx+1)*CELL,y0=cy*CELL,y1=(cy+1)*CELL;
+   const tx0=Math.floor(x0/32),tx1=Math.floor((x1-1)/32);
+   const ty0=Math.floor(y0/32),ty1=Math.floor((y1-1)/32);
+   let terrainBlocked=false;
+   for(let ty=ty0;ty<=ty1&&!terrainBlocked;ty++)
+    for(let tx=tx0;tx<=tx1;tx++){
+     const wx=(Math.max(x0,tx*32)+Math.min(x1,(tx+1)*32))/2;
+     const wy=(Math.max(y0,ty*32)+Math.min(y1,(ty+1)*32))/2;
+     const b=biomeAt(wx,wy);
+     if(b==='water'||b==='mountain'){terrainBlocked=true;break}}
+   if(terrainBlocked)blockedGrid[cy*GW+cx]=1}}
 function blockedAt(x,y){
  if(!blockedGrid)refreshObstacleGrid();
  if(Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.08)return true;
@@ -6258,7 +6267,7 @@ function animalTick(mins){
    // sub-step so a long skip step cannot hop across a lake or peak;
    // entering water/mountain from land is refused (slide, then stop),
    // but an animal already there (old save) may walk back out.
-   const ux=(tx-a.x)/d,uy=(ty-a.y)/d,n=Math.max(1,Math.min(32,Math.ceil(step/40)));
+   const ux=(tx-a.x)/d,uy=(ty-a.y)/d,n=Math.max(1,Math.ceil(step/16));
    for(let i=0;i<n;i++){const inc=step/n,nx=a.x+ux*inc,ny=a.y+uy*inc;
     const cb=biomeAt(a.x,a.y),nb=biomeAt(nx,ny);
     if((nb==='water'||nb==='mountain')&&cb!=='water'&&cb!=='mountain'){
@@ -6347,7 +6356,7 @@ function wander(a,mins){
  const d=Math.hypot(a.tx-a.x,a.ty-a.y)||1;
  const sp=a.kind==='rabbit'?58:a.kind==='fox'?11:9;
  const step=Math.min(d,mins*sp);
- const ux=(a.tx-a.x)/d,uy=(a.ty-a.y)/d,n=Math.max(1,Math.min(32,Math.ceil(step/40)));
+ const ux=(a.tx-a.x)/d,uy=(a.ty-a.y)/d,n=Math.max(1,Math.ceil(step/16));
  for(let i=0;i<n;i++){const inc=step/n,nx=a.x+ux*inc,ny=a.y+uy*inc;
   const cb=biomeAt(a.x,a.y),nb=biomeAt(nx,ny);
   if((nb==='water'||nb==='mountain')&&cb!=='water'&&cb!=='mountain'){
