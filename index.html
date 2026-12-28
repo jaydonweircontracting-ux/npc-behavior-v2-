@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0605</div>
+<div id="buildNumber">BUILD #0606</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0605 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0606 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3821,7 +3821,7 @@ function buildPlan(a,b){
  const ra=relOf(a,b),rb=relOf(b,a),lines=[],firstA=a.name.split(' ')[0],firstB=b.name.split(' ')[0];
  const firstMeeting=!ra.met;
  const say=(who,text)=>lines.push({who,text});
- let topic='getting to know each other',outcome={friend:2,trust:1,tension:0},share=null,rumour=null;
+ let topic='getting to know each other',outcome={friend:2,trust:1,tension:0},share=null,rumour=null,kindnessDrift=0;
  if(!ra.met){
   say(a,pickLine(a,ra,['Hi there. I don\'t think we\'ve met — I\'m '+a.name+'.',
    'Hello. I\'m '+firstA+'. I haven\'t seen you around here before.',
@@ -3860,7 +3860,7 @@ function buildPlan(a,b){
     'I appreciate it. Let us move past it, '+firstA+'.',
     'Alright. Fresh start, then.']));
    outcome={friend:2,trust:2,tension:-3};ra.lastGreetAt=totalGameMins;
-   driftKindness(a,0.05)}
+   kindnessDrift=0.05}
   else if(greetedRecently){
    // no double greeting within 8 game-hours: pick up where they left off
    say(a,pickLine(a,ra,[firstB+', back again. Where were we?',
@@ -4091,7 +4091,7 @@ function buildPlan(a,b){
    b.traits.kindness>=6?'Me too, '+firstA+'. See you soon.':'See you, '+firstA+'.');
  }
  const orderedLines=alternateDialogueTurns(lines,a,b);
- return{lines:orderedLines,topic,outcome,share,rumour,firstMeeting,recall:!!recall,
+ return{lines:orderedLines,topic,outcome,share,rumour,kindnessDrift,firstMeeting,recall:!!recall,
   // Record every direction request, including a failed route, so the
   // transcript audit cannot hide a missing landmark explanation.
   directionExchange:!!share}}
@@ -4113,6 +4113,8 @@ function endConvo(interrupted){
   promise:null,romance:false,group:null}}
  a.speech='';b.speech='';
  const ra=relOf(a,b),rb=relOf(b,a);
+ // Personality changes from an apology are earned only when the exchange completes.
+ if(!interrupted&&plan.kindnessDrift)driftKindness(a,plan.kindnessDrift);
  for(const[p,other,r]of[[a,b,ra],[b,a,rb]]){
   r.met=true;r.lastTopic=plan.topic;r.lastTalk=totalGameMins;
   // Only a completed exchange advances relationship history or replaces
@@ -6788,7 +6790,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=605;
+const MY_BUILD=606;
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
