@@ -1789,3 +1789,24 @@ Limits: source-contract, script compilation and isolated placement-predicate fix
 ### BUILD #0620 continuity note
 
 A subsequent independent BUILD #0620 commit advanced the runtime identity after the #0619 spawn-fallback patch. The validated animal spawn predicate and deterministic fallback remain present in current `main`; current runtime identity is `MY_BUILD=620`. This note does not claim that the separate #0620 changes were audited as part of the spawn fix.
+
+
+## BUILD #0621 — exclude seedlings from harvestable tree targets
+
+Parent main HEAD: `51bedc6790fffc6268d49299fd304aff13c3bacf`.
+
+Confirmed defect: `objsOf('tree')` returned every tree record, including `sapling:true` seedlings. The wood-harvest task calls `nearestObj(p,'tree')`, walks to the selected target, and only then checks `!n.t.sapling`. If a seedling is nearest, it can be selected repeatedly even though `fellTree()` explicitly rejects saplings. This can strand the worker on a non-harvestable target while a mature tree is available farther away.
+
+Fix: the shared tree resource selector now returns only mature trees (`!o.sapling`). Seedlings remain in the world and continue growing; they are simply not offered as harvestable tree targets. Existing depleted bush and rock filters are unchanged. No new features or systems added. Runtime identity advanced to #0621.
+
+Verification:
+- tree harvest selector excludes all saplings — PASS
+- sapling-only world yields no harvestable tree target — PASS
+- depleted berry bushes remain excluded — PASS
+- depleted rocks remain excluded — PASS
+- non-berry bushes remain distinct from berry bushes — PASS
+- build identity #0621 — PASS
+- Embedded script syntax compilation: 2/2 passed.
+- Five deterministic resource-selector fixtures passed: mature tree selection, seedling-only no-target result, depleted berry exclusion, depleted rock exclusion, and berry/non-berry bush separation.
+
+Limits: source-contract, syntax compilation and isolated selector fixtures. No live NPC task simulation, no actual seedling pathfinding observation, no boulder/mineshaft path reachability test, and no save/reload run. CI and Muse acceptance are not claimed.
