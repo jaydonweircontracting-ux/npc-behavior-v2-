@@ -44,7 +44,10 @@ if (!unchanged || unchanged.cx !== 7 || unchanged.cy !== 9) {
 checks++;
 
 
-const pathSource = extract('findPath', 'atApproach');
+const pathStart = source.indexOf('function findPath(');
+const pathEnd = source.indexOf('\nwindow.__townWorldAudit', pathStart);
+if (pathStart < 0 || pathEnd < 0) throw new Error('Could not isolate runtime findPath function');
+const pathSource = source.slice(pathStart, pathEnd);
 function runPath(nearestFreeCell, lineClear = () => false) {
   return new Function('WORLD','refreshObstacleGrid','biomeAt','lineClear',
     'nearestFreeCell','CELL','GW','GH',
