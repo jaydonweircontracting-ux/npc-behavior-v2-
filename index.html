@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0625</div>
+<div id="buildNumber">BUILD #0627</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0625 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0627 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -698,7 +698,8 @@ function industryAct(p,mins){
    if(walkTo(p,rockTarget.tp,mins)||Math.hypot(p.x-rk.x,p.y-rk.y)<70)
     gatherRock(p,rk);
    return true}
-  const spot=drySpot(hut.x+190,hut.y+110);
+  const spot=settlementBuildSpot(hut.x+190,hut.y+110,[hut,...extraHuts,...furnaces],180,campfires[0]||hut);
+  if(!spot){p.action='Finding a clear furnace site';return true}
   if(Math.hypot(p.x-spot.x,p.y-spot.y)>70){
    p.action='Walking to the furnace site';walkTo(p,spot,mins);return true}
   p.action='Building a stone furnace';
@@ -706,7 +707,7 @@ function industryAct(p,mins){
   p.furnaceProgress=(p.furnaceProgress||0)+mins;
   if(p.furnaceProgress>=480){p.furnaceProgress=0;
    inv.Stone-=6;if(!inv.Stone)delete inv.Stone;
-   furnaces.push({x:spot.x,y:spot.y,job:null,by:p.name});
+   furnaces.push({x:spot.x,y:spot.y,job:null,by:p.name,entrance:{...spot.entrance}});
    p.speech='The furnace is built. Now we need ore.';
    p.memories.push('Built the first stone furnace');
    chronicleEvent('First furnace built by '+p.name+' at '+placeName(spot.x,spot.y))}
@@ -1327,7 +1328,7 @@ function relationshipTick(mins){
     partner.memories.push('Split from '+p.name);
     p.speech='We are done, '+partner.name.split(' ')[0]+'.';
     chronicleEvent(p.name+' and '+partner.name+' split up')}}}}
-window.__completeFireTask=p=>{if(!p||!p.fireTask||!p.fireTask.ready)return false;let ok=false;const t=p.fireTask.type;if(t==='tend'&&(p.inventory.Wood||0)>=1){const f=campfires.find(f=>f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<=90);if(f){p.inventory.Wood--;f.until+=240;p.memories.push('Added wood to keep the campfire burning');ok=true}}if(t==='relight'&&(p.inventory.Wood||0)>=1){const f=campfires.find(f=>!f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<=90);if(f){p.inventory.Wood--;f.burning=true;f.until=totalGameMins+480;gainXp(p,'Firemaking',6);p.memories.push('Relit the campfire');ok=true}}if(t==='build'&&(p.inventory.Wood||0)>=3&&!campfires.length){p.inventory.Wood-=3;campfires.push({x:p.fireTask.x||p.x+40,y:p.fireTask.y||p.y,burning:true,until:totalGameMins+480,by:p.name});gainXp(p,'Firemaking',12);p.memories.push('Built a campfire');ok=true}if(ok)p.fireTask=null;else p.fireTask.ready=false;return{success:ok,type:t}};window.__advanceFireTask=(p,mins)=>{if(!p||!p.fireTask)return false;if(Math.hypot(p.fireTask.x-p.x,p.fireTask.y-p.y)<=90)return true;walkTo(p,{x:p.fireTask.x-40,y:p.fireTask.y},mins||30);return false};window.__ledger=function(){
+window.__completeFireTask=p=>{if(!p||!p.fireTask||!p.fireTask.ready)return false;let ok=false;const t=p.fireTask.type;if(t==='tend'&&(p.inventory.Wood||0)>=1){const f=campfires.find(f=>f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<=90);if(f){p.inventory.Wood--;f.until+=240;p.memories.push('Added wood to keep the campfire burning');ok=true}}if(t==='relight'&&(p.inventory.Wood||0)>=1){const f=campfires.find(f=>!f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<=90);if(f){p.inventory.Wood--;f.burning=true;f.until=totalGameMins+480;gainXp(p,'Firemaking',6);p.memories.push('Relit the campfire');ok=true}}if(t==='build'&&(p.inventory.Wood||0)>=3&&!campfires.length){const fs=findWorldSpawn(p.fireTask.x||p.x+40,p.fireTask.y||p.y,p,p,26);if(fs){p.inventory.Wood-=3;campfires.push({x:fs.x,y:fs.y,burning:true,until:totalGameMins+480,by:p.name});gainXp(p,'Firemaking',12);p.memories.push('Built a campfire');ok=true}}if(ok)p.fireTask=null;else p.fireTask.ready=false;return{success:ok,type:t}};window.__advanceFireTask=(p,mins)=>{if(!p||!p.fireTask)return false;if(Math.hypot(p.fireTask.x-p.x,p.fireTask.y-p.y)<=90)return true;walkTo(p,{x:p.fireTask.x-40,y:p.fireTask.y},mins||30);return false};window.__ledger=function(){
  const alive=people.filter(p=>!p.dead);
  return{timestamp:totalGameMins,alive:alive.length,
   total:people.length,
@@ -1526,6 +1527,8 @@ function resourceSpotClear(x,y,r){
  if(inStartClearing(x,y,660)||
     Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.35)return false;
  const b=biomeAt(x,y);if(b==='water'||b==='mountain')return false;
+ for(let i=0;i<8;i++){const a=i*Math.PI/4,edge=biomeAt(x+Math.cos(a)*r*.7,y+Math.sin(a)*r*.7);
+  if(edge==='water'||edge==='mountain')return false}
  for(const arr of[trees,rocks,bushes])for(const o of arr)
   if(Math.hypot(x-o.x,y-o.y)<r+resourceClearance(o)+14)return false;
  return true}
@@ -1551,6 +1554,7 @@ function generate(){
   if(!resourceSpotClear(x,y,s+8))continue;
   bushes.push({x,y,s,berries});made++}
  for(let i=0;i<500;i++){const x=rand()*WORLD.w,y=rand()*WORLD.h;if(!inStartClearing(x,y,630))flowers.push({x,y,c:['#f4df8a','#f5f1e7','#e9a6bd','#b8c9f1'][Math.floor(rand()*4)]})}
+ pruneUnreachableResources();
  ensureTownResources();
 }
  // Guarantee the founding town has reachable food, timber and stone even
@@ -2563,8 +2567,10 @@ function objsOf(k){
  return[]}
 function targetPoint(p,t){
  if(t.pond){const a=Math.atan2(p.y-pond.y,p.x-pond.x),shore=1.12;return{x:pond.x+Math.cos(a)*pond.rx*shore,y:pond.y+Math.sin(a)*pond.ry*shore}}
- const baseClearance=(t.s||1)<3?28*(t.s||1)+24:(t.s||10)+22;
- const radius=t.k==='rock'&&t.o?Math.max(baseClearance,(t.o.s||10)+16):baseClearance;
+ const size=t.o?t.o.s:t.s;
+ const radius=t.k==='tree'&&t.o?Math.max(40,22*(size||1)+18):
+  t.k==='rock'&&t.o?Math.max(36,(size||10)+18):
+  t.o?36:(size||1)<3?28*(size||1)+24:(size||10)+22;
  const a=Math.atan2(p.y-t.y,p.x-t.x);
  for(let i=0;i<24;i++){const aa=a+i*Math.PI/12;
   const pt={x:t.x+Math.cos(aa)*radius,y:t.y+Math.sin(aa)*radius};
@@ -2598,6 +2604,7 @@ function refreshObstacleGrid(){
  for(const t of trees)h=(Math.imul(h^Math.round(t.x*2),31)+Math.round(t.y*2)+Math.round((t.s||1)*100))|0;
  for(const r of rocks)if(!r.depleted)h=(Math.imul(h^Math.round(r.x*2),31)+Math.round(r.y*2)+Math.round((r.s||10)*10))|0;
  for(const hh of [hut,...extraHuts])if(hh)h=(Math.imul(h^Math.round(hh.x),31)+Math.round(hh.y)+(hh.stage||0)*7919)|0;
+ for(const f of furnaces)if(f)h=(Math.imul(h^Math.round(f.x),31)+Math.round(f.y)+0x51f)|0;
  if(blockedGrid&&h===obstacleRev)return;
  obstacleRev=h;blockedSig=String(h);pathCache.clear();
  blockedGrid=new Uint8Array(GW*GH);
@@ -2610,6 +2617,7 @@ function refreshObstacleGrid(){
     if(Math.hypot(cx*CELL+20-ox,cy*CELL+20-oy)<rad)blockedGrid[cy*GW+cx]=1};
   for(const t of trees)stamp(t.x,t.y,22*t.s+10);
   for(const r of rocks)if(!r.depleted)stamp(r.x,r.y,r.s+10);
+  for(const f of furnaces)if(f)stamp(f.x,f.y,34);
   for(const hh of [hut,...extraHuts]){if(!hh||hh.stage<2)continue;
    const x0=Math.max(0,Math.floor((hh.x-70)/CELL)),x1=Math.min(GW-1,Math.floor((hh.x+70)/CELL)),
    y0=Math.max(0,Math.floor((hh.y-60)/CELL)),y1=Math.min(GH-1,Math.floor((hh.y+40)/CELL));
@@ -2737,6 +2745,94 @@ function findPath(sx,sy,tx,ty){
  if(pathCache.size>400)pathCache.clear();
  pathCache.set(cacheKey,smooth.map(p=>({x:p.x,y:p.y})));
  return smooth}
+function worldReachabilityMap(origin){
+ refreshObstacleGrid();
+ const start=nearestFreeCell(Math.min(GW-1,Math.max(0,Math.floor(origin.x/CELL))),
+  Math.min(GH-1,Math.max(0,Math.floor(origin.y/CELL))));
+ const seen=new Uint8Array(GW*GH),queue=new Int32Array(GW*GH);
+ let head=0,tail=0,first=start.cy*GW+start.cx;
+ seen[first]=1;queue[tail++]=first;
+ const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+ while(head<tail){const id=queue[head++],cx=id%GW,cy=Math.floor(id/GW);
+  for(const[dx,dy]of dirs){const nx=cx+dx,ny=cy+dy;
+   if(nx<0||ny<0||nx>=GW||ny>=GH)continue;
+   const ni=ny*GW+nx;if(seen[ni])continue;
+   if(blockedAt(nx*CELL+20,ny*CELL+20))continue;
+   if(dx&&dy&&(blockedAt((cx+dx)*CELL+20,cy*CELL+20)||
+                blockedAt(cx*CELL+20,(cy+dy)*CELL+20)))continue;
+   seen[ni]=1;queue[tail++]=ni}}
+ return seen}
+function resourceApproachReachable(o,kind,origin,seen){
+ const tp=targetPoint(origin,{k:kind,x:o.x,y:o.y,o});
+ if(!tp||tp.x<0||tp.y<0||tp.x>=WORLD.w||tp.y>=WORLD.h)return false;
+ const cx=Math.floor(tp.x/CELL),cy=Math.floor(tp.y/CELL);
+ return !blockedAt(tp.x,tp.y)&&!!seen[cy*GW+cx]}
+function pruneUnreachableResources(){
+ const origin=campfires[0]||{x:1100,y:770},seen=worldReachabilityMap(origin);
+ trees=trees.filter(o=>resourceApproachReachable(o,'tree',origin,seen));
+ rocks=rocks.filter(o=>resourceApproachReachable(o,'rock',origin,seen));
+ bushes=bushes.filter(o=>resourceApproachReachable(o,'berry bush',origin,seen));
+ blockedGrid=null;obstacleRev=0;pathCache.clear()}
+window.__townWorldAudit=function(seedList){
+ const seeds=Array.isArray(seedList)&&seedList.length?seedList.map(v=>Number(v)>>>0):
+  [1,42,73421,20261228,0xdecafbad];
+ const snap={seed,rand,trees,rocks,bushes,mines,flowers,grass,patches,people,animals,
+  hut,extraHuts,furnaces,blockedGrid,obstacleRev,blockedSig,riverTileMap,riverTileSeed,
+  biome:new Map(biomeCache),rivers:new Map(riverCache),paths:new Map(pathCache)};
+ const reset=()=>{biomeCache.clear();riverCache.clear();riverTileMap=null;riverTileSeed=null;
+  blockedGrid=null;obstacleRev=0;blockedSig='';pathCache.clear()};
+ const fingerprint=spot=>JSON.stringify({
+  trees:trees.map(o=>[Math.round(o.x),Math.round(o.y),Math.round(o.s*100)]),
+  rocks:rocks.map(o=>[Math.round(o.x),Math.round(o.y),Math.round(o.s*100)]),
+  bushes:bushes.map(o=>[Math.round(o.x),Math.round(o.y),o.berries?1:0]),
+  site:spot?[Math.round(spot.x),Math.round(spot.y)]:null});
+ const runOne=sd=>{
+  seed=sd;rand=rngFactory(seed);people=[];animals=[];hut=null;extraHuts=[];furnaces=[];
+  reset();generate();
+  const origin=campfires[0]||{x:1100,y:770},seen=worldReachabilityMap(origin);
+  const site=settlementBuildSpot(origin.x,origin.y,[],230,origin);
+  const resources=[...trees.map(o=>[o,'tree']),...rocks.map(o=>[o,'rock']),
+   ...bushes.map(o=>[o,'berry bush'])];
+  const unreachable=resources.filter(([o,k])=>!resourceApproachReachable(o,k,origin,seen)).length;
+  const water=targetPoint(origin,{pond:true});
+  const waterReachable=!!water&&!blockedAt(water.x,water.y)&&
+   !!seen[Math.floor(water.y/CELL)*GW+Math.floor(water.x/CELL)];
+  const biomes=new Set();
+  for(let y=160;y<WORLD.h;y+=320)for(let x=160;x<WORLD.w;x+=320)biomes.add(biomeAt(x,y));
+  const founders=[[1030,730],[1060,700],[1110,715],[1030,810],[1060,840],[1110,825]];
+  const foundersValid=founders.every(([x,y])=>spawnGroundClear(x,y,null,0));
+  const animalSpawn=findWorldSpawn(900,500,origin,null,20);
+  const first=fingerprint(site);reset();rand=rngFactory(seed);generate();
+  const second=fingerprint(settlementBuildSpot(origin.x,origin.y,[],230,origin));
+  const bounds=blockedAt(-1,0)&&blockedAt(WORLD.w,0)&&
+   findPath(-1,0,origin.x,origin.y).length===0&&
+   findPath(origin.x,origin.y,WORLD.w,origin.y).length===0;
+  return{seed,deterministic:first===second,biomeCount:biomes.size,
+   spawnValid:foundersValid,animalSpawnValid:!!animalSpawn,
+   townPresent:!!site,entranceReachable:!!site&&findPath(origin.x,origin.y,site.entrance.x,site.entrance.y).length>0,
+   waterReachable,foodSources:bushes.filter(b=>b.berries).length,
+   trees:trees.length,rocks:rocks.length,bushes:bushes.length,
+   unreachableResources:unreachable,bounds,
+   pass:first===second&&biomes.size>=3&&foundersValid&&!!animalSpawn&&
+    !!site&&waterReachable&&bushes.some(b=>b.berries)&&trees.length>0&&rocks.length>0&&unreachable===0&&bounds,
+   fingerprint:first};
+ };
+ try{
+  const results=seeds.map(runOne);
+  return{results,uniqueWorlds:new Set(results.map(r=>r.fingerprint)).size,
+   differentSeedsDistinct:new Set(seeds).size===new Set(results.map(r=>r.fingerprint)).size,
+   pass:results.every(r=>r.pass)&&new Set(results.map(r=>r.fingerprint)).size===new Set(seeds).size};
+ }finally{
+  seed=snap.seed;rand=snap.rand;trees=snap.trees;rocks=snap.rocks;bushes=snap.bushes;
+  mines=snap.mines;flowers=snap.flowers;grass=snap.grass;patches=snap.patches;
+  people=snap.people;animals=snap.animals;hut=snap.hut;extraHuts=snap.extraHuts;
+  furnaces=snap.furnaces;blockedGrid=snap.blockedGrid;obstacleRev=snap.obstacleRev;
+  blockedSig=snap.blockedSig;riverTileMap=snap.riverTileMap;riverTileSeed=snap.riverTileSeed;
+  biomeCache.clear();for(const[k,v]of snap.biome)biomeCache.set(k,v);
+  riverCache.clear();for(const[k,v]of snap.rivers)riverCache.set(k,v);
+  pathCache.clear();for(const[k,v]of snap.paths)pathCache.set(k,v);
+ }
+};
 function obstacleCollision(p){
  waterCollision(p);
  for(const hh of [hut,...extraHuts]){if(!hh||hh.stage<2)continue;
@@ -2744,6 +2840,8 @@ function obstacleCollision(p){
   const dx=(p.x-hh.x)/58,dy=(p.y-(hh.y-10))/42,d=Math.hypot(dx,dy);
   if(d<1&&d>0){if(Math.abs(p.x-hh.x)<20&&p.y>hh.y+5)continue;
    p.x=hh.x+dx/d*58;p.y=hh.y-10+dy/d*42}}
+ for(const f of furnaces){const d=Math.hypot(p.x-f.x,p.y-f.y),r=34;
+  if(d<r&&d>0){p.x=f.x+(p.x-f.x)/d*r;p.y=f.y+(p.y-f.y)/d*r}}
  for(const t of trees){const d=Math.hypot(p.x-t.x,p.y-t.y),r=16*t.s+6;
   if(d<r&&d>0){p.x=t.x+(p.x-t.x)/d*r;p.y=t.y+(p.y-t.y)/d*r}}
  for(const r0 of rocks){if(r0.depleted)continue;const d=Math.hypot(p.x-r0.x,p.y-r0.y),r=r0.s+6;
@@ -5411,7 +5509,7 @@ function birth(mother,father){
  if(!childSpawn)return null;
  let child=mkPerson(childSpawn.x,childSpawn.y,female);
  let guard=0;
- while(people.some(p=>p.name===child.name)&&guard++<20)child=mkPerson(mother.x+15,mother.y+10,female);
+ while(people.some(p=>p.name===child.name)&&guard++<20)child=mkPerson(childSpawn.x,childSpawn.y,female);
  child.name=child.name.split(' ')[0]+' '+father.name.split(' ')[1];
  guard=0;while(people.some(p=>p.name===child.name)&&guard++<20)
   child.name=(female?FEMALE:MALE)[Math.floor(simRandom('birth')*10)]+' '+father.name.split(' ')[1];
@@ -5815,8 +5913,9 @@ function hutFootprintClear(x,y){
   if((dx/58)**2+(dy/42)**2>0.94)continue;
   const px=x+dx,py=y-10+dy,b=biomeAt(px,py);
   if(b==='water'||b==='mountain'||blockedAt(px,py))return false}
- const door={x,y:y+64};
- return spawnGroundClear(door.x,door.y,null,0)}
+ const door={x,y:y+64},b=biomeAt(door.x,door.y);
+ return door.x>=48&&door.y>=48&&door.x<WORLD.w-48&&door.y<WORLD.h-48&&
+  b!=='water'&&b!=='mountain'&&!blockedAt(door.x,door.y)}
 function settlementBuildSpot(anchorX,anchorY,existing,ring,routeFrom){
  // Accept only a dry, collision-free footprint with a reachable south door.
  const fire=routeFrom||campfires[0]||{x:anchorX,y:anchorY};
@@ -7062,7 +7161,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=625
+const MY_BUILD=627
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
