@@ -1356,3 +1356,14 @@ Defect: `draw()` created 45 rain puddles with `Math.random()` the first time wet
 Fix: derive each puddle's x/y/radius from the existing stateless world-seed hash `hash2(index, channel, seed)`. The same world seed now produces the same puddle layout regardless of render cadence; no simulation RNG stream is consumed and no save schema change is required.
 
 Verification: both embedded JavaScript blocks compile. A deterministic fixture generates all 45 puddles twice and confirms byte-identical layouts, in-world bounds, radius bounds and 45 distinct positions. Static audit confirms the only remaining `Math.random()` call is the explicit random-seed UI button. Browser visual/Muse verification pending. No economy or feature expansion.
+
+
+## BUILD #0595 — route-aware physical movement during LOD survival
+
+Parent HEAD: 40756836efc61b649a396c3d10fbdd28e4a7d0f5
+
+Defect: `drainNeeds()` let long-skip NPCs replenish thirst/food using Euclidean distance alone. A pond or berry bush within the nominal 30-minute reach could be consumed through trees, rocks, huts or impassable terrain, and the NPC was not physically moved to the source. This contradicted the pathfinding and resource-access rules used by normal gameplay.
+
+Fix: LOD thirst now resolves the pond through `nearestObj()` and calls the same `walkTo()`/A* route used by normal NPCs; water is restored only when that movement reports arrival. LOD food similarly resolves a live berry bush through `nearestObj()`, physically walks there, and calls `consumeBush()` only after arrival. Carried food remains handled first. Long skips still use the same 30-minute quanta and normal movement speed/carry penalties.
+
+Verification: both embedded JavaScript blocks compile. Extracted `drainNeeds()` fixture confirms (1) failed/incomplete travel does not teleport or refill water, (2) water restores only after `walkTo` reports arrival, (3) a bush behind an incomplete route is not harvested, and (4) bush consumption occurs only after arrival. Source audit confirms the Euclidean `reach` shortcut is removed and both resource types use `nearestObj` + `walkTo`. Full browser obstacle-crossing and 1-day/30-day/1-year live tests remain pending. No economy/features added.
