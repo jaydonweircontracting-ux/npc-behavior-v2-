@@ -8,6 +8,7 @@ on:
       - 'scripts/regression-guard.mjs'
       - 'scripts/movement-separation-test.mjs'
       - 'scripts/movement-pathfinding-test.mjs'
+      - 'scripts/conversation-survival-continuity-test.mjs'
       - 'scripts/generated-world-movement-test.mjs'
       - 'scripts/full-world-simulation-test.mjs'
       - 'scripts/task-continuity-test.mjs'
@@ -23,6 +24,7 @@ on:
       - 'scripts/regression-guard.mjs'
       - 'scripts/movement-separation-test.mjs'
       - 'scripts/movement-pathfinding-test.mjs'
+      - 'scripts/conversation-survival-continuity-test.mjs'
       - 'scripts/generated-world-movement-test.mjs'
       - 'scripts/full-world-simulation-test.mjs'
       - 'scripts/task-continuity-test.mjs'
@@ -49,8 +51,10 @@ jobs:
         run: node scripts/regression-guard.mjs --self-test
       - name: Test NPC separation against terrain collisions
         run: node scripts/movement-separation-test.mjs
-      - name: Test blocked path endpoint handling
+      - name: Test blocked path endpoint handling and movement progress invariants
         run: node scripts/movement-pathfinding-test.mjs
+      - name: Test conversation restore integrity and urgent survival release
+        run: node scripts/conversation-survival-continuity-test.mjs
       - name: Install headless browser for generated-world movement audit
         run: |
           npm install --no-save playwright@1.56.1
