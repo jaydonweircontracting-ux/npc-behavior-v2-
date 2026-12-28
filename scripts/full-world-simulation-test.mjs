@@ -5,7 +5,7 @@
 // Only telemetry wrappers and the wall-clock pause are injected; drainNeeds,
 // npcTick, brainTick, animalTick and every gameplay subsystem remain real.
 import { createServer } from 'node:http';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, openSync, writeSync, fsyncSync, closeSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const currentHtml = readFileSync('index.html','utf8');
@@ -14,6 +14,14 @@ const selected=(...names)=>criterion==='all'||names.includes(criterion);
 const reportDir='full-world-reports';
 mkdirSync(reportDir,{recursive:true});
 const reportPath=reportDir+'/'+criterion+'.json';
+const reports=[];
+let progress={lastCompletedDay:0,currentDay:0,currentHour:0,stage:'starting',advanceCalls:0,quantumCount:0,elapsedWallMs:0};
+function durableReport(){
+ const fd=openSync(reportPath,'w');
+ try{writeSync(fd,JSON.stringify({criterion,progress,reports},null,2));fsyncSync(fd)}
+ finally{closeSync(fd)}
+}
+durableReport();
 function extractFunction(source,name){
  const start=source.indexOf('function '+name+'(');
  if(start<0)throw new Error('Missing '+name);
@@ -92,6 +100,20 @@ const telemetry = `
   }
  };
  const founderIds=people.map(p=>p.id);
+ const auditStartedAt=Date.now();
+ let dayStartedAt=auditStartedAt,lastPersistHour=0,advanceCalls=0,quantumCount=0;
+ const persistProgress=payload=>{
+  const xhr=new XMLHttpRequest();xhr.open('POST','/__progress',false);
+  xhr.setRequestHeader('content-type','application/json');
+  xhr.send(JSON.stringify(payload));
+  if(xhr.status!==200)throw new Error('progress persistence failed: HTTP '+xhr.status+' '+xhr.responseText);
+ };
+ const progressPayload=(extra={})=>({
+  lastCompletedDay:captured,currentDay:Math.floor(totalGameMins/1440),
+  currentHour:Math.floor((totalGameMins%1440)/60),stage:'simulating',
+  advanceCalls,quantumCount,elapsedWallMs:Date.now()-auditStartedAt,
+  lastGameMinute:totalGameMins,daily,...extra
+ });
  const sample=day=>{
   const alive=people.filter(p=>!p.dead);
   const row={day};
@@ -169,6 +191,8 @@ const telemetry = `
    }
   };
   advanceTime=function(...args){
+   const mins=Number(args[0])||0;
+   advanceCalls++;quantumCount+=Math.floor((simRemainder+mins)/5);
    const result=oldAdvance(...args);
    if(days===90)recordMemoryState();
    return result;
@@ -181,8 +205,23 @@ const telemetry = `
   npcTick=function(mins){
    oldNpc(mins);
    const day=Math.floor(totalGameMins/1440);
-   if(day>captured){captured=day;daily.push(sample(day));writeFileSync(reportPath,JSON.stringify({criterion,progress:{day,days,latest:daily.at(-1),daily},reports},null,2));console.log('[FULLWORLD_PROGRESS] day='+day+' / '+days+' mode='+mode)}
-   const hour=Math.floor(totalGameMins/60);
+   const hour=Math.floor((totalGameMins%1440)/60);
+   if(day>captured){
+    while(captured<day){
+     const completed=++captured;daily.push(sample(completed));
+     const endedAt=Date.now(),dayWallMs=endedAt-dayStartedAt;
+     console.log('[FULLWORLD_DAY_END] day='+completed+' / '+days+' wallMs='+dayWallMs+' elapsedMs='+(endedAt-auditStartedAt)+' quanta='+quantumCount+' advanceCalls='+advanceCalls);
+     progress={...progressPayload({dayWallMs,latest:daily.at(-1)}),lastCompletedDay:completed};
+     persistProgress(progress);console.log('[FULLWORLD_PROGRESS] day='+completed+' / '+days+' mode='+mode+' wallMs='+dayWallMs);
+     dayStartedAt=endedAt;
+     if(completed<days)console.log('[FULLWORLD_DAY_START] day='+(completed+1)+' / '+days+' elapsedMs='+(endedAt-auditStartedAt)+' quanta='+quantumCount);
+    }
+   }else if(hour>=lastPersistHour+6){
+    lastPersistHour=hour;
+    progress=progressPayload({chunk:'six-simulated-hours',latest:sample(day)});
+    persistProgress(progress);
+    console.log('[FULLWORLD_CHUNK] day='+day+' hour='+hour+' elapsedMs='+progress.elapsedWallMs+' quanta='+quantumCount+' advanceCalls='+advanceCalls);
+   }
    if(hour>lastTraceHour&&totalGameMins>=20*1440&&totalGameMins<=30*1440){
     lastTraceHour=hour;
     const agents=people.map(p=>{
@@ -209,12 +248,20 @@ const telemetry = `
    }
   };
   const start=performance.now();
+  console.log('[FULLWORLD_DAY_START] day=1 / '+days+' elapsedMs=0 quanta=0');
+  progress={lastCompletedDay:0,currentDay:0,currentHour:0,stage:'running',advanceCalls:0,quantumCount:0,elapsedWallMs:0,mode,days,latest:daily[0],daily};
+  persistProgress(progress);
   try{
    if(viaUi){
     const btn=document.querySelector('#timeSkips button[data-mins="518400"]');
     if(!btn)throw new Error('actual long-skip control missing');
     btn.dataset.mins=String(total);btn.click();
-    while(window.__skippingNow)await new Promise(requestAnimationFrame);
+    let lastObserved=Date.now(),lastMinute=totalGameMins;
+    while(window.__skippingNow){
+     await new Promise(requestAnimationFrame);
+     if(totalGameMins!==lastMinute){lastMinute=totalGameMins;lastObserved=Date.now()}
+     if(Date.now()-lastObserved>120000)throw new Error('UI skip stalled for 120s at gameMinute='+totalGameMins+' day='+Math.floor(totalGameMins/1440)+'; diagnostics='+JSON.stringify({skipping:window.__skippingNow,advanceCalls,quantumCount,lastProgress:progress}));
+    }
    }else{
     let done=0;
     await new Promise(resolve=>{
@@ -230,6 +277,8 @@ const telemetry = `
   }finally{npcTick=oldNpc;killPerson=oldKill;advanceTime=oldAdvance;collisionProbeEnabled=false}
   if(!viaUi)saveGame();
   const wallMs=performance.now()-start,state=snapshot(),alive=people.filter(p=>!p.dead);
+  progress={...progress,stage:'completed',lastCompletedDay:Math.floor(totalGameMins/1440),currentDay:Math.floor(totalGameMins/1440),elapsedWallMs:Date.now()-auditStartedAt,advanceCalls,quantumCount,wallMs};
+  persistProgress(progress);
   return {days,mode,chunk,viaUi,wallMs,daily,deaths,trace,
    memoryTrace:days===90?memoryTrace:undefined,
    collisionProbe:{calls:collisionProbeCalls,mismatches:collisionProbeMismatches},
@@ -265,6 +314,14 @@ function diffPaths(a,b,limit=12){
  visit(a,b,'');return out;
 }
 const server=createServer((req,res)=>{
+ if(req.method==='POST'&&req.url==='/__progress'){
+  let body='';req.setEncoding('utf8');req.on('data',chunk=>{body+=chunk});
+  req.on('end',()=>{
+   try{progress=JSON.parse(body);durableReport();res.writeHead(200,{'content-type':'text/plain'});res.end('ok')}
+   catch(error){res.writeHead(500,{'content-type':'text/plain'});res.end(String(error))}
+  });
+  return;
+ }
  const html=req.url==='/baseline'?baselineHtml:currentHtml;
  res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(instrument(html));
 });
@@ -273,7 +330,7 @@ const serverAddress=server.address();
 if(!serverAddress||typeof serverAddress==='string')throw new Error('Full-world audit server failed to bind an ephemeral port');
 const baseUrl='http://127.0.0.1:'+serverAddress.port;
 let browser;
-const reports=[];const persistReports=()=>writeFileSync(reportPath,JSON.stringify({criterion,reports},null,2));const originalPush=reports.push.bind(reports);reports.push=(...items)=>{const n=originalPush(...items);persistReports();return n;};
+const persistReports=()=>durableReport();const originalPush=reports.push.bind(reports);reports.push=(...items)=>{const n=originalPush(...items);persistReports();return n};
 async function boot(seed,route='/'){
  const context=await browser.newContext();
  await context.addInitScript(seed=>{localStorage.clear();localStorage.setItem('npcWorldSeed',String(seed))},seed);
