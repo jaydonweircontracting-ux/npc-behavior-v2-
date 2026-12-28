@@ -190,7 +190,7 @@ try{
     ['Wood','Berries','Bread','Wheat'].some(k=>afterOffline.inventory[k]!==2)||
     afterOffline.woodTotal<skipped.after.woodTotal||
     Object.values(afterOffline.storage).some(v=>!Number.isFinite(v)||v<0))
-  fail('offline progression lost dead-owner cargo or durable settlement wood',afterOffline);
+  fail('offline progression lost dead-owner cargo or durable settlement wood',{afterOffline,expected:{successorId:fixture.successorId,successorName:fixture.successorName,woodTotalAfterSkip:skipped.after.woodTotal}});
  // Continue the same ownership chain through spouse -> child -> grandchild.
  // Each death is reconciled twice, saved, reloaded, and reconciled twice again.
  async function successionStep(deceasedId,expectedId,expectedName,deceasedName){
