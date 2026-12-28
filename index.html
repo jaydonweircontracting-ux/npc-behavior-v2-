@@ -4051,6 +4051,8 @@ function goapFoodTick(p,mins){
    if(!seller||!seller.inventory||
       !((seller.inventory.Berries||0)>0||(seller.inventory.Bread||0)>0))
     return fail('seller or stock unavailable');
+   if(!Number.isFinite(seller.x)||!Number.isFinite(seller.y))
+    return fail('seller position invalid');
    const item=(seller.inventory.Bread||0)>0?'Bread':'Berries';
    const price=Math.max(1,Math.round(marketPrice(item)));
    if(wealth(p)<price||(price>wealth(p)*0.8&&p.food>3))
