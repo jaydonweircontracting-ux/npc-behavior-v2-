@@ -1290,3 +1290,14 @@ Defect: `mindTick()` used `(p.happiness||0.5)`. JavaScript treats a valid happin
 Fix: use `Number.isFinite(p.happiness)` to distinguish a real zero from a missing legacy value; only missing/non-finite values receive the neutral 0.5 fallback.
 
 Verification: both embedded JavaScript blocks compile. Extracted `mindTick()` fixtures confirm happiness 0 produces mood 0.3 with zero loneliness, happiness 1 produces mood 1, and missing happiness retains the 0.5 fallback. Live emotional progression and Muse verification pending. No economy changes.
+
+
+## BUILD #0589 — restore shadowed technology and industry tick
+
+Parent HEAD: d73cd3bf8a64c7637ca83e9e3fb1df4cdd1abcd2
+
+Defect: the source declared `civTick(mins)` twice. The later declaration replaced the earlier one at runtime, so the earlier Long Run civilization technology ladder and its industry/smelting logic were dead code. Only the later population/knowledge-loss tick actually ran.
+
+Fix: renamed the earlier function to `technologyTick(mins)` and wired it into `familyTick()` under its own profiler bucket. The later `civTick(mins)` remains the single population/knowledge-loss owner. Both now execute once per family simulation quantum; the previous duplicate-call repair remains intact.
+
+Verification: both embedded JavaScript blocks compile. Extracted technologyTick fixture with 2 Iron + 1 Coal confirms it consumes inputs, creates an Iron sword, awards 20 Smithing XP and records technology/stage. Source audit confirms one definition/call for each system and one technologyTick call in familyTick. Full long-run tech progression, save/load and Muse/browser verification pending.
