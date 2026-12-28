@@ -86,6 +86,7 @@ const requiredMarkers = [
   'const q=5','while(quanta-->0)drainNeeds(q)',
   // Recovery, scheduler, travel and sleep.
   'window.__loadedSaveAt=Number.isFinite(s.savedAt)?s.savedAt:0',
+  'blockedGrid=null;obstacleBuckets=null;obstacleCheckedAt=-1;',
   'const savedAt=window.__loadedSaveAt','p.pathTarget={x:tp.x,y:tp.y}',
   'p.pathAt=totalGameMins','Number.isFinite(p.sleepStart)?p.sleepStart:totalGameMins',
   'p.pathBlockedUntil=0;p.lastPos=null;p.lastPosAt=totalGameMins;p.stuck=0',
