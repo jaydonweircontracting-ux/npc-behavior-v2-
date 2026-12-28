@@ -821,3 +821,41 @@ Regression test:
 
 Verification boundary:
 - This is a deterministic source-level simulation of the exact skip/survival functions and actual seeded resource-generation sequence. It is not a live browser run and does not execute npcTick's full brainTick/pathfinding behavior. No live screenshot, Pages deployment, or Muse #0559 acceptance is claimed. Muse must verify the deployed #0559 +1 Day skip across fresh worlds and confirm all six founders survive while needs decrease and real bushes deplete.
+
+## BUILD #0560 — one-year survival depth, fixed skip cadence, and responsive batching
+
+Parent HEAD: 904d5bc7a79106ae2ab378a7d499a4f316e2de9f
+
+Code commits:
+- 64f44249518c58d4d74e77ed1783c581fded6cda — bound year-skip work per browser slice and reduce the long-skip batch from 240 to 60 game-minutes (two 30-minute simulation quanta).
+- df18a8574c93f7b0de504c533bce8af8274369a4 — use one fixed 30-minute quantum for every skip/offline duration, independent of the outer UI chunk size; real-time remains one-minute.
+- c99ddeebe351c6ce51a1c4a53390bb5d8404de28 — widen the persisted simulation-remainder clamp to 29.999 minutes to match the new 30-minute skip quantum.
+
+Muse input:
+- Muse #0559: three fresh live worlds completed +1 Day with 6/6 founders alive in each. This is recorded as live Muse acceptance, separate from the source-level tests below.
+
+Defects found and corrected:
+1. Caller-dependent simulation cadence: before this build, advanceTime selected 30-minute quanta only when an individual call was >=60 minutes. The +1 Day/+7 Day/+30 Day UI sends 30-minute outer chunks, so those durations ran one-minute npcTick/survival steps, while +1 Year used 30-minute steps. The same elapsed time could therefore execute a different number of AI decisions based solely on outer batching.
+2. Browser responsiveness: the previous long-skip branch allowed a 200ms main-thread loop despite the comment promising approximately 12ms. It also submitted 240-minute batches (eight 30-minute NPC ticks) before checking for a yield.
+3. Remainder persistence: with a 30-minute fixed skip quantum, valid accumulated remainders range up to 29.999 minutes. Save loading previously clamped this value to 4.999, which could discard elapsed partial skip time after reload.
+
+Fixes:
+- Skip and offline modes now always accumulate against a 30-minute fixed quantum; realtime mode remains one-minute. The fractional remainder carries across outer calls.
+- Year/long skips now submit 60-minute outer parts (at most two internal 30-minute quanta per part) and use a 12ms browser-work budget before yielding to requestAnimationFrame. Other duration chunk sizes remain 30 minutes for day/month skips and 5 minutes for shorter async skips.
+- Save loading accepts the full 0–29.999 minute remainder range. Save serialization already includes simRemainder.
+- Visible build labels and updater marker identify #0560.
+
+Regression and performance evidence (exact committed drainNeeds and advanceTime functions):
+- Standard benchmark matrix: three fresh runs each at 1 day, 7 days, 30 days, and 1 year; identical seed 73421, six founders at the actual opening coordinates, actual seeded resource-generation sequence, and 30-minute skip quantum.
+- All 12 runs: 6/6 founders alive, zero deaths, exact requested elapsed minutes, no leftover accumulator remainder.
+- V8 survival-kernel compute-only timings (not full browser/world runtime): 1 day 1–2ms per run; 7 days 8ms; 30 days 32–33ms; 1 year 404–433ms. The year kernel runs 17,280 30-minute survival quanta.
+- One-year outcome each run: all six founders HP 10, food 6, water 5.92; 10,776 berry regrowth events; 100 berry bushes available at the end.
+- Fresh-world +1 Day regression: 108 seeds (1–108), six founders each, all 108/108 seeds pass (648/648 founders alive).
+- Chunk invariance: the same one-year world was advanced in outer chunks of 5, 30, 60, 120, and 240 minutes. All five runs produced identical six-founder survival, final HP/food/water, 10,776 regrowth events, 100 available berry bushes, and zero fractional remainder.
+- Negative control: one year with no berry bushes and no accessible water resulted in 0/6 alive with six recorded deaths. Survival is not made immortal by the fix.
+- Remainder persistence fixture: five 5-minute skip calls produce a 25-minute saved remainder; the 29.999 load clamp preserves 25; one further 5-minute call executes exactly one 30-minute quantum and returns remainder to zero.
+- Source checks PASS: both embedded JavaScript blocks compile; fixed quantum, 60-minute year batch, 12ms frame budget, save/load remainder clamp, two #0560 labels, and MY_BUILD=560 verified.
+
+Verification boundary:
+- The benchmark executes the exact committed drainNeeds and advanceTime code, actual seeded world resource generation, and actual berry-depletion/regrowth schedule. Its npcTick test stub only advances totalGameMins and regrows depleted bushes. It does NOT execute the full npcTick/brainTick/pathfinding/conversation/family/government/event systems, browser rendering, requestAnimationFrame scheduling, or actual localStorage save cost. The compute timings above are survival-kernel timings, not claimed live game +1 Year wall-clock timings.
+- No live browser +1 Year run, Pages deployment confirmation, screenshot, or Muse #0560 acceptance is claimed. Muse must test #0560 live with fresh worlds and report population/deaths, in-game elapsed time, wall-clock time, save size/save completion, and whether the page remains responsive throughout the year skip.
