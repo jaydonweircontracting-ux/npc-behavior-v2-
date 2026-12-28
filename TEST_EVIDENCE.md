@@ -1758,3 +1758,29 @@ Verification:
 - Four deterministic movement-condition fixtures passed: obstacle blocks forward movement, diagonal axis-slide, water boundary rejection, and unobstructed movement.
 
 Limits: compile/source-contract checks and isolated deterministic movement-condition fixtures. No live browser animal simulation, no measured wolf-to-camp distances, no saved-world ecology run, and no Muse acceptance claimed. Spawn fallback and resource target/reachability audits remain unverified and are not changed in this build.
+
+
+## BUILD #0619 — validated animal spawn fallback
+
+Parent main HEAD: `40f860a44ce2ec1966b57d50d85127409aca5d17`.
+
+Confirmed defect: `spawnAnimals().wildPoint(minRadius)` tried 200 random locations, then unconditionally returned the hard-coded point `{x:900+tries*3,y:1100}`. That fallback bypassed the minimum camp-distance check, water/mountain rejection and collision/obstacle placement checks. It could therefore put wolves inside their 950-unit exclusion radius or any animal on blocked terrain after random attempts failed.
+
+Fix: define one placement predicate covering requested distance from camp centre (1100,770), non-water/non-mountain biome and `blockedAt()`. Random attempts and a deterministic expanding-ring/full-world fallback use that same predicate. If no valid tile exists, return null and skip that animal rather than violate placement constraints. Existing radii and species counts remain unchanged when valid locations exist. No animal AI or ecology features added. Build identity advanced to #0619.
+
+Verification:
+- spawn fallback no longer uses hard-coded unvalidated coordinate — PASS
+- all random attempts validate distance, biome and obstacles — PASS
+- deterministic fallback also uses the same valid predicate — PASS
+- wolf exclusion radius remains 950 — PASS
+- small-animal exclusion radius remains 620 — PASS
+- failed placement is skipped rather than violating constraints — PASS
+- build identity #0619 — PASS
+- 200 failed random attempts fall back outside wolf radius — PASS
+- fallback rejects water and finds valid ground — PASS
+- fallback rejects blocked obstacle cells — PASS
+- no valid tile returns null instead of unsafe spawn — PASS
+- Embedded script syntax compilation: 2/2 passed.
+- Four deterministic fallback fixtures passed, including failed random attempts, water rejection, obstacle rejection, and no-valid-location handling.
+
+Limits: source-contract, script compilation and isolated placement-predicate fixtures. No live-world animal spawn sampling, no measured live wolf/camp distances, no depleted-resource target test, and no seedling/boulder/mine reachability simulation. CI and Muse acceptance are not claimed.
