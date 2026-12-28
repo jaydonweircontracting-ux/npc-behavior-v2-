@@ -314,14 +314,29 @@ const telemetry = `
    persistProgress(progress);throw error;
   }finally{npcTick=oldNpc;killPerson=oldKill;advanceTime=oldAdvance;collisionProbeEnabled=false}
   if(!viaUi)saveGame();
-  const wallMs=performance.now()-start,state=snapshot(),alive=people.filter(p=>!p.dead);
+  progress={...progress,stage:'skip-complete',lastCompletedDay:Math.floor(totalGameMins/1440),currentDay:Math.floor(totalGameMins/1440),elapsedWallMs:Date.now()-auditStartedAt,advanceCalls,quantumCount};
+  persistProgress(progress);
+  console.log('[FULLWORLD_SKIP_COMPLETE] day='+Math.floor(totalGameMins/1440)+' gameMinute='+totalGameMins+' wallMs='+(performance.now()-start)+' quanta='+quantumCount);
+  const snapshotStartedAt=performance.now();
+  progress={...progress,stage:'snapshot-start',snapshotStartedAt:Date.now()};
+  persistProgress(progress);console.log('[FULLWORLD_SNAPSHOT_START] day='+Math.floor(totalGameMins/1440));
+  const state=snapshot(),snapshotWallMs=performance.now()-snapshotStartedAt,alive=people.filter(p=>!p.dead);
+  const stateSize=JSON.stringify(state).length;
+  progress={...progress,stage:'snapshot-complete',snapshotWallMs,stateSize};
+  persistProgress(progress);console.log('[FULLWORLD_SNAPSHOT_END] wallMs='+snapshotWallMs+' stateBytes='+stateSize);
+  const hashStartedAt=performance.now();
+  progress={...progress,stage:'hash-start'};persistProgress(progress);
+  const stateHash=hash(state),hashWallMs=performance.now()-hashStartedAt;
+  progress={...progress,stage:'hash-complete',hashWallMs,stateHash};
+  persistProgress(progress);console.log('[FULLWORLD_HASH_END] wallMs='+hashWallMs+' hash='+stateHash);
+  const wallMs=performance.now()-start;
   progress={...progress,stage:'completed',lastCompletedDay:Math.floor(totalGameMins/1440),currentDay:Math.floor(totalGameMins/1440),elapsedWallMs:Date.now()-auditStartedAt,advanceCalls,quantumCount,wallMs};
   persistProgress(progress);
   return {days,mode,chunk,viaUi,wallMs,daily,deaths,trace,
    memoryTrace:days===90?memoryTrace:undefined,
    collisionProbe:{calls:collisionProbeCalls,mismatches:collisionProbeMismatches},
-   stateHash:hash(state),
-   stateSize:JSON.stringify(state).length,
+   stateHash,
+   stateSize,
    end:{clock:state.clock,founders:{total:founderIds.length,alive:founderIds.filter(id=>people.some(p=>p.id===id&&!p.dead)).length,
     dead:founderIds.filter(id=>people.some(p=>p.id===id&&p.dead)).length,
     agents:founderIds.map(id=>{const p=people.find(q=>q.id===id);return{name:p?.name,dead:!!p?.dead}})},
