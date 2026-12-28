@@ -95,6 +95,8 @@ const requiredMarkers = [
   'child.parentIds','teacher.hp<=0','speaker.hp<=0','speaker.dead||speaker.hp<=0',
   // NPC separation must re-resolve terrain collisions after every relaxation pass.
   'for(const p of alive)obstacleCollision(p);\n }};\n relax(24);\n relax(8);',
+  // A broadphase hit must retain the exact ordered full-scan collision fallback.
+  'if(!overlap)return;\n // Exact legacy order is authoritative whenever a collision occurs. This',
   // Path endpoints must never fall back to a blocked cell after bounded search.
   'if(!start||!goal)return[]; // no route may start/end in a blocked cell',
   'traversal.dynamicReplan&&traversal.stuckRecovery&&',
@@ -224,6 +226,12 @@ if (process.argv.includes('--self-test')) {
   if (!auditRuntime(riverRegression).some(x => x === 'missing sentinel: ' + riverMarker)) {
     console.error('SELF-TEST FAILED: stale river-bank cache regression accepted'); process.exitCode = 1;
   } else console.log('SELF-TEST PASS: missing seed-aware river-bank cache guard rejected');
+
+  const collisionMarker = requiredMarkers.find(marker => marker.startsWith('if(!overlap)return;'));
+  const collisionRegression = source.replace(collisionMarker,'/* broadphase collision fallback removed */');
+  if (!auditRuntime(collisionRegression).some(x => x === 'missing sentinel: ' + collisionMarker)) {
+    console.error('SELF-TEST FAILED: broadphase collision fallback removal accepted'); process.exitCode = 1;
+  } else console.log('SELF-TEST PASS: missing exact broadphase collision fallback rejected');
 
   const badIdentity = source.replace(/const MY_BUILD\s*=\s*\d+/, 'const MY_BUILD=0');
   if (!auditRuntime(badIdentity).some(x => x.startsWith('build identity mismatch:'))) {
