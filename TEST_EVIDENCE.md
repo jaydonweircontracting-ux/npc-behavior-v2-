@@ -1334,3 +1334,14 @@ Defect: after #0591, only the eight explicitly named `simRandom` call sites were
 Fix: moved all 134 non-rendering random decisions to named, per-function `simRandom('<function>')` streams. #0591 already persists those stream states across save/load and includes them in the state fingerprint. Left four `Math.random()` calls in `drawConstructionPile` (presentation-only) and one in the explicit random-seed UI button; none consume simulation RNG.
 
 Verification: both embedded JavaScript blocks compile. Static audit confirms 134 simulation random calls now use persisted named streams; the only remaining ambient random calls are four visual calls and the random-seed UI button. Full seed/replay, save/reload state-hash equivalence, long-run multi-seed population and Muse/browser tests still required. No economy features added.
+
+
+## BUILD #0593 — restore RNG before save migrations
+
+Parent HEAD: a2e792e65e1002e5b1cf51b6ed6df7b094a58a9e
+
+Defect: `loadGame()` restored saved RNG stream positions only after `ensureSocial()` ran. Since NPC normalization can make seeded choices, loading a save could consume fresh initial-seed draws during migration and then rewind the streams to the saved positions. That made migration decisions inconsistent with the saved world and future random sequence.
+
+Fix: extracted a validated `restoreRngStates(saved)` helper and invoke it immediately after assigning the saved people array, before any `ensureSocial()`/legacy migration calls. It clears stale stream state, restores finite bounded values, and safely defaults old saves with no RNG data to an empty stream map.
+
+Verification: both embedded JavaScript blocks compile. Extracted helper fixtures confirm exact restore, clearing on legacy saves, and rejection of non-finite/overlong entries. Source audit confirms RNG restoration precedes `ensureSocial`. Full browser save/reload state-hash equivalence remains pending. No economy changes.
