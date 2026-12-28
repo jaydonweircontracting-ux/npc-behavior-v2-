@@ -5612,7 +5612,8 @@ function attractionTo(p,other){
   r.friendship/12+r.trust/15-r.tension/3+h.libido/4+h.oxytocin/6-h.stressHormone/5))}
 function romanceSegment(a,b,ra,rb,lines,firstA,firstB){
  if(!a||!b||a===b||a.dead||b.dead||a.age<18||b.age<18||a.gender===b.gender)return null;
- if((a.partnerId&&a.partnerId!==b.id)||(b.partnerId&&b.partnerId!==a.id))return null;
+ if((a.partnerId||b.partnerId)&&
+    !(a.partnerId===b.id&&b.partnerId===a.id))return null;
  const score=relScore(ra);
  if(a.partnerId===b.id&&b.partnerId===a.id){
   lines.push({who:a,text:'I am glad it is you and me out here, '+firstB+'.'});
