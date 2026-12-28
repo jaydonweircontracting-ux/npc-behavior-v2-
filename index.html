@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0489</div>
+<div id="buildNumber">BUILD #0490</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0489</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0490</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -4078,7 +4078,7 @@ function animalTick(mins){
     if(d<50){prey.hp=Math.max(0,prey.hp-mins/40);
      prey.thought='Wolves! They are surrounding me!';
      if(prey.hp<=0&&!prey.dead){killPerson(prey,'Killed by a wolf pack');
-      prey.deathRecord.cause='Killed by a wolf pack'}}
+      }}
    }else if(animalPrey&&(a.food<=6||
      Math.hypot(animalPrey.x-a.x,animalPrey.y-a.y)<260)){
     const d=moveTo(animalPrey.x,animalPrey.y,16);
@@ -4330,7 +4330,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=489;
+const MY_BUILD=490;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
