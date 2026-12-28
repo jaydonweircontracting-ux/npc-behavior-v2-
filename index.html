@@ -239,6 +239,9 @@ function elevationAt(x,y){
  const basin=fbm(x*0.004+4.4,y*0.004+8.8,seed^0x0cea,2);
  if(basin<0.42)e-=Math.min(0.12,(0.42-basin)*0.5);
  if(e>0.85)e=0.85+(e-0.85)*0.45;
+ // Foundation hub: level grassland around the camp, independent of world seed.
+ const hubDist=Math.hypot(x-34.375,y-24.0625);
+ if(hubDist<15.5)return 0.56;
  // home island: starting chunk always land (spawn ~tile 31,25)
  const hd=Math.hypot(x-34,y-28);
  if(hd<42)e=Math.max(e,0.52+(1-hd/42)*0.14);
@@ -265,6 +268,7 @@ function lrBiomeAt(x,y){ // tile coords, cached
  if(biomeCache.size>60000)biomeCache.clear();
  biomeCache.set(key,v);return v}
 function lrBiomeRaw(x,y){
+ if(Math.hypot(x-34.375,y-24.0625)<15.5)return'grassland';
  const e=elevationAt(x,y);
  if(e<SEA_LEVEL)return fbm(x*0.004+4.4,y*0.004+8.8,seed^0x0cea,2)<0.42?'ocean':'lake';
  const temp=temperatureAt(x,y)+(fbm(x*0.05+4.4,y*0.05+2.2,seed^0xb1,2)-0.5)*0.15;
@@ -1349,14 +1353,15 @@ function bathroomTick(mins){
   if(p.bladder<=1.5&&!p.sleeping){
    p.action='Relieving themselves away from camp';
    p.bladder=10}}}
+function inStartClearing(x,y,radius){return Math.hypot(x-1100,y-770)<radius}
 function generate(){
  rand=rngFactory(seed);trees=[];rocks=[];bushes=[];flowers=[];grass=[];patches=[];
- for(let i=0;i<125;i++)patches.push({x:rand()*WORLD.w,y:rand()*WORLD.h,rx:60+rand()*170,ry:35+rand()*105,h:rand()});
- for(let i=0;i<800;i++)grass.push({x:rand()*WORLD.w,y:rand()*WORLD.h,r:2+rand()*5,a:rand()*6.28});
- for(let i=0;i<330;i++){let x=rand()*WORLD.w,y=rand()*WORLD.h;if(Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.35)continue;trees.push({x,y,s:.68+rand()*.8,h:rand()})}
- for(let i=0;i<150;i++){let x=rand()*WORLD.w,y=rand()*WORLD.h;if(Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.2)continue;rocks.push({x,y,s:7+rand()*17,r:rand()})}
- for(let i=0;i<240;i++){let x=rand()*WORLD.w,y=rand()*WORLD.h;if(Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.15)continue;bushes.push({x,y,s:9+rand()*12,berries:rand()<0.5})}
- for(let i=0;i<500;i++)flowers.push({x:rand()*WORLD.w,y:rand()*WORLD.h,c:['#f4df8a','#f5f1e7','#e9a6bd','#b8c9f1'][Math.floor(rand()*4)]})
+ for(let i=0;i<125;i++){const x=rand()*WORLD.w,y=rand()*WORLD.h;if(!inStartClearing(x,y,600))patches.push({x,y,rx:60+rand()*170,ry:35+rand()*105,h:rand()})}
+ for(let i=0;i<800;i++){const x=rand()*WORLD.w,y=rand()*WORLD.h;if(!inStartClearing(x,y,600))grass.push({x,y,r:2+rand()*5,a:rand()*6.28})}
+ for(let i=0;i<330;i++){let x=rand()*WORLD.w,y=rand()*WORLD.h;if(inStartClearing(x,y,620)||Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.35)continue;trees.push({x,y,s:.68+rand()*.8,h:rand()})}
+ for(let i=0;i<150;i++){let x=rand()*WORLD.w,y=rand()*WORLD.h;if(inStartClearing(x,y,600)||Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.2)continue;rocks.push({x,y,s:7+rand()*17,r:rand()})}
+ for(let i=0;i<240;i++){let x=rand()*WORLD.w,y=rand()*WORLD.h;if(inStartClearing(x,y,600)||Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.15)continue;bushes.push({x,y,s:9+rand()*12,berries:rand()<0.5})}
+ for(let i=0;i<500;i++){const x=rand()*WORLD.w,y=rand()*WORLD.h;if(!inStartClearing(x,y,600))flowers.push({x,y,c:['#f4df8a','#f5f1e7','#e9a6bd','#b8c9f1'][Math.floor(rand()*4)]})}
 }
 function resize(){dpr=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
 function drawTree(t){
@@ -1544,6 +1549,12 @@ function draw(){
    ctx.moveTo(gx+16,gy+4);ctx.lineTo(gx+26,gy+18);ctx.lineTo(gx+6,gy+18);
    ctx.closePath();ctx.fill()}}
  drawRivers(vx0,vy0,vx1,vy1);
+ // Packed-earth footpath from the fire apron to the message board.
+ if(camera.zoom>0.28){ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.strokeStyle='rgba(104,82,49,0.46)';ctx.lineWidth=26;
+  ctx.beginPath();ctx.moveTo(1080,770);ctx.quadraticCurveTo(1120,720,1160,682);ctx.stroke();
+  ctx.strokeStyle='rgba(190,163,108,0.42)';ctx.lineWidth=11;
+  ctx.beginPath();ctx.moveTo(1080,770);ctx.quadraticCurveTo(1120,720,1160,682);ctx.stroke();ctx.restore()}
  // worn dirt paths where NPCs actually walk
  if(camera.zoom>0.12)for(let gy=Math.floor(vy0/32)*32;gy<vy1;gy+=32)
  for(let gx=Math.floor(vx0/32)*32;gx<vx1;gx+=32){
@@ -1553,7 +1564,7 @@ function draw(){
  // soft natural variation
  for(const p of patches){ellipse(p.x,p.y,p.rx,p.ry,p.h>.5?'#7db85d35':'#4d994b20')}
  // distant meadow bands and low rolling clearings
- for(let i=0;i<18;i++){let x=(i*173+seed%97)%WORLD.w,y=(i*281+seed%211)%WORLD.h;ellipse(x,y,90+(i%4)*28,24+(i%3)*13,'#9bc96a18')}
+ for(let i=0;i<18;i++){let x=(i*173+seed%97)%WORLD.w,y=(i*281+seed%211)%WORLD.h;if(!inStartClearing(x,y,760))ellipse(x,y,90+(i%4)*28,24+(i%3)*13,'#9bc96a18')}
  // infinite procedural detail: trees/rocks/bushes/flowers per cell hash
  {const hash=(a,b)=>{let n=Math.sin(a*127.1+b*311.7+seed)*43758.5453;
    return n-Math.floor(n)};
@@ -1564,6 +1575,7 @@ function draw(){
    const b=biomeAt(gx+45,gy+45);
    if(b==='water')continue;
    const ox=gx+r1*DC,oy=gy+r2*DC;
+   if(inStartClearing(ox,oy,680))continue;
    const lb=lrBiomeAt(ox/32,oy/32);
    if((lb==='tundra'||lb==='snow'||lb==='mountain')&&r3<0.4){
     ctx.fillStyle='#2a5c3a';ctx.beginPath();
@@ -1609,6 +1621,12 @@ function draw(){
    ctx.moveTo(ox-18,oy+30);ctx.lineTo(ox-16,oy+21);
    ctx.moveTo(ox+30,oy-18);ctx.lineTo(ox+33,oy-26);ctx.stroke()}}
  // pond and shoreline
+ // Stone-ringed central fire gives the clearing a readable gathering point.
+ {const f=campfires[0];if(f){ctx.fillStyle='#8b7650';ctx.beginPath();ctx.arc(f.x,f.y,34,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#b39a6a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(f.x,f.y,34,0,Math.PI*2);ctx.stroke();
+  for(let i=0;i<8;i++){const a=i*Math.PI/4,rx=f.x+Math.cos(a)*29,ry=f.y+Math.sin(a)*29;
+   ctx.fillStyle=i%2?'#77776b':'#9a9585';ctx.beginPath();ctx.arc(rx,ry,5,0,Math.PI*2);ctx.fill();
+   ctx.strokeStyle='#5f5c50';ctx.lineWidth=1;ctx.stroke()}}}
  // town message board
  {const b=board;
   ctx.fillStyle='#6e4f2c';ctx.fillRect(b.x-4,b.y,8,34);
