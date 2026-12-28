@@ -474,3 +474,8 @@ Year benchmark #0533: 74,952ms headless, 9/9 alive (6 founders +
 Was timeout >180s. settlementTick accumulates elapsed (was
 mins<30 return disabling founding), founders migrate on foot
 (no teleport).
+
+## BUILD #0535 — Migration executor
+
+migrateTo walked physically via walkTo in brainTick (survival
+interrupts food/water<=3), arrival memory, goal cleared.
