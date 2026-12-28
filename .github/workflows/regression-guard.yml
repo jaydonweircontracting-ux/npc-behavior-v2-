@@ -53,12 +53,12 @@ jobs:
         run: node scripts/movement-separation-test.mjs
       - name: Test blocked path endpoint handling and movement progress invariants
         run: node scripts/movement-pathfinding-test.mjs
-      - name: Test conversation restore integrity and urgent survival release
-        run: node scripts/conversation-survival-continuity-test.mjs
       - name: Install headless browser for generated-world movement audit
         run: |
           npm install --no-save playwright@1.56.1
           npx playwright install --with-deps chromium
+      - name: Test conversation restore integrity and urgent survival release
+        run: node scripts/conversation-survival-continuity-test.mjs
       - name: Validate real NPC traversal in generated worlds
         run: node scripts/generated-world-movement-test.mjs
       - name: Audit NPC task continuity across save and reload boundaries
