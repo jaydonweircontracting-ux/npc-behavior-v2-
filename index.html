@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0552</div>
+<div id="buildNumber">BUILD #0553</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0552 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0553 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -6060,8 +6060,51 @@ function weatherTick(){
 const SAVE_KEY='npc-behavior-v2-save';
 let skipping=false;
 const SAVE_SCHEMA=5; // v5 persists government treasury and its auditable coin ledger
-function saveGame(){if(skipping||window.__importingSave)return;try{
- for(const p of people){
+// Quota-safe save (BUILD #0553): the old order wrote the backup
+// BEFORE the main save inside one try/catch, so once backup+main
+// exceeded the localStorage quota (~5MB; a year-old world was
+// measured at 2.7MB before pruning) the backup write threw, the
+// main save never happened, and the Save button still said Saved.
+// Now: main save first, backup best-effort after, and on quota
+// failure retry with progressively pruned serialized copies
+// (live state is never pruned). Returns/records __saveStatus.
+function buildSaveString(level){
+ const savePeople=people.map(p=>{
+  if(p.dead){const rels={};for(const k in(p.rels||{})){
+    const r=p.rels[k];rels[k]={...r,usedLines:[],facts:(r.facts||[]).slice(-5)}}
+   return{...p,rels,memories:(p.memories||[]).slice(-20),
+    thoughts:(p.thoughts||[]).slice(-10),
+    conversations:(p.conversations||[]).slice(-2),
+    journal:(p.journal||[]).slice(-10)}}
+  if(level<2)return p;
+  const rels={};for(const k in(p.rels||{})){
+   const r=p.rels[k];rels[k]={...r,usedLines:[],facts:(r.facts||[]).slice(-5)}}
+  return{...p,rels,memories:(p.memories||[]).slice(-40),
+   thoughts:(p.thoughts||[]).slice(-20),
+   conversations:(p.conversations||[]).slice(-4),
+   journal:(p.journal||[]).slice(-10)}});
+ return JSON.stringify({schema:SAVE_SCHEMA,seed,savedAt:Date.now(),
+ people:savePeople,gameMinutes,gameDay,totalGameMins,deathSeq,simRemainder,settlementAcc,convoCooldownUntil,
+ conversationLog:conversationLog.slice(level===0?-300:level===1?-100:-30),
+ weather,campfires,beds,stockpile,hut,extraHuts,merchantShop,governmentTreasury,settlements:window.__settlements||[],
+ chronicle:chronicle.slice(level===0?-300:level===1?-150:-80),crops,animals,furnaces,minedOre,
+ board:{...board,posts:(board.posts||[]).slice(level===0?-50:level===1?-25:-10)},
+ trees,eventQueue,eventSeq,
+ pathWear:level===2?{}:Object.fromEntries(Object.entries(pathWear)
+  .filter(e=>e[1]>=(level===0?0.7:1.5)).sort((a,b)=>b[1]-a[1])
+  .slice(0,level===0?2000:500)),
+ executedEvents:[...executedEvents].slice(level===0?-200:level===1?-100:-50),
+ bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0}))},
+ (k,v)=>{
+  if(k==='relationships'||k==='path'||k==='pathTarget'||k==='pathAt'||
+     k==='_shownMono'||k==='_monoAt'||k==='lastPos'||k==='lastPosAt'||k==='_wearCell')
+   return undefined;
+  return typeof v==='number'&&Number.isFinite(v)?
+   Math.round(v*1000)/1000:v})}
+function saveGame(){
+ if(skipping||window.__importingSave)
+  return window.__saveStatus||{ok:false,skipped:true,bytes:0,level:0};
+ try{for(const p of people){
   if(p.memories&&p.memories.length>120){
    const important=p.memories.filter(m=>
     /born|died|partner|pregnant|child|parent|discovered|woke up|killed|split|left/i.test(m));
@@ -6073,37 +6116,20 @@ function saveGame(){if(skipping||window.__importingSave)return;try{
   for(const k in(p.rels||{})){
    const r=p.rels[k];
    if(r.usedLines&&r.usedLines.length>40)r.usedLines=r.usedLines.slice(-40);
-   if(r.facts&&r.facts.length>20)r.facts=r.facts.slice(-20)}}
- // save prune: never serialize the duplicate relationships alias
- // (same object as rels, doubled that section), transient path/
- // display/stuck-detection fields (recomputed on load), or full
- // detail for the dead (identity, family and death record stay).
- const savePeople=people.map(p=>{
-  if(!p.dead)return p;
-  const rels={};for(const k in(p.rels||{})){
-   const r=p.rels[k];rels[k]={...r,usedLines:[],facts:(r.facts||[]).slice(-5)}}
-  return{...p,rels,memories:(p.memories||[]).slice(-20),
-   thoughts:(p.thoughts||[]).slice(-10),
-   conversations:(p.conversations||[]).slice(-2),
-   journal:(p.journal||[]).slice(-10)}});
- const prev=localStorage.getItem(SAVE_KEY);
- if(prev)localStorage.setItem(SAVE_KEY+'-backup',prev);
- localStorage.setItem(SAVE_KEY,JSON.stringify({schema:SAVE_SCHEMA,seed,savedAt:Date.now(),
- people:savePeople,gameMinutes,gameDay,totalGameMins,deathSeq,simRemainder,settlementAcc,convoCooldownUntil,conversationLog:conversationLog.slice(-300),
- weather,campfires,beds,stockpile,hut,extraHuts,merchantShop,governmentTreasury,settlements:window.__settlements||[],
- chronicle:chronicle.slice(-300),crops,animals,furnaces,minedOre,
- board:{...board,posts:(board.posts||[]).slice(-50)},
- trees,eventQueue,eventSeq,
- pathWear:Object.fromEntries(Object.entries(pathWear)
-  .filter(e=>e[1]>=0.7).sort((a,b)=>b[1]-a[1]).slice(0,2000)),
- executedEvents:[...executedEvents].slice(-200),
- bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0}))},
- (k,v)=>{
-  if(k==='relationships'||k==='path'||k==='pathTarget'||k==='pathAt'||
-     k==='_shownMono'||k==='_monoAt'||k==='lastPos'||k==='lastPosAt'||k==='_wearCell')
-   return undefined;
-  return typeof v==='number'&&Number.isFinite(v)?
-   Math.round(v*1000)/1000:v}))}catch(e){}}
+   if(r.facts&&r.facts.length>20)r.facts=r.facts.slice(-20)}}}catch(e){}
+ let prev=null;try{prev=localStorage.getItem(SAVE_KEY)}catch(e){}
+ let lastErr=null;
+ for(const level of[0,1,2]){
+  let text;try{text=buildSaveString(level)}catch(e){lastErr=e;continue}
+  try{localStorage.setItem(SAVE_KEY,text);
+   if(prev&&prev!==text){
+    try{localStorage.setItem(SAVE_KEY+'-backup',prev)}catch(e){}}
+   window.__saveStatus={ok:true,bytes:text.length,level,at:Date.now()};
+   return window.__saveStatus;
+  }catch(e){lastErr=e}}
+ window.__saveStatus={ok:false,bytes:0,level:2,at:Date.now(),
+  error:String(lastErr&&lastErr.name||lastErr||'unknown')};
+ return window.__saveStatus}
 function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  let s;try{s=JSON.parse(raw)}catch(e){
   const bak=localStorage.getItem(SAVE_KEY+'-backup');
@@ -6256,7 +6282,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=552;
+const MY_BUILD=553;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
@@ -6276,8 +6302,8 @@ function showMenu(v){menuOpen=v;window.__menuOpen=v;menuEl.style.display=v?'flex
 showMenu(menuOpen);
 document.getElementById('menuContinue').onclick=()=>showMenu(false);
 document.getElementById('menuNew').onclick=()=>{localStorage.removeItem('npc-behavior-v2-save');sessionStorage.setItem('npc-skip-menu','1');location.reload()};
-document.getElementById('menuSave').onclick=()=>{saveGame();document.getElementById('menuMsg').textContent='Saved ✓'};
-document.getElementById('saveBtn').onclick=e=>{saveGame();e.target.textContent='Saved ✓';setTimeout(()=>e.target.textContent='Save',1500)};
+document.getElementById('menuSave').onclick=()=>{const r=saveGame();document.getElementById('menuMsg').textContent=r&&r.ok?'Saved ✓ ('+Math.round(r.bytes/1024)+' KB'+(r.level?', pruned to fit storage':'')+')':'Save FAILED — storage full'};
+document.getElementById('saveBtn').onclick=e=>{const r=saveGame();e.target.textContent=r&&r.ok?'Saved ✓':'Save failed';setTimeout(()=>e.target.textContent='Save',1500)};
 document.getElementById('menuBtn').onclick=()=>showMenu(true);
 </script>
 <script>
@@ -6327,6 +6353,10 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
   const lines=['FPS: '+fps+' ('+verdict+')'+
    (diag?' · alive '+diag.alive+'/'+diag.people+' · animals '+diag.animals+
     ' · save '+Math.round(diag.saveBytes/1024)+' KB':'')];
+  const ss=window.__saveStatus;
+  if(ss)lines.push(ss.ok?'Last save: OK '+Math.round(ss.bytes/1024)+
+   ' KB'+(ss.level?' (prune level '+ss.level+' to fit storage)':''):
+   'Last save: FAILED ('+(ss.error||'unknown')+') — storage full?');
   if(diag)lines.push(diag.healthy?'World health: OK (0 issues)':
    'World health: '+diag.issueCount+' issue(s) — '+
    diag.issues.slice(0,3).join('; '));
