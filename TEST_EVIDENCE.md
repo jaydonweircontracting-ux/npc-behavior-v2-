@@ -1872,3 +1872,23 @@ Verification:
 - The full source file was re-fetched from `main` after the runtime and build-identity commits; the committed source contains the snapshot and restore paths.
 
 Limits: no browser reload with an actual live conversation, no Muse in-world verification, no save-quota stress run, and no end-to-end save/load matrix for all other world state in this cycle. No CI status checks or Muse acceptance are claimed. This is a focused fix for the confirmed active-conversation omission, not certification that all save/load state is consistent.
+
+
+## BUILD #0628 — persist active group outings
+
+Parent main HEAD: `933ef09253e4136106dd3ed00d2c17199c2ed2b4` (BUILD #0627). Runtime fix: `14862930dd9b510fa1ce20fc8c0622eafa9b0c96`; build identity: `5e2c418c0c3435ac9c901ef61706b233c112456b`.
+
+Confirmed defect: active two-NPC group outings are held only in the runtime `group` object. The save persisted active conversations but did not persist the group outing. Reload therefore discarded the current trip/activity, its target, activity phase, timer, and speaking turn; participants could retain stale action/thought text while the coordinated task vanished.
+
+Fix:
+- Serialize active group outing participants and speaker by NPC ID, plus activity, label, target coordinates, travel/do phase, activity timer, and talk timer.
+- Restore after NPC records load, reconnecting IDs to live objects.
+- Validate distinct living participants, speaker, allowed existing activity types, and in-world finite target coordinates; reject malformed snapshots.
+- Keep existing groupTick/endGroup behaviour and rewards unchanged. No new activity types or mechanics. Runtime identity BUILD #0628.
+
+Verification:
+- 8/8 source-contract checks passed: build identity, save/load integration, ID-based references, task progress/target serialization, reference reconnection, and validation guards.
+- 8/8 deterministic JSON/restore fixtures passed: JSON safety, participant/speaker reconnection, activity/phase/timer preservation, target preservation, invalid activity/target rejection, dead participant rejection, and missing speaker rejection.
+- Source re-fetched from main after runtime/build-identity commits; save and load hooks verified in committed source.
+
+Limits: no actual browser reload during a live group trip, no full simulation of resumed gather/pond/explore/rest tasks, no save-quota stress test, and no Muse verification. CI status checks were not run/returned. This fixes the confirmed omission of active group task state only; it does not certify the full save/load matrix for positions, needs, inventory, relationships, resources, settlement, or time.
