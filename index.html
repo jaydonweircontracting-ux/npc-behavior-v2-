@@ -1579,11 +1579,15 @@ function draw(){
    ctx.moveTo(x,y+3);ctx.lineTo(x-len*.45,y-len*.65);ctx.moveTo(x,y+3);ctx.lineTo(x+len*.5,y-len*.9);ctx.stroke();
    if(i%9===0){ctx.fillStyle=i%2?'#f1dfa0':'#f3eee0';ctx.beginPath();ctx.arc(x+2,y-5,2.1,0,Math.PI*2);ctx.fill()}
   }
+  // Irregular gravel chips replace the old flat oval terrain-patch stones.
   for(let i=0;i<34;i++){
    const a=detail(i,41)*Math.PI*2,r=310+detail(i,43)*175,x=1100+Math.cos(a)*r,y=770+Math.sin(a)*r,sz=2.5+detail(i,47)*4;
    if(Math.hypot(x-1080,y-770)<190||Math.hypot(x-1160,y-650)<95)continue;
-   ellipse(x+2,y+2,sz*1.1,sz*.6,'rgba(35,63,37,.24)');ctx.fillStyle=i%3===0?'#a5aa91':'#818b78';ctx.beginPath();ctx.ellipse(x,y,sz,sz*.62,(detail(i,53)-.5)*.8,0,Math.PI*2);ctx.fill();
-   ctx.strokeStyle='rgba(220,225,203,.32)';ctx.lineWidth=1;ctx.stroke();
+   ctx.fillStyle=i%3===0?'#a5aa91':'#818b78';ctx.beginPath();
+   ctx.moveTo(x-sz,y+sz*.2);ctx.lineTo(x-sz*.45,y-sz*.75);
+   ctx.lineTo(x+sz*.35,y-sz);ctx.lineTo(x+sz,y-sz*.1);
+   ctx.lineTo(x+sz*.55,y+sz*.65);ctx.lineTo(x-sz*.35,y+sz*.8);
+   ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(220,225,203,.32)';ctx.lineWidth=0.8;ctx.stroke();
   }
   for(let i=0;i<12;i++){
    const a=detail(i,59)*Math.PI*2,r=355+detail(i,61)*135,x=1100+Math.cos(a)*r,y=770+Math.sin(a)*r,ang=detail(i,67)*Math.PI*2,len=22+detail(i,71)*24;
@@ -1597,8 +1601,12 @@ function draw(){
  if(camera.zoom>0.12)for(let gy=Math.floor(vy0/32)*32;gy<vy1;gy+=32)
  for(let gx=Math.floor(vx0/32)*32;gx<vx1;gx+=32){
   const w=pathWear[(gx/32)+','+(gy/32)];if(!w||w<0.7)continue;
+  // Worn paths use small irregular tread flecks, never broad oval stamps.
   ctx.fillStyle=(w>=6?'rgba(128,126,120,':w>=3?'rgba(146,110,66,':'rgba(160,130,84,')+Math.min(0.65,0.15+w*0.06)+')';
-  ctx.beginPath();ctx.ellipse(gx+16,gy+16,17,13,0,0,7);ctx.fill()}
+  for(let k=0;k<4;k++){
+   const h=hash2(gx/32+k*7,gy/32-k*5,seed^0x771a);
+   ctx.fillRect(gx+5+h*20,gy+5+hash2(gx/32-k*3,gy/32+k*11,seed^0x992b)*20,2,2);
+  }}
  // soft natural variation
  // Broad terrain patches are intentionally absent; fine speckle is applied
  // per terrain cell above so the ground keeps its biome texture without blobs.
@@ -2009,9 +2017,10 @@ function draw(){
   for(const pd of puddles){ctx.beginPath();
    ctx.ellipse(pd.x,pd.y,pd.rx,pd.ry,0,0,7);ctx.fill()}}
  else if(puddles.length)puddles=[];
+ // Snow cover is rendered as sparse ground flecks, not broad translucent ovals.
  if(weather.snow>0){ctx.fillStyle='rgba(244,248,255,'+Math.min(0.85,0.35+weather.snow*0.07)+')';
-  for(let i=0;i<70;i++){const x=(i*197)%WORLD.w,y=(i*149)%WORLD.h;
-   ctx.beginPath();ctx.ellipse(x,y,55+(i%6)*16,16+(i%4)*6,0,0,7);ctx.fill()}}
+  for(let i=0;i<420;i++){const x=(i*197)%WORLD.w,y=(i*149)%WORLD.h;
+   ctx.fillRect(x,y,1.5+(i%3),1.5+(i%2))}}
  for(const f of furnaces){
   ellipse(f.x,f.y+16,34,9,'#244d32aa');
   ctx.fillStyle='#6e6a63';ctx.beginPath();
