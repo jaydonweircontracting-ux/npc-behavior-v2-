@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0604</div>
+<div id="buildNumber">BUILD #0605</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0604 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0605 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -6788,11 +6788,26 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=601
-async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
- const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
+const MY_BUILD=605;
+window.__AG_BUILD=MY_BUILD;
+function checkBuildConsistency(){
+ const live=document.getElementById('liveMsg');
+ const header=(document.getElementById('buildNumber')?.textContent||'').match(/BUILD #(\d+)/);
+ const menu=(document.querySelector('#mainMenu .sub')?.textContent||'').match(/BUILD #(\d+)/);
+ const consistent=!!header&&!!menu&&+header[1]===MY_BUILD&&+menu[1]===MY_BUILD;
+ if(!consistent&&live){
+  live.textContent='⚠ BUILD VERSION MISMATCH — expected #'+MY_BUILD;
+  live.style.background='#a83232';live.style.color='#fff';
+ }
+ return consistent;
+}
+async function checkUpdate(){try{
+ const el=document.getElementById('liveMsg');
+ if(!checkBuildConsistency())return;
+ const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
+ const m=t.match(/BUILD #(\d+)/);
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
- else{el.textContent='● live BUILD #'+MY_BUILD;el.style.background='#183b2bd9'}
+ else{el.textContent='● live BUILD #'+MY_BUILD;el.style.background='#183b2bd9';el.style.color='#f5f8ec'}
 }catch(e){}}
 checkUpdate();setInterval(checkUpdate,15000);
 
