@@ -97,6 +97,8 @@ const requiredMarkers = [
   'for(const p of alive)obstacleCollision(p);\n }};\n relax(24);\n relax(8);',
   // A broadphase hit must retain the exact ordered full-scan collision fallback.
   'if(!overlap)return;\n // Exact legacy order is authoritative whenever a collision occurs. This',
+  // Merchant role must yield to critical hunger, thirst, exhaustion and cold.
+  'const merchantNeedsSurvival=p.food<=7||p.water<=6||',
   // Path endpoints must never fall back to a blocked cell after bounded search.
   'if(!start||!goal)return[]; // no route may start/end in a blocked cell',
   'traversal.dynamicReplan&&traversal.stuckRecovery&&',
@@ -232,6 +234,12 @@ if (process.argv.includes('--self-test')) {
   if (!auditRuntime(collisionRegression).some(x => x === 'missing sentinel: ' + collisionMarker)) {
     console.error('SELF-TEST FAILED: broadphase collision fallback removal accepted'); process.exitCode = 1;
   } else console.log('SELF-TEST PASS: missing exact broadphase collision fallback rejected');
+
+  const merchantPriorityMarker = requiredMarkers.find(marker => marker.startsWith('const merchantNeedsSurvival='));
+  const merchantPriorityRegression = source.replace(merchantPriorityMarker,'const merchantNeedsSurvival=false;');
+  if (!auditRuntime(merchantPriorityRegression).some(x => x === 'missing sentinel: ' + merchantPriorityMarker)) {
+    console.error('SELF-TEST FAILED: merchant survival priority removal accepted'); process.exitCode = 1;
+  } else console.log('SELF-TEST PASS: merchant survival priority removal rejected');
 
   const badIdentity = source.replace(/const MY_BUILD\s*=\s*\d+/, 'const MY_BUILD=0');
   if (!auditRuntime(badIdentity).some(x => x.startsWith('build identity mismatch:'))) {
