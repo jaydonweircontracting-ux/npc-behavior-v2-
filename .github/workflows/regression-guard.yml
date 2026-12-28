@@ -10,6 +10,7 @@ on:
       - 'scripts/movement-pathfinding-test.mjs'
       - 'scripts/generated-world-movement-test.mjs'
       - 'scripts/full-world-simulation-test.mjs'
+      - 'scripts/task-continuity-test.mjs'
       - 'development/INDEX_HTML_EDITING_RULES.md'
       - 'development/INDEX_HTML_CHANGE_OVERRIDE.md'
       - '.github/workflows/regression-guard.yml'
@@ -21,6 +22,7 @@ on:
       - 'scripts/movement-pathfinding-test.mjs'
       - 'scripts/generated-world-movement-test.mjs'
       - 'scripts/full-world-simulation-test.mjs'
+      - 'scripts/task-continuity-test.mjs'
       - 'development/INDEX_HTML_EDITING_RULES.md'
       - 'development/INDEX_HTML_CHANGE_OVERRIDE.md'
       - '.github/workflows/regression-guard.yml'
@@ -50,6 +52,8 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Validate real NPC traversal in generated worlds
         run: node scripts/generated-world-movement-test.mjs
+      - name: Audit NPC task continuity across save and reload boundaries
+        run: node scripts/task-continuity-test.mjs
       - name: Run full generated-world wildlife, equivalence and performance audit
         timeout-minutes: 60
         run: node scripts/full-world-simulation-test.mjs
