@@ -2289,3 +2289,37 @@ Verification:
 Limits:
 - Tests execute the extracted production normalizer with deterministic fixtures and JSON serialization; they are not a live browser simulation or integration test against a player's existing save.
 - Muse must verify actual LOD romance selection, conversation-based courtship, attraction, remarriage, history display, family-tree lineage and repeated real browser reloads. No Muse acceptance claimed.
+
+## BUILD #0653 — live romance eligibility and completion revalidation
+
+Confirmed defect:
+- `romanceSegment()` could generate romantic courtship dialogue for a dead participant or an NPC with an existing partner. One-sided stale partner IDs were not treated as a current relationship, so misleading romance dialogue could still be generated.
+- Courtship completion checked that both partner IDs were empty, but did not revalidate death, adult eligibility or kinship at the completion boundary. A participant becoming ineligible after the plan was generated could otherwise leave stale courtship outcomes eligible for commitment.
+
+Fix:
+- Romance segment now rejects null/self/dead/underage/same-gender candidates and rejects any non-mutual existing partner link. A mutually linked current couple retains its existing partner dialogue.
+- Former-partner history is not treated as a current partner and does not block a new relationship.
+- Completion now requires a non-interrupted exchange, both participants alive and adult, both currently unattached, and no kinship; these conditions are checked again immediately before the reciprocal partner IDs are assigned.
+- Partnership memories are guarded against duplicates. Partnership IDs are written reciprocally before the save boundary.
+- Existing interruption behavior still clears romance outcomes before completion; death cleanup already interrupts active conversations.
+
+Verification:
+- 12/12 executable extracted-production-function assertions passed:
+  1. living unpartnered adults can court;
+  2. dead candidates are rejected;
+  3. currently partnered candidates are rejected;
+  4. one-sided stale partner references are rejected;
+  5. third completed exchange commits reciprocal partnership;
+  6. repeated completion does not duplicate partnership memories or advance courtship after commitment;
+  7. death before completion prevents partnership;
+  8. interrupted courtship awards no progress or partnership;
+  9. partner acquired during courtship blocks stale completion;
+  10. kinship is revalidated at completion;
+  11. reciprocal partnership IDs and counters survive JSON round-trip;
+  12. post-reload death leaves survivor unattached.
+- Build header, menu and `MY_BUILD` re-fetched from `main` and all read #0653.
+- No CI statuses reported.
+
+Limits:
+- Tests execute extracted production functions and deterministic fixtures, including JSON serialization; they do not exercise actual browser NPC scheduling, active animation/conversation timing, or player saves.
+- Muse must verify candidate generation, completed courtship across multiple conversations, interruption and death mid-conversation, former-partner remarriage, exactly-once partnership, and repeated browser reloads. No Muse acceptance claimed.
