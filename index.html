@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0550</div>
+<div id="buildNumber">BUILD #0551</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0550 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0551 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -2573,15 +2573,6 @@ function choosePastime(p){
  return pt}
 function preoccupy(p,mins){
  if(p.dead||p.sleeping||p.age<6)return false;
- // Opening-hour camp lock: socialTick owns introductions; no founder may
- // select an exploration/pastime route before the first in-world hour ends.
- if(totalGameMins<60&&p.age>=13&&p.food>2&&p.water>2){
-  const fire=campfires.find(f=>f.burning);
-  if(fire){const d=Math.hypot(p.x-fire.x,p.y-fire.y);
-   if(d>175)walkTo(p,{x:fire.x+(p.id%2?55:-55),y:fire.y+(p.id%3-1)*35},mins);
-   p.pastime=null;p.action='Meeting the others at the campfire';
-   if(!p.speech)p.thought='I should get to know the people gathered here.';
-   return true}}
  let pt=p.pastime;
  if(!pt||totalGameMins>=pt.until)pt=choosePastime(p);
  const target=pt.targetId?personById(pt.targetId):null;
@@ -2781,6 +2772,17 @@ function npcTick(mins){prof('runEvents',()=>runEvents());separatePeople();
     baby.food=10;baby.water=10;baby.speech=''}}
   if(convo&&(p===convo.a||p===convo.b))continue;
   if(group&&(p===group.a||p===group.b))continue;
+  // First in-world hour is reserved for founders meeting one another.
+  // socialTick above owns introductions/conversation; everyone else stays
+  // within the campfire circle instead of selecting distant work/exploration.
+  if(totalGameMins<60&&p.age>=13&&p.food>2&&p.water>2&&
+     (p.brain&&p.brain.body?p.brain.body.energy:10)>2.5){
+   const fire=campfires.find(f=>f.burning);
+   if(fire){const d=Math.hypot(p.x-fire.x,p.y-fire.y);
+    if(d>175)walkTo(p,{x:fire.x+(p.id%2?55:-55),y:fire.y+(p.id%3-1)*35},mins);
+    p.pastime=null;p.action='Meeting the others at the campfire';
+    if(!p.speech)p.thought='I should get to know the people gathered here.';
+    continue}}
   {const b=ensureMind(p),hour=(typeof gameMinutes!=='undefined'?gameMinutes:480)/60;
    const nightTime=hour>=20||hour<5;
    const tiredAt=p.age<13?5:p.age>=65?4:3;
