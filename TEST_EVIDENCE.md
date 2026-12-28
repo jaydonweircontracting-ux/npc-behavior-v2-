@@ -1892,3 +1892,26 @@ Verification:
 - Source re-fetched from main after runtime/build-identity commits; save and load hooks verified in committed source.
 
 Limits: no actual browser reload during a live group trip, no full simulation of resumed gather/pond/explore/rest tasks, no save-quota stress test, and no Muse verification. CI status checks were not run/returned. This fixes the confirmed omission of active group task state only; it does not certify the full save/load matrix for positions, needs, inventory, relationships, resources, settlement, or time.
+
+
+## BUILD #0629 — preserve relationships during legacy social migration
+
+Parent main HEAD: `f56647f1ea0ece72fe57216d64a435ede4ea1955`. Runtime fix: `46a032ee44abe46fed408e5b491c17c9b39f2b1c`.
+
+Confirmed defect: `loadGame()` invokes `ensureSocial()` for every restored NPC. When an older NPC record lacked `traits`, the migration initialized the new social profile and unconditionally assigned `p.rels={}`, discarding any saved relationship records. The loader therefore could erase friendship, trust, tension, familiarity and relationship facts for legacy NPCs.
+
+Fix:
+- Before social-profile migration, retain a valid existing `p.rels` map; if absent/invalid, recover a valid legacy `p.relationships` map.
+- Initialize missing traits and personality defaults without resetting the relationship map.
+- Reconnect `p.relationships` to the canonical `p.rels` object after migration.
+- Existing dialogue, relationship scoring, decay and save format remain unchanged. Runtime identity BUILD #0629. No new systems/features.
+
+Verification:
+- 3/3 executable fixtures passed against the extracted committed `ensureSocial()` function:
+  - Missing traits with existing `rels`: friendship/trust/tension/facts retained.
+  - Legacy `relationships` alias without `rels`: records migrated and retained.
+  - Modern traits plus existing `rels`: records retained and alias reconnected.
+- Re-fetched `index.html` from `main`: build marker #0629, `MY_BUILD=629`, and `loadGame()` still invokes `ensureSocial()` for restored NPCs.
+- Runtime function syntax/execution passed through the isolated fixture harness.
+
+Limits: no real browser localStorage save/reload using an old-world fixture, no end-to-end position/needs/inventory/relationship matrix, no quota-pressure run, and no Muse verification. CI status and live Pages deployment are not claimed.
