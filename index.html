@@ -5675,7 +5675,7 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
   const bak=localStorage.getItem(SAVE_KEY+'-backup');
   if(bak)s=JSON.parse(bak);else return}
  if(!s||!Array.isArray(s.people)||s.people.length<2)return;
- if((s.schema||1)<SAVE_SCHEMA)s.schema=SAVE_SCHEMA; // migration v1->v2
+ if((s.schema||1)<SAVE_SCHEMA)s.schema=SAVE_SCHEMA; // migration v1/v2->v3; missing settlementAcc defaults to zero
  people=s.people;people.forEach(ensureSocial);
  gameMinutes=s.gameMinutes;gameDay=s.gameDay;totalGameMins=s.totalGameMins||0;
  // v1/v2 saves have no settlementAcc; start their scheduler remainder at zero.
