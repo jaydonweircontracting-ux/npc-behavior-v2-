@@ -791,3 +791,33 @@ Code commit: c25b0a536979838d969c54dceed4373bd4417ab2
 
 - Deterministic placement fixture: PASS — with the actual campfire (1080,770), board (1160,650), and pond geometry, the first hut candidate resolves to (889.1,898.3). It clears the fire apron (230px), board (380px), fire-to-board approach corridor, pond exclusion, and world bounds. A family-hut candidate resolves 390px from the first hut and also clears the fire and board approach.
 - JavaScript syntax: PASS — both embedded script blocks compile from the committed #0558 source.
+
+## BUILD #0559 — day-one survival and LOD skip mortality correction
+
+Parent HEAD: 982e14c325948fc740bcfa12d78b59b20d07a615
+
+Code commits:
+- a981063f60911d011cc0cdba7dd0266e9a30dc70 — remove the inspection/knowledge prerequisite from LOD access to nearby real pond and berry-bush resources; use actual pond proximity and deplete a real available berry bush.
+- 450eae1a55a2d6ea4324d3fc8aba94554e6050f6 — correct the LOD reach calculation to use the accumulated 30-minute LOD interval rather than the final caller step; this is essential because the actual +1 Day UI sends 30-minute slices through advanceTime, which expands into one-minute drainNeeds quanta.
+
+Root cause:
+- The +1 Day UI advances in 30-minute slices. advanceTime(30, 'skip') selects one-minute quanta because the coarse-quantum threshold is 60 minutes.
+- drainNeeds therefore receives 30 calls of one minute for each 30-minute LOD interval. The old LOD code calculated reach from the final one-minute step (40px), despite having accumulated 30 elapsed minutes. The pond and food bushes around the camp were consequently treated as unreachable; founders exhausted food/water and died.
+- The LOD system also incorrectly required a founder to have inspected/recorded the pond or berry bush before it could consume a nearby resource during time skipping.
+
+Fix:
+- Capture `lodElapsed = p._lodAcc` before resetting the accumulator, then calculate reach as `lodElapsed * 45`, matching the established 45px/min travel budget.
+- LOD water replenishment now checks the actual world pond and distance, not the NPC's prior inspection record.
+- LOD food replenishment first consumes carried food as before; otherwise it selects the nearest available real berry bush within the accumulated travel radius, marks that bush depleted, sets its 12-hour regrowth time, and restores food. No free food is created and resource depletion remains real.
+- Existing HP depletion and centralized `needsDeath` / `killPerson` death handling remain intact. No invulnerability or blanket HP refill was added.
+- Build display labels and update checker: BUILD #0559 / MY_BUILD=559.
+
+Regression test:
+- PASS — 108 fresh-world seeds (1–100 plus 42, 99, 73421, 123456, 20261227, 0xDEADBEEF, 0xABCDEF01, 987654321).
+- Each test starts six fresh founders at the actual six opening spawn coordinates, with empty inventories and empty prior knowledge, and runs 48 calls of `advanceTime(30, 'skip')`, matching the actual +1 Day skip's 48 half-hour slices.
+- Test executes the exact committed `drainNeeds` and `advanceTime` source extracted from this HEAD, with the exact seeded RNG and generation call sequence for grass, trees, rocks and 240 berry bushes. The minimal `npcTick` test stub advances only `totalGameMins`; it does not run the full browser AI/brain/pathfinding stack.
+- Result: 108/108 seeds PASS; all six founders alive after 1,440 simulated minutes in every seed (648/648 founder outcomes alive). At least 69 berry bushes remained available in the tested seeds; maximum consumed was 171 of the generated 240.
+- Source checks PASS — both embedded JavaScript blocks compile; accumulated LOD interval used for reach; no inspection gate remains inside drainNeeds; pond and bush access use actual world resources; berry depletion/regrowth remains; lethal HP/death path remains; both build labels and updater marker match #0559.
+
+Verification boundary:
+- This is a deterministic source-level simulation of the exact skip/survival functions and actual seeded resource-generation sequence. It is not a live browser run and does not execute npcTick's full brainTick/pathfinding behavior. No live screenshot, Pages deployment, or Muse #0559 acceptance is claimed. Muse must verify the deployed #0559 +1 Day skip across fresh worlds and confirm all six founders survive while needs decrease and real bushes deplete.
