@@ -97,6 +97,7 @@ const requiredMarkers = [
   'for(const p of alive)obstacleCollision(p);\n }};\n relax(24);\n relax(8);',
   // Path endpoints must never fall back to a blocked cell after bounded search.
   'if(!start||!goal)return[]; // no route may start/end in a blocked cell',
+  'traversal.dynamicReplan&&traversal.stuckRecovery&&',
   ' return null}\nfunction findPath('
 ];
 
