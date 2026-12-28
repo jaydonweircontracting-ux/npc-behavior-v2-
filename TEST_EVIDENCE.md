@@ -1398,3 +1398,26 @@ Defect: normal survival accepts arrival within the pond's reachable shoreline ba
 Fix: LOD thirst now accepts either successful physical `walkTo()` arrival or the same normalized pond-shore distance <1.35 already used by the normal survival branch. The NPC must still physically be at the pond shore; no teleport or Euclidean reach-from-a-distance shortcut was added.
 
 Verification: executed the actual extracted `drainNeeds()` implementation in a deterministic V8 harness. Reachable shoreline case: NPC moved to (1220,440), normalized pond distance 1.265, thirst restored to 8 — PASS. Far-away control: NPC remained at (1000,440), normalized distance 2.163, thirst remained 3.383 after drain — PASS. Both embedded JavaScript blocks compile. Only one ambient `Math.random()` remains, in the explicit random-seed UI action. Browser long-skip, save/reload and Muse verification remain pending. No economy or feature expansion.
+
+
+## BUILD #0599 — movement arrival requires a clear physical approach
+
+Parent code commit: 5813c8bbdf150784b74b08898b60c4743bda0b7d
+
+Defect: `walkTo()` returned success whenever the actor was within 30px of the target, before checking whether a wall/obstacle blocked the direct approach. The final return used the same distance-only test. This allowed close targets on the opposite side of a wall or obstacle to be reported as reached without traversing a route. Pond target points also sat exactly on the water ellipse, inside the pathfinder's 1.08 blocked-water margin.
+
+Fix: both early and final arrival checks now require distance <30px AND a clear `lineClear()` segment to the target. Pond approach points are placed at normalized ellipse distance 1.12, outside the blocked-water margin, while remaining within the existing 1.35 shoreline drinking band.
+
+Verification: extracted actual `walkTo()` and `targetPoint()` implementations in a deterministic V8 harness. Actor 20px from target with a vertical wall between them: first call correctly returns false; with an available detour, actor follows the route and eventually reports arrival — PASS. Same fixture with no route: remains in place and returns false — PASS. Pond target normalized distance 1.12, outside 1.08 blocked margin — PASS. Both embedded JS blocks compile. These are source-level integration fixtures; varied live browser obstacle layouts and Muse verification remain pending.
+
+## BUILD #0600 — restore empty tree arrays from saves
+
+Parent code commit: c979708914db71b9cfadf13c3fd6e5fc1455e2c5
+
+Defect: save data persisted the complete tree array, but `loadGame()` restored it only when `s.trees.length` was nonzero. If the player/world had depleted every tree and saved an empty array, reload left the newly generated starting-world trees in place. The world silently regrew its entire tree population on reload, violating resource depletion and save/reload consistency.
+
+Fix: restore whenever `s.trees` is an array, including an intentionally empty array. Legacy saves with no `trees` field continue to retain generated defaults.
+
+Verification: restore-guard fixture confirms empty saved array restores to zero trees; non-empty saved array restores exactly; legacy missing field retains generated defaults. Re-ran movement wall fixtures and pond approach fixture from #0599 against the updated source. Both embedded JS blocks compile.
+
+Extended survival-kernel regression: executed the actual extracted `drainNeeds()` over 1, 7, 30 and 365 in-game days, two identical runs per duration, with a physical shoreline arrival stub and carried food. All 8 runs remained alive at HP 10; state outputs were identical for each same-duration pair. Water stayed positive and food stayed at 6 in the sampled final states. This is the extracted needs/LOD kernel with `npcTick()` stubbed, not a full world simulation: it does not validate movement/brain/social/family/settlement/environment behaviour over a year. Full browser long-run and save/load round-trip remain pending. No economy/features added.
