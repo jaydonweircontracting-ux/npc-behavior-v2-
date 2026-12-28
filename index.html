@@ -591,7 +591,8 @@ function reconcileHutDeath(deceased){
   h.familyAccessIds=[...new Set([...(Array.isArray(h.familyAccessIds)?h.familyAccessIds:[]),
    deceased.id,deceased.partnerId,...(deceased.childIds||[]),...(deceased.parentIds||[])].filter(Boolean))];
   const adults=people.filter(p=>p&&p!==deceased&&!p.dead&&p.age>=18);
-  const partner=adults.find(p=>p.id===deceased.partnerId);
+  const partnerId=deceased.partnerId||deceased.formerPartnerId;
+  const partner=adults.find(p=>p.id===partnerId);
   const children=adults.filter(p=>(deceased.childIds||[]).includes(p.id))
    .sort((a,b)=>b.age-a.age||String(a.id).localeCompare(String(b.id)));
   const parents=adults.filter(p=>(deceased.parentIds||[]).includes(p.id))
@@ -7816,7 +7817,8 @@ window.__regression=()=>{const t={};
  t.multiGeneration='NOT TESTED';
  t.pass=Object.entries(t).every(([k,v])=>v!==false&&v!=='NOT TESTED')?'PASS':'INCOMPLETE';
  return t};
-window.__npc=()=>({people,convo,convos,totalGameMins,hut,extraHuts,homeHutFor,weather,campfires,beds,stockpile,furnaces,chronicle,pathWear,trees,rocks});addEventListener('resize',resize);
+window.__npc=()=>({people,convo,convos,totalGameMins,hut,extraHuts,homeHutFor,weather,campfires,beds,stockpile,furnaces,chronicle,pathWear,trees,rocks,settlements});
+window.__settlementAudit=()=>({haulTick,tradeTick});addEventListener('resize',resize);
 let fpsFrames=0,fpsAt=performance.now();window.__fps=0;
 function clockLoop(now){updateClock(now);
  fpsFrames++;if(now-fpsAt>1000){window.__fps=fpsFrames;
