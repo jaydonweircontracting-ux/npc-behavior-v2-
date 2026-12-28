@@ -1432,3 +1432,33 @@ Defect: `socialTick()` built a `busy` set from participants in all active conver
 Fix: pass the active participant set to the new-conversation selection call. `socialTickOne(mins,busyActors)` excludes those actors when building the candidate adult list. Existing conversations continue to advance without filtering out their own participants. This preserves the three-conversation concurrency limit while enforcing one active conversation per NPC.
 
 Verification: extracted and executed the actual `socialTick()` scheduler. With A/B already in an active conversation, scheduler passed busy set [A,B] and started the next conversation with C/D — PASS. Extracted and executed actual `socialTickOne()`: (1) busy A/B plus free C/D started C/D with no overlap; (2) busy A/B plus only one free adult started no new conversation; (3) empty busy set retained normal pair creation — PASS. Both embedded JS blocks compile. Muse live verification of visible speech bubbles, action states, relationship changes, interruptions and transcript integrity remains pending. No economy or feature expansion.
+
+
+
+## BUILD #0601 — biome grid alignment and animal terrain-step safety
+
+Parent code commit: 02ea71fa5f055e503157df96fc416025c5eaabcb
+
+Core audit found two gaps in the #0578 terrain collision integration:
+
+1. Biome classification is cached on 32px world tiles, while A* collision cells are 40px. #0578 classified each 40px cell using only its centre. A water or mountain biome tile could therefore occupy part of a path cell without its centre being water/mountain; A* and lineClear could treat that cell as open.
+2. Both animal movement branches capped terrain substeps at 32 while allowing up to 40px per substep. During 30-minute skip quanta, fast animal movement could exceed 32px per substep and skip a narrow 32px water/mountain biome tile. This contradicted the #0578 comment that long skips could not hop across terrain.
+
+Fix (index.html only):
+- Build each 40px path cell by inspecting every 32px biome-tile intersection it overlaps. If any overlap is classified water or mountain, the path cell is blocked. This intentionally keeps A* cell edges conservative and aligned with the biome classification. Rivers remain fordable; sand, forest, hills and grass remain traversable.
+- Both animal movement branches now use substeps no larger than 16px, with no 32-step cap, so a 30-minute movement step cannot jump across a 32px biome tile.
+
+Verification run in a deterministic V8 fixture harness against the revised collision/substep rules:
+- Water tile crossing a 32px/40px grid boundary: blocked — PASS.
+- Mountain tile: blocked — PASS.
+- Forest: traversable — PASS.
+- Sand: traversable — PASS.
+- Hills: traversable — PASS.
+- Grass: traversable — PASS.
+- Long-step rabbit movement (30 game-minutes at 58px/min) across a narrow water tile: stopped before water; 109 substeps, no blocked-biome position — PASS.
+- Long-step animal movement across a narrow mountain tile: stopped before mountain; 109 substeps, no blocked-biome position — PASS.
+- Total: 8/8 deterministic fixtures PASS.
+
+Existing collision regression retained: #0597 reports 12/12 deterministic wall layouts reached their destination with zero blocked-wall movement samples. #0596's 10px lineClear sampling and #0599's clear-approach arrival guard remain unchanged.
+
+Scope and limits: one runtime file changed; no economy or feature work. The new fixtures exercise synthetic biome tiles and the exact tile/grid geometry and movement step rules; they are not a full generated-world/browser sweep. The 12-layout #0597 evidence covers obstacle walls, not every real biome coastline or mountain boundary. Live browser/mobile verification, multiple real seeds, animal long-skip performance, and Muse's independent acceptance remain pending. REA evidence ev_fc52e8dc was supplied by Muse and is treated as completed; it was not rerun.
