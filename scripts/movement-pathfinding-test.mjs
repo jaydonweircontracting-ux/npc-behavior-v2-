@@ -11,7 +11,7 @@ function extract(name, nextName) {
   return source.slice(start, end);
 }
 const nearestSource = extract('nearestFreeCell', 'findPath');
-const CELL = 40, GW = 80, GH = 80;
+const CELL = 32, GW = 100, GH = 100;
 function run(blockedAt) {
   return new Function('blockedAt','CELL','GW','GH',
     nearestSource + '\nreturn nearestFreeCell;')(blockedAt,CELL,GW,GH);
@@ -28,7 +28,7 @@ checks++;
 
 // The search must still recover the nearest walkable neighbour when one
 // exists inside the established 11-cell search radius.
-const nearby = run((x,y) => !(x === 100 && y === 60));
+const nearby = run((x,y) => !(x === 2*CELL+20 && y === 1*CELL+20));
 const recovered = nearby(1,1);
 if (!recovered || recovered.cx !== 2 || recovered.cy !== 1) {
   throw new Error('Nearby walkable endpoint was not recovered: ' + JSON.stringify(recovered));
@@ -90,12 +90,12 @@ checks++;
 let shorelineNearestCalls=[];
 const shorelineNearest=(cx,cy)=>{shorelineNearestCalls.push({cx,cy});return{cx,cy}};
 const shorelineBlocked=(x,y)=>
-  Math.floor(x/CELL)===2&&Math.floor(y/CELL)===2&&!(x===100&&y===100);
+  Math.floor(x/CELL)===Math.floor(100/CELL)&&Math.floor(y/CELL)===Math.floor(100/CELL)&&!(x===100&&y===100);
 const shorelineLine=(x1,y1,x2,y2)=>
   !(x1===100&&y1===100&&x2===700&&y2===100)&&Math.hypot(x2-x1,y2-y1)<=300;
 const shorelinePath=runPath(shorelineNearest,shorelineLine,shorelineBlocked)(100,100,700,100);
 if(!shorelinePath.length)throw new Error('walkable shoreline origin was rejected as blocked');
-if(shorelineNearestCalls.length!==1||shorelineNearestCalls[0].cx!==17||shorelineNearestCalls[0].cy!==2)
+if(shorelineNearestCalls.length!==1||shorelineNearestCalls[0].cx!==Math.floor(700/CELL)||shorelineNearestCalls[0].cy!==Math.floor(100/CELL))
   throw new Error('shoreline start was incorrectly snapped to a neighbouring cell: '+JSON.stringify(shorelineNearestCalls));
 assertClearRoute('shoreline exact origin',{lineClear:shorelineLine},shorelinePath,100,100,700,100);
 checks++;
@@ -116,7 +116,7 @@ function pathFixture(blockedCells) {
     'CELL','GW','GH','let pathWearRev=0;\n'+pathSource+
     '\nreturn {find:findPath,setWearRevision(v){pathWearRev=v},pathCache};')(
       {w:800,h:800},()=>{},()=>'grass',lineClear,nearest,blockedAt,
-      ()=>0,()=>false,new Map(),'fixture',CELL,20,20);
+      ()=>0,()=>false,new Map(),'fixture',CELL,Math.ceil(800/CELL),Math.ceil(800/CELL));
   return {...api,lineClear,blockedAt};
 }
 function assertClearRoute(label,fixture,path,sx,sy,tx,ty) {
@@ -133,7 +133,7 @@ function assertClearRoute(label,fixture,path,sx,sy,tx,ty) {
 
 // A full-height wall with one narrow opening must route through the opening.
 const wall=new Set();
-for(let cy=0;cy<20;cy++)if(cy!==4)wall.add('9,'+cy);
+for(let cy=0;cy<Math.ceil(800/CELL);cy++)if(cy!==4)wall.add('9,'+cy);
 const corridor=pathFixture(wall);
 const corridorPath=corridor.find(100,420,700,420);
 assertClearRoute('narrow corridor',corridor,corridorPath,100,420,700,420);
@@ -178,16 +178,16 @@ for(let cx=8;cx<=11;cx++){
 }
 for(const cy of [9,10]){hutCells.add('8,'+cy);hutCells.add('11,'+cy)}
 const hutFixture=pathFixture(hutCells);
-const hutPath=hutFixture.find(380,580,380,380);
+const hutPath=hutFixture.find(9.5*CELL,14.5*CELL,9.5*CELL,9.5*CELL);
 if(!hutPath.length)throw new Error('hut doorway: interior target was not reachable');
-let hx=380,hy=580,passesDoor=false;
+let hx=9.5*CELL,hy=14.5*CELL,passesDoor=false;
 for(const point of hutPath){
   if(!hutFixture.lineClear(hx,hy,point.x,point.y))
     throw new Error('hut doorway: route crossed a wall');
   // The smoothed path may skip the doorway cell as a waypoint. Verify the
   // actual segment crosses the wall's doorway column at its centreline.
-  if((hy-460)*(point.y-460)<=0&&hy!==point.y){
-    const u=(460-hy)/(point.y-hy),crossX=hx+(point.x-hx)*u;
+  if((hy-12*CELL)*(point.y-12*CELL)<=0&&hy!==point.y){
+    const u=(12*CELL-hy)/(point.y-hy),crossX=hx+(point.x-hx)*u;
     if(Math.floor(crossX/CELL)===9)passesDoor=true;
   }
   hx=point.x;hy=point.y;
@@ -199,7 +199,7 @@ checks++;
 // If the destination has no free cell within the bounded search radius,
 // A* must fail closed rather than return a path into the blocked region.
 const sealed=new Set();
-for(let cy=0;cy<20;cy++)for(let cx=0;cx<20;cx++)
+for(let cy=0;cy<Math.ceil(800/CELL);cy++)for(let cx=0;cx<Math.ceil(800/CELL);cx++)
   if(!(cx===2&&cy===10))sealed.add(cx+','+cy);
 const sealedFixture=pathFixture(sealed);
 if(sealedFixture.find(100,420,700,420).length!==0)
