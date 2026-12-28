@@ -1345,3 +1345,14 @@ Defect: `loadGame()` restored saved RNG stream positions only after `ensureSocia
 Fix: extracted a validated `restoreRngStates(saved)` helper and invoke it immediately after assigning the saved people array, before any `ensureSocial()`/legacy migration calls. It clears stale stream state, restores finite bounded values, and safely defaults old saves with no RNG data to an empty stream map.
 
 Verification: both embedded JavaScript blocks compile. Extracted helper fixtures confirm exact restore, clearing on legacy saves, and rejection of non-finite/overlong entries. Source audit confirms RNG restoration precedes `ensureSocial`. Full browser save/reload state-hash equivalence remains pending. No economy changes.
+
+
+## BUILD #0594 — make rain puddle visuals deterministic
+
+Parent HEAD: 5ce4f07a3e8bc4a67b9f164b5989727cbeb50a52
+
+Defect: `draw()` created 45 rain puddles with `Math.random()` the first time wet weather was rendered. This made the ground layout depend on when/how often the render loop first ran, produced different screenshots for the same seeded world, and left a non-seeded random source inside the rendering path. Puddles are presentation-only and must not consume simulation RNG.
+
+Fix: derive each puddle's x/y/radius from the existing stateless world-seed hash `hash2(index, channel, seed)`. The same world seed now produces the same puddle layout regardless of render cadence; no simulation RNG stream is consumed and no save schema change is required.
+
+Verification: both embedded JavaScript blocks compile. A deterministic fixture generates all 45 puddles twice and confirms byte-identical layouts, in-world bounds, radius bounds and 45 distinct positions. Static audit confirms the only remaining `Math.random()` call is the explicit random-seed UI button. Browser visual/Muse verification pending. No economy or feature expansion.

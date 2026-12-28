@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0593</div>
+<div id="buildNumber">BUILD #0594</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0593 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0594 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -2230,8 +2230,8 @@ function draw(){
     ctx.beginPath();ctx.arc(f0.x-48+(i%4)*8,f0.y+16+Math.floor(i/4)*8,3.5,0,7);ctx.fill()}}}
  if((weather.wet||0)>1){
   if(!puddles.length)for(let i=0;i<45;i++)
-   puddles.push({x:Math.random()*WORLD.w,y:Math.random()*WORLD.h,
-    rx:18+Math.random()*46,ry:5+Math.random()*10});
+   puddles.push({x:hash2(i,17,seed)*WORLD.w,y:hash2(i,29,seed)*WORLD.h,
+    rx:18+hash2(i,41,seed)*46,ry:5+hash2(i,53,seed)*10});
   ctx.fillStyle='rgba(90,130,170,0.5)';
   for(const pd of puddles){ctx.beginPath();
    ctx.ellipse(pd.x,pd.y,pd.rx,pd.ry,0,0,7);ctx.fill()}}
@@ -5879,7 +5879,7 @@ document.getElementById('savesClose').addEventListener('click',()=>
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
-// ===== central death lifecycle (BUILD #0593) =====
+// ===== central death lifecycle (BUILD #0594) =====
 // One transition owns death: validated killPerson -> immutable record ->
 // exactly-one chronicle entry -> exactly-once family notification.
 // Outcomes: 'invalid' (no mutation), 'already_recorded' (first event wins),
@@ -6532,7 +6532,7 @@ function weatherTick(){
 const SAVE_KEY='npc-behavior-v2-save';
 let skipping=false;
 const SAVE_SCHEMA=9; // v9 persists per-system deterministic RNG stream positions
-// Quota-safe save (BUILD #0593): the old order wrote the backup
+// Quota-safe save (BUILD #0594): the old order wrote the backup
 // BEFORE the main save inside one try/catch, so once backup+main
 // exceeded the localStorage quota (~5MB; a year-old world was
 // measured at 2.7MB before pruning) the backup write threw, the
@@ -6759,7 +6759,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=593
+const MY_BUILD=594
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
