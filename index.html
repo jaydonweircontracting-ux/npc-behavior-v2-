@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0679</div>
+<div id="buildNumber">BUILD #0680</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0679 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0680 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3140,27 +3140,47 @@ function obstacleCollision(p){
  waterCollision(p);
  if(!blockedGrid||!obstacleBuckets)refreshObstacleGrid();
  const cx=Math.floor(p.x/CELL),cy=Math.floor(p.y/CELL);
- if(cx<0||cy<0||cx>=GW||cy>=GH)return;
- const candidates=obstacleBuckets[cy*GW+cx]||[];
- for(const entry of candidates){
-  const o=entry.o;
-  if(entry.type==='hut'){
-   const hh=o;
-   if(p.insideHut===hh||(p.inside&&p.insideHut&&p.insideHut.x===hh.x&&p.insideHut.y===hh.y))continue;
-   const dx=(p.x-hh.x)/58,dy=(p.y-(hh.y-10))/42,d=Math.hypot(dx,dy);
-   if(d<1&&d>0){if(Math.abs(p.x-hh.x)<20&&p.y>hh.y+5)continue;
-    p.x=hh.x+dx/d*58;p.y=hh.y-10+dy/d*42}
-  }else if(entry.type==='furnace'){
-   const d=Math.hypot(p.x-o.x,p.y-o.y),r=34;
-   if(d<r&&d>0){p.x=o.x+(p.x-o.x)/d*r;p.y=o.y+(p.y-o.y)/d*r}
-  }else if(entry.type==='tree'){
-   const d=Math.hypot(p.x-o.x,p.y-o.y),r=16*o.s+6;
-   if(d<r&&d>0){p.x=o.x+(p.x-o.x)/d*r;p.y=o.y+(p.y-o.y)/d*r}
-  }else if(entry.type==='rock'){
-   const d=Math.hypot(p.x-o.x,p.y-o.y),r=o.s+6;
-   if(d<r&&d>0){p.x=o.x+(p.x-o.x)/d*r;p.y=o.y+(p.y-o.y)/d*r}
+ let overlap=cx<0||cy<0||cx>=GW||cy>=GH;
+ if(!overlap){
+  // A bucket miss is safe only when the actor is not already touching an
+  // obstacle. Any initial overlap falls back to the original full ordered
+  // scan, preserving collision chains and exact authoritative positions.
+  const candidates=obstacleBuckets[cy*GW+cx]||[];
+  for(const entry of candidates){
+   const o=entry.o;
+   if(entry.type==='hut'){
+    const hh=o;
+    if(p.insideHut===hh||(p.inside&&p.insideHut&&p.insideHut.x===hh.x&&p.insideHut.y===hh.y))continue;
+    const dx=(p.x-hh.x)/58,dy=(p.y-(hh.y-10))/42,d=Math.hypot(dx,dy);
+    if(d<1&&d>0&&!(Math.abs(p.x-hh.x)<20&&p.y>hh.y+5)){overlap=true;break}
+   }else if(entry.type==='furnace'){
+    const d=Math.hypot(p.x-o.x,p.y-o.y);
+    if(d<34&&d>0){overlap=true;break}
+   }else if(entry.type==='tree'){
+    const d=Math.hypot(p.x-o.x,p.y-o.y);
+    if(d<16*o.s+6&&d>0){overlap=true;break}
+   }else if(entry.type==='rock'&&!o.depleted){
+    const d=Math.hypot(p.x-o.x,p.y-o.y);
+    if(d<o.s+6&&d>0){overlap=true;break}
+   }
   }
  }
+ if(!overlap)return;
+ // Exact legacy order is authoritative whenever a collision occurs. This
+ // handles chained pushes that can move the actor beyond the starting bucket.
+ for(const hh of [hut,...extraHuts]){
+  if(!hh||hh.stage<2)continue;
+  if(p.insideHut===hh||(p.inside&&p.insideHut&&p.insideHut.x===hh.x&&p.insideHut.y===hh.y))continue;
+  const dx=(p.x-hh.x)/58,dy=(p.y-(hh.y-10))/42,d=Math.hypot(dx,dy);
+  if(d<1&&d>0){if(Math.abs(p.x-hh.x)<20&&p.y>hh.y+5)continue;
+   p.x=hh.x+dx/d*58;p.y=hh.y-10+dy/d*42}
+ }
+ for(const f of furnaces){const d=Math.hypot(p.x-f.x,p.y-f.y),r=34;
+  if(d<r&&d>0){p.x=f.x+(p.x-f.x)/d*r;p.y=f.y+(p.y-f.y)/d*r}}
+ for(const t of trees){const d=Math.hypot(p.x-t.x,p.y-t.y),r=16*t.s+6;
+  if(d<r&&d>0){p.x=t.x+(p.x-t.x)/d*r;p.y=t.y+(p.y-t.y)/d*r}}
+ for(const r0 of rocks){if(r0.depleted)continue;const d=Math.hypot(p.x-r0.x,p.y-r0.y),r=r0.s+6;
+  if(d<r&&d>0){p.x=r0.x+(p.x-r0.x)/d*r;p.y=r0.y+(p.y-r0.y)/d*r}}
 }
 function atApproach(p,tp,radius){
  return!!p&&!p.dead&&p.hp>0&&!!tp&&Number.isFinite(tp.x)&&Number.isFinite(tp.y)&&
@@ -7788,7 +7808,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=679
+const MY_BUILD=680
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
