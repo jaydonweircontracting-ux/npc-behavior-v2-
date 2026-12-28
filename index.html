@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0647</div>
+<div id="buildNumber">BUILD #0648</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0647 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0648 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -6737,6 +6737,7 @@ function animalTick(mins){
   if(a.hp<=0)continue;
   a.food=a.food??8;a.water=a.water??8;a.age=(a.age||1)+mins/518400;
   a.huntCooldown=Math.max(0,(a.huntCooldown||0)-mins);
+  a.reproCooldown=Math.max(0,(a.reproCooldown||0)-mins);
   a.food-=mins/1440*0.8;a.water-=mins/1440*1;
   if(a.food<=0||a.water<=0)a.hp-=mins/720;
   const near=peopleHash.near(a.x,a.y,300);
@@ -7362,7 +7363,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=647
+const MY_BUILD=648
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
