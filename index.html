@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0558</div>
+<div id="buildNumber">BUILD #0559</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0558 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0559 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -95,7 +95,7 @@ function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp
 function drainNeeds(mins,forceStep){if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;let rem=mins,guard=0;const wasSkipping=skipping;if(mins>=60||forceStep||window.__simMode==='skip'||window.__simMode==='offline')skipping=true;
  while(rem>0&&guard++<300000){const step=Math.min(rem,30);rem-=step;gameMinutes+=step;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}const d0=step/(12*60)*10;
   people.forEach(p=>{if(p.dead)return;const rate=10/(12*60)*(p.age<3?0.15:p.age<13?0.4:1);['food','water'].forEach(k=>{const atZero=p[k]<=0?step:Math.max(0,step-p[k]/rate);p[k]=Math.max(0,p[k]-d0*(p.age<3?0.15:p.age<13?0.4:1));p.hp=Math.max(0,p.hp-atZero/(2*60)*10)});p._lodAcc=(p._lodAcc||0)+step;if(p._lodAcc>=30&&p.hp>0){p._lodAcc=0; // LOD survival: source must be reachable; food depletes a real bush
-   const reach=step*40; // 30-minute LOD window at the established 40px/min travel budget
+   const reach=step*45; // 30-minute LOD window at the established 45px/min walk speed
    // LOD workers can use real nearby world resources without first
    // having inspected them in the full-resolution brain. Knowledge is
    // still needed for deliberate planning; it must not make a fresh
@@ -6502,7 +6502,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=558;
+const MY_BUILD=559;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
