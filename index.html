@@ -2637,7 +2637,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
   if(d>0&&d<26){const push=(26-d)/2;
    a.x-=dx/d*push;a.y-=dy/d*push;
    b.x+=dx/d*push;b.y+=dy/d*push}}if(typeof people!=='undefined')people.forEach(p=>{ensurePerson(p);if(p.hp<=0&&!p.dead)(()=>{const nd=needsDeath(p);return killPerson(p,nd.cause,nd.context)})()});if(typeof people==='undefined'||typeof trees==='undefined')return;
- totalGameMins+=mins;governmentTick();prof('familyTick',()=>familyTick(mins));
+ totalGameMins+=mins;prof('familyTick',()=>familyTick(mins));
  if(!skipping||convo||group||totalGameMins%1440<mins){prof('socialTick',()=>socialTick(mins));prof('groupTick',()=>groupTick(mins))}prof('waterCollision',()=>people.forEach(waterCollision));
  for(const b of bushes)if(!b.berries&&b.regrowAt&&totalGameMins>=b.regrowAt){b.berries=true;b.regrowAt=0}
  for(const p of people){
@@ -4938,7 +4938,7 @@ function familyTick(mins){diseaseTick(mins);
  furnaceTick(mins);
  prof('civTick',()=>civTick(mins));
  if(!skipping||totalGameMins%1440<mins){
-  boardTick(mins);societyTick(mins);knowledgeTick(mins);
+  boardTick(mins);societyTick(mins);governmentTick();knowledgeTick(mins);
   deepTimeTick(mins);affectionTick(mins);clothingTick(mins);
   backpackTick(mins);relationshipTick(mins);bathroomTick(mins)}
  prof('farmTick',()=>farmTick(mins));
