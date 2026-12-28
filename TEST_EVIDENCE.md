@@ -1279,3 +1279,14 @@ Defect: two remaining consumers (`feelingTick()` and the settlement message sele
 Fix: route both consumers through `warmthOf(p)`, keeping one authoritative body-temperature/warmth source.
 
 Verification: both embedded JavaScript blocks compile. Extracted `feelingTick()` fixture confirms a warm NPC in freezing weather recognizes being warm while a cold NPC thinks about freezing; source audit confirms no remaining `p.warmth` gameplay reads outside the compatibility fallback in `warmthOf()`. Live weather/needs/Muse verification pending. No economy changes.
+
+
+## BUILD #0588 — preserve zero happiness in mind state
+
+Parent HEAD: 4006b56768e292dc2013805b65e8db619479053e
+
+Defect: `mindTick()` used `(p.happiness||0.5)`. JavaScript treats a valid happiness score of exactly zero as missing, so the most unhappy NPCs were given a false 0.5 baseline when calculating internal mood. This softened severe unhappiness and distorted later emotional decisions.
+
+Fix: use `Number.isFinite(p.happiness)` to distinguish a real zero from a missing legacy value; only missing/non-finite values receive the neutral 0.5 fallback.
+
+Verification: both embedded JavaScript blocks compile. Extracted `mindTick()` fixtures confirm happiness 0 produces mood 0.3 with zero loneliness, happiness 1 produces mood 1, and missing happiness retains the 0.5 fallback. Live emotional progression and Muse verification pending. No economy changes.
