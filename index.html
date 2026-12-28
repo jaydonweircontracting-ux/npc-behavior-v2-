@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0591</div>
+<div id="buildNumber">BUILD #0592</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0591 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0592 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -213,10 +213,10 @@ let trees=[],rocks=[],bushes=[],mines=[],flowers=[],grass=[],patches=[],campfire
 const MALE=['Thomas','James','John','Peter','David','Michael','Robert','William','Henry','George'];
 const FEMALE=['Eliza','Mary','Anna','Sarah','Emma','Laura','Kate','Nina','Clara','Rosa'];
 const LAST=['Stone','River','Wolf','Oak','Fern','Clay','Hawk','Bear','Elm','Fox','Ash','Brook','Field','Hill','Lake','Marsh','North','Pine','Reed','Vale'];
-function mkPerson(x,y,female){const first=(female?FEMALE:MALE)[Math.floor(Math.random()*10)];
- return{id:Math.random().toString(36).slice(2,9),x,y,color:female?'#ff83b5':'#54a9ff',gender:female?'Female':'Male',
- name:first+' '+LAST[Math.floor(Math.random()*LAST.length)],age:20+Math.floor(Math.random()*21),
- face:female?Math.PI:0,str:1+Math.floor(Math.random()*10),dex:1+Math.floor(Math.random()*10),luck:1+Math.floor(Math.random()*10),int:1+Math.floor(Math.random()*10),combatLevel:1,statPoints:0,hp:10,food:10,water:10,inventory:{},memories:[],discoveries:[],known:{},thought:'',inspectTimer:0,ideas:[],partnerId:null,parentIds:[],childIds:[],pregnantUntil:0,lifespan:72+Math.floor(Math.random()*18)}}
+function mkPerson(x,y,female){const first=(female?FEMALE:MALE)[Math.floor(simRandom('mkPerson')*10)];
+ return{id:simRandom('mkPerson').toString(36).slice(2,9),x,y,color:female?'#ff83b5':'#54a9ff',gender:female?'Female':'Male',
+ name:first+' '+LAST[Math.floor(simRandom('mkPerson')*LAST.length)],age:20+Math.floor(simRandom('mkPerson')*21),
+ face:female?Math.PI:0,str:1+Math.floor(simRandom('mkPerson')*10),dex:1+Math.floor(simRandom('mkPerson')*10),luck:1+Math.floor(simRandom('mkPerson')*10),int:1+Math.floor(simRandom('mkPerson')*10),combatLevel:1,statPoints:0,hp:10,food:10,water:10,inventory:{},memories:[],discoveries:[],known:{},thought:'',inspectTimer:0,ideas:[],partnerId:null,parentIds:[],childIds:[],pregnantUntil:0,lifespan:72+Math.floor(simRandom('mkPerson')*18)}}
 // Six founders begin as one readable campfire group, not six distant spawns.
 let people=[mkPerson(1030,730,false),mkPerson(1060,700,true),
  mkPerson(1110,715,false),mkPerson(1030,810,true),
@@ -381,7 +381,7 @@ function disasterTick(mins){
   return}
  if(simRandom('disaster')<mins/1440*0.02){
   const kind=['Wildfire','Flood','Earthquake','Drought','Blizzard']
-   [Math.floor(Math.random()*5)];
+   [Math.floor(simRandom('disasterTick')*5)];
   disaster={kind,left:1440};
   chronicleEvent(kind+' struck the land!');
   for(const p of people)if(!p.dead){
@@ -404,7 +404,7 @@ function placeName(x,y){
  return placeNames[key]}
 // special traits (WorldBox-style, own code)
 function rollTrait(){
- const r=Math.random();
+ const r=simRandom('rollTrait');
  return r<0.05?'Giant':r<0.10?'Fast':r<0.15?'Tough':
   r<0.20?'Genius':r<0.24?'Lucky':null}
 // Long Run civilization layer: tech ladder, industry, kingdom
@@ -432,7 +432,7 @@ function technologyTick(mins){
 function boardTick(mins){
  for(const p of people){
   if(p.dead||p.age<13)continue;
-  if(Math.random()>mins/1440*0.5)continue;
+  if(simRandom('boardTick')>mins/1440*0.5)continue;
   let msg=null;
   if(p.food<=4)msg='We need more food stored. Berries run out fast.';
   else if(warmthOf(p)<=4)msg='It gets too cold at night. We need better shelter.';
@@ -443,11 +443,11 @@ function boardTick(mins){
    msg='It is lonely here. More people would make this a real home.';
   else if(crops.length<4&&hut&&hut.stage>=3)
    msg='Planting more wheat would feed us through winter.';
-  else if(Math.random()<0.3)
+  else if(simRandom('boardTick')<0.3)
    msg=['A fence would keep wolves out.',
     'Somewhere to store tools would help.',
     'A path to the water would be easier to walk.',
-    'We need a way to carry more at once.'][Math.floor(Math.random()*4)];
+    'We need a way to carry more at once.'][Math.floor(simRandom('boardTick')*4)];
   if(msg&&!board.posts.some(q=>q.msg===msg&&!q.done)){
    board.posts.push({by:p.name,msg,
     when:'Year '+(Math.floor(totalGameMins/(360*1440))+1)+
@@ -464,12 +464,12 @@ function societyTick(mins){
   chronicleEvent(lead.name+' became leader of the settlement');
   lead.memories.push('Became leader and mayor of the settlement')}
  if(adults.length>=10&&simRandom('society')<mins/1440*0.1){
-  const a=adults[Math.floor(Math.random()*adults.length)],b=adults[Math.floor(Math.random()*adults.length)];
+  const a=adults[Math.floor(simRandom('societyTick')*adults.length)],b=adults[Math.floor(simRandom('societyTick')*adults.length)];
   if(a!==b&&(a.inventory['Silver coin']||0)>=3){a.inventory['Silver coin']-=3;if(!a.inventory['Silver coin'])delete a.inventory['Silver coin'];
    b.inventory['Silver coin']=(b.inventory['Silver coin']||0)+3;
    a.memories.push('Shared three silver coins with '+b.name);b.memories.push('Received three silver coins from '+a.name)}}
- if(Math.random()<mins/1440*0.05&&adults.length>=4){
-  const a=adults[Math.floor(Math.random()*adults.length)];
+ if(simRandom('societyTick')<mins/1440*0.05&&adults.length>=4){
+  const a=adults[Math.floor(simRandom('societyTick')*adults.length)];
   a.thought='I wonder what watches over this land.';
   if(!a.memories.some(m=>m.includes('faith')))
    a.memories.push('Began wondering about faith and the unseen')}}
@@ -477,7 +477,7 @@ function societyTick(mins){
 function knowledgeTick(mins){
  const alive=people.filter(p=>!p.dead&&p.age>=6);
  for(const p of alive){
-  if(Math.random()>mins/1440*0.2)continue;
+  if(simRandom('knowledgeTick')>mins/1440*0.2)continue;
   const topics=['grass','bush','tree','rock','flower','pond'];
   const known=topics.filter(t=>p.known&&p.known[t]);
   if(known.length>=5&&!p.memories.some(m=>m.includes('written knowledge'))){
@@ -506,13 +506,13 @@ function drawHexView(){
    ctx.strokeStyle='rgba(0,0,0,0.15)';ctx.stroke()}}
 function deepTimeTick(mins){
  // Specieon-style slow drift: animal traits shift over years
- if(Math.random()<mins/(360*1440)*0.5){
+ if(simRandom('deepTimeTick')<mins/(360*1440)*0.5){
   for(const a of animals)a.speed=Math.max(4,(a.speed||10)*
-   (0.98+Math.random()*0.04));
+   (0.98+simRandom('deepTimeTick')*0.04));
   chronicleEvent('Generations passed; the wild creatures changed a little')}}
 function farmTick(mins){
  for(const c of crops){
-  if(c.soil===undefined)c.soil=0.6+Math.random()*0.4;
+  if(c.soil===undefined)c.soil=0.6+simRandom('farmTick')*0.4;
   if(weather.kind==='Rain')c.soil=Math.min(1,c.soil+mins/1440*0.05);
   else c.soil=Math.max(0.2,c.soil-mins/1440*0.02)}}
 function affectionTick(mins){
@@ -520,7 +520,7 @@ function affectionTick(mins){
   if(p.dead||!p.partnerId)continue;
   const q=personById(p.partnerId);if(!q||q.dead)continue;
   if(!q)continue;
-  if(Math.hypot(p.x-q.x,p.y-q.y)<70&&Math.random()<mins/1440*0.4){
+  if(Math.hypot(p.x-q.x,p.y-q.y)<70&&simRandom('affectionTick')<mins/1440*0.4){
    p.thought='Being close to '+q.name+' feels right.';
    p.mood=Math.min(10,p.mood+0.3);q.mood=Math.min(10,q.mood+0.3);p.hugUntil=totalGameMins+30;q.hugUntil=totalGameMins+30}}}
 
@@ -736,10 +736,10 @@ function industryAct(p,mins){
    return true}}
  // mine more ore while we still lack a metal axe
  const oreTotal=oreKeys.reduce((n,k)=>n+(st[k]||0),0);
- if(((!inv['Bronze axe']&&!inv['Iron axe']&&oreTotal<6)||((inv['Bronze axe']||inv['Iron axe'])&&Math.random()<0.3))&&!carried.length){
+ if(((!inv['Bronze axe']&&!inv['Iron axe']&&oreTotal<6)||((inv['Bronze axe']||inv['Iron axe'])&&simRandom('industryAct')<0.3))&&!carried.length){
   let kind=(st['Copper ore']||0)<=(st['Tin ore']||0)?'copper':'tin';
-  if((inv['Bronze axe']||inv['Iron axe'])&&Math.random()<0.35)
-   kind=Math.random()<0.5?'gold':'silver';
+  if((inv['Bronze axe']||inv['Iron axe'])&&simRandom('industryAct')<0.35)
+   kind=simRandom('industryAct')<0.5?'gold':'silver';
   if((st['Copper ore']||0)>=2&&(st['Tin ore']||0)>=2)
    kind=(st['Iron ore']||0)>=1&&(st.Charcoal||0)+(st.Coal||0)<4?'coal':'iron';
   const tile=nearestOreTile(kind,hut.x/32,hut.y/32);
@@ -811,12 +811,12 @@ function clothingTick(mins){
   if(!p.equipped)p.equipped={};
   if(!p.equipped.feet&&(weather.kind==='Snow'||
    weather.kind==='Snowstorm'||seasonOf(gameDay)==='Winter')&&
-   Math.random()<mins/1440*0.5){
+   simRandom('clothingTick')<mins/1440*0.5){
    p.inventory['Fur shoes']=(p.inventory['Fur shoes']||0)+1;
    p.memories.push('Crafted fur shoes so my feet stay warm');
    p.thought='Fur shoes. No more numb feet in the snow.'}
   if(seasonOf(gameDay)==='Winter'&&!p.equipped.body&&
-   Math.random()<mins/1440*0.3){
+   simRandom('clothingTick')<mins/1440*0.3){
    p.inventory['Fur coat']=(p.inventory['Fur coat']||0)+1;
    p.memories.push('Made a fur coat against the cold');
    p.thought='This fur coat should keep me warm.'}
@@ -1208,7 +1208,7 @@ function backpackTick(mins){
   if(!p.equipped)p.equipped={};
   // craft backpack when often carrying heavy loads
   if(!p.equipped.back&&!(p.inventory.Backpack>0)&&
-   carryWeight(p)>carryCapacity(p)*0.6&&Math.random()<mins/1440*0.4){
+   carryWeight(p)>carryCapacity(p)*0.6&&simRandom('backpackTick')<mins/1440*0.4){
    p.inventory.Backpack=1;
    p.memories.push('Crafted a backpack to carry more');
    p.thought='A backpack. Now I can carry properly.'}
@@ -1264,13 +1264,13 @@ function relationshipTick(mins){
    const r=p.rels&&p.rels[q.name];
    if(!r)continue;
    // fighting: high tension + anger can turn violent, can kill
-   if((r.tension||0)>=8&&Math.random()<mins/1440*0.3){
+   if((r.tension||0)>=8&&simRandom('relationshipTick')<mins/1440*0.3){
     const dmg=(p.inventory['Iron sword']?10:p.inventory['Bronze sword']?8:
      p.inventory['Stone sword']?6:p.inventory['Stone axe']?4:
-     p.inventory['Wood sword']?2.5:1)*(0.5+Math.random());
+     p.inventory['Wood sword']?2.5:1)*(0.5+simRandom('relationshipTick'));
     q.hp=Math.max(0,q.hp-dmg);
-    if(q.hp>0&&dmg>=4&&Math.random()<0.15)
-     acquireCondition(q,Math.random()<0.5?'mobility':'pain','the fight');
+    if(q.hp>0&&dmg>=4&&simRandom('relationshipTick')<0.15)
+     acquireCondition(q,simRandom('relationshipTick')<0.5?'mobility':'pain','the fight');
     p.speech='Stay away from me, '+q.name.split(' ')[0]+'!';
     q.speech='You hit me?!';
     p.memories.push('Fought '+q.name);
@@ -1282,17 +1282,17 @@ function relationshipTick(mins){
     continue}
    // cheating: partnered but attracted, secret affair
    if(p.partnerId&&q.id!==p.partnerId&&!areKin(p,q)&&
-    (r.attraction||0)>=7&&Math.random()<mins/1440*0.05){
+    (r.attraction||0)>=7&&simRandom('relationshipTick')<mins/1440*0.05){
     p.affairId=q.id;
     p.memories.push('Secretly seeing '+q.name);
     const partner=personById(p.partnerId);
     if(partner&&perceive(partner).around.includes(p)&&
-     Math.random()<0.5){
+     simRandom('relationshipTick')<0.5){
      partner.speech='What is going on between you two?!';
      partner.memories.push('Caught '+p.name+' cheating with '+q.name);
      const pr=partner.rels&&partner.rels[p.name];
      if(pr)pr.tension=10;
-     if(Math.random()<0.6){
+     if(simRandom('relationshipTick')<0.6){
       partner.partnerId=null;p.partnerId=null;p.affairId=null;
       partner.memories.push('Left '+p.name+' after the cheating');
       p.memories.push(partner.name+' left me');
@@ -1301,7 +1301,7 @@ function relationshipTick(mins){
   if(p.partnerId){
    const partner=personById(p.partnerId);
    const r=partner&&p.rels&&p.rels[partner.name];
-   if(partner&&r&&(r.tension||0)>=10&&Math.random()<mins/1440*0.2){
+   if(partner&&r&&(r.tension||0)>=10&&simRandom('relationshipTick')<mins/1440*0.2){
     p.partnerId=null;partner.partnerId=null;
     p.memories.push('Split from '+partner.name);
     partner.memories.push('Split from '+p.name);
@@ -2794,23 +2794,23 @@ function choosePastime(p){
  for(const o of opts){o.score*=driveBias(p,o.kind)*scheduleBias(p,o.kind);
   if(p.lastPastime===o.kind)o.score*=0.35}
  let total=0;for(const o of opts)total+=o.score;
- let roll=Math.random()*total,pick=opts[opts.length-1];
+ let roll=simRandom('choosePastime')*total,pick=opts[opts.length-1];
  for(const o of opts){roll-=o.score;if(roll<=0){pick=o;break}}
- const dur=45+Math.random()*75;
+ const dur=45+simRandom('choosePastime')*75;
  const pt={kind:pick.kind,until:totalGameMins+dur,started:totalGameMins,
   targetId:pick.targetId||null,done:false};
  if(pick.kind==='explore'){
-  const ang=Math.random()*Math.PI*2,dist=300+Math.random()*350;
+  const ang=simRandom('choosePastime')*Math.PI*2,dist=300+simRandom('choosePastime')*350;
   const spot=drySpot(Math.max(60,Math.min(WORLD.w-60,p.x+Math.cos(ang)*dist)),
    Math.max(60,Math.min(WORLD.h-60,p.y+Math.sin(ang)*dist)));
   pt.x=spot.x;pt.y=spot.y}
  if(pick.kind==='study'){
   const kinds=['tree','pond','rock','flower','berry bush','grass']
    .filter(k=>p.known[k]);
-  pt.subject=kinds.length?kinds[Math.floor(Math.random()*kinds.length)]:'grass'}
+  pt.subject=kinds.length?kinds[Math.floor(simRandom('choosePastime')*kinds.length)]:'grass'}
  if(pick.kind==='discuss'){
   const topics=pastimeTopics(p);
-  const t=topics[Math.floor(Math.random()*topics.length)];
+  const t=topics[Math.floor(simRandom('choosePastime')*topics.length)];
   pt.topic=t[0];pt.line=t[1]}
  p.pastime=pt;p.lastPastime=pick.kind;
  return pt}
@@ -2834,7 +2834,7 @@ function preoccupy(p,mins){
    p.thought='Talking about '+pt.topic+' with '+target.name+'.';
    satisfyDrive(p,'belonging',1.5);addThought(p,'Good talk with '+target.name.split(' ')[0],1.5,18);fulfilWant(p,'discuss');
    const r=relOf(p,target);r.familiarity=Math.min(20,(r.familiarity||0)+1);
-   if(Math.random()<0.5)p.memories.push(
+   if(simRandom('preoccupy')<0.5)p.memories.push(
     'Talked with '+target.name+' about '+pt.topic)}
   return true}
  if(pt.kind==='help'){
@@ -2883,7 +2883,7 @@ function preoccupy(p,mins){
    p.journal=p.journal||[];
    p.journal.push({day:gameDay,text:'Studied the '+pt.subject+
     '. Noted how it changes with the season.'});
-   if(Math.random()<0.4)p.speech='Interesting. The '+pt.subject+
+   if(simRandom('preoccupy')<0.4)p.speech='Interesting. The '+pt.subject+
     ' is not as simple as it looks.';
    p.thought='Studying the '+pt.subject+' teaches me patience.'}
   return true}
@@ -2894,9 +2894,9 @@ function preoccupy(p,mins){
   if(!pt.done){pt.done=true;
    satisfyDrive(p,'exploration',2);addThought(p,'Saw new ground',1.5,24);fulfilWant(p,'explore');
    p.thought='New ground. I should remember this place.';
-   if(Math.random()<0.6)p.memories.push(
+   if(simRandom('preoccupy')<0.6)p.memories.push(
     'Explored out to ('+Math.round(pt.x)+', '+Math.round(pt.y)+')');
-   if(Math.random()<0.4)p.speech='There is more out here than I thought.'}
+   if(simRandom('preoccupy')<0.4)p.speech='There is more out here than I thought.'}
   return true}
  if(pt.kind==='write'){
   const home=homeHutFor(p);
@@ -2932,7 +2932,7 @@ function preoccupy(p,mins){
     p.inventory.Wood--;if(!p.inventory.Wood)delete p.inventory.Wood;
     const item=hasCondition(p,'mobility')&&!p.inventory['Wooden cane']?
      'Wooden cane':hasCondition(p,'vision')&&!p.inventory['Reading glasses']?
-     'Reading glasses':Math.random()<0.5?'Carved figure':'Wooden spoon';
+     'Reading glasses':simRandom('preoccupy')<0.5?'Carved figure':'Wooden spoon';
     p.inventory[item]=(p.inventory[item]||0)+1;
     satisfyDrive(p,'mastery',1);satisfyDrive(p,'legacy',0.5);addThought(p,'Made something with my hands',1.5,24);fulfilWant(p,'craft');
     gainXp(p,'Crafting',8);
@@ -2968,7 +2968,7 @@ function preoccupy(p,mins){
    fire.until+=240*(skillLevel(p,'Firemaking')>=2?1.5:1);
    p.speech='Added wood to the fire.';
    p.memories.push('Tended the communal fire')}
-  else if(Math.random()<0.4)
+  else if(simRandom('preoccupy')<0.4)
    p.speech='This place is becoming a real home.'}
  return true}
 window.__pastime=p=>p&&p.pastime;
@@ -3120,7 +3120,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
    for(const q of people)if(q!==p&&!q.dead&&q.age>=6&&!q.known['berry bush']&&
     Math.hypot(q.x-p.x,q.y-p.y)<180){
     q.thought='They ate the red berries and felt better. Maybe I can eat them too.';
-    if(Math.random()<0.6)learn(q,'berry bush',{x:p.x,y:p.y})}
+    if(simRandom('npcTick')<0.6)learn(q,'berry bush',{x:p.x,y:p.y})}
    refreshTabs(p);continue}
   // survival: thirst / hunger at 5, lower one first, if they know the source
   const needWater=p.water<=5&&p.known['pond'],needFood=p.food<=5&&p.known['berry bush'];
@@ -3131,7 +3131,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
     for(const q of people)if(q!==p&&!q.dead&&q.age>=6&&!q.known['pond']&&
      Math.hypot(q.x-p.x,q.y-p.y)<180){
      q.thought='They drank from the water and felt better.';
-     if(Math.random()<0.6)learn(q,'pond',{x:pond.x,y:pond.y})}
+     if(simRandom('npcTick')<0.6)learn(q,'pond',{x:pond.x,y:pond.y})}
     refreshTabs(p)}
    continue}
   if(needFood){
@@ -3247,7 +3247,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
       p.thought='The dark is frightening. What if rubbing sticks together makes light?';
       p.fireTimer=(p.fireTimer||0)+mins;
       if(p.fireTimer>=30){p.fireTimer=0;
-       if(Math.random()<0.25+p.int*0.04){
+       if(simRandom('npcTick')<0.25+p.int*0.04){
         p.known.fire=true;p.knownSource=p.knownSource||{};
         p.knownSource.fire='discovered myself';
         p.speech='Fire! I made fire! Look at the light!';
@@ -3283,12 +3283,12 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
    if(p.age>=13&&p.known.tree&&p.known.rock&&!(p.recipes=p.recipes||{}).axe){
     p.action='Experimenting with stone and wood';
     p.thought='A sharp stone tied to a stick could cut better than my hands.';
-    if(Math.random()<0.3+((p.stats&&p.stats.INT)||5)*0.05){p.recipes.axe=true;
+    if(simRandom('npcTick')<0.3+((p.stats&&p.stats.INT)||5)*0.05){p.recipes.axe=true;
      p.speech='A stone axe! Now I can cut wood properly.';
      p.memories.push('Invented the stone axe');
      (p.journal=p.journal||[]).push({day:gameDay,text:'Stone axe: sharp stone + stick. Cuts trees faster.'});
 }
-    else if(Math.random()<0.05)(p.journal=p.journal||[]).push({day:gameDay,text:'Tried tying stone to stick, it fell off.'});
+    else if(simRandom('npcTick')<0.05)(p.journal=p.journal||[]).push({day:gameDay,text:'Tried tying stone to stick, it fell off.'});
     continue}
    if(p.age>=13&&p.recipes&&p.recipes.axe&&!p.inventory['Stone axe']){
     if((p.inventory.Wood||0)>=1&&(p.inventory.Stone||0)>=1){
@@ -3388,7 +3388,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
       p.inventory.Wheat=(p.inventory.Wheat||0)+2;
       p.inventory.Seeds=(p.inventory.Seeds||0)+1;
       p.thought='Wheat harvested. Seeds saved for the next planting.';
-      p.memories.push('Harvested wheat from our field');gainXp(p,'Farming',12);if(skillLevel(p,'Farming')>=2&&Math.random()<0.5)p.inventory.Seeds=(p.inventory.Seeds||0)+1;
+      p.memories.push('Harvested wheat from our field');gainXp(p,'Farming',12);if(skillLevel(p,'Farming')>=2&&simRandom('npcTick')<0.5)p.inventory.Seeds=(p.inventory.Seeds||0)+1;
       if(!chronicle.some(e=>/wheat harvest/i.test(e.text)))
        chronicleEvent('First wheat harvest by '+p.name)}
      continue}
@@ -3397,7 +3397,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
      p.inventory.Bread=(p.inventory.Bread||0)+1;
      p.action='Baking bread from wheat';
      p.speech='Bread! Real food we grew ourselves.';
-     p.memories.push('Baked bread from harvested wheat');gainXp(p,'Cooking',10);if(skillLevel(p,'Cooking')>=2&&Math.random()<0.4)p.inventory.Bread=(p.inventory.Bread||0)+1;
+     p.memories.push('Baked bread from harvested wheat');gainXp(p,'Cooking',10);if(skillLevel(p,'Cooking')>=2&&simRandom('npcTick')<0.4)p.inventory.Bread=(p.inventory.Bread||0)+1;
      if(!chronicle.some(e=>/first bread/i.test(e.text)))
       chronicleEvent('First bread baked by '+p.name);continue}
     if(crops.length<12){
@@ -3423,7 +3423,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
      p.thought='The ground is uncomfortable to sleep on. Would soft grass make it better?';
      p.studyTimer=(p.studyTimer||0)+mins;
      if(p.studyTimer>=40){p.studyTimer=0;
-      if(Math.random()<0.3+p.int*0.05){
+      if(simRandom('npcTick')<0.3+p.int*0.05){
        p.recipes.bed=true;
        p.journal.push('Day '+gameDay+': Experimented with grass and branches. Discovery: small grass bed (2 wood).');
        p.speech='I figured it out. Grass and branches make a bed!';
@@ -3507,14 +3507,14 @@ function homeHutFor(p){ // own family hut first (privacy), then partner's, then 
 // ---------- social system ----------
 const INTERESTS=['nature','food','exploring','building','stories','the weather','animals','making tools'];
 function ensureSocial(p){
- if(!p.traits){const r=()=>1+Math.floor(Math.random()*10);
+ if(!p.traits){const r=()=>1+Math.floor(simRandom('ensureSocial')*10);
   p.traits={sociability:r(),kindness:r(),curiosity:r(),humour:r(),patience:r(),confidence:r(),sensitivity:r()};
   p.background=(p.parentIds&&p.parentIds.length)?
    'I was born here. My parents raised me in this place':
    'I do not remember anything before waking up here';
-  p.interests=[...INTERESTS].sort(()=>Math.random()-.5).slice(0,2);
-  p.opinions={berries:Math.floor(Math.random()*11)-5,pond:Math.floor(Math.random()*11)-5,
-   trees:Math.floor(Math.random()*11)-5,exploring:Math.floor(Math.random()*11)-5};
+  p.interests=[...INTERESTS].sort(()=>simRandom('ensureSocial')-.5).slice(0,2);
+  p.opinions={berries:Math.floor(simRandom('ensureSocial')*11)-5,pond:Math.floor(simRandom('ensureSocial')*11)-5,
+   trees:Math.floor(simRandom('ensureSocial')*11)-5,exploring:Math.floor(simRandom('ensureSocial')*11)-5};
   p.mood=0;p.rels={};p.conversations=[];p.speech=''}
  if(p.background&&/grew up|used to travel|lived outdoors|quieter life|gatherer before/.test(p.background))
   p.background=(p.parentIds&&p.parentIds.length)?
@@ -3695,7 +3695,7 @@ function pickLine(p,rel,options){
  let fresh=options.filter(o=>!recent.has(o)&&!rel.usedLines.includes(o));
  if(!fresh.length)fresh=options.filter(o=>!recent.has(o));
  const pool=fresh.length?fresh:options;
- const line=pool[Math.floor(Math.random()*pool.length)];
+ const line=pool[Math.floor(simRandom('pickLine')*pool.length)];
  rel.usedLines.push(line);if(rel.usedLines.length>40)rel.usedLines.shift();
  rel.recentLines.push({text:line,at:totalGameMins});
  if(rel.recentLines.length>40)rel.recentLines.shift();
@@ -3704,10 +3704,10 @@ const DIALOGUE={open:['Honestly,','You know,','I was just thinking —','Funny t
  subject:['the cold','this place','the trees here','the pond','our hut','the food we found','the weather turning','the work ahead','the others','the quiet at night','the stars','the river','the berries','the fire','our future here','the children growing','the mayor decisions','the trade road','the harvest','the wolves','the old stories','the new houses','the market','the winter coming','the spring thaw','the tools we made','the songs at night','the graves','the wedding talk','the strange dreams'],
  feeling:['it worries me','it gives me hope','I cannot stop thinking about it','it feels strange','it makes me grateful','I want to understand it','it scares me a little','it feels like home already'],
  question:['What do you make of it?','Do you feel the same?','Have you noticed it too?','What would you do?','Does it bother you?','Tell me honestly.']};
-function genLine(p,rel){const o=DIALOGUE.open[Math.floor(Math.random()*8)],
- su=DIALOGUE.subject[Math.floor(Math.random()*30)],
- f=DIALOGUE.feeling[Math.floor(Math.random()*8)],
- q=DIALOGUE.question[Math.floor(Math.random()*6)];
+function genLine(p,rel){const o=DIALOGUE.open[Math.floor(simRandom('genLine')*8)],
+ su=DIALOGUE.subject[Math.floor(simRandom('genLine')*30)],
+ f=DIALOGUE.feeling[Math.floor(simRandom('genLine')*8)],
+ q=DIALOGUE.question[Math.floor(simRandom('genLine')*6)];
  const voice=p.traits&&p.traits.confidence>=6?'direct':
   p.traits&&p.traits.kindness>=6?'warm':'quiet';
  return voice==='direct'?su[0].toUpperCase()+su.slice(1)+'. '+f+'. '+q:
@@ -3970,7 +3970,7 @@ function buildPlan(a,b){
   outcome={friend:2,trust:2,tension:0};
  }else if(ra.conversations%4===0){
   const interest=sharedInterest||a.interests.find(i=>canTalk(a,i))||'nature';topic=interest;
-  say(a,Math.random()<0.5?genLine(a,ra):pickLine(a,ra,['I keep thinking about '+interest+'. It\'s one of my favourite things.',
+  say(a,simRandom('buildPlan')<0.5?genLine(a,ra):pickLine(a,ra,['I keep thinking about '+interest+'. It\'s one of my favourite things.',
    'You know what I enjoy? '+interest[0].toUpperCase()+interest.slice(1)+'.',
    'I was just thinking about '+interest+' again.']));
   if(b.interests.includes(interest)){say(b,'Mine too. We have that in common, '+firstA+'.');
@@ -4124,7 +4124,7 @@ function endConvo(interrupted){
   const rel=relOf(learner,teacher);
   const chance=0.35+(learner.traits.curiosity||5)*0.05+
    (learner.traits.patience||5)*0.02+(rel.trust||0)*0.01;
-  if(Math.random()>chance){
+  if(simRandom('endConvo')>chance){
    learner.memories.push(teacher.name+' tried to teach me about the '+k+
     ' but I did not understand it yet');
    learner.thought='I did not quite follow that. I need to see it myself.';
@@ -4155,7 +4155,7 @@ function startGroup(a,b,act){
  let target,label;
  if(act==='gather'){const n=nearestObj(a,'berry bush');if(!n)return;target=n.tp;label='berry bush'}
  else if(act==='pond'){target=targetPoint(a,{pond:true});label='pond'}
- else if(act==='explore'){target={x:200+Math.random()*1800,y:200+Math.random()*1100};
+ else if(act==='explore'){target={x:200+simRandom('startGroup')*1800,y:200+simRandom('startGroup')*1100};
   if(Math.hypot((target.x-pond.x)/pond.rx,(target.y-pond.y)/pond.ry)<1.3)target.x=pond.x-pond.rx-120;
   label='somewhere new'}
  else{target={x:(pond.x-pond.rx+((a.known['berry bush']&&a.known['berry bush'].x!==undefined)?a.known['berry bush'].x:a.x))/2,
@@ -4186,8 +4186,8 @@ function groupTick(mins){
    act==='pond'?(Math.hypot((a.x-pond.x)/pond.rx,(a.y-pond.y)/pond.ry)<1.4?['We are right here already.','Good spot, this.','Drink up.']:['I can almost hear the water.','We should head back before it gets dark.','The pond is the best find so far.']):
    act==='explore'?['Have you been over this way before?','Let us check it out.','I wonder what we will find.']:
    ['It is nice to just stop for a while.','We picked a good spot.','I feel better already.'];
-  a.speech=sp===a?lines[Math.floor(Math.random()*lines.length)]:'';
-  b.speech=sp===b?lines[Math.floor(Math.random()*lines.length)]:''}
+  a.speech=sp===a?lines[Math.floor(simRandom('groupTick')*lines.length)]:'';
+  b.speech=sp===b?lines[Math.floor(simRandom('groupTick')*lines.length)]:''}
  if(group.phase==='travel'){
   const dLead=Math.hypot(target.x-a.x,target.y-a.y);
   const dFollow=Math.hypot(a.x-b.x,a.y-b.y);
@@ -4241,7 +4241,7 @@ function socialTickOne(mins){
     if(!(relOf(pa,pb).approachFailUntil>totalGameMins)&&
        !(relOf(pb,pa).approachFailUntil>totalGameMins)){
      const unmet=!relOf(pa,pb).met?4:0;
-     const score=pa.traits.sociability+pb.traits.sociability+unmet+Math.random()*6-d/60;
+     const score=pa.traits.sociability+pb.traits.sociability+unmet+simRandom('socialTickOne')*6-d/60;
      pairs.push({a:pa,b:pb,score})}}
   }else{
    prof('socialPairBuild',()=>{
@@ -4250,7 +4250,7 @@ function socialTickOne(mins){
      if(d<220&&!(relOf(adults[i],adults[j]).approachFailUntil>totalGameMins)&&
       !(relOf(adults[j],adults[i]).approachFailUntil>totalGameMins)){
       const unmet=!relOf(adults[i],adults[j]).met?4:0;
-      const score=adults[i].traits.sociability+adults[j].traits.sociability+unmet+Math.random()*6-d/60;
+      const score=adults[i].traits.sociability+adults[j].traits.sociability+unmet+simRandom('socialTickOne')*6-d/60;
       pairs.push({a:adults[i],b:adults[j],score})}}
    })
   }
@@ -4372,7 +4372,7 @@ function internalThought(p){
  if(e.joy>=7)return p.partnerId?'I am glad I am not facing this world alone.':
   'Today feels good. I do not know why, but it does.';
  if(e.anger>=7)return 'I am angry and I do not fully know why.';
- if(b.beliefs.origin&&Math.random()<0.3)
+ if(b.beliefs.origin&&simRandom('internalThought')<0.3)
   return b.beliefs.origin==='created'?'Something must have made this place. I wonder what.':
    b.beliefs.origin==='always'?'Maybe this world has always been here, and so have we.':
    'I still do not know how any of this began.';
@@ -4408,7 +4408,7 @@ function ensureDrives(p){
  b.drives={};
  for(const k in DRIVE_DEFS)
   b.drives[k]={weight:Math.max(1,Math.min(10,w[k])),
-   sat:4+Math.random()*3};
+   sat:4+simRandom('ensureDrives')*3};
  b.driveGoal=null;b.driveUpdated=totalGameMins;
  return b.drives}
 function drivePressure(p,kind){
@@ -4492,13 +4492,13 @@ const CONDITIONS={
  allergy:{label:'Berry allergy',desc:'berries make them unwell; prefers other food'}};
 function rollConditions(p){
  if(p.conditions)return p.conditions;
- const keys=Object.keys(CONDITIONS),roll=Math.random();
+ const keys=Object.keys(CONDITIONS),roll=simRandom('rollConditions');
  p.conditions=[];
  if(roll<0.30){
-  const k=keys[Math.floor(Math.random()*keys.length)];
+  const k=keys[Math.floor(simRandom('rollConditions')*keys.length)];
   p.conditions.push({kind:k,severity:roll<0.08?'moderate':'mild',
    since:'birth'});
-  if(roll<0.05){const k2=keys[Math.floor(Math.random()*keys.length)];
+  if(roll<0.05){const k2=keys[Math.floor(simRandom('rollConditions')*keys.length)];
    if(k2!==k)p.conditions.push({kind:k2,severity:'mild',since:'birth'})}}
  return p.conditions}
 function hasCondition(p,kind){
@@ -4517,7 +4517,7 @@ function acquireCondition(p,kind,cause){
 function ensurePersonality(p){
  ensureSocial(p);rollConditions(p);
  if(!p.traits||p.traits.humour===undefined){
-  const r=()=>1+Math.floor(Math.random()*10);
+  const r=()=>1+Math.floor(simRandom('ensurePersonality')*10);
   p.traits={sociability:r(),kindness:r(),curiosity:r(),humour:r(),
    patience:r(),confidence:r(),sensitivity:r()}}
  if(p.personality)return p.personality;
@@ -4526,7 +4526,7 @@ function ensurePersonality(p){
  for(const a of ARCHETYPES){const sc=a[1](t);if(sc>bs){bs=sc;best=a}}
  const quirks=[];
  while(quirks.length<2){
-  const q=QUIRKS[Math.floor(Math.random()*QUIRKS.length)];
+  const q=QUIRKS[Math.floor(simRandom('ensurePersonality')*QUIRKS.length)];
   if(!quirks.includes(q))quirks.push(q)}
  p.personality={archetype:best[0],quirks};
  return p.personality}
@@ -4550,9 +4550,9 @@ function ensureThoughts(p){
  if(!p.prefs){
   const foods=['berries','bread','meat','wheat'];
   const acts=['discuss','study','explore','write','craft','teach','help','tend','read'];
-  p.prefs={food:foods[Math.floor(Math.random()*foods.length)],
-   activity:acts[Math.floor(Math.random()*acts.length)],
-   weather:['sun','rain','snow','wind'][Math.floor(Math.random()*4)]}}
+  p.prefs={food:foods[Math.floor(simRandom('ensureThoughts')*foods.length)],
+   activity:acts[Math.floor(simRandom('ensureThoughts')*acts.length)],
+   weather:['sun','rain','snow','wind'][Math.floor(simRandom('ensureThoughts')*4)]}}
  if(!b.want)b.want=null;
  if(b.stress===undefined)b.stress=20;
  if(b.focus===undefined)b.focus=100;
@@ -4884,8 +4884,8 @@ function brainTick(p,mins){
  let b=p.brain;
  if(p.age>=60&&(!b||b._condAge!==Math.floor(p.age))){
   b=ensureMind(p);b._condAge=Math.floor(p.age);
-  if(Math.random()<0.06)acquireCondition(p,
-   ['vision','hearing','mobility'][Math.floor(Math.random()*3)],
+  if(simRandom('brainTick')<0.06)acquireCondition(p,
+   ['vision','hearing','mobility'][Math.floor(simRandom('brainTick')*3)],
    'getting older')}
  if(b&&Number.isFinite(b.lastBrain)&&totalGameMins-b.lastBrain<360)return;
  b=ensureMind(p);ensurePersonality(p);
@@ -4957,8 +4957,8 @@ function brainTick(p,mins){
   e[k]=Math.max(0,Math.min(10,e[k]+(Math.min(10,target[k])-e[k])*0.25));
  // existential questions emerge from curiosity, age, loss and darkness
  const wonder=(e.curiosity+(p.age>=50?2:0)+(night?1:0)+(e.sadness>=5?2:0))/4;
- if(Math.random()<wonder/40){
-  const q=QUESTIONS[Math.floor(Math.random()*QUESTIONS.length)];
+ if(simRandom('brainTick')<wonder/40){
+  const q=QUESTIONS[Math.floor(simRandom('brainTick')*QUESTIONS.length)];
   if(!b.questions.includes(q))b.questions.push(q);
   b.questionCount++;
   if(b.questionCount>=3&&!b.beliefs.origin){
@@ -4969,7 +4969,7 @@ function brainTick(p,mins){
      b.beliefs.origin==='always'?'I think this world has always existed.':
      'I honestly do not know.'))}
   if(p.age>=65&&!b.beliefs.death){
-   b.beliefs.death=Math.random()<0.5?'I think something of us carries on.':
+   b.beliefs.death=simRandom('brainTick')<0.5?'I think something of us carries on.':
     'I think death is just the end, and that is why life matters.';
    p.memories.push('I have thought about death. '+b.beliefs.death)}}
  // associations from experience
@@ -4995,8 +4995,8 @@ function ensureMind(p){
  if(!b.self)b.self={enjoys:p.interests[0],fears:'the unknown',trusts:'no one yet',wants:'to understand this place'};
  if(!b.rumours)b.rumours=[];
  if(!b.dreams)b.dreams=[];
- if(!b.hormones){const base=2+Math.random()*7;b.hormones={libido:base,libidoBase:base,oxytocin:3,dopamine:4,
-  stressHormone:3,familyDesire:Math.random()*10}}
+ if(!b.hormones){const base=2+simRandom('ensureMind')*7;b.hormones={libido:base,libidoBase:base,oxytocin:3,dopamine:4,
+  stressHormone:3,familyDesire:simRandom('ensureMind')*10}}
  if(p.sleeping===undefined)p.sleeping=false;
  return b}
 function dream(p){
@@ -5028,7 +5028,7 @@ function bodyTick(p,mins){
   h.oxytocin=Math.max(0,Math.min(10,h.oxytocin+(partnerNear?1.2:-0.3)));
   h.dopamine=Math.max(0,Math.min(10,h.dopamine+(b.emotions.joy>=6?0.9:-0.3)));
   h.stressHormone=Math.max(0,Math.min(10,b.body.stress));
-  h.libido=Math.max(0,Math.min(10,h.libido+((h.libidoBase||5)-h.libido)*0.2+(Math.random()-0.5)*0.4-
+  h.libido=Math.max(0,Math.min(10,h.libido+((h.libidoBase||5)-h.libido)*0.2+(simRandom('bodyTick')-0.5)*0.4-
    (b.body.energy<=3?0.2:0)-(h.stressHormone>=7?0.2:0)))}
  {const hour=(typeof gameMinutes!=='undefined'?gameMinutes:480)/60;
   const dark=hour>=19||hour<6;
@@ -5073,7 +5073,7 @@ function bodyTick(p,mins){
   b.senses.seen.length?b.senses.seen[0]:b.senses.heard.length?b.senses.heard[0]:
   night?'the darkness':'the land around them';
  // being wrong: a noise in the trees, misread through fear
- if(!p.sleeping&&b.rumours.length<3&&Math.random()<0.0006){
+ if(!p.sleeping&&b.rumours.length<3&&simRandom('bodyTick')<0.0006){
   const misread=e.fear>=5||p.traits.sensitivity>=7;
   if(misread){
    const rumour='Something dangerous moves in the trees near '+
@@ -5204,35 +5204,35 @@ function romanceSegment(a,b,ra,rb,lines,firstA,firstB){
  }
  return{romance:true}}
 function birth(mother,father){
- const female=Math.random()<0.5;
+ const female=simRandom('birth')<0.5;
  let child=mkPerson(mother.x+15,mother.y+10,female);
  let guard=0;
  while(people.some(p=>p.name===child.name)&&guard++<20)child=mkPerson(mother.x+15,mother.y+10,female);
  child.name=child.name.split(' ')[0]+' '+father.name.split(' ')[1];
  guard=0;while(people.some(p=>p.name===child.name)&&guard++<20)
-  child.name=(female?FEMALE:MALE)[Math.floor(Math.random()*10)]+' '+father.name.split(' ')[1];
+  child.name=(female?FEMALE:MALE)[Math.floor(simRandom('birth')*10)]+' '+father.name.split(' ')[1];
  child.age=0;child.parentIds=[mother.id,father.id];
  child.food=8;child.water=8;
  ensureSocial(child);ensureSocial(mother);ensureSocial(father);
  for(const k of Object.keys(child.traits))
   child.traits[k]=Math.max(1,Math.min(10,Math.round(
-   (mother.traits[k]+father.traits[k])/2+(Math.random()*4-2))));
+   (mother.traits[k]+father.traits[k])/2+(simRandom('birth')*4-2))));
  child.interests=[mother.interests[0],father.interests[0]];
  // family resemblance: inherit parents' look with variation
  if(mother.look&&father.look){
-  const pick=(...a)=>{a=a.filter(x=>x!=null);return a[Math.floor(Math.random()*a.length)]};
+  const pick=(...a)=>{a=a.filter(x=>x!=null);return a[Math.floor(simRandom('birth')*a.length)]};
   {const M=mother.look||{},F=father.look||{};
    const skins=['#f6d7b8','#f2c9a0','#e8b088','#d99a68','#c98a5e','#b07a4a','#9a6238','#7d4f2c','#6e4526','#54341e'];
    const si=c=>Math.max(0,skins.indexOf(c));
-   const blend=(a,b,d)=>((a??d)+(b??d))/2+(Math.random()*0.1-0.05);
+   const blend=(a,b,d)=>((a??d)+(b??d))/2+(simRandom('birth')*0.1-0.05);
    child.look={v:2,
     skin:skins[Math.round((si(M.skin)+si(F.skin))/2)]||pick(M.skin,F.skin),
-    hair:pick(M.hair,F.hair),hairStyle:Math.floor(Math.random()*8),
-    beard:child.gender==='Male'&&Math.random()<0.45,
-    hat:Math.random()<0.3?pick(M.hat,F.hat,'cap','straw','hood','band'):null,
+    hair:pick(M.hair,F.hair),hairStyle:Math.floor(simRandom('birth')*8),
+    beard:child.gender==='Male'&&simRandom('birth')<0.45,
+    hat:simRandom('birth')<0.3?pick(M.hat,F.hat,'cap','straw','hood','band'):null,
     hatCol:pick(M.hatCol,F.hatCol,'#7a5a36'),
     eyes:pick(M.eyes,F.eyes,'#3a2a1a'),
-    freckles:!!(M.freckles||F.freckles)&&Math.random()<0.6,
+    freckles:!!(M.freckles||F.freckles)&&simRandom('birth')<0.6,
     scar:false,faceW:blend(M.faceW,F.faceW,1),nose:blend(M.nose,F.nose,1),brow:blend(M.brow,F.brow,1),
     shirt:pick(M.shirt,F.shirt),pants:pick(M.pants,F.pants),
     pattern:pick(M.pattern,F.pattern,'plain'),shoes:pick(M.shoes,F.shoes,'#3a2c1c'),
@@ -5259,7 +5259,7 @@ function ensureTraits(p){if(p.traits8)return;
   return Math.floor((x-Math.floor(x))*11)};
  p.traits8={courage:r(1),ambition:r(2),cunning:r(3),charm:r(4),
   cruelty:r(5),genius:r(6),loyalty:r(7),piety:r(8)};
- if(Math.random()<0.001)p.gifted=true}
+ if(simRandom('ensureTraits')<0.001)p.gifted=true}
 function happinessTick(mins){
  // Songs of Syx model: happiness from needs/housing/services vs
  // expectations that ratchet; loyalty separate; immigration gated.
@@ -5282,12 +5282,12 @@ function happinessTick(mins){
  const alive=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  if(n&&window.__avgHappiness>0.55&&huts>=1&&alive<huts*4&&
-  Math.random()<mins/(1440*60)){
+  simRandom('happinessTick')<mins/(1440*60)){
   if(typeof mkPerson==='function'){
-   const np=mkPerson(hut?hut.x-500:600,hut?hut.y+200:900,Math.random()<0.5);
+   const np=mkPerson(hut?hut.x-500:600,hut?hut.y+200:900,simRandom('happinessTick')<0.5);
    let g2=0;while(people.some(p=>p.name===np.name)&&g2++<20)
-    np.name=(np.gender==='Female'?FEMALE:MALE)[Math.floor(Math.random()*10)]+' '+np.name.split(' ')[1];
-   np.age=18+Math.floor(Math.random()*20);
+    np.name=(np.gender==='Female'?FEMALE:MALE)[Math.floor(simRandom('happinessTick')*10)]+' '+np.name.split(' ')[1];
+   np.age=18+Math.floor(simRandom('happinessTick')*20);
    np.memories=['I heard this is a good place to live. I came to join.'];
    people.push(np);
    chronicleEvent(np.name+' immigrated to the settlement')}}}
@@ -5318,7 +5318,7 @@ function lodFamilyTick(mins){
  const singles=people.filter(p=>!p.dead&&p.age>=18&&p.age<=45&&!p.partnerId);
  for(const a of singles){if(a.partnerId)continue;
   const cand=singles.find(b=>b!==a&&!b.partnerId&&b.gender!==a.gender&&!areKin(a,b));
-  if(cand&&Math.random()<mins/(1440*60)*((a.traits8?a.traits8.charm:5)+5)/10){
+  if(cand&&simRandom('lodFamilyTick')<mins/(1440*60)*((a.traits8?a.traits8.charm:5)+5)/10){
    a.partnerId=cand.id;cand.partnerId=a.id;
    const ar=relOf(a,cand),br=relOf(cand,a);
    ar.met=br.met=true;
@@ -5334,10 +5334,10 @@ function settlementTick(mins){
  mins=settlementAcc;settlementAcc=0;
  window.__settlements=settlements;
  const alive=people.filter(p=>!p.dead).length;
- if(totalGameMins>=30*1440&&alive>=12&&settlements.length<3&&Math.random()<mins/(1440*90)){
+ if(totalGameMins>=30*1440&&alive>=12&&settlements.length<3&&simRandom('settlementTick')<mins/(1440*90)){
   const founder=people.find(p=>!p.dead&&p.age>=20&&p.partnerId&&
    p.traits8&&p.traits8.ambition>=6&&!p.settlement);
-  if(founder){const ang=Math.random()*Math.PI*2;
+  if(founder){const ang=simRandom('settlementTick')*Math.PI*2;
    const sx=Math.max(300,Math.min(4100,(hut?hut.x:1100)+Math.cos(ang)*1400));
    const sy=Math.max(300,Math.min(2700,(hut?hut.y:760)+Math.sin(ang)*1000));
    const spot=drySpot(sx,sy);
@@ -5392,13 +5392,13 @@ function jobTick(mins){if(typeof people==='undefined')return;
  let i=0;
  for(const p of alive){if(p===mayor){if(p.job!=='Mayor'){
    p.job='Mayor';p.memories.push('I was chosen Mayor. I assign the jobs.')}continue}
-  if(!p.job||Math.random()<mins/(1440*30)){
+  if(!p.job||simRandom('jobTick')<mins/(1440*30)){
    const job=roles[i++%roles.length];
    if(p.job!==job){p.job=job;
     p.memories.push(mayor.name+' the Mayor assigned me as '+job)}}}}
 function ignoreTick(mins){if(typeof people==='undefined'||mins<30)return;
  for(const p of people){if(p.dead||p.age<13)continue;
-  if(Math.random()<mins/(1440*20)){
+  if(simRandom('ignoreTick')<mins/(1440*20)){
    const near=people.find(q=>q!==p&&!q.dead&&Math.hypot(q.x-p.x,q.y-p.y)<150);
    if(near){p.thought='I do not feel like talking right now.';
     near.thought=p.name.split(' ')[0]+' ignored me. That stings.';
@@ -5408,7 +5408,7 @@ function ignoreTick(mins){if(typeof people==='undefined'||mins<30)return;
     near.memories.push(p.name+' ignored me')}}}}
 function feelingTick(mins){if(typeof people==='undefined')return;
  for(const p of people){if(p.dead||p.age<6)continue;
-  if(Math.random()>mins/240)continue;
+  if(simRandom('feelingTick')>mins/240)continue;
   const near=people.find(q=>q!==p&&!q.dead&&Math.hypot(q.x-p.x,q.y-p.y)<200);
   let th=null;
   if(p.sick)th='I feel awful. I hope this sickness passes.';
@@ -5425,21 +5425,21 @@ function feelingTick(mins){if(typeof people==='undefined')return;
   else if(weather.kind==='Snowstorm')th='This storm is brutal.';
   else if(settlements.length)th='Our settlement is growing. I feel proud.';
   if(th){p.thought=th;
-   if(near&&Math.random()<0.3)p.speech=th}}}
+   if(near&&simRandom('feelingTick')<0.3)p.speech=th}}}
 window.__era=()=>{const y=Math.floor(totalGameMins/(1440*360));
  return y<3?'Stone Age':y<10?'Medieval':y<30?'Castle Age':'Imperial Age'};
 function civTick(mins){if(typeof people==='undefined')return;
  const alive=people.filter(p=>!p.dead).length;
  window.__civLevel=alive>=40?'Kingdom':alive>=20?'Town':
   alive>=10?'Village':'Camp';
- if(alive<6&&settlements.length&&Math.random()<mins/(1440*180)){
+ if(alive<6&&settlements.length&&simRandom('civTick')<mins/(1440*180)){
   const st=settlements[0];
   chronicleEvent('Knowledge was lost as '+st.name+' declined');
   for(const p of people)if(!p.dead)p.memories.push(
    'We have forgotten things our grandparents knew')}}
 function mindTick(mins){if(typeof people==='undefined')return;
  for(const p of people){if(p.dead)continue;
-  if(!p.mind)p.mind={mood:0.5,loneliness:0,curiosity:Math.random(),
+  if(!p.mind)p.mind={mood:0.5,loneliness:0,curiosity:simRandom('mindTick'),
    goal:'survive',belief:'',dream:'',theory:{}};
   const near=people.some(q=>q!==p&&!q.dead&&Math.hypot(q.x-p.x,q.y-p.y)<200);
   p.mind.loneliness=Math.max(0,Math.min(1,
@@ -5450,7 +5450,7 @@ function mindTick(mins){if(typeof people==='undefined')return;
    p.mind.loneliness>0.7?'find company':p.partnerId?'care for family':
    p.job?'work as '+p.job:'explore'}}
 function tradeTick(mins){if(settlements.length<2)return;
- if(Math.random()>mins/(1440*30))return;
+ if(simRandom('tradeTick')>mins/(1440*30))return;
  const[a,b]=settlements;
  const give=(a.storage.Wood||0)>(b.storage.Wood||0)?a:b;
  const get=give===a?b:a;
@@ -5458,11 +5458,11 @@ function tradeTick(mins){if(settlements.length<2)return;
   give.storage.Wood-=10;get.storage.Wood=(get.storage.Wood||0)+10;
   get.storage.Berries-=5;give.storage.Berries=(give.storage.Berries||0)+5;
   chronicleEvent('Trade: '+give.name+' sent wood to '+get.name+' for food')}}
-function experimentTick(mins){if(Math.random()>mins/(1440*2))return;
+function experimentTick(mins){if(simRandom('experimentTick')>mins/(1440*2))return;
  for(const p of people){if(p.dead||p.sleeping)continue;
   const unknowns=['fire','pond','berry','tree','rock','grass','flower'].filter(k=>!p.known[k]);
   if(!unknowns.length)continue;
-  const k=unknowns[Math.floor(Math.random()*unknowns.length)];
+  const k=unknowns[Math.floor(simRandom('experimentTick')*unknowns.length)];
   p.experiments=p.experiments||[];p.experiments.push({k,day:gameDay,result:'tested'});
   if(p.experiments.length>50)p.experiments.shift();
   p.thought='I tested '+k+'. Now I understand it better.';break}}
@@ -5472,18 +5472,18 @@ function diseaseTick(mins){mindTick(mins);tradeTick(mins);experimentTick(mins);h
  if(typeof people==='undefined')return;
  for(const p of people){if(p.dead)continue;
   if(p.sick){p.sick-=mins;
-   if(Math.random()<mins/1440*0.25)p.hp=Math.max(0,p.hp-0.5);
+   if(simRandom('diseaseTick')<mins/1440*0.25)p.hp=Math.max(0,p.hp-0.5);
    p.action='Sick - resting';p.thought='I feel awful. I need rest and water.';
    if(p.sick<=0){p.sick=0;p.immune=true;
     p.memories.push('I survived the sickness');
     chronicleEvent(p.name+' recovered from the sickness')}}
-  else if(!p.immune&&Math.random()<mins/(1440*365)*0.5){
+  else if(!p.immune&&simRandom('diseaseTick')<mins/(1440*365)*0.5){
    p.sick=3*1440;p.memories.push('I have fallen sick');
    chronicleEvent(p.name+' fell sick')}}
  const sick=people.filter(p=>!p.dead&&p.sick);
  for(const p of people){if(p.dead||p.sick||p.immune)continue;
   for(const q of sick)if(Math.hypot(p.x-q.x,p.y-q.y)<70&&
-   Math.random()<mins/1440*0.35){p.sick=3*1440;
+   simRandom('diseaseTick')<mins/1440*0.35){p.sick=3*1440;
    p.memories.push('I caught the sickness from '+q.name);
    chronicleEvent(p.name+' caught the sickness');break}}}
 function familyTick(mins){prof('diseaseTick',()=>diseaseTick(mins));
@@ -5874,7 +5874,7 @@ document.getElementById('savesClose').addEventListener('click',()=>
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
-// ===== central death lifecycle (BUILD #0591) =====
+// ===== central death lifecycle (BUILD #0592) =====
 // One transition owns death: validated killPerson -> immutable record ->
 // exactly-one chronicle entry -> exactly-once family notification.
 // Outcomes: 'invalid' (no mutation), 'already_recorded' (first event wins),
@@ -6231,7 +6231,7 @@ function spawnAnimals(){
  if(animals.length)return;
  const wildPoint=minRadius=>{let x=600,y=400,tries=0;
   const bad=(x,y)=>{const b=biomeAt(x,y);return b==='water'||b==='mountain'};
-  do{x=200+Math.random()*4000;y=200+Math.random()*2600;tries++}
+  do{x=200+simRandom('spawnAnimals')*4000;y=200+simRandom('spawnAnimals')*2600;tries++}
   while((Math.hypot(x-1100,y-770)<minRadius||bad(x,y))&&tries<200);
   if(Math.hypot(x-1100,y-770)<minRadius||bad(x,y)){x=900+tries*3;y=1100}
   return{x,y}};
@@ -6326,7 +6326,7 @@ function animalTick(mins){
  for(const kind of['rabbit','fox','wolf']){
   const list=animals.filter(a=>a.kind===kind);
   if(list.length>=2&&list.length<caps[kind]&&
-   Math.random()<mins/1440*(kind==='rabbit'?0.25:0.08)){
+   simRandom('animalTick')<mins/1440*(kind==='rabbit'?0.25:0.08)){
    const mom=list.find(a=>a.food>5&&a.water>5&&(a.age||1)>=1);
    if(mom){animals.push({kind,x:mom.x+20,y:mom.y+14,
     hp:kind==='wolf'?12:kind==='fox'?5:3,tx:0,ty:0,
@@ -6334,14 +6334,14 @@ function animalTick(mins){
     chronicleEvent('A baby '+kind+' was born')}}}
  // last-resort immigration so species never fully die out
  for(const kind of['rabbit','fox','wolf']){
-  if(!animals.some(a=>a.kind===kind)&&Math.random()<mins/1440*0.2){
-   animals.push({kind,x:100+Math.random()*2000,y:100+Math.random()*1300,
+  if(!animals.some(a=>a.kind===kind)&&simRandom('animalTick')<mins/1440*0.2){
+   animals.push({kind,x:100+simRandom('animalTick')*2000,y:100+simRandom('animalTick')*1300,
     hp:kind==='wolf'?12:kind==='fox'?5:3,tx:0,ty:0,food:8,water:8,age:2});
    chronicleEvent('A wild '+kind+' wandered into the area')}}}
 function wander(a,mins){
  if(!a.tx||Math.hypot(a.tx-a.x,a.ty-a.y)<30){
-  a.tx=Math.max(60,Math.min(WORLD.w-60,a.x+(Math.random()*500-250)));
-  a.ty=Math.max(60,Math.min(WORLD.h-60,a.y+(Math.random()*400-200)))}
+  a.tx=Math.max(60,Math.min(WORLD.w-60,a.x+(simRandom('wander')*500-250)));
+  a.ty=Math.max(60,Math.min(WORLD.h-60,a.y+(simRandom('wander')*400-200)))}
  const d=Math.hypot(a.tx-a.x,a.ty-a.y)||1;
  const sp=a.kind==='rabbit'?58:a.kind==='fox'?11:9;
  const step=Math.min(d,mins*sp);
@@ -6393,8 +6393,8 @@ function makeBook(p){
  // sometimes a recipe note for a craft they actually know
  p.recipes=p.recipes||{};
  const knownRecipes=Object.keys(p.recipes).filter(k=>p.recipes[k]);
- if(knownRecipes.length&&Math.random()<0.3){
-  const r=knownRecipes[Math.floor(Math.random()*knownRecipes.length)];
+ if(knownRecipes.length&&simRandom('makeBook')<0.3){
+  const r=knownRecipes[Math.floor(simRandom('makeBook')*knownRecipes.length)];
   return{kind:'recipe',recipe:r,pages:12,author:p.name,
    title:'Notes on '+r+' by '+p.name}}
  let best=null,bl=1;
@@ -6527,7 +6527,7 @@ function weatherTick(){
 const SAVE_KEY='npc-behavior-v2-save';
 let skipping=false;
 const SAVE_SCHEMA=9; // v9 persists per-system deterministic RNG stream positions
-// Quota-safe save (BUILD #0591): the old order wrote the backup
+// Quota-safe save (BUILD #0592): the old order wrote the backup
 // BEFORE the main save inside one try/catch, so once backup+main
 // exceeded the localStorage quota (~5MB; a year-old world was
 // measured at 2.7MB before pruning) the backup write threw, the
@@ -6754,7 +6754,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=591
+const MY_BUILD=592
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}

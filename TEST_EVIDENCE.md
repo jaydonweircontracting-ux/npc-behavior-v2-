@@ -1323,3 +1323,14 @@ Defect: seeded `simRandom()` streams were closures (`mulberry32`) whose internal
 Fix: replace opaque closures with explicit per-stream Mulberry32 state, preserving the exact existing algorithm/seed derivation. Save `rngStates`, restore only finite bounded stream values on load, bump save schema to v9, and include sorted RNG positions in `__stateHash`. Old saves without the optional field initialize streams from their world seed.
 
 Verification: both embedded JavaScript blocks compile. Extracted RNG fixture confirms the next 12 draws after restoring a saved stream exactly match uninterrupted execution. Source audit confirms save/load and state hash include stream positions. This repairs the 8 named `simRandom` call sites; the wider simulation still has many direct `Math.random()` call sites and is not yet fully deterministic. Live save/reload/Muse verification pending. No economy changes.
+
+
+## BUILD #0592 — move simulation randomness onto persisted seeded streams
+
+Parent HEAD: c3391dc50610b6cb480e97ee6ce4ecc9e4207f5b
+
+Defect: after #0591, only the eight explicitly named `simRandom` call sites were seeded/persisted; 134 gameplay decisions still used ambient `Math.random()`. NPC creation/birth, relationships, needs/behaviour, social choices, jobs, animals, disease, world events, books and settlement decisions could therefore diverge for the same seed and save history.
+
+Fix: moved all 134 non-rendering random decisions to named, per-function `simRandom('<function>')` streams. #0591 already persists those stream states across save/load and includes them in the state fingerprint. Left four `Math.random()` calls in `drawConstructionPile` (presentation-only) and one in the explicit random-seed UI button; none consume simulation RNG.
+
+Verification: both embedded JavaScript blocks compile. Static audit confirms 134 simulation random calls now use persisted named streams; the only remaining ambient random calls are four visual calls and the random-seed UI button. Full seed/replay, save/reload state-hash equivalence, long-run multi-seed population and Muse/browser tests still required. No economy features added.
