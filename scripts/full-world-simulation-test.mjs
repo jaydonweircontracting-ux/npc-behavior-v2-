@@ -49,13 +49,17 @@ const telemetry = `
  // Prevent the ordinary wall-clock loop from adding real time while a
  // deterministic test is running. Rendering continues normally.
  updateClock=()=>{};
- const clone=x=>JSON.parse(JSON.stringify(x));\n const founderIds=people.map(p=>p.id);
+ const clone=x=>JSON.parse(JSON.stringify(x));
+ const founderIds=people.map(p=>p.id);
  const sample=day=>{
   const alive=people.filter(p=>!p.dead);
   const row={day};
   for(const kind of ['rabbit','fox','wolf','horse'])
    row[kind]=animals.filter(a=>a.kind===kind&&a.hp>0).length;
-  row.humansAlive=alive.length;row.humansDead=people.length-alive.length;\n  row.foundersAlive=founderIds.filter(id=>people.some(p=>p.id===id&&!p.dead)).length;\n  row.foundersDead=founderIds.length-row.foundersAlive;
+  row.humansAlive=alive.length;row.humansDead=people.length-alive.length;
+  row.foundersAlive=founderIds.filter(id=>people.some(p=>p.id===id&&!p.dead)).length;
+  row.foundersDead=founderIds.length-row.foundersAlive;
+  row.agents=people.map(p=>({name:p.name,dead:!!p.dead,food:p.food,water:p.water,hp:p.hp,\n   energy:p.brain?.body?.energy,warmth:p.brain?.body?.warmth,action:p.action}));
   for(const key of ['food','water','hp'])
    row['avg'+key]=alive.length?alive.reduce((n,p)=>n+(p[key]||0),0)/alive.length:0;
   for(const key of ['energy','warmth'])
@@ -69,8 +73,7 @@ const telemetry = `
   const simPeople=clone(people);
   // Rendering updates animation/label timestamps on NPC objects. Those are
   // presentation-only and must not make simulation equivalence frame-rate dependent.
-  for(const p of simPeople)for(const key of['_shownAction','_actionAt','_shownMono','_monoAt',
-   '_shownSpeech','_speechAt','_px','_py'])delete p[key];
+  for(const p of simPeople)for(const key of['_shownAction','_actionAt','_shownMono','_monoAt','_shownSpeech','_speechAt','_px','_py','speechUntil'])delete p[key];
   return {
   clock:{gameMinutes,gameDay,totalGameMins,simRemainder},
   people:simPeople,animals:clone(animals),trees:clone(trees),rocks:clone(rocks),
@@ -80,7 +83,10 @@ const telemetry = `
   furnaces:clone(furnaces),minedOre:clone(minedOre),board:clone(board),
   governmentTreasury,chronicle:clone(chronicle),pathWear:clone(pathWear),
   eventQueue:clone(eventQueue),executedEvents:[...executedEvents],
-  rngStates:clone(rngStates),skipping,\n  activeConversation:convo?{a:convo.a?.id,b:convo.b?.id,idx:convo.idx,timer:convo.timer}:null,\n  conversations:convos.map(c=>({a:c.a?.id,b:c.b?.id,idx:c.idx,timer:c.timer})),\n  group:group?{a:group.a?.id,b:group.b?.id,act:group.act}:null
+  rngStates:clone(rngStates),skipping,
+  activeConversation:convo?{a:convo.a?.id,b:convo.b?.id,idx:convo.idx,timer:convo.timer}:null,
+  conversations:convos.map(c=>({a:c.a?.id,b:c.b?.id,idx:c.idx,timer:c.timer})),
+  group:group?{a:group.a?.id,b:group.b?.id,act:group.act}:null
   };
  };
  const hash=x=>{const s=JSON.stringify(x);let h=2166136261;
@@ -135,7 +141,7 @@ const telemetry = `
   const wallMs=performance.now()-start,state=snapshot(),alive=people.filter(p=>!p.dead);
   return {days,mode,chunk,viaUi,wallMs,daily,deaths,stateHash:hash(state),
    stateSize:JSON.stringify(state).length,
-   end:{clock:state.clock,humans:{alive:alive.length,dead:people.length-alive.length,
+   end:{clock:state.clock,founders:{total:founderIds.length,alive:founderIds.filter(id=>people.some(p=>p.id===id&&!p.dead)).length,\n    dead:founderIds.filter(id=>people.some(p=>p.id===id&&p.dead)).length,\n    agents:founderIds.map(id=>{const p=people.find(q=>q.id===id);return{name:p?.name,dead:!!p?.dead}})},\n   humans:{alive:alive.length,dead:people.length-alive.length,
     agents:alive.map(p=>({name:p.name,food:+p.food.toFixed(3),water:+p.water.toFixed(3),
      hp:+p.hp.toFixed(3),energy:+(p.brain?.body?.energy||0).toFixed(3),
      warmth:+(p.brain?.body?.warmth||0).toFixed(3),action:p.action}))},
@@ -172,15 +178,14 @@ async function boot(seed,route='/'){
  return {context,page,errors};
 }
 function stats(report,days){
- const rows=report.daily.filter(x=>x.day>=1&&x.day<=days); // day 0 is before first animalTick/spawn
+ const rows=report.daily.filter(x=>x.day>=1&&x.day<=days); // day 0 is before first animalTick/spawn\n const last=rows.at(-1);
  const species={};
  for(const k of ['rabbit','fox','wolf','horse']){
   const vals=rows.map(x=>x[k]),zero=rows.find(x=>x[k]===0);
   species[k]={min:Math.min(...vals),max:Math.max(...vals),end:vals.at(-1),
    extinctionDay:zero?zero.day:null,daily:rows.map(x=>[x.day,x[k]])}
  }
- return {days,species,founders:report.end.founders,
-  needs:report.end.humans.agents.map(p=>({name:p.name,food:p.food,water:p.water,hp:p.hp,energy:p.energy,warmth:p.warmth})),
+ return {days,species,founders:{total:report.end.founders.total,alive:last.foundersAlive,dead:last.foundersDead},\n  humans:{alive:last.humansAlive,dead:last.humansDead},\n  needs:last.agents.filter(p=>!p.dead).map(p=>({name:p.name,food:p.food,water:p.water,hp:p.hp,energy:p.energy,warmth:p.warmth})),
   wallMs:report.wallMs}
 }
 try{
@@ -239,7 +244,7 @@ try{
  console.log('FULL GENERATED-WORLD SIMULATION REPORT');
  console.log(JSON.stringify(reports.map(r=>r.kind==='wildlife-seed-73421'?{
   ...r,fullDaily:r.fullDaily.map(x=>({day:x.day,rabbit:x.rabbit,fox:x.fox,wolf:x.wolf,horse:x.horse,
-   humansAlive:x.humansAlive,humansDead:x.humansDead,avgFood:+x.avgfood.toFixed(3),
+   humansAlive:x.humansAlive,humansDead:x.humansDead,foundersAlive:x.foundersAlive,foundersDead:x.foundersDead,agents:x.agents,avgFood:+x.avgfood.toFixed(3),
    avgWater:+x.avgwater.toFixed(3),avgHP:+x.avghp.toFixed(3),avgEnergy:+x.avgenergy.toFixed(3),
    avgWarmth:+x.avgwarmth.toFixed(3),resources:x.resources}))}:r),null,2));
  const caps={rabbit:28,fox:14,wolf:10,horse:12};
