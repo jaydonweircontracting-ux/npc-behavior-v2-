@@ -68,8 +68,8 @@ export function auditRuntime(text) {
   }
 
   const header = text.match(/id="buildNumber">BUILD #(\d+)/);
-  const menu = text.match(/class="sub">BUILD #(\d+)\\s*·\\s*A living world/);
-  const runtime = text.match(/const MY_BUILD\\s*=\\s*(\\d+)/);
+  const menu = text.match(/class="sub">BUILD #(\d+)\s*·\s*A living world/);
+  const runtime = text.match(/const MY_BUILD\s*=\s*(\d+)/);
   if (!header) add('missing build-number header');
   if (!menu) add('missing build-number menu subtitle');
   if (!runtime) add('missing MY_BUILD runtime constant');
