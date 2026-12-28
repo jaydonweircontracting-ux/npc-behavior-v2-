@@ -41,7 +41,7 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0628</div>
+<div id="buildNumber">BUILD #0629</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
 <div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0628 · A living world</div>
 <button id="menuContinue">Enter World</button>
@@ -3733,6 +3733,11 @@ function homeHutFor(p){ // own family hut first (privacy), then partner's, then 
 // ---------- social system ----------
 const INTERESTS=['nature','food','exploring','building','stories','the weather','animals','making tools'];
 function ensureSocial(p){
+ // Older saves may have relationship records before traits were introduced.
+ // Preserve those records while filling the missing social profile.
+ if(!p.rels||typeof p.rels!=='object'||Array.isArray(p.rels))
+  p.rels=p.relationships&&typeof p.relationships==='object'&&!Array.isArray(p.relationships)?
+   p.relationships:{};
  if(!p.traits){const r=()=>1+Math.floor(simRandom('ensureSocial')*10);
   p.traits={sociability:r(),kindness:r(),curiosity:r(),humour:r(),patience:r(),confidence:r(),sensitivity:r()};
   p.background=(p.parentIds&&p.parentIds.length)?
@@ -3741,7 +3746,8 @@ function ensureSocial(p){
   p.interests=[...INTERESTS].sort(()=>simRandom('ensureSocial')-.5).slice(0,2);
   p.opinions={berries:Math.floor(simRandom('ensureSocial')*11)-5,pond:Math.floor(simRandom('ensureSocial')*11)-5,
    trees:Math.floor(simRandom('ensureSocial')*11)-5,exploring:Math.floor(simRandom('ensureSocial')*11)-5};
-  p.mood=0;p.rels={};p.conversations=[];p.speech=''}
+  p.mood=0;p.conversations=[];p.speech=''}
+ p.relationships=p.rels;
  if(p.background&&/grew up|used to travel|lived outdoors|quieter life|gatherer before/.test(p.background))
   p.background=(p.parentIds&&p.parentIds.length)?
    'I was born here. My parents raised me in this place':
@@ -7190,7 +7196,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=628
+const MY_BUILD=629
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
