@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/save-load-continuity-audit.yml'
       - 'scripts/save-load-world-continuity-test.mjs'
+      - 'index.html'
 
 permissions:
   contents: read
