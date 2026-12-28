@@ -268,7 +268,10 @@ const server=createServer((req,res)=>{
  const html=req.url==='/baseline'?baselineHtml:currentHtml;
  res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(instrument(html));
 });
-await new Promise(resolve=>server.listen(4173,'127.0.0.1',resolve));
+await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve)});
+const serverAddress=server.address();
+if(!serverAddress||typeof serverAddress==='string')throw new Error('Full-world audit server failed to bind an ephemeral port');
+const baseUrl='http://127.0.0.1:'+serverAddress.port;
 let browser;
 const reports=[];const persistReports=()=>writeFileSync(reportPath,JSON.stringify({criterion,reports},null,2));const originalPush=reports.push.bind(reports);reports.push=(...items)=>{const n=originalPush(...items);persistReports();return n;};
 async function boot(seed,route='/'){
@@ -276,7 +279,7 @@ async function boot(seed,route='/'){
  await context.addInitScript(seed=>{localStorage.clear();localStorage.setItem('npcWorldSeed',String(seed))},seed);
  const page=await context.newPage();page.setDefaultTimeout(30*60*1000);
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('console',msg=>{const t=msg.text();if(t.startsWith('[FULLWORLD_PROGRESS]'))process.stdout.write(t+'\n');});
- await page.goto('http://127.0.0.1:4173'+route,{waitUntil:'load',timeout:60000});
+ await page.goto(''+baseUrl+route,{waitUntil:'load',timeout:60000});
  await page.waitForFunction(()=>typeof window.__runWorld==='function',null,{timeout:30000});
  // drainNeeds intentionally pauses while the opening menu is active. Enter
  // the world before running real-time, accelerated, offline or UI skip modes.
@@ -427,6 +430,8 @@ if(selected('broadphase-90d')){
  if(perf)checks.push({criterion:'broadphase-90d',pass:perf.identicalState,beforeMs:reports.find(r=>r.kind==='performance-before-broadphase-90d')?.wallMs,afterMs:perf.wallMs,speedup:perf.speedup,hash:perf.hash,diffPaths:perf.diffPaths,collisionProbe:perf.collisionProbe});
  persistReports();console.log('FULL WORLD CRITERION SUMMARY '+JSON.stringify(checks));if(checks.some(x=>!x.pass))process.exitCode=1;
 }finally{
- if(browser)await browser.close();
- await new Promise(resolve=>server.close(resolve));
+ try{if(browser)await browser.close()}finally{
+  server.closeAllConnections?.();server.closeIdleConnections?.();
+  if(server.listening)await new Promise(resolve=>server.close(resolve));
+ }
 }
