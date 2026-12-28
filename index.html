@@ -34,9 +34,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0524</div>
+<div id="buildNumber">BUILD #0525</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0524</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0525</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -629,7 +629,7 @@ function industryAct(p,mins){
    return true}}
  // mine more ore while we still lack a metal axe
  const oreTotal=oreKeys.reduce((n,k)=>n+(st[k]||0),0);
- if(!inv['Bronze axe']&&!inv['Iron axe']&&oreTotal<6&&!carried.length){
+ if(((!inv['Bronze axe']&&!inv['Iron axe']&&oreTotal<6)||((inv['Bronze axe']||inv['Iron axe'])&&Math.random()<0.3))&&!carried.length){
   let kind=(st['Copper ore']||0)<=(st['Tin ore']||0)?'copper':'tin';
   if((inv['Bronze axe']||inv['Iron axe'])&&Math.random()<0.35)
    kind=Math.random()<0.5?'gold':'silver';
@@ -809,8 +809,20 @@ function wealth(p){const i=p.inventory||{};
  return (i['Gold chunk']||0)*25+(i['Silver chunk']||0)*10+
   (i['Gold coin']||0)*3+(i['Silver coin']||0)+(p.gold||0)}
 function pay(buyer,seller,amount){
- // pay in coins first, then silver/gold chunks; change in silver coins if minted
- const bi=buyer.inventory,si=seller.inventory;let left=amount;
+ const bi=buyer.inventory,si=seller.inventory;
+ // atomic: validate full payment+change possible before mutating
+ {const sim={...bi},ssim={...si};let l=amount;
+  const g=(item,val)=>{while(l>=val&&(sim[item]||0)>0){sim[item]--;ssim[item]=(ssim[item]||0)+1;l-=val}};
+  g('Silver coin',1);g('Gold coin',3);g('Silver chunk',10);g('Gold chunk',25);
+  if(l>0){const over=(sim['Silver chunk']||0)>0?['Silver chunk',10]:
+    (sim['Gold chunk']||0)>0?['Gold chunk',25]:null;
+   if(!over)return false;
+   sim[over[0]]--;ssim[over[0]]=(ssim[over[0]]||0)+1;l-=over[1];
+   let ch=-l;
+   while(ch>=1&&(ssim['Silver coin']||0)>0){ssim['Silver coin']--;sim['Silver coin']=(sim['Silver coin']||0)+1;ch--}
+   /* overpay accepted as agreed chunk price when no change exists */}
+  if(l>0)return false}
+ let left=amount;
  const give=(item,val)=>{while(left>=val&&(bi[item]||0)>0){
   bi[item]--;if(!bi[item])delete bi[item];
   si[item]=(si[item]||0)+1;left-=val}};
@@ -843,13 +855,13 @@ function tradeItem(buyer,seller,item){
  buyer.memories.push('Bought '+item+' from '+seller.name+' for '+price);
  seller.memories.push('Sold '+item+' to '+buyer.name+' for '+price);
  return true}
-function coinEra(){return typeof settlements!=='undefined'&&settlements.length>=2}
+function coinEra(){return typeof settlements!=='undefined'&&settlements.length>=2&&tradeLog.length>=3}
 function mintCoins(p){
  if(!coinEra())return false; // coins only once communities communicate
  const i=p.inventory;let made=0;
  while((i['Gold chunk']||0)>0){i['Gold chunk']--;
   if(!i['Gold chunk'])delete i['Gold chunk'];
-  i['Gold coin']=(i['Gold coin']||0)+8;made+=8}
+  i['Gold coin']=(i['Gold coin']||0)+8;i['Silver coin']=(i['Silver coin']||0)+1;made+=9}
  while((i['Silver chunk']||0)>0){i['Silver chunk']--;
   if(!i['Silver chunk'])delete i['Silver chunk'];
   i['Silver coin']=(i['Silver coin']||0)+10;made+=10}
@@ -4809,7 +4821,7 @@ document.getElementById('savesClose').addEventListener('click',()=>
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
-// ===== central death lifecycle (BUILD #0524) =====
+// ===== central death lifecycle (BUILD #0525) =====
 // One transition owns death: validated killPerson -> immutable record ->
 // exactly-one chronicle entry -> exactly-once family notification.
 // Outcomes: 'invalid' (no mutation), 'already_recorded' (first event wins),
@@ -5596,7 +5608,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=524;
+const MY_BUILD=525;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}

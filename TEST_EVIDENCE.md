@@ -403,3 +403,12 @@ neighbour. Coins ONLY in coinEra (2+ settlements communicating):
 mintCoins converts chunks to gold/silver coins, chronicle first
 coins. Headless ECON PASS: silver chunk bought berries, seller
 wealth 10, money known, mint blocked pre-coin-era, 0 errors.
+
+## BUILD #0525 — Economy repair
+
+Parent #0524 0016445. Gold/silver mining reachable (metal-axe
+owners enter mining branch). pay() atomic-validated before
+mutation; overpay chunk accepted as agreed price when seller has
+no change. Mint value conserved (gold chunk -> 8 gold + 1 silver
+coin = 25). coinEra requires 2+ settlements AND trade contact.
+ECON PASS.
