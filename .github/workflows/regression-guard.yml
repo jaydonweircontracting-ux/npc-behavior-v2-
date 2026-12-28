@@ -73,8 +73,7 @@ jobs:
         run: node scripts/save-load-world-continuity-test.mjs
       - name: Seed 42 wildlife and survival — 30 days
         if: always()
-        timeout-minutes: 80
-        run: node scripts/full-world-simulation-test.mjs seed42-30d
+        run: timeout --signal=TERM --kill-after=30s 80m node scripts/full-world-simulation-test.mjs seed42-30d
       - name: Upload seed 42 report
         if: always()
         uses: actions/upload-artifact@v4
@@ -84,8 +83,7 @@ jobs:
           if-no-files-found: warn
       - name: Seed 73421 wildlife and founders — 90 days
         if: always()
-        timeout-minutes: 80
-        run: node scripts/full-world-simulation-test.mjs seed73421-90d
+        run: timeout --signal=TERM --kill-after=30s 80m node scripts/full-world-simulation-test.mjs seed73421-90d
       - name: Upload seed 73421 report
         if: always()
         uses: actions/upload-artifact@v4
@@ -95,8 +93,7 @@ jobs:
           if-no-files-found: warn
       - name: Four-mode authoritative equivalence — 30 days
         if: always()
-        timeout-minutes: 80
-        run: node scripts/full-world-simulation-test.mjs equivalence-30d
+        run: timeout --signal=TERM --kill-after=30s 80m node scripts/full-world-simulation-test.mjs equivalence-30d
       - name: Upload four-mode report
         if: always()
         uses: actions/upload-artifact@v4
@@ -106,8 +103,7 @@ jobs:
           if-no-files-found: warn
       - name: Broadphase performance and state equivalence — 90 days
         if: always()
-        timeout-minutes: 80
-        run: node scripts/full-world-simulation-test.mjs broadphase-90d
+        run: timeout --signal=TERM --kill-after=30s 80m node scripts/full-world-simulation-test.mjs broadphase-90d
       - name: Upload broadphase report
         if: always()
         uses: actions/upload-artifact@v4
