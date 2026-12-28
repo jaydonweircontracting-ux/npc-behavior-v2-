@@ -9,3 +9,5 @@
 ## Performance ████████░░ 80% year skip speed, determinism
 ## UI ██████░░░░ 60% seed, settings, inspector
 ## Testing █████░░░░░ 50% 10yr, multi-seed, save reload
+Overall game vs final vision: 1%
+Polish existing brain/conversation/survival/world before new content unless required.
