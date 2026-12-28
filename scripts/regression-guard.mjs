@@ -100,6 +100,8 @@ const requiredMarkers = [
   'if(!overlap)return;\n // Exact legacy order is authoritative whenever a collision occurs. This',
   // Merchant role must yield to critical hunger, thirst, exhaustion and cold.
   'const merchantNeedsSurvival=p.food<=7||p.water<=6||',
+  // Harvesting must pass the real tree object, not nearestObj's wrapper.
+  'if(fellTree(p,n.t.o)){',
   // Unreachable sleep targets must time out into safe rest instead of permanent travel.
   'p.sleepSpot=spot;p.sleepSpotStartedAt=totalGameMins;',
   'else if(totalGameMins-p.sleepSpotStartedAt>=120){',
@@ -269,6 +271,12 @@ if (process.argv.includes('--self-test')) {
   if (!auditRuntime(sleepRecoveryRegression).some(x => x === 'missing sentinel: ' + sleepRecoveryMarker)) {
     console.error('SELF-TEST FAILED: unreachable sleep recovery removal accepted'); process.exitCode = 1;
   } else console.log('SELF-TEST PASS: unreachable sleep recovery removal rejected');
+
+  const treeHarvestMarker = requiredMarkers.find(marker => marker === 'if(fellTree(p,n.t.o)){');
+  const treeHarvestRegression = source.replace(treeHarvestMarker,'if(fellTree(p,n.t)){');
+  if (!auditRuntime(treeHarvestRegression).some(x => x === 'missing sentinel: ' + treeHarvestMarker)) {
+    console.error('SELF-TEST FAILED: tree wrapper passed to fellTree accepted'); process.exitCode = 1;
+  } else console.log('SELF-TEST PASS: tree wrapper passed to fellTree rejected');
 
   const badIdentity = source.replace(/const MY_BUILD\s*=\s*\d+/, 'const MY_BUILD=0');
   if (!auditRuntime(badIdentity).some(x => x.startsWith('build identity mismatch:'))) {
