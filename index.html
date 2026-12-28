@@ -41,7 +41,7 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0603</div>
+<div id="buildNumber">BUILD #0604</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
 <div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0602 · A living world</div>
 <button id="menuContinue">Enter World</button>
@@ -3821,7 +3821,7 @@ function buildPlan(a,b){
  const ra=relOf(a,b),rb=relOf(b,a),lines=[],firstA=a.name.split(' ')[0],firstB=b.name.split(' ')[0];
  const firstMeeting=!ra.met;
  const say=(who,text)=>lines.push({who,text});
- let topic='getting to know each other',outcome={friend:2,trust:1,tension:0},share=null;
+ let topic='getting to know each other',outcome={friend:2,trust:1,tension:0},share=null,rumour=null;
  if(!ra.met){
   say(a,pickLine(a,ra,['Hi there. I don\'t think we\'ve met — I\'m '+a.name+'.',
    'Hello. I\'m '+firstA+'. I haven\'t seen you around here before.',
@@ -3961,14 +3961,13 @@ function buildPlan(a,b){
   }
   outcome={friend:3,trust:3,tension:0};
  }else if(ensureMind(a).rumours.length&&!ensureMind(b).rumours.includes(ensureMind(a).rumours[0])){
-  topic='a warning';const rumour=ensureMind(a).rumours[0];
-  say(a,'Listen, '+firstB+'. '+rumour+'. I heard it myself.');
+  topic='a warning';const heardRumour=ensureMind(a).rumours[0];
+  say(a,'Listen, '+firstB+'. '+heardRumour+'. I heard it myself.');
   say(b,b.traits.curiosity>=7?'Did you actually see it? Or just hear something?':
    'That is frightening. I will stay away from there.');
   say(a,'I know what I heard. Be careful out there.');
-  ensureMind(b).rumours.push(rumour);
-  associate(b,'the trees',-0.5,1);
-  ensureBrain(b).emotions.fear=Math.min(10,ensureBrain(b).emotions.fear+1.5);
+  // Rumour belief/fear effects are committed only after a completed exchange.
+  rumour={listener:b,text:heardRumour};
   outcome={friend:1,trust:2,tension:0};
  }else if(ra.conversations%5===4){
   topic='figuring things out';
@@ -4092,10 +4091,19 @@ function buildPlan(a,b){
    b.traits.kindness>=6?'Me too, '+firstA+'. See you soon.':'See you, '+firstA+'.');
  }
  const orderedLines=alternateDialogueTurns(lines,a,b);
- return{lines:orderedLines,topic,outcome,share,firstMeeting,recall:!!recall,
+ return{lines:orderedLines,topic,outcome,share,rumour,firstMeeting,recall:!!recall,
   // Record every direction request, including a failed route, so the
   // transcript audit cannot hide a missing landmark explanation.
   directionExchange:!!share}}
+function applyConversationRumour(plan,interrupted){
+ if(interrupted||!plan.rumour)return false;
+ const{listener,text}=plan.rumour,mind=ensureMind(listener);
+ if(!mind.rumours.includes(text))mind.rumours.push(text);
+ associate(listener,'the trees',-0.5,1);
+ const brain=ensureBrain(listener);
+ brain.emotions.fear=Math.min(10,brain.emotions.fear+1.5);
+ return true;
+}
 function endConvo(interrupted){
  if(!convo)return;const{a,b,plan,record}=convo;
  // An interrupted exchange is a clean exit, not a completed social reward.
@@ -4144,6 +4152,7 @@ function endConvo(interrupted){
   recall:!!plan.recall,
   lines:record});
  if(conversationLog.length>500)conversationLog=conversationLog.slice(-500);
+ applyConversationRumour(plan,interrupted);
  if(plan.share&&!plan.share.learner.known[plan.share.k]&&!interrupted){
   const{teacher,learner,k}=plan.share;
   const rel=relOf(learner,teacher);
