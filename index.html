@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0608</div>
+<div id="buildNumber">BUILD #0609</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0608 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0609 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -4044,11 +4044,34 @@ function buildPlan(a,b){
    'What do you think, '+firstB+'?');
   if(Math.abs(oa-ob)<=3){say(b,'I feel the same way. Funny how we agree on that.');
    outcome={friend:2,trust:1,tension:0}}
-  else{say(b,ob>=0?'I disagree — I like them. We see it differently.':
-    'I disagree. They do nothing for me.');
-   say(a,a.traits.patience>=6?'Fair enough. Different eyes, different world.':
-    'Hm. I don\'t see how you can think that.');
-   outcome={friend:0,trust:0,tension:a.traits.patience<=4?2:1}}
+  else{
+   // Disagreement is a two-person interaction: both personalities shape
+   // how the difference is voiced and whether it becomes interpersonal tension.
+   const reply=b.traits.curiosity>=7?
+    'I see it differently. What makes you feel that way? I want to understand.':
+    b.traits.sensitivity>=7?
+    'I know we see this differently. I hope that does not upset you.':
+    b.traits.confidence>=7?
+    'I disagree. I feel strongly about this, even if you do not.':
+    b.traits.patience<=3?
+    'Well, I do not agree. I do not want to argue about it.':
+    'I disagree. We see it differently.';
+   say(b,reply);
+   const response=a.traits.curiosity>=7?
+    'Tell me what led you to that view. I may learn something.':
+    a.traits.sensitivity>=7?
+    'I do not want a difference of opinion to come between us.':
+    a.traits.confidence>=7?
+    'I still stand by what I said, but we can disagree.':
+    a.traits.patience>=6?
+    'Fair enough. Different eyes, different world.':
+    'Hm. I do not see how you can think that.';
+   say(a,response);
+   const tension=Math.max(0,Math.min(3,
+    (a.traits.patience<=4?2:1)+(b.traits.patience<=3?1:0)-
+    (a.traits.curiosity>=7?1:0)-(b.traits.curiosity>=7?1:0)));
+   outcome={friend:0,trust:0,tension};
+  }
  }else if(ra.conversations%4===3){
   topic='plans and ideas';
   say(a,a.ideas.length?'I\'ve been working on an idea: '+a.ideas[a.ideas.length-1].name.toLowerCase()+'.':
