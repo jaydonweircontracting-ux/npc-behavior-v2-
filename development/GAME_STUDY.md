@@ -81,3 +81,20 @@ intelligence-gated survival, drama monolith.
   development spreading along roads. Slices: wear tiers in A*,
   housing-gated growth+pillars, reservation hauling+handcart,
   specialization+trade, government+militia, decline/ruins.
+
+## Research round 2026-12-27 (RCT/AoE/Cossacks/M&B/Kenshi + open source)
+- RCT: guest thoughts-as-inspector, price refusal, reputation->immigration,
+  imperfect navigation. OpenRCT2 GPL-3 study only.
+- AoE: gather-carry-dropsite, market rate decay/recovery, trade profit
+  proportional to distance, era ladder by investment. 0 A.D. GPL-2 best
+  settlement/militia reference; openage/OpenRA GPL-3 study only.
+- Cossacks: upkeep economy (food/ammo/wages), formation-as-agent,
+  capture-not-destroy. No OSS clone; Spring/Recoil GPL-2 reference.
+- M&B Bannerlord: village->town->workshop->caravan chain, prosperity/
+  loyalty/security/food pillars, influence currency.
+- Kenshi: AI packages (weighted time-windowed inheritable goals),
+  world-state flags on leader death, starvation->banditry.
+- Open source: vendor nothing. Adapt GOAP planner pattern (goap-js ISC,
+  crashkonijn Apache-2 reference) and IAUS response curves (Dave Mark).
+  Mistreevous MIT fallback BT. PathFinding.js MIT reference only.
+  Behavior3JS MIT stale reference.

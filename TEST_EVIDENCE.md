@@ -430,3 +430,12 @@ hungry neighbours buy from merchant stock. ECON PASS.
 Parent #0527 a76defa. Desire-path wear now wins in pathfinder:
 trail x0.9, dirt x0.75, cobble x0.55 cost. roadTier/__roadTier.
 REA second run recorded.
+
+## BUILD #0529 — Insane overhaul polish
+
+Parent #0528 32b146c. Merchant surplus-buying branch fixed
+(unreachable). RCT price refusal with thought. GOAP-lite planner
+(own code) __goap. IAUS needCurve in utility scoring. Settlement
+pillars prosperity/food/loyalty/security. Road tier visuals
+trail/dirt/cobble. Research RCT/AoE/Cossacks/M&B/Kenshi + OSS
+inventory in GAME_STUDY. ECON + PASTIME PASS.
