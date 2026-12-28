@@ -2586,3 +2586,34 @@ Limits:
 - Only the separation/collision ordering was changed in runtime. No new gameplay features, economy, pathfinding algorithm, movement speed, or interaction behavior added.
 - The deterministic regression harness uses the actual runtime separation and obstacle-collision functions with controlled obstacle fixtures. It does not replace a full browser-driven generated-world test.
 - Muse/live-world verification remains pending; no Muse acceptance is claimed.
+
+
+## BUILD #0665 — reject blocked path endpoints
+
+### Highest confirmed defect
+- Movement audit revisited `walkTo`, `findPath`, `lineClear`, `nearestFreeCell`, obstacle-grid construction, terrain collision, and separation.
+- Confirmed edge case: `nearestFreeCell()` searched the origin plus an 11-cell radius, but when every candidate remained blocked it returned the original blocked cell as though it were walkable. `findPath()` did not validate the returned start/goal cells before A* expansion.
+- This allowed A* to produce a route whose start or destination was still blocked, instead of reporting no route. That can create an impossible approach and repeated stuck/repath behaviour in a large blocked region or enclosed target.
+- Targeted fix: `nearestFreeCell()` now returns `null` when its bounded search finds no walkable cell; `findPath()` returns `[]` if either endpoint cannot be resolved. No path costs, movement speed, target selection, arrival radius, obstacle geometry, or simulation features changed.
+
+### Regression protection and tests
+- Added two runtime guard sentinels: null on exhausted nearest-cell search and explicit rejection of unresolved path endpoints. Guard now checks 33 behavior sentinels and 299 runtime function declarations.
+- Added `scripts/movement-pathfinding-test.mjs`, which extracts the actual `nearestFreeCell()` implementation and verifies:
+  1. Fully blocked neighbourhood returns null.
+  2. A walkable neighbour within the existing search radius is recovered.
+  3. An already walkable cell is preserved.
+- CI now runs both the existing 3,380-scenario separation/terrain test and the new blocked-endpoint test on pushes and pull requests.
+- Existing overwrite-guard self-tests remain enabled, including negative sentinel/build identity/deletion/function-count/evidence-override cases.
+
+### Build and commits
+- Runtime identity: header/menu `BUILD #0665`; `MY_BUILD=665`.
+- Runtime commit: `e61f75f5d92a3436f6a7f91c03cf27c39ddf6459`; runtime blob: `baae614f6d755f1ce225a667d5005624cd4e4291`.
+- Path endpoint test commit: `7032eeb095a79b23ef0d9038439cb9bdfa8c388d`.
+- Guard update commit: `2fef18992a2d0fa7be52bc848a409f2c163351ef`.
+- CI workflow commits: `fcd4c3321ed1cb8c53a3335d5a30aaceccdc3d5b`, `12aa3ace29cb6da6753fcfa75d49c404cc6f7e82`.
+- GitHub Actions verification and Pages deployment are pending this evidence commit; record the final run IDs and conclusions after completion.
+
+### Scope and limitations
+- This closes the blocked-endpoint fallback defect only. It does not claim the entire generated-world movement audit is complete.
+- Separation/collision regression coverage remains the existing controlled-fixture test; path endpoint coverage uses the actual helper with deterministic obstacle predicates. A browser-driven full-world traversal/stuck-duration test has not been run.
+- Muse verification remains pending; do not treat CI as Muse approval.
