@@ -109,6 +109,7 @@ const telemetry = `
   row.resources={wood:stockpile.Wood,berries:stockpile.Berries,wheat:stockpile.Wheat,
    trees:trees.length,rocks:rocks.filter(r=>!r.depleted).length,
    bushes:bushes.filter(b=>!b.depleted).length};
+  row.campfires=clone(campfires);row.hut=clone(hut);row.extraHuts=clone(extraHuts);row.beds=clone(beds);
   return row;
  };
  const snapshot=()=>{
@@ -297,7 +298,7 @@ function stats(report,days){
  return {days,species,founders:{total:report.end.founders.total,alive:last.foundersAlive,dead:last.foundersDead},
   humans:{alive:last.humansAlive,dead:last.humansDead},
   needs:last.agents.filter(p=>!p.dead).map(p=>({name:p.name,food:p.food,water:p.water,hp:p.hp,energy:p.energy,warmth:p.warmth})),
-  wallMs:report.wallMs}
+  resources:last.resources,structures:{campfires:last.campfires,hut:last.hut,extraHuts:last.extraHuts,beds:last.beds},wallMs:report.wallMs}
 }
 try{
  browser=await chromium.launch({headless:true,args:['--no-sandbox']});
@@ -421,7 +422,7 @@ if(selected('broadphase-90d')){
  const perf=reports.find(r=>r.kind==='performance-after-broadphase-90d');
  const caps={rabbit:28,fox:14,wolf:10,horse:12};
  if(w73421)checks.push({criterion:'seed73421-90d',pass:Object.entries(w73421.animal90.species).every(([k,v])=>v.min>0&&v.max<=caps[k])&&w73421.animal90.founders.alive===6,founders:w73421.animal90.founders,species:w73421.animal90.species});
- if(w42)checks.push({criterion:'seed42-30d',pass:Object.entries(w42.animal30.species).every(([k,v])=>v.min>0&&v.max<=caps[k])&&w42.animal30.founders.alive===6,founders:w42.animal30.founders,species:w42.animal30.species,needs:w42.animal30.needs});
+ if(w42){const structures=w42.animal30.structures||{};const shelter=!!(structures.hut&&structures.hut.stage>=2)||(structures.extraHuts||[]).some(h=>h&&h.stage>=2);const needsOk=w42.animal30.needs.length===6&&w42.animal30.needs.every(p=>p.warmth>0);const pass=Object.entries(w42.animal30.species).every(([k,v])=>v.min>0&&v.max<=caps[k])&&w42.animal30.founders.alive===6&&w42.animal30.humans.alive===6&&needsOk&&(structures.campfires||[]).length>0&&shelter&&(w42.animal30.resources?.wood||0)>0;checks.push({criterion:'seed42-30d',pass,founders:w42.animal30.founders,humans:w42.animal30.humans,species:w42.animal30.species,needs:w42.animal30.needs,resources:w42.animal30.resources,structures});}
  if(eq)checks.push({criterion:'equivalence-30d',pass:eq.exactFullStateIdentical,modes:eq.modes.map(x=>({mode:x.mode,hash:x.hash,diffPaths:x.diffPaths}))});
  if(perf)checks.push({criterion:'broadphase-90d',pass:perf.identicalState,beforeMs:reports.find(r=>r.kind==='performance-before-broadphase-90d')?.wallMs,afterMs:perf.wallMs,speedup:perf.speedup,hash:perf.hash,diffPaths:perf.diffPaths,collisionProbe:perf.collisionProbe});
  persistReports();console.log('FULL WORLD CRITERION SUMMARY '+JSON.stringify(checks));if(checks.some(x=>!x.pass))process.exitCode=1;
