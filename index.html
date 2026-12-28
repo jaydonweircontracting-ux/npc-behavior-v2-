@@ -27,24 +27,27 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0456</div>
+<div id="buildNumber">BUILD #0458</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0456</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0458</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
 <div id="menuMsg"></div></div>
-<div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-mins="60">+1 hr</button><button data-mins="600">+10 hr</button><button data-mins="1440">+1 Day</button><button data-mins="518400">+1 Year</button><button data-mins="5184000">+10 Years</button><button data-mins="51840000">+100 Years</button><button id="hideSkip">Hide</button><button id="saveBtn">Save</button><button id="menuBtn">Menu</button><button id="historyBtn">History</button></div></div>
+<div id="worldClock"><div class="date" id="gameDate">January 1 · Year 1</div><div class="time" id="gameTime">08:00 · Morning</div><div id="timeSkips"><button data-mins="60">+1 hr</button><button data-mins="600">+10 hr</button><button data-mins="1440">+1 Day</button><button data-mins="518400">+1 Year</button><button data-mins="5184000">+10 Years</button><button data-mins="51840000">+100 Years</button><button id="hideSkip">Hide</button><button id="saveBtn">Save</button><button id="menuBtn">Menu</button><button id="historyBtn">History</button><button id="peopleBtn">People</button></div></div>
 <div id='liveMsg'>checking…</div><div id='boardUi' style='display:none;position:fixed;left:12px;right:12px;top:90px;max-height:70vh;overflow:auto;background:rgba(20,34,24,.96);color:#e8f2e8;border-radius:14px;padding:16px;z-index:50'>
 <button onclick="document.getElementById('boardUi').style.display='none'" style='float:right'>✕</button>
 <b style='font-size:18px'>Town Message Board</b><div id='boardPosts' style='margin-top:10px'></div></div>
 <div id='historyUi' style='display:none;position:fixed;left:12px;right:12px;top:90px;max-height:70dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:rgba(20,34,24,.96);color:#e8f2e8;border-radius:14px;padding:16px;z-index:50;font:14px/1.5 system-ui'>
 <button id='historyClose' aria-label='Close history' style='float:right;min-width:44px;min-height:44px;font-size:16px'>✕</button>
 <b style='font-size:18px'>World History</b><div id='historyMeta' style='opacity:.8;margin-top:4px'></div><div id='historyList' style='margin-top:10px'></div></div>
+<div id='peopleUi' style='display:none;position:fixed;left:12px;right:12px;top:90px;max-height:70dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:rgba(20,34,24,.96);color:#e8f2e8;border-radius:14px;padding:16px;z-index:50;font:14px/1.5 system-ui'>
+<button id='peopleClose' aria-label='Close people' style='float:right;min-width:44px;min-height:44px;font-size:16px'>✕</button>
+<b style='font-size:18px'>Settlement</b><div id='peopleMeta' style='opacity:.8;margin-top:4px'></div><div id='peopleList' style='margin-top:10px'></div></div>
 <div id='npcUi'><button id='npcClose'>✕</button><canvas id='portrait' width='72' height='72' style='float:left;margin-right:8px;border-radius:8px;background:#2a3a2a'></canvas><b id='npcName'></b><div class='tabs'><button id='tabStats'>Stats</button><button id='tabInv'>Inventory</button><button id='tabMem'>Memory</button><button id='tabDisc'>Discovery</button><button id='tabThought'>Thoughts</button><button id='tabFeel'>Feelings</button><button id='tabBrain'>Brain</button><button id='tabRel'>Relationship</button><button id='tabConv'>Conversation</button><button id='tabGoals'>Goals</button><button id='tabPri'>Priority</button><button id='tabCraft'>Crafting</button><button id='tabStudy'>Study</button><button id='tabCombat'>Combat</button><button id='tabSkills'>Skills</button><button id='tabStatPts'>Stat Points</button><button id='tabDeath'>Death</button><button id='tabEquip'>Equipment</button></div><div id='npcInfo'></div><div id='npcInv' style='display:none'>Empty</div><div id='npcMem' style='display:none'>No memories</div><div id='npcDisc' style='display:none'>No discoveries</div><div id='npcThought' style='display:none'>—</div><div id='npcFeel' style='display:none'>—</div><div id='npcBrain' style='display:none'>—</div><div id='npcRel' style='display:none'>No relationships</div><div id='npcConv' style='display:none'>No conversation</div><div id='npcGoals' style='display:none'>No goals</div><div id='npcPri' style='display:none'>1. Stay alive — HP not hitting 0</div><div id='npcCraft' style='display:none'>Nothing to craft</div><div id='npcStudy' style='display:none'>Nothing studied</div><div id='npcCombat' style='display:none'>Combat Level 1</div><div id='npcSkills' style='display:none'>No skills yet</div><div id='npcStatPts' style='display:none'>—</div><div id='npcDeath' style='display:none'>Alive</div><div id='npcEquip' style='display:none'>-</div></div><script>
 (()=>{
 const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
-let W=0,H=0,dpr=1,seed=73421,camera={x:1100,y:760,zoom:1},drag=null,globeRot=0,globeTilt=0;
+let W=0,H=0,dpr=1,seed=73421,camera={x:1100,y:760,zoom:1,rot:0},drag=null,globeRot=0,globeTilt=0;
 const clockDate=document.getElementById('gameDate'),clockTime=document.getElementById('gameTime');
 const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
 let gameMinutes=8*60,gameDay=1,lastClockTick=performance.now();
@@ -1096,7 +1099,7 @@ function draw(){
     ctx.fillStyle='#fff';ctx.font='700 12px system-ui';
     ctx.fillText('🏠 home',cx+px*R,cy+py*R-12)}}
   return}
- ctx.save();ctx.translate(W/2,H/2);ctx.scale(camera.zoom,camera.zoom);ctx.translate(-camera.x,-camera.y);
+ ctx.save();ctx.translate(W/2,H/2);ctx.scale(camera.zoom,camera.zoom*0.62);ctx.rotate(camera.rot||0);ctx.translate(-camera.x,-camera.y);
  // Long Run terrain: continuous elevation, hillshade shadows
  const CELL=32;
  const vx0=camera.x-W/2/camera.zoom-100,vx1=camera.x+W/2/camera.zoom+100;
@@ -1692,8 +1695,8 @@ function draw(){
 function screenToWorld(x,y){return{x:(x-W/2)/camera.zoom+camera.x,y:(y-H/2)/camera.zoom+camera.y}}
 const pointers=new Map();let pinchStart=null;
 function zoomAt(x,y,factor){const before=screenToWorld(x,y);camera.zoom=Math.max(.02,Math.min(2.5,camera.zoom*factor));const after=screenToWorld(x,y);camera.x+=before.x-after.x;camera.y+=before.y-after.y;draw()}
-canvas.addEventListener('pointerdown',e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});canvas.setPointerCapture(e.pointerId);if(pointers.size===1){drag={x:e.clientX,y:e.clientY,cx:camera.x,cy:camera.y,gr:globeRot,gt:globeTilt}}else if(pointers.size===2){drag=null;const pts=[...pointers.values()];pinchStart={distance:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),zoom:camera.zoom,world:screenToWorld((pts[0].x+pts[1].x)/2,(pts[0].y+pts[1].y)/2)}}});
-canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2&&pinchStart){const pts=[...pointers.values()],dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),midX=(pts[0].x+pts[1].x)/2,midY=(pts[0].y+pts[1].y)/2;camera.zoom=Math.max(.02,Math.min(2.5,pinchStart.zoom*dist/Math.max(1,pinchStart.distance)));const under=screenToWorld(midX,midY);camera.x+=pinchStart.world.x-under.x;camera.y+=pinchStart.world.y-under.y;draw()}else if(drag&&camera.zoom<0.07){
+canvas.addEventListener('pointerdown',e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});canvas.setPointerCapture(e.pointerId);if(pointers.size===1){drag={x:e.clientX,y:e.clientY,cx:camera.x,cy:camera.y,gr:globeRot,gt:globeTilt}}else if(pointers.size===2){drag=null;const pts=[...pointers.values()];pinchStart={angle:Math.atan2(pts[1].y-pts[0].y,pts[1].x-pts[0].x),rot:camera.rot||0,distance:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),zoom:camera.zoom,world:screenToWorld((pts[0].x+pts[1].x)/2,(pts[0].y+pts[1].y)/2)}}});
+canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2&&pinchStart){const pts=[...pointers.values()],dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),midX=(pts[0].x+pts[1].x)/2,midY=(pts[0].y+pts[1].y)/2;camera.zoom=Math.max(.02,Math.min(2.5,pinchStart.zoom*dist/Math.max(1,pinchStart.distance)));camera.rot=(pinchStart.rot||0)+(Math.atan2(pts[1].y-pts[0].y,pts[1].x-pts[0].x)-(pinchStart.angle||0));const under=screenToWorld(midX,midY);camera.x+=pinchStart.world.x-under.x;camera.y+=pinchStart.world.y-under.y;draw()}else if(drag&&camera.zoom<0.07){
  globeRot=(drag.gr||0)+(e.clientX-drag.x)*0.35;
  globeTilt=Math.max(-60,Math.min(60,(drag.gt||0)+(e.clientY-drag.y)*0.25));
  draw()}else if(drag){camera.x=drag.cx-(e.clientX-drag.x)/camera.zoom;camera.y=drag.cy-(e.clientY-drag.y)/camera.zoom;draw()}});
@@ -3810,6 +3813,45 @@ function renderHistory(){ // chronicle was recorded+saved but had no way to read
 document.getElementById('historyBtn').addEventListener('click',renderHistory);
 document.getElementById('historyClose').addEventListener('click',()=>
  document.getElementById('historyUi').style.display='none');
+function renderPeople(){ // population/settlement dashboard from live state
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const alive=people.filter(p=>!p.dead),dead=people.length-alive.length;
+ const stages={};for(const p of alive)stages[lifeStage(p)]=(stages[lifeStage(p)]||0)+1;
+ const stageLine=['Baby','Toddler','Child','Teenager','Adult','Middle-aged','Elderly']
+  .filter(k=>stages[k]).map(k=>stages[k]+' '+k.toLowerCase()+(stages[k]>1&&k!=='Middle-aged'&&k!=='Elderly'?'s':'')).join(' · ');
+ const couples=alive.filter(p=>p.partnerId&&alive.some(q=>q.id===p.partnerId&&p.id<q.id)).length;
+ const expecting=alive.filter(p=>p.pregnantUntil).length;
+ const avgAge=alive.length?Math.round(alive.reduce((a,p)=>a+p.age,0)/alive.length):0;
+ const hutsDone=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
+ const hutsBuilding=(hut&&hut.stage<3?1:0)+extraHuts.filter(h=>h.stage<3).length;
+ const fires=campfires.filter(f=>f.burning).length;
+ const kinds={};for(const a of animals)kinds[a.kind]=(kinds[a.kind]||0)+1;
+ const animalLine=Object.keys(kinds).sort().map(k=>kinds[k]+' '+k+(kinds[k]>1?(k==='fox'?'es':'s'):'')).join(' · ');
+ const stock=Object.entries(stockpile).filter(([,v])=>v>0)
+  .map(([k,v])=>esc(k)+' '+Math.floor(v)).join(' · ');
+ document.getElementById('peopleMeta').textContent=
+  settlementStage()+' · Year '+(Math.floor((gameDay-1)/360)+1)+' · '+
+  alive.length+' alive'+(dead?' · '+dead+' dead':'')+
+  ' · '+alive.filter(p=>p.gender==='Female').length+' female · '+
+  alive.filter(p=>p.gender==='Male').length+' male · avg age '+avgAge;
+ document.getElementById('peopleList').innerHTML=
+  '<p style="margin:0 0 8px">'+esc(stageLine||'No one alive')+
+  (couples?' · '+couples+' couple'+(couples>1?'s':''):'')+
+  (expecting?' · '+expecting+' expecting':'')+'</p>'+
+  '<p style="margin:0 0 8px">'+hutsDone+' hut'+(hutsDone===1?'':'s')+
+  (hutsBuilding?' (+'+hutsBuilding+' building)':'')+' · '+fires+' fire'+(fires===1?'':'s')+' burning'+
+  (crops.length?' · '+crops.length+' crop'+(crops.length===1?'':'s'):'')+
+  (animalLine?' · '+esc(animalLine):'')+'</p>'+
+  (stock?'<p style="margin:0 0 8px">Stockpile: '+stock+'</p>':'')+
+  (alive.length?'<ul style="margin:4px 0;padding-left:20px">'+
+   alive.slice().sort((a,b)=>b.age-a.age).map(p=>'<li><b>'+esc(p.name)+'</b> · '+
+    Math.floor(p.age)+' · '+esc(lifeStage(p))+
+    (p.action?' · '+esc(p.action):'')+'</li>').join('')+'</ul>':
+   'Nobody is alive. Start a new game from the menu.');
+ document.getElementById('peopleUi').style.display='block'}
+document.getElementById('peopleBtn').addEventListener('click',renderPeople);
+document.getElementById('peopleClose').addEventListener('click',()=>
+ document.getElementById('peopleUi').style.display='none');
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
@@ -4137,7 +4179,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=456;
+const MY_BUILD=458;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
