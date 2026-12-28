@@ -1378,3 +1378,12 @@ Defect found during integration testing of #0595: A* used `lineClear()` to smoot
 Fix: sample `lineClear()` at intervals no larger than 10 world-pixels, matching the movement substep granularity. The A* grid, diagonal corner-cut prevention and route smoothing remain otherwise unchanged.
 
 Verification: both embedded JavaScript blocks compile. Re-ran the actual extracted `nearestFreeCell`, `lineClear`, `findPath`, `walkTo` and `drainNeeds` functions against a wall-corner fixture. The path now detours via the free lower corridor, reaches the pond, restores water only on arrival, and records zero positions inside the blocked wall. Browser stress tests across varied obstacle layouts and Muse verification pending. No economy/features added.
+
+
+## BUILD #0597 — multi-layout path collision regression evidence
+
+Evidence-only follow-up to #0596. Ran the actual extracted `nearestFreeCell`, `lineClear`, `findPath` and `walkTo` implementations against 12 deterministic vertical-wall layouts with different positions and end heights. Each test began on one side of the wall and targeted the other side; each route had to detour through the open lower corridor and complete within the 60-minute movement allowance.
+
+Results: 12/12 reached the destination; 12/12 recorded zero movement samples inside the blocked wall; all 12 ended within 30px of the target. Two layouts required three smoothed waypoints, the remaining ten required two. The original wall-corner case from #0596 also passed end-to-end through `drainNeeds()`, with water restored only after arrival and zero blocked movement samples.
+
+Scope: deterministic source-level pathfinding integration fixtures, not live browser/Muse tests. The 10px line-clear sampling costs up to roughly twice the point checks on a given segment compared with the former 20px spacing; no full-world performance benchmark has yet been run.
