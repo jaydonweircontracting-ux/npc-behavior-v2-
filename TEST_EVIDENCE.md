@@ -1194,3 +1194,14 @@ Deterministic fixtures extracted from the exact #0579 runtime source:
 - Both embedded JavaScript blocks compile; source audit confirms the concurrent #0578 biome/workforce fixes remain present.
 
 These are deterministic helper fixtures, not live-browser or Muse verification. Shop stock still restocks from communal stockpile without a physical hauler; that is the next economy foundation gap. No deployment claim.
+
+
+## BUILD #0581 — core movement path-cache endpoint integrity
+
+Parent HEAD: d487b87c8b6312a3b8ca1b4b176b60ebdcaf0dbf
+
+Defect: `findPath` keyed cache entries by start/goal grid cell and obstacle signature, but cached the smoothed path's exact world-space endpoint. Two different destinations inside the same goal cell could therefore reuse a route ending at the first destination. `walkTo` would repeatedly recompute the same stale cached route and fail to reach the requested target.
+
+Fix: a cached route is reused only when its final point matches the exact requested target (within 1px), and the current start has a clear line to its first waypoint. Otherwise A* recomputes and replaces the cache entry. No economy code changed.
+
+Verification: both embedded JavaScript blocks compile. Deterministic extracted-function fixture with two targets (100,20) and (110,20) in the same 40px goal cell confirms the second route ends at its own requested target; this fixture fails under the prior cache-hit behavior. Live browser movement, obstacle courses, and Muse acceptance remain pending.
