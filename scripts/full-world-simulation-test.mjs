@@ -6,23 +6,56 @@
 // npcTick, brainTick, animalTick and every gameplay subsystem remain real.
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import { chromium } from 'playwright';
 
 const currentHtml = readFileSync('index.html','utf8');
-const baselineHtml = execFileSync('git',['show','50558ca7073e8436d1ec3583edc93897d14ef5b8^:index.html'],{encoding:'utf8'});
+function extractFunction(source,name){
+ const start=source.indexOf('function '+name+'(');
+ if(start<0)throw new Error('Missing '+name);
+ let brace=source.indexOf('{',start),depth=0,quote='',escape=false,lineComment=false,blockComment=false;
+ for(let i=brace;i<source.length;i++){
+  const c=source[i],n=source[i+1];
+  if(lineComment){if(c==='\\n')lineComment=false;continue}
+  if(blockComment){if(c==='*'&&n==='/'){blockComment=false;i++}continue}
+  if(quote){if(escape)escape=false;else if(c==='\\\\')escape=true;else if(c===quote)quote='';continue}
+  if(c==='/'&&n==='/'){lineComment=true;i++;continue}
+  if(c==='/'&&n==='*'){blockComment=true;i++;continue}
+  if(c==="'"||c==='"'||c==='`'){quote=c;continue}
+  if(c==='{')depth++;
+  else if(c==='}'&&--depth===0)return source.slice(start,i+1);
+ }
+ throw new Error('Unclosed '+name);
+}
+const legacyCollision=`function obstacleCollision(p){
+ waterCollision(p);
+ if(!blockedGrid)refreshObstacleGrid();
+ for(const hh of [hut,...extraHuts])if(hh&&hh.stage>=2){
+  if(p.insideHut===hh||(p.inside&&p.insideHut&&p.insideHut.x===hh.x&&p.insideHut.y===hh.y))continue;
+  const dx=(p.x-hh.x)/58,dy=(p.y-(hh.y-10))/42,d=Math.hypot(dx,dy);
+  if(d<1&&d>0){if(Math.abs(p.x-hh.x)<20&&p.y>hh.y+5)continue;
+   p.x=hh.x+dx/d*58;p.y=hh.y-10+dy/d*42}
+ }
+ for(const f of furnaces){const d=Math.hypot(p.x-f.x,p.y-f.y),r=34;
+  if(d<r&&d>0){p.x=f.x+(p.x-f.x)/d*r;p.y=f.y+(p.y-f.y)/d*r}}
+ for(const t of trees){const d=Math.hypot(p.x-t.x,p.y-t.y),r=16*t.s+6;
+  if(d<r&&d>0){p.x=t.x+(p.x-t.x)/d*r;p.y=t.y+(p.y-t.y)/d*r}}
+ for(const r of rocks){if(r.depleted)continue;
+  const d=Math.hypot(p.x-r.x,p.y-r.y),rad=r.s+6;
+  if(d<rad&&d>0){p.x=r.x+(p.x-r.x)/d*rad;p.y=r.y+(p.y-r.y)/d*rad}}
+}`;
+const baselineHtml=currentHtml.replace(extractFunction(currentHtml,'obstacleCollision'),legacyCollision);
 const anchor = '\n})();\n\nconst MY_BUILD=';
 const telemetry = `
  // Prevent the ordinary wall-clock loop from adding real time while a
  // deterministic test is running. Rendering continues normally.
  updateClock=()=>{};
- const clone=x=>JSON.parse(JSON.stringify(x));
+ const clone=x=>JSON.parse(JSON.stringify(x));\n const founderIds=people.map(p=>p.id);
  const sample=day=>{
   const alive=people.filter(p=>!p.dead);
   const row={day};
   for(const kind of ['rabbit','fox','wolf','horse'])
    row[kind]=animals.filter(a=>a.kind===kind&&a.hp>0).length;
-  row.humansAlive=alive.length;row.humansDead=people.length-alive.length;
+  row.humansAlive=alive.length;row.humansDead=people.length-alive.length;\n  row.foundersAlive=founderIds.filter(id=>people.some(p=>p.id===id&&!p.dead)).length;\n  row.foundersDead=founderIds.length-row.foundersAlive;
   for(const key of ['food','water','hp'])
    row['avg'+key]=alive.length?alive.reduce((n,p)=>n+(p[key]||0),0)/alive.length:0;
   for(const key of ['energy','warmth'])
@@ -41,7 +74,7 @@ const telemetry = `
   furnaces:clone(furnaces),minedOre:clone(minedOre),board:clone(board),
   governmentTreasury,chronicle:clone(chronicle),pathWear:clone(pathWear),
   eventQueue:clone(eventQueue),executedEvents:[...executedEvents],
-  rngStates:clone(rngStates),skipping
+  rngStates:clone(rngStates),skipping,\n  activeConversation:convo?{a:convo.a?.id,b:convo.b?.id,idx:convo.idx,timer:convo.timer}:null,\n  conversations:convos.map(c=>({a:c.a?.id,b:c.b?.id,idx:c.idx,timer:c.timer})),\n  group:group?{a:group.a?.id,b:group.b?.id,act:group.act}:null
  });
  const hash=x=>{const s=JSON.stringify(x);let h=2166136261;
   for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}
@@ -110,7 +143,7 @@ async function boot(seed,route='/'){
  const page=await context.newPage();page.setDefaultTimeout(30*60*1000);
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
  await page.goto('http://127.0.0.1:4173'+route,{waitUntil:'load',timeout:60000});
- await page.waitForFunction(()=>typeof window.__runWorld==='function',{timeout:30000});
+ await page.waitForFunction(()=>typeof window.__runWorld==='function',null,{timeout:30000});
  return {context,page,errors};
 }
 function stats(report,days){
@@ -121,7 +154,7 @@ function stats(report,days){
   species[k]={min:Math.min(...vals),max:Math.max(...vals),end:vals.at(-1),
    extinctionDay:zero?zero.day:null,daily:rows.map(x=>[x.day,x[k]])}
  }
- return {days,species,founders:{alive:report.end.humans.alive,dead:report.end.humans.dead},
+ return {days,species,founders:report.end.founders,
   needs:report.end.humans.agents.map(p=>({name:p.name,food:p.food,water:p.water,hp:p.hp,energy:p.energy,warmth:p.warmth})),
   wallMs:report.wallMs}
 }
@@ -183,7 +216,7 @@ try{
    humansAlive:x.humansAlive,humansDead:x.humansDead,avgFood:+x.avgfood.toFixed(3),
    avgWater:+x.avgwater.toFixed(3),avgHP:+x.avghp.toFixed(3),avgEnergy:+x.avgenergy.toFixed(3),
    avgWarmth:+x.avgwarmth.toFixed(3),resources:x.resources}))}:r),null,2));
- const wildlifePass=[animal30,animal90].every(r=>Object.values(r.species).every(s=>s.min>0&&s.max<=({rabbit:28,fox:14,wolf:10,horse:12})[Object.keys(r.species).find(k=>r.species[k]===s)]));
+ const caps={rabbit:28,fox:14,wolf:10,horse:12};\n const wildlifePass=[animal30,animal90,stats(seed42,30)].every(r=>Object.entries(r.species).every(([k,v])=>v.min>0&&v.max<=caps[k]));
  if(!wildlifePass)console.error('WILDLIFE STABILITY NOT MET: at least one species reached zero or exceeded its cap.');
  if(!reports.find(r=>r.kind==='equivalence-seed-73421-1day').exactFullStateIdentical)
   console.error('FULL-STATE EQUIVALENCE NOT MET.');
