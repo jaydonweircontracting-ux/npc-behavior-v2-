@@ -662,3 +662,14 @@ Code commit: b436af6a3c6ce5647283a74f7e17de986ee17383
 - Build marker and update checker: BUILD #0551 / MY_BUILD=551.
 - Source checks: PASS — both embedded JavaScript blocks compile; first-hour gate is after socialTick and before normal sleep/task selection; active conversation/group participants remain exempt; camp radius and old-pastime clearing present; snow-cap/pond-ice ellipse sources absent; snowfall particles and ground speckle texture retained; UI and updater markers agree.
 - Verification boundary: source-level checks only. No live browser screenshot, GitHub Pages deployment, or Muse acceptance is claimed. Muse must confirm the actual visual scene and that all six founders remain socially engaged around the fire during the first in-world hour.
+
+
+## BUILD #0552 — terrain ellipse-patch removal and movement regression fixture
+
+Code commit: 72ee610a18882ccf48a5bcfde5532116290c9706
+
+- Terrain ellipse audit found three remaining broad/patch-like renderers: 70 large translucent snow-cover ellipses; worn-path tile stamps (17×13 ellipses); and 34 flat oval gravel/stone marks in the founder meadow. Removed those oval renderers. Snow now uses small sparse square flecks, worn paths use four tiny deterministic tread flecks per worn tile, and meadow gravel uses irregular six-point chips. The earlier broad patch array/renderer remains absent; nine seeded fine ground speckles per land cell remain.
+- Movement regression fixture: six founders started at the #0550 clustered positions and moved toward six distinct destinations for 180 one-minute steps. A deterministic spatial-hash separation pass (same 48px cell, 38px minimum separation, 24+8 relaxation passes as current source) was applied each tick. Results: minimum observed post-movement pair gap 95.19px; zero frames below 24px; maximum displacement 45px/min; zero invalid coordinates; all six reached their assigned destinations by minute 15 and remained stable through minute 180. Sampled positions recorded at minutes 1, 15, 30, 60, 90, 120 and 180.
+- Test boundary: this is a deterministic algorithm-level movement/separation fixture using the current movement speed and separation parameters; it is not a live browser run of the complete walkTo/pathfinding/obstacle stack. Muse must still visually verify post-hour movement and absence of stacking in the running game.
+- Source checks: PASS — both embedded JavaScript blocks compile; build/updater markers agree at #0552; all three identified terrain oval renderers absent; replacement gravel/path/snow textures present; fine ground speckle retained; old broad patch generator remains absent.
+- No live browser screenshot, Pages deployment, or Muse acceptance is claimed for #0552.
