@@ -87,5 +87,47 @@ if (!scenarios || terrainPenetrations || actorOverlaps) {
   throw new Error('Movement separation regression: scenarios='+scenarios+
     ', terrainPenetrations='+terrainPenetrations+', actorOverlaps='+actorOverlaps);
 }
+// Collision broadphase cache must refresh once per simulation quantum and
+// after an explicit same-quantum obstacle invalidation. Reproduce a new tree
+// entering the world after the first bucket build; the old conditional refresh
+// silently missed it because both cache objects were still present.
+let dynamicTime=0,dynamicCheckedAt=-1,dynamicBlockedGrid={},dynamicTrees=[{x:150,y:300,s:1}];
+const dynamicBuckets=Array.from({length:GW*GH},()=>[]);
+function refreshDynamicBuckets(){
+ if(dynamicBlockedGrid&&dynamicBuckets&&dynamicCheckedAt===dynamicTime)return;
+ dynamicCheckedAt=dynamicTime;
+ for(const cell of dynamicBuckets)cell.length=0;
+ for(const t of dynamicTrees){
+  const rad=16*t.s+6,reach=rad+160+CELL*0.72;
+  const x0=Math.max(0,Math.floor((t.x-reach)/CELL)),
+   x1=Math.min(GW-1,Math.floor((t.x+reach)/CELL)),
+   y0=Math.max(0,Math.floor((t.y-reach)/CELL)),
+   y1=Math.min(GH-1,Math.floor((t.y+reach)/CELL));
+  const entry={type:'tree',o:t};
+  for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++)
+   if(Math.hypot(cx*CELL+20-t.x,cy*CELL+20-t.y)<=reach)
+    dynamicBuckets[cy*GW+cx].push(entry);
+ }
+ dynamicBlockedGrid={};
+}
+const makeDynamicCollision=blocked=>new Function(
+ 'waterCollision','hut','extraHuts','furnaces','trees','rocks',
+ 'blockedGrid','obstacleBuckets','refreshObstacleGrid','CELL','GW','GH',
+ collisionSource+'\nreturn obstacleCollision;'
+)(waterCollision,null,[],[],dynamicTrees,[],blocked,dynamicBuckets,refreshDynamicBuckets,CELL,GW,GH);
+refreshDynamicBuckets();
+dynamicTime=5;
+dynamicTrees.push({x:500,y:500,s:1});
+const afterQuantum={x:505,y:500};
+makeDynamicCollision(dynamicBlockedGrid)(afterQuantum);
+if(afterQuantum.x<521.99||afterQuantum.x>522.01)
+ throw new Error('Broadphase cache did not refresh after simulation time advanced: '+JSON.stringify(afterQuantum));
+dynamicTrees.push({x:700,y:700,s:1});
+dynamicBlockedGrid=null; // same-minute insertion must force a rebuild
+const sameQuantum={x:705,y:700};
+makeDynamicCollision(null)(sameQuantum);
+if(sameQuantum.x<721.99||sameQuantum.x>722.01)
+ throw new Error('Broadphase cache did not refresh after same-quantum invalidation: '+JSON.stringify(sameQuantum));
+console.log('BROADPHASE CACHE PASS: new obstacles detected after time advance and same-quantum invalidation.');
 console.log('MOVEMENT SEPARATION PASS: '+scenarios+
   ' crossing/overlap scenarios; zero terrain penetrations; zero residual actor overlaps.');
