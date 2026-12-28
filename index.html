@@ -34,9 +34,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0511</div>
+<div id="buildNumber">BUILD #0512</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0511</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0512</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -1792,7 +1792,7 @@ canvas.addEventListener('pointerup',e=>{endPointer(e);
     pc.stroke()}
    document.getElementById('npcName').textContent=p.name+' · '+p.gender+' · Age '+Math.floor(p.age)+' · '+lifeStage(p)+(p.look?' · hair '+p.look.hair+' shirt '+p.look.shirt:'');
    document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+(b[1]*10)+'%"></div></div>').join('');
-   document.getElementById('npcStatPts').innerHTML='STR '+p.str+'<br>DEX '+p.dex+'<br>LUCK '+p.luck+'<br>INT '+p.int+'<br>Stat Points: '+p.statPoints+' (5 per combat level)';document.getElementById('npcSkills').innerHTML='Gold: '+(p.gold||0)+'<br>'+['Attack','Strength','Defence','Hitpoints','Ranged','Prayer','Magic','Cooking','Woodcutting','Fletching','Fishing','Firemaking','Crafting','Smithing','Mining','Herblore','Agility','Thieving','Slayer','Farming','Runecraft','Hunter','Construction'].map(k=>{const sk=(p.skills||{})[k];return k+' '+(sk?sk.level:1)+(sk?' ('+sk.xp+' xp)':'')}).join('<br>');document.getElementById('npcCombat').textContent='Combat Level '+p.combatLevel;document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';document.getElementById('npcDisc').innerHTML=renderDiscovery(p);document.getElementById('npcThought').innerHTML=renderThoughts(p);document.getElementById('npcGoals').innerHTML=renderGoals(p);document.getElementById('npcRel').innerHTML=renderRel(p);document.getElementById('npcConv').innerHTML=renderConv(p);document.getElementById('npcFeel').innerHTML=renderFeelings(p);document.getElementById('npcBrain').innerHTML=renderBrain(p);document.getElementById('npcDeath').innerHTML=renderDeath(p);document.getElementById('npcEquip').innerHTML=renderEquip(p);
+   document.getElementById('npcStatPts').innerHTML='STR '+p.str+'<br>DEX '+p.dex+'<br>LUCK '+p.luck+'<br>INT '+p.int+'<br>Stat Points: '+p.statPoints+' (5 per combat level)';document.getElementById('npcSkills').innerHTML=renderSkills(p);document.getElementById('npcCombat').textContent='Combat Level '+p.combatLevel;document.getElementById('npcMem').innerHTML=p.memories.length?p.memories.join('<br>'):'No memories';document.getElementById('npcDisc').innerHTML=renderDiscovery(p);document.getElementById('npcThought').innerHTML=renderThoughts(p);document.getElementById('npcGoals').innerHTML=renderGoals(p);document.getElementById('npcRel').innerHTML=renderRel(p);document.getElementById('npcConv').innerHTML=renderConv(p);document.getElementById('npcFeel').innerHTML=renderFeelings(p);document.getElementById('npcBrain').innerHTML=renderBrain(p);document.getElementById('npcDeath').innerHTML=renderDeath(p);document.getElementById('npcEquip').innerHTML=renderEquip(p);
  document.getElementById('npcCraft').innerHTML=renderCraft(p);
  document.getElementById('npcStudy').innerHTML=renderStudy(p);document.getElementById('npcInv').textContent=Object.keys(p.inventory).length?JSON.stringify(p.inventory):'Empty';
    document.getElementById('npcUi').style.display='block'}}
@@ -2089,6 +2089,7 @@ function choosePastime(p){
  add('teach',learner&&p.age>=13?10+(p.traits?p.traits.kindness:5)*0.6:0,
   {targetId:learner&&learner.id});
  add('tend',5+(p.traits?p.traits.kindness:5)*0.5);
+ add('read',readableBook(p)?6+((p.traits&&p.traits.curiosity)||5)*0.8:0);
  // variety: do not repeat the last pastime back-to-back
  for(const o of opts)if(p.lastPastime===o.kind)o.score*=0.35;
  let total=0;for(const o of opts)total+=o.score;
@@ -2145,7 +2146,7 @@ function preoccupy(p,mins){
     target.food=Math.min(10,target.food+5);
     p.speech='Here, eat these berries, '+target.name.split(' ')[0]+'.';
     target.memories.push(p.name+' shared berries with me when I was hungry');
-    p.memories.push('Shared berries with hungry '+target.name)}
+    p.memories.push('Shared berries with hungry '+target.name);driftKindness(p,0.05)}
    else if(target.sick>0){
     p.speech='Rest. I will stay nearby, '+target.name.split(' ')[0]+'.';
     target.thought=p.name+' is looking after me.'}
@@ -2167,7 +2168,7 @@ function preoccupy(p,mins){
    p.speech='Let me show you the '+k+', '+target.name.split(' ')[0]+'. '+
     (LEARN[k]?LEARN[k][1]:'It matters for surviving here.');
    target.memories.push(p.name+' taught me about the '+k);
-   p.memories.push('Taught '+target.name+' about the '+k)}
+   p.memories.push('Taught '+target.name+' about the '+k);driftKindness(p,0.03);gainXp(p,'Teaching',4)}
   return true}
  if(pt.kind==='study'){
   const n=nearestObj(p,pt.subject);
@@ -2208,6 +2209,8 @@ function preoccupy(p,mins){
     '. '+(p.memories.length?p.memories[p.memories.length-1]:'');
    p.journal.push({day:gameDay,text:entry});
    p.booksWritten=(p.booksWritten||0)+1;
+   p.books=p.books||[];p.books.push(makeBook(p));
+   if(p.books.length>4)p.books.shift();
    if(p.booksWritten===1){p.speech='I wrote it down. Our story, so far.';
     chronicleEvent(p.name+' started writing a journal')}
    p.thought='Writing helps me think.'}
@@ -2228,6 +2231,17 @@ function preoccupy(p,mins){
     p.speech='Finished a '+item.toLowerCase()+'.';
     p.memories.push('Carved a '+item.toLowerCase())}}
   return true}
+ if(pt.kind==='read'){
+  if(!p.reading){
+   const found=readableBook(p);
+   if(!found){p.pastime=null;return preoccupy(p,mins)}
+   if(found.where==='library'&&
+      Math.hypot(p.x-board.x,p.y-board.y)>70){
+    p.action='Walking to the town board to borrow a book';
+    walkTo(p,{x:board.x,y:board.y+40},mins);return true}
+   p.reading={book:found.book,pagesRead:0};
+   p.memories.push('Started reading '+found.book.title)}
+  readBookTick(p,mins);return true}
  // tend the settlement
  const fire=campfires.find(f=>f.burning);
  const spot=fire?{x:fire.x+50,y:fire.y+35}:{x:board.x+30,y:board.y+30};
@@ -2235,9 +2249,16 @@ function preoccupy(p,mins){
    'There is always something to look after here.'))return true;
  p.action=fire?'Tending the fire and camp':'Checking the town board';
  if(!pt.done){pt.done=true;
+  if((p.books||[]).length&&!fire){
+   board.books=board.books||[];
+   const bk=p.books.shift();board.books.push(bk);
+   if(board.books.length>30)board.books.shift();
+   p.speech='I left my book at the board for anyone to read.';
+   p.memories.push('Left '+bk.title+' at the town board')}
   if(fire&&fire.until-totalGameMins<240&&(p.inventory.Wood||0)>=1){
    p.inventory.Wood--;if(!p.inventory.Wood)delete p.inventory.Wood;
-   fire.until+=240;p.speech='Added wood to the fire.';
+   fire.until+=240*(skillLevel(p,'Firemaking')>=2?1.5:1);
+   p.speech='Added wood to the fire.';
    p.memories.push('Tended the communal fire')}
   else if(Math.random()<0.4)
    p.speech='This place is becoming a real home.'}
@@ -2645,7 +2666,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
       p.inventory.Wheat=(p.inventory.Wheat||0)+2;
       p.inventory.Seeds=(p.inventory.Seeds||0)+1;
       p.thought='Wheat harvested. Seeds saved for the next planting.';
-      p.memories.push('Harvested wheat from our field');gainXp(p,'Farming',12);
+      p.memories.push('Harvested wheat from our field');gainXp(p,'Farming',12);if(skillLevel(p,'Farming')>=2&&Math.random()<0.5)p.inventory.Seeds=(p.inventory.Seeds||0)+1;
       if(!chronicle.some(e=>/wheat harvest/i.test(e.text)))
        chronicleEvent('First wheat harvest by '+p.name)}
      continue}
@@ -2654,7 +2675,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
      p.inventory.Bread=(p.inventory.Bread||0)+1;
      p.action='Baking bread from wheat';
      p.speech='Bread! Real food we grew ourselves.';
-     p.memories.push('Baked bread from harvested wheat');gainXp(p,'Cooking',10);
+     p.memories.push('Baked bread from harvested wheat');gainXp(p,'Cooking',10);if(skillLevel(p,'Cooking')>=2&&Math.random()<0.4)p.inventory.Bread=(p.inventory.Bread||0)+1;
      if(!chronicle.some(e=>/first bread/i.test(e.text)))
       chronicleEvent('First bread baked by '+p.name);continue}
     if(crops.length<12){
@@ -2780,8 +2801,17 @@ function knownAs(p,other){
   other.name.split(' ')[0]:'a stranger'}
 function relOf(p,other){ensureSocial(p);
  if(!p.rels[other.name])p.rels[other.name]={met:false,familiarity:0,trust:0,friendship:0,
-  tension:0,conversations:0,lastTopic:'',lastTalk:-9999,facts:[],usedLines:[]};
- return p.rels[other.name]}
+  tension:0,conversations:0,lastTopic:'',lastTalk:-9999,facts:[],usedLines:[],
+  lastGreetAt:-99999,recentLines:[],_decayAt:totalGameMins};
+ const r=p.rels[other.name];
+ // grudges fade: tension decays toward 0 over days (V1 healing arc)
+ if(r.tension>0&&totalGameMins>(r._decayAt||0)){
+  const days=(totalGameMins-(r._decayAt||0))/1440;
+  r.tension=Math.max(0,r.tension-days*0.7);r._decayAt=totalGameMins}
+ return r}
+function driftKindness(p,delta){if(!p.traits)return;
+ p.traits.kindness=Math.max(1,Math.min(10,
+  (p.traits.kindness||5)+delta))}
 function moodLabel(p){return p.mood>=4?'Happy':p.mood>=1?'Content':p.mood<=-4?'Upset':p.mood<=-1?'Low':'Calm'}
 function renderFeelings(p){ensureSocial(p);const b=ensureBrain(p),e=b.emotions;
  const bar=(label,v,color)=>label+' '+Math.round(v*10)/10+'/10<div style="background:#333;height:8px"><div style="background:'+color+';height:8px;width:'+(v*10)+'%"></div></div>';
@@ -2842,9 +2872,18 @@ window.__conversationAnalysis=()=>{const topics={},lines={},speakers={};let tota
   uniqueLinePct:total?Math.round(uniq/total*100):0,
   repeatedLinePct:total?Math.round((total-uniq)/total*100):0,
   topTopics:top(topics),mostRepeatedLines:top(lines),topSpeakers:top(speakers)}};
-function pickLine(p,rel,options){const fresh=options.filter(o=>!rel.usedLines.includes(o));
- const line=(fresh.length?fresh:options)[Math.floor(Math.random()*(fresh.length?fresh.length:options.length))];
- rel.usedLines.push(line);if(rel.usedLines.length>40)rel.usedLines.shift();return line}
+function pickLine(p,rel,options){
+ rel.recentLines=(rel.recentLines||[]).filter(
+  x=>totalGameMins-x.at<720);
+ const recent=new Set(rel.recentLines.map(x=>x.text));
+ let fresh=options.filter(o=>!recent.has(o)&&!rel.usedLines.includes(o));
+ if(!fresh.length)fresh=options.filter(o=>!recent.has(o));
+ const pool=fresh.length?fresh:options;
+ const line=pool[Math.floor(Math.random()*pool.length)];
+ rel.usedLines.push(line);if(rel.usedLines.length>40)rel.usedLines.shift();
+ rel.recentLines.push({text:line,at:totalGameMins});
+ if(rel.recentLines.length>40)rel.recentLines.shift();
+ return line}
 const DIALOGUE={open:['Honestly,','You know,','I was just thinking —','Funny thing,','Between us,','Look,','Well,','Hmm,'],
  subject:['the cold','this place','the trees here','the pond','our hut','the food we found','the weather turning','the work ahead','the others','the quiet at night','the stars','the river','the berries','the fire','our future here','the children growing','the mayor decisions','the trade road','the harvest','the wolves','the old stories','the new houses','the market','the winter coming','the spring thaw','the tools we made','the songs at night','the graves','the wedding talk','the strange dreams'],
  feeling:['it worries me','it gives me hope','I cannot stop thinking about it','it feels strange','it makes me grateful','I want to understand it','it scares me a little','it feels like home already'],
@@ -2889,6 +2928,26 @@ function buildPlan(a,b){
    'Same. No memory of anywhere else. Right now I am just learning this place — what grows here, where the water is.');
  }else{
   const bond=relScore(ra),cold=ra.tension>=6,parents=(a.childIds||[]).some(id=>(b.childIds||[]).includes(id));
+  const greetedRecently=totalGameMins-(ra.lastGreetAt||-99999)<480;
+  const apologise=ra.tension>=3&&(a.traits&&a.traits.kindness>=6)&&
+   totalGameMins-ra.lastTalk>720;
+  if(apologise){
+   say(a,pickLine(a,ra,['I have been thinking, '+firstB+'. I am sorry for how things went between us.',
+    firstB+', I do not want us carrying this tension. I am sorry.',
+    'Can we start again, '+firstB+'? I regret the harsh words.']));
+   say(b,pickLine(b,rb,['Thank you for saying that, '+firstA+'. It matters.',
+    'I appreciate it. Let us move past it, '+firstA+'.',
+    'Alright. Fresh start, then.']));
+   outcome={friend:2,trust:2,tension:-3};ra.lastGreetAt=totalGameMins;
+   driftKindness(a,0.05)}
+  else if(greetedRecently){
+   // no double greeting within 8 game-hours: pick up where they left off
+   say(a,pickLine(a,ra,[firstB+', back again. Where were we?',
+    'Oh, '+firstB+' — I was just thinking about what you said.',
+    firstB+'. Still thinking about earlier, honestly.']));
+   say(b,ra.lastTopic?'We were talking about '+ra.lastTopic+', '+firstA+'.':
+    'Good to see you again so soon, '+firstA+'.')}
+  else{ra.lastGreetAt=totalGameMins;
   if(cold)say(a,pickLine(a,ra,[firstB+'.','Oh. It is you, '+firstB+'.',
    'What do you want, '+firstB+'?']));
   else if(a.partnerId===b.id&&parents)say(a,pickLine(a,ra,[
@@ -2904,7 +2963,7 @@ function buildPlan(a,b){
    'Hello '+firstB+'. How are things?',
    firstB+'! I was wondering how you were getting on.']));
   say(b,ra.lastTopic?'Hi '+firstA+'. Last time we talked about '+ra.lastTopic+'.':
-   'Hi '+firstA+'. I\'m doing alright.');
+   'Hi '+firstA+'. I\'m doing alright.');}
  }
  // choose a real topic from their lives
  const griefA=a.brain&&a.brain.grief&&totalGameMins<a.brain.grief.until?a.brain.grief:null;
@@ -4240,7 +4299,7 @@ document.getElementById('savesClose').addEventListener('click',()=>
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
-// ===== central death lifecycle (BUILD #0511) =====
+// ===== central death lifecycle (BUILD #0512) =====
 // One transition owns death: validated killPerson -> immutable record ->
 // exactly-one chronicle entry -> exactly-once family notification.
 // Outcomes: 'invalid' (no mutation), 'already_recorded' (first event wins),
@@ -4307,23 +4366,26 @@ function validDeathContext(p,cause,ctx,allowUpgraded){
   return map[ctx.lethalNeed]===cause&&num('hp')&&num('food')&&
    num('water')&&num('warmth')&&num('day')&&num('totalMins')&&
    Math.abs(ctx.food-p.food)<0.11&&Math.abs(ctx.water-p.water)<0.11&&
-   Math.abs(ctx.warmth-warmthOf(p))<0.11}
+   Math.abs(ctx.warmth-warmthOf(p))<0.11&&
+   (allowUpgraded||(p.hp<=0&&ctx.hp<=0&&Math.abs(ctx.hp-p.hp)<0.11))}
  if(ctx.source==='combat'){
   const atk=people.find(q=>q.id===ctx.attackerId);
   return cause==='Combat'&&str('attackerId')&&str('attackerName')&&
    ctx.victimId===p.id&&ctx.victimName===p.name&&num('damage')&&
    (allowUpgraded?ctx.damage>=0:
-    !!atk&&atk!==p&&atk.name===ctx.attackerName&&ctx.damage>0)&&
+    !!atk&&atk!==p&&atk.name===ctx.attackerName&&ctx.damage>0&&p.hp<=0)&&
    num('day')&&num('totalMins')}
  if(ctx.source==='lifespan')
   return cause==='Old age'&&num('age')&&num('lifespan')&&
    ctx.age>=ctx.lifespan-0.01&&Math.abs(ctx.age-p.age)<1.01&&
+   (allowUpgraded||(Math.abs(ctx.lifespan-(p.lifespan||80))<0.01&&
+    p.age>=(p.lifespan||80)-0.01))&&
    num('day')&&num('totalMins');
  if(ctx.source==='wolf')
   return cause==='Killed by a wolf pack'&&ctx.victimId===p.id&&
    ctx.victimName===p.name&&num('packSize')&&
    (allowUpgraded?ctx.packSize>=0:
-    Number.isInteger(ctx.packSize)&&ctx.packSize>=1)&&
+    Number.isInteger(ctx.packSize)&&ctx.packSize>=1&&p.hp<=0)&&
    num('day')&&num('totalMins');
  if(ctx.source==='legacy')
   return cause==='Unknown (recorded before death tracking)'&&
@@ -4694,12 +4756,136 @@ function wander(a,mins){
  a.x+=(a.tx-a.x)/d*step;a.y+=(a.ty-a.y)/d*step;
  a.x=Math.max(40,Math.min(WORLD.w-40,a.x));
  a.y=Math.max(40,Math.min(WORLD.h-40,a.y))}
+
+// ===== Learning: skill books, recipe notes, autolearn unlocks =====
+// Skill books multiply XP inside a two-level band; the bonus grows with
+// pages read (partial credit). Recipe notes unlock a craft outright.
+// Books are physical: authored by skilled NPCs, carried, deposited at
+// the town board library, borrowed and read over game time.
+function escLearn(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+const SKILL_CATS={Survival:['Firemaking','Foraging','Fishing'],
+ Crafting:['Crafting','Woodcutting','Mining','Smithing','Construction'],
+ Food:['Farming','Cooking'],
+ Combat:['Attack','Strength','Defence'],
+ Mind:['Teaching','Study']};
+const BOOK_MULT=[0,3,5,8,12,16]; // volume I..V
+const SKILL_UNLOCKS={
+ Firemaking:{2:'Fire lasts longer when you tend it',4:'Relighting is second nature'},
+ Crafting:{2:'Carved goods sell for more',4:'Fine carving'},
+ Woodcutting:{2:'Fells cleaner: extra wood sometimes'},
+ Mining:{2:'Reads ore colour: extra ore sometimes'},
+ Smithing:{2:'Metal tools, properly made'},
+ Construction:{2:'Builds faster with practice'},
+ Farming:{2:'Saves extra seed at harvest',4:'Knows the seasons'},
+ Cooking:{2:'Stretches dough: extra loaf sometimes'},
+ Attack:{2:'Hits harder'},
+ Teaching:{2:'Students learn faster from you'}};
+function skillLevel(p,skill){const sk=(p.skills||{})[skill];return sk?sk.level:1}
+function bookBonus(p,skill){
+ const b=(p.bookBonuses||{})[skill];if(!b)return 1;
+ const lv=skillLevel(p,skill),lo=b.vol*2-2,hi=b.vol*2;
+ if(lv<lo||lv>hi)return 1; // outside the band: no bonus
+ return 1+(BOOK_MULT[b.vol]-1)*Math.max(0,Math.min(1,b.frac||0))}
+function learnerMult(p){const c=(p.traits&&p.traits.curiosity)||5;
+ return c>=8?1.3:c<=3?0.7:1}
+function makeBook(p){
+ // author writes about their best skill if skilled, else a journal;
+ // sometimes a recipe note for a craft they actually know
+ p.recipes=p.recipes||{};
+ const knownRecipes=Object.keys(p.recipes).filter(k=>p.recipes[k]);
+ if(knownRecipes.length&&Math.random()<0.3){
+  const r=knownRecipes[Math.floor(Math.random()*knownRecipes.length)];
+  return{kind:'recipe',recipe:r,pages:12,author:p.name,
+   title:'Notes on '+r+' by '+p.name}}
+ let best=null,bl=1;
+ for(const cat in SKILL_CATS)for(const sk of SKILL_CATS[cat]){
+  const lv=skillLevel(p,sk);if(lv>bl){bl=lv;best=sk}}
+ if(best&&bl>=2){
+  const vol=Math.min(5,Math.floor((bl+1)/2));
+  return{kind:'skill',skill:best,vol,pages:40+vol*20,author:p.name,
+   title:best+' '+'I II III IV V'.split(' ')[vol-1]+' by '+p.name}}
+ return{kind:'journal',pages:30,author:p.name,
+  title:'Journal of '+p.name}}
+function readableBook(p){
+ // a carried book first, else the town board library
+ const mine=(p.books||[]).find(b=>bookUseful(p,b));
+ if(mine)return{book:mine,where:'carried'};
+ const lib=(typeof board!=='undefined'&&board.books)||[];
+ const theirs=lib.find(b=>bookUseful(p,b));
+ if(theirs)return{book:theirs,where:'library'};
+ return null}
+function bookUseful(p,b){
+ if(!b||b.author===p.name)return false;
+ if(b.kind==='recipe')return!(p.recipes&&p.recipes[b.recipe]);
+ if(b.kind==='skill'){
+  const lv=skillLevel(p,b.skill),lo=b.vol*2-2,hi=b.vol*2;
+  if(lv<lo||lv>hi)return false;
+  const cur=(p.bookBonuses||{})[b.skill];
+  return!cur||cur.vol!==b.vol||(cur.frac||0)<1}
+ return false}
+function readBookTick(p,mins){
+ const r=p.reading;if(!r)return false;
+ const b=r.book;
+ p.action='Reading '+b.title;
+ p.thought='Page by page. This is how '+b.author+' did it.';
+ const speed=(0.7+((p.int||5)*0.06))*learnerMult(p);
+ r.pagesRead=Math.min(b.pages,(r.pagesRead||0)+mins/2*speed);
+ const frac=r.pagesRead/b.pages;
+ if(b.kind==='skill'){
+  p.bookBonuses=p.bookBonuses||{};
+  const cur=p.bookBonuses[b.skill];
+  if(!cur||cur.vol!==b.vol||frac>(cur.frac||0))
+   p.bookBonuses[b.skill]={vol:b.vol,frac}}
+ if(r.pagesRead>=b.pages){
+  p.reading=null;p.booksRead=(p.booksRead||0)+1;
+  p.memories.push('Finished reading '+b.title);
+  if(b.kind==='recipe'){
+   p.recipes=p.recipes||{};
+   if(!p.recipes[b.recipe]){p.recipes[b.recipe]=true;
+    p.speech='So that is how '+b.recipe+' is made!';
+    p.memories.push('Learned '+b.recipe+' from '+b.author+"'s notes")}}
+  else if(b.kind==='skill'){
+   p.speech='I understand '+b.skill+' better now.';
+   gainXp(p,'Study',5)}
+  return true}
+ return false}
+function renderSkills(p){
+ let h='<b>Skills</b> · Gold '+(p.gold||0)+
+  ' · Books read '+(p.booksRead||0)+' · Written '+(p.booksWritten||0)+'<br>';
+ if(p.reading)h+='Reading: '+escLearn(p.reading.book.title)+' ('+
+  Math.floor(p.reading.pagesRead||0)+'/'+p.reading.book.pages+' pages)<br>';
+ const carried=(p.books||[]).length;
+ const lib=(typeof board!=='undefined'&&board.books)?board.books.length:0;
+ h+='Carrying '+carried+' book(s) · Town library '+lib+'<br>';
+ for(const cat in SKILL_CATS){
+  h+='<b>'+cat+'</b><br>';
+  for(const sk of SKILL_CATS[cat]){
+   const s=(p.skills||{})[sk]||{xp:0,level:1};
+   const need=s.level*50,pct=Math.min(100,Math.round(s.xp/need*100));
+   const pips='■'.repeat(Math.min(10,s.level))+
+    '□'.repeat(Math.max(0,10-s.level));
+   const mult=bookBonus(p,sk);
+   h+=sk+' Lv'+s.level+' '+pips+
+    (mult>1?' <span style="color:#ffd94d">x'+mult.toFixed(1)+' book</span>':'')+
+    '<div style="background:#333;height:8px"><div style="background:#3ddc84;height:8px;width:'+pct+'%"></div></div>'+
+    Math.floor(s.xp)+'/'+need+' xp<br>'}}
+ const un=p.unlocked||[];
+ if(un.length)h+='<b>Unlocked</b><br>'+un.map(escHtml).join('<br>');
+ return h}
+window.__learn={bookBonus,makeBook,readableBook,readBookTick,
+ renderSkills,skillLevel,SKILL_CATS,BOOK_MULT};
+
 function gainXp(p,skill,amt){
  p.skills=p.skills||{};const cur=p.skills[skill]||{xp:0,level:1};
- cur.xp+=amt;
+ cur.xp+=amt*bookBonus(p,skill)*learnerMult(p);
  while(cur.xp>=cur.level*50){cur.xp-=cur.level*50;cur.level++;
   p.speech='Level up! '+skill+' '+cur.level+'!';
-  p.memories.push('Reached '+skill+' level '+cur.level)}
+  p.memories.push('Reached '+skill+' level '+cur.level);
+  const un=SKILL_UNLOCKS[skill]&&SKILL_UNLOCKS[skill][cur.level];
+  if(un){p.unlocked=p.unlocked||[];
+   const label=skill+' '+cur.level+': '+un;
+   if(!p.unlocked.includes(label)){p.unlocked.push(label);
+    p.memories.push('Unlocked: '+label)}}}
  p.skills[skill]=cur}
 function seasonOf(day){const m=Math.floor((((day-1)%360+360)%360)/30);
  // Jan-Feb winter, Mar-May spring, Jun-Aug summer, Sep-Nov autumn, Dec winter
@@ -4883,7 +5069,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=511;
+const MY_BUILD=512;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}

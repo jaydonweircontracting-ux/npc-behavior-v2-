@@ -202,3 +202,43 @@ inconsistent dead/record states repaired by `killPerson`, legacy records
 flagged `legacy:true` and labelled approximate in the Death tab,
 gender/age repair prevents unkillable legacy NPCs, record field
 coercion, stricter `validDeathRecord`, null-entry guard in event dedupe.
+
+## BUILD #0512 — Lethal-state validation + learning system + V1 salvage
+
+Parent: BUILD #0511 53a1dbbafe004ec0600d32e716339484b48ec074.
+ChatGPT exact-SHA review of #0511: Gate 1 8/9 provisional; A7 not
+accepted because validDeathContext did not independently require an
+actual lethal state. Fixed: non-legacy needs/combat/wolf require
+p.hp<=0 (needs also ctx.hp<=0 matching p.hp), lifespan requires
+context lifespan to match the person's actual lifespan and actual
+age >= actual lifespan. Legacy/upgraded records remain exempt.
+Negative tests executed: positive-HP needs/combat/wolf and fabricated
+lifespan all return invalid with the person unchanged; A1-A9 suite
+re-run 14/14 PASS, 0 page errors.
+
+Learning system (Project Zomboid-inspired mechanics, own code):
+skill books multiply XP inside a two-level band (vol I-V x3/x5/x8/
+x12/x16, partial credit proportional to pages read, readable one
+level early, no bonus outside band); reading takes game time
+(~2 game-min/page scaled by intelligence and learner trait);
+recipe notes unlock a craft outright; skill levels autolearn
+unlocks with real effects (fire duration, harvest seed, bread
+yield, etc.); books are physical items authored by NPCs from their
+own best skill, carried, deposited at the town board library,
+borrowed and read as a pastime. Skills tab redesigned by category
+(Survival/Crafting/Food/Combat/Mind) with level pips, XP bars,
+book multiplier badge, reading progress, library count, unlocks.
+Verified headless: Farming II book authored at level 3, partial
+read x1.82, finished x5, recipe note unlocked bed, out-of-band
+bonus 1, UI categories/pips present, 0 errors.
+
+Behavior System 1 salvage (audit first, improvement only): per-pair
+talk memory (no double greeting within 8 game-hours, no exact line
+repeated to same person within 12h), tension/grudge decay over
+days, apology conversations, kindness trait drift from real acts.
+Explicitly NOT ported: 40-bar stack, evil impulses, caveman
+language ladder, intelligence-gated survival, drama monolith.
+Conversation sample after change: 4 conversations, 68 lines, 46%
+exact-unique (first-meeting fixed lines across different pairs
+dominate; per-pair memory does not fix cross-pair repetition —
+dialogue skeleton repair still open).
