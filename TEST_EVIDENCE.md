@@ -2396,3 +2396,42 @@ Limits:
 - The approach checks were exercised with a deterministic proximity stub; in-world line-of-sight/pathfinding remains for Muse to verify.
 - A valid parent's carried-child visual attachment is intentionally retained; this fix prevents stale or unrelated carriers from causing repositioning.
 - No Muse acceptance claimed.
+
+## BUILD #0632 — teaching participant validation and knowledge provenance
+
+Confirmed defect:
+- Teaching pastime completion replaced a learner's inherited knowledge provenance with only `taught by <teacher>`, losing the original discovery/source chain.
+- Teaching selection and execution relied on broad live-NPC filtering but did not validate a declared parent/child lineage edge in both directions. A stale one-sided family reference could still be used for a family lesson.
+
+Fix:
+- Added `validTeachingPair`: teacher and learner must both exist, be alive, have positive HP, and meet the existing adult-teacher / age-six learner limits.
+- If a direct parent/child relationship is declared, the teacher's `childIds` and learner's `parentIds` must agree; reverse parent/child links are also checked. Unrelated living mentor/student teaching remains permitted.
+- Candidate selection, per-tick target validation, and the final knowledge-commit boundary all use the same validator.
+- Teaching preserves inherited `sources` (or legacy `source`) and appends the immediate teacher provenance once. The immediate `source` identifies the latest teacher.
+- Existing `pt.done` completion guard remains; it is set only after final validation and knowledge commit. Existing targetId/done pastime data remains JSON-serializable and save-persistent.
+- Dead/missing learner references clear the teacher's stale teaching pastime through the existing activity cleanup path. A dead teacher cannot run `preoccupy`.
+
+Verification:
+- 12/12 executable assertions against extracted production helper and teaching commit block passed:
+  1. living reciprocal parent-child can teach;
+  2. dead teacher rejected;
+  3. dead learner rejected;
+  4. teacher below teaching age rejected;
+  5. learner below minimum age rejected;
+  6. one-sided parent-child lineage rejected;
+  7. unrelated living mentor/student pair remains allowed;
+  8. teacher/learner IDs and unfinished pastime survive JSON round-trip;
+  9. knowledge transfer commits once;
+  10. inherited provenance retained and immediate teacher appended;
+  11. repeated execution cannot duplicate provenance;
+  12. dead learner fails completion validation.
+- Re-fetched runtime confirms header, menu and `MY_BUILD` all #0632.
+- No CI statuses reported.
+
+Limits:
+- Tests executed extracted production functions and deterministic fixtures, not browser scheduling or physical pathfinding.
+- Interruption/death handling uses existing per-tick target validation: dead/missing learner invalidates and clears the teaching activity; dead teacher is skipped by the NPC tick. Muse must verify those transitions in-world, including during travel and immediately before lesson completion.
+- No Muse acceptance claimed.
+
+Repository state note:
+- At the start of this turn, the fetched `main` runtime identified itself as BUILD #0631, despite the preceding conversation reporting #0655. The #0655 runtime changes were not present in the fetched file. This commit is based on the actual fetched #0631 source and identifies itself as #0632; no claim is made that the intervening reported builds remain in the current runtime.
