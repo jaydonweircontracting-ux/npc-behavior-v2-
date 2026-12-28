@@ -65,9 +65,15 @@ const telemetry = `
    bushes:bushes.filter(b=>!b.depleted).length};
   return row;
  };
- const snapshot=()=>({
+ const snapshot=()=>{
+  const simPeople=clone(people);
+  // Rendering updates animation/label timestamps on NPC objects. Those are
+  // presentation-only and must not make simulation equivalence frame-rate dependent.
+  for(const p of simPeople)for(const key of['_shownAction','_actionAt','_shownMono','_monoAt',
+   '_shownSpeech','_speechAt','_px','_py'])delete p[key];
+  return {
   clock:{gameMinutes,gameDay,totalGameMins,simRemainder},
-  people:clone(people),animals:clone(animals),trees:clone(trees),rocks:clone(rocks),
+  people:simPeople,animals:clone(animals),trees:clone(trees),rocks:clone(rocks),
   bushes:clone(bushes),crops:clone(crops),flowers:clone(flowers),mines:clone(mines),
   settlements:clone(settlements),weather:clone(weather),campfires:clone(campfires),
   beds:clone(beds),stockpile:clone(stockpile),hut:clone(hut),extraHuts:clone(extraHuts),
@@ -75,10 +81,22 @@ const telemetry = `
   governmentTreasury,chronicle:clone(chronicle),pathWear:clone(pathWear),
   eventQueue:clone(eventQueue),executedEvents:[...executedEvents],
   rngStates:clone(rngStates),skipping,\n  activeConversation:convo?{a:convo.a?.id,b:convo.b?.id,idx:convo.idx,timer:convo.timer}:null,\n  conversations:convos.map(c=>({a:c.a?.id,b:c.b?.id,idx:c.idx,timer:c.timer})),\n  group:group?{a:group.a?.id,b:group.b?.id,act:group.act}:null
- });
+  };
+ };
  const hash=x=>{const s=JSON.stringify(x);let h=2166136261;
   for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}
   return (h>>>0).toString(16)};
+ const diffPaths=(a,b,limit=12)=>{
+  const out=[];
+  const visit=(x,y,path)=>{
+   if(out.length>=limit||Object.is(x,y))return;
+   if(!x||!y||typeof x!=='object'||typeof y!=='object'||Array.isArray(x)!==Array.isArray(y)){
+    out.push(path||'<root>');return}
+   const keys=new Set([...Object.keys(x),...Object.keys(y)]);
+   for(const k of keys){if(out.length>=limit)break;visit(x[k],y[k],path?path+'.'+k:k)}
+  };
+  visit(a,b,'');return out
+ };
  window.__runWorld=async(days,mode,chunk,viaUi=false)=>{
   const total=days*1440,daily=[sample(Math.floor(totalGameMins/1440))],deaths=[];
   let captured=Math.floor(totalGameMins/1440);
@@ -154,7 +172,7 @@ async function boot(seed,route='/'){
  return {context,page,errors};
 }
 function stats(report,days){
- const rows=report.daily.filter(x=>x.day<=days);
+ const rows=report.daily.filter(x=>x.day>=1&&x.day<=days); // day 0 is before first animalTick/spawn
  const species={};
  for(const k of ['rabbit','fox','wolf','horse']){
   const vals=rows.map(x=>x[k]),zero=rows.find(x=>x[k]===0);
@@ -201,7 +219,7 @@ try{
  }
  const reference=eq[0].hash;
  reports.push({kind:'equivalence-seed-73421-1day',modes:eq.map(x=>({
-  mode:x.mode,hash:x.hash,identical:x.hash===reference,clock:x.state.clock,
+  mode:x.mode,hash:x.hash,identical:x.hash===reference,diffPaths:diffPaths(eq[0].state,x.state),clock:x.state.clock,
   humans:{alive:x.end.humans.alive,dead:x.end.humans.dead,
    needs:x.end.humans.agents.map(p=>({name:p.name,food:p.food,water:p.water,hp:p.hp,energy:p.energy,warmth:p.warmth}))},
   animals:x.end.animals,resources:x.end.resources,wallMs:x.wallMs})),
@@ -216,7 +234,8 @@ try{
  const newPerf=await optimized.page.evaluate(()=>window.__runWorld(30,'skip',5,true));
  if(optimized.errors.length)throw new Error('optimized performance browser errors: '+optimized.errors.join('; '));
  reports.push({kind:'performance-after-broadphase',days:30,wallMs:newPerf.wallMs,hash:newPerf.stateHash,
-  speedup:oldPerf.wallMs/newPerf.wallMs,identicalState:oldPerf.stateHash===newPerf.stateHash});
+  speedup:oldPerf.wallMs/newPerf.wallMs,identicalState:oldPerf.stateHash===newPerf.stateHash,
+  diffPaths:diffPaths(oldPerf.state,newPerf.state)});
  console.log('FULL GENERATED-WORLD SIMULATION REPORT');
  console.log(JSON.stringify(reports.map(r=>r.kind==='wildlife-seed-73421'?{
   ...r,fullDaily:r.fullDaily.map(x=>({day:x.day,rabbit:x.rabbit,fox:x.fox,wolf:x.wolf,horse:x.horse,
