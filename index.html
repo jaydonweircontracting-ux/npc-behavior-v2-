@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0610</div>
+<div id="buildNumber">BUILD #0611</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0610 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0611 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3583,9 +3583,12 @@ function relOf(p,other){ensureSocial(p);
   tension:0,conversations:0,lastTopic:'',lastTalk:-9999,facts:[],usedLines:[],
   lastGreetAt:-99999,recentLines:[],_decayAt:totalGameMins};
  const r=p.rels[other.name];
+ // Legacy saves predate _decayAt. Start their decay clock at migration time;
+ // never interpret a missing timestamp as the beginning of the world.
+ if(!Number.isFinite(r._decayAt))r._decayAt=totalGameMins;
  // grudges fade: tension decays toward 0 over days (V1 healing arc)
- if(r.tension>0&&totalGameMins>(r._decayAt||0)){
-  const days=(totalGameMins-(r._decayAt||0))/1440;
+ if(r.tension>0&&totalGameMins>r._decayAt){
+  const days=(totalGameMins-r._decayAt)/1440;
   r.tension=Math.max(0,r.tension-days*0.7);r._decayAt=totalGameMins}
  return r}
 function driftKindness(p,delta){if(!p.traits)return;
@@ -6869,7 +6872,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=610
+const MY_BUILD=611
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
