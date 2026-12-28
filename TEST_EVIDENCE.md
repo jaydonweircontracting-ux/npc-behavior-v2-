@@ -992,3 +992,22 @@ Implementation:
 Verification boundary: both embedded scripts compile and source audit confirms the resource caps, save/load, and all tree-felling call sites. Deterministic helper fixtures are still required before marking tests passed; no live browser, Pages deployment, or Muse acceptance is claimed.
 
 Muse: verify a fresh seed's large boulders; repeatedly gather one beyond three harvests and confirm it never disappears; mine one ore tile beyond 30 units, upgrade twice and confirm the same deposit remains; fell trees through normal and hut paths for exactly 3 Wood + 1 Sapling; plant on valid/invalid ground; advance 30 days to maturity; save/reload during seedling growth and mine upgrade.
+
+
+## BUILD #0568 — seedling maturity precision and resource diagnostics
+
+Parent HEAD: 61099a442dd709fa03fa235f53a4fc507d75a8c6
+Code and evidence are included in this build commit.
+
+Post-fixture correction: the exact 30-day seedling growth test exposed a floating-point boundary (`0.18 + 0.5` evaluated as `0.6799999999999999`), leaving the seedling technically immature. Maturity now uses a 1e-9 comparison tolerance and clamps to exactly 0.68. Added read-only `window.__resourceSnapshot()` for live Muse verification of mature trees, seedlings, finite/depleted rocks, permanent boulders, and mine levels/extraction.
+
+Deterministic helper fixtures against the exact #0567 source:
+- Tree felling: first attempt true, exactly +3 Wood and +1 Sapling, tree removed; duplicate/stale attempt false with no additional yield.
+- Planting: all 12 candidate sites blocked → false, seedling inventory unchanged; open site → true, seedling planted and inventory consumed.
+- Growth: after 15 days size 0.43 and still a seedling; after 30 days exactly size 0.68 and mature. The original fixture exposed and motivated this precision fix; rerun after correction is required.
+- Permanent boulder: 50 repeated harvests yielded exactly 100 Stone; boulder remained present and never depleted.
+- Ordinary small rock control: first harvest true, second false, +2 Stone total, depleted with 30-day regrowth timer.
+- Ore mine: 45 total ore extracted from one tile; mine automatically upgraded at 10 and 30 units to level 2 and 3; final level 3, 45 extracted, two upgrades, same single mine/deposit still present. Upgrade costs consumed 8 Wood + 4 Stone, then 12 Wood + 8 Stone.
+- Both embedded JS blocks compile; save payload includes trees, rocks (including infinite flags), and mines; load restores mine records and trees/rocks.
+
+Verification boundary: these are deterministic helper/source tests, not a full live browser simulation. Muse must verify fresh-seed boulder placement, repeated boulder harvesting, ore extraction and mine upgrade in the live world, NPC planting, 30-day maturation, and save/load during growth and mining. No Pages deployment or Muse acceptance is claimed.
