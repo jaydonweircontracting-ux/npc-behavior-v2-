@@ -149,7 +149,24 @@ const telemetry = `
   collisionProbeCalls=0;collisionProbeMismatches.length=0;
   collisionProbeEnabled=days===90&&location.pathname!=='/baseline';
   let captured=Math.floor(totalGameMins/1440),lastTraceHour=Math.floor(totalGameMins/60);
-  const oldNpc=npcTick,oldKill=killPerson;
+  const oldNpc=npcTick,oldKill=killPerson,oldAdvance=advanceTime;
+  const memoryTrace=[];
+  const memoryState=()=>people.map(p=>({id:p.id,memories:clone(p.memories||[]),
+   conversations:clone(p.conversations||[])}));
+  let lastMemoryHash=hash(memoryState());
+  memoryTrace.push({minute:totalGameMins,hash:lastMemoryHash,state:memoryState()});
+  const recordMemoryState=()=>{
+   const state=memoryState(),signature=hash(state);
+   if(signature!==lastMemoryHash){
+    memoryTrace.push({minute:totalGameMins,hash:signature,state});
+    lastMemoryHash=signature;
+   }
+  };
+  advanceTime=function(...args){
+   const result=oldAdvance(...args);
+   if(days===90)recordMemoryState();
+   return result;
+  };
   killPerson=function(p,cause,context){
    deaths.push({name:p.name,cause,day:gameDay,minute:totalGameMins,
     food:p.food,water:p.water,hp:p.hp});
@@ -204,10 +221,11 @@ const telemetry = `
      };requestAnimationFrame(slice)
     })
    }
-  }finally{npcTick=oldNpc;killPerson=oldKill;collisionProbeEnabled=false}
+  }finally{npcTick=oldNpc;killPerson=oldKill;advanceTime=oldAdvance;collisionProbeEnabled=false}
   if(!viaUi)saveGame();
   const wallMs=performance.now()-start,state=snapshot(),alive=people.filter(p=>!p.dead);
   return {days,mode,chunk,viaUi,wallMs,daily,deaths,trace,
+   memoryTrace:days===90?memoryTrace:undefined,
    collisionProbe:{calls:collisionProbeCalls,mismatches:collisionProbeMismatches},
    stateHash:hash(state),
    stateSize:JSON.stringify(state).length,
@@ -353,9 +371,25 @@ try{
  const optimized90=await boot(73421);
  const new90=await optimized90.page.evaluate(()=>window.__runWorld(90,'skip',5,true));
  if(optimized90.errors.length)throw new Error('90-day optimized browser errors: '+optimized90.errors.join('; '));
+ const memoryAt=(events,minute)=>{
+  let state=events[0]?.state||[];
+  for(const event of events){if(event.minute>minute)break;state=event.state}
+  return state;
+ };
+ const eventMinutes=[...new Set([...old90.memoryTrace,...new90.memoryTrace].map(x=>x.minute))].sort((a,b)=>a-b);
+ let firstMemoryDifference=null;
+ for(const minute of eventMinutes){
+  const before=memoryAt(old90.memoryTrace,minute),after=memoryAt(new90.memoryTrace,minute);
+  if(hash(before)!==hash(after)){
+   firstMemoryDifference={minute,baselineHash:hash(before),broadphaseHash:hash(after),
+    diffPaths:diffPaths(before,after),baseline:before,broadphase:after};
+   break;
+  }
+ }
  reports.push({kind:'performance-after-broadphase-90d',days:90,wallMs:new90.wallMs,hash:new90.stateHash,
   speedup:old90.wallMs/new90.wallMs,identicalState:old90.stateHash===new90.stateHash,
-  diffPaths:diffPaths(old90.state,new90.state),collisionProbe:new90.collisionProbe});
+  diffPaths:diffPaths(old90.state,new90.state),collisionProbe:new90.collisionProbe,
+  firstMemoryDifference});
  console.log('FULL GENERATED-WORLD SIMULATION REPORT');
  console.log(JSON.stringify(reports.map(r=>r.kind==='wildlife-seed-73421'?{
   ...r,fullDaily:r.fullDaily.map(x=>({day:x.day,rabbit:x.rabbit,fox:x.fox,wolf:x.wolf,horse:x.horse,
