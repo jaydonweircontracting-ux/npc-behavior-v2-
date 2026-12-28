@@ -15,19 +15,29 @@ const canonical=x=>{const clean=(v,k)=>{if(['path','pathTarget','pathAt','pathBl
  const geometry=()=>({trees:trees.map(t=>[t.x,t.y,t.s,t.sapling||false,t.depleted||false]),rocks:rocks.map(r=>[r.x,r.y,r.s,r.depleted||false,r.infinite||false]),bushes:bushes.map(b=>[b.x,b.y,b.berries,b.depleted||false,b.regrowAt||0]),hut:cp(hut),extraHuts:cp(extraHuts),furnaces:cp(furnaces),mines:cp(mines)});
  const cache=()=>{const wasNull=blockedGrid===null&&obstacleBuckets===null;refreshObstacleGrid();const a=people.find(p=>!p.dead),b=people.find(p=>!p.dead&&p!==a);let pathLength=0;if(a&&b)pathLength=findPath(a.x,a.y,b.x+180,b.y+130).length;return{wasNull,gridReady:blockedGrid instanceof Uint8Array&&blockedGrid.length===GW*GH,bucketsReady:Array.isArray(obstacleBuckets)&&obstacleBuckets.length===GW*GH,blockedSig,pathCacheSize:pathCache.size,bucketEntries:obstacleBuckets?.reduce((n,x)=>n+x.length,0)||0,pathLength}};
  window.__saveLoadAudit={state,hash:()=>hash(state()),geometry,cache,save:()=>saveGame(),offlineMins:()=>window.__offlineMins,loadTrace:()=>cp(window.__auditLoadTrace||[]),
- advance:async mins=>{let done=0;await new Promise(resolve=>{const slice=()=>{const t=performance.now();while(done<mins&&performance.now()-t<8){const n=Math.min(5,mins-done);advanceTime(n,'offline');done+=n}if(done<mins)requestAnimationFrame(slice);else resolve()};requestAnimationFrame(slice)});return done}};
+ advance:async mins=>{let done=0;await new Promise(resolve=>{const slice=()=>{const t=performance.now();while(done<mins&&performance.now()-t<8){const n=Math.min(5,mins-done);advanceTime(n,'offline');done+=n}if(done<mins)requestAnimationFrame(slice);else resolve()};requestAnimationFrame(slice)});return done},
+ resetTrace:()=>{window.__auditAnimalTrace=[]},
+ trace:()=>cp(window.__auditAnimalTrace||[]),
+ step:()=>{window.__auditAnimalTrace=window.__auditAnimalTrace||[];window.__auditAnimalTrace.push({
+  clock:{gameMinutes,gameDay,totalGameMins,simRemainder,settlementAcc},
+  animals:animals.map(a=>({kind:a.kind,x:a.x,y:a.y,tx:a.tx,ty:a.ty,food:a.food,water:a.water,hp:a.hp,alert:a.alert,waterHome:a.waterHome,waterTarget:a.waterTarget,waterRetryAt:a.waterRetryAt,huntCooldown:a.huntCooldown,reproCooldown:a.reproCooldown})),
+  rngStates:cp(rngStates),blockedSig,pathCacheSize:pathCache.size
+ })}};
 `;
 if(html.split(anchor).length!==2)throw new Error('Runtime instrumentation anchor missing');
 const offlineGate='const slice=()=>{const t0=performance.now();\n  while(done<mins';
 if(!html.includes(offlineGate))throw new Error('offline slice gate anchor missing');
 const gatedHtml=html.replace(offlineGate,"const slice=()=>{if(window.__auditPauseOffline){requestAnimationFrame(slice);return}\n  const t0=performance.now();\n  while(done<mins");
+const advanceQuantum='while(quanta-->0)drainNeeds(q)';
+if(!gatedHtml.includes(advanceQuantum))throw new Error('advance quantum trace anchor missing');
+const quantumTracedHtml=gatedHtml.replace(advanceQuantum,`while(quanta-->0){drainNeeds(q);if(window.__saveLoadAudit?.step)window.__saveLoadAudit.step()}`);
 const loadEnter="function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;";
 const loadEnterNew="function loadGame(){try{window.__auditLoadTrace=window.__auditLoadTrace||[];window.__auditLoadTrace.push({stage:'load-enter',clock:{gameMinutes,gameDay,totalGameMins},generatedBushes:bushes.map((b,i)=>({i,berries:b.berries,regrowAt:b.regrowAt||0,harvests:b.harvests||0,depleted:!!b.depleted})),generatedPeople:people.map(p=>({id:p.id,wearCell:p._wearCell||null}))});const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;";
 const peopleAssign=" people=s.people;";
 const peopleAssignNew=" people=s.people;window.__auditLoadTrace.push({stage:'people-assigned',savedPeople:s.people.map(p=>({id:p.id,wearCell:p._wearCell||null,x:p.x,y:p.y})),assignedPeople:people.map(p=>({id:p.id,wearCell:p._wearCell||null,x:p.x,y:p.y}))});";
 const bushRestore=" if(s.bushes)s.bushes.forEach((sb,i)=>{if(bushes[i]){bushes[i].berries=!!sb.berries;bushes[i].regrowAt=sb.regrowAt||0;bushes[i].harvests=sb.harvests||0;bushes[i].depleted=!!sb.depleted}});";
 const bushRestoreNew=bushRestore+"window.__auditLoadTrace.push({stage:'bushes-restored',savedBushes:(s.bushes||[]).map((b,i)=>({i,berries:b.berries,regrowAt:b.regrowAt||0,harvests:b.harvests||0,depleted:!!b.depleted})),restoredBushes:bushes.map((b,i)=>({i,berries:b.berries,regrowAt:b.regrowAt||0,harvests:b.harvests||0,depleted:!!b.depleted}))});";
-const tracedHtml=gatedHtml.replace(loadEnter,loadEnterNew).replace(peopleAssign,peopleAssignNew).replace(bushRestore,bushRestoreNew);
+const tracedHtml=quantumTracedHtml.replace(loadEnter,loadEnterNew).replace(peopleAssign,peopleAssignNew).replace(bushRestore,bushRestoreNew);
 const instrumented=tracedHtml.replace(anchor,'\n'+telemetry+anchor);
 const server=createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(instrumented)});
 await new Promise(r=>server.listen(4173,'127.0.0.1',r));
@@ -55,11 +65,11 @@ try{
  await reload.page.locator('#menuContinue').click();
  await reload.page.evaluate(()=>{window.__auditPauseOffline=false});
  await reload.page.waitForFunction(()=>!window.__skippingNow&&document.getElementById('liveMsg').textContent.startsWith('While you were away ('),{timeout:180000});
- const after=await reload.page.evaluate(()=>{const cache=window.__saveLoadAudit.cache(),save=window.__saveLoadAudit.save(),state=window.__saveLoadAudit.state();return{state,cache,save,hash:window.__saveLoadAudit.hash()}});
+ const after=await reload.page.evaluate(()=>{const cache=window.__saveLoadAudit.cache(),save=window.__saveLoadAudit.save(),state=window.__saveLoadAudit.state();return{state,cache,save,hash:window.__saveLoadAudit.hash(),trace:window.__saveLoadAudit.trace()}});
  if(reload.errors.length)throw new Error('Reload browser errors: '+reload.errors.join('; '));
  const geometryDiff=diff(canonical(first.geometry),canonical(restoredGeometry)),saveRestoreDiff=diff(canonical(first.state),canonical(loadedState)),saveRestoreIdentical=first.hash===loadedHash,cacheValid=cacheWasInvalidated&&after.cache.gridReady&&after.cache.bucketsReady;
  const uninterrupted=await boot();
- const reference=await uninterrupted.page.evaluate(async n=>{await window.__saveLoadAudit.advance(1440);const saved=window.__saveLoadAudit.save();await window.__saveLoadAudit.advance(n);const finalSave=window.__saveLoadAudit.save();return{saved,finalSave,state:window.__saveLoadAudit.state(),hash:window.__saveLoadAudit.hash()}},actualOffline);
+ const reference=await uninterrupted.page.evaluate(async n=>{await window.__saveLoadAudit.advance(1440);const saved=window.__saveLoadAudit.save();window.__saveLoadAudit.resetTrace();await window.__saveLoadAudit.advance(n);const finalSave=window.__saveLoadAudit.save();return{saved,finalSave,state:window.__saveLoadAudit.state(),hash:window.__saveLoadAudit.hash(),trace:window.__saveLoadAudit.trace()}},actualOffline);
  if(uninterrupted.errors.length)throw new Error('Uninterrupted browser errors: '+uninterrupted.errors.join('; '));
  const paths=diff(canonical(reference.state),canonical(after.state)),identical=reference.hash===after.hash;
  // Repeat two ordinary reloads before applying the same offline catch-up interval.
@@ -84,14 +94,18 @@ try{
  await repeated.page.locator('#menuContinue').click();
  await repeated.page.evaluate(()=>{window.__auditPauseOffline=false});
  await repeated.page.waitForFunction(()=>!window.__skippingNow&&document.getElementById('liveMsg').textContent.startsWith('While you were away ('),{timeout:180000});
- const repeatedAfter=await repeated.page.evaluate(()=>{const cache=window.__saveLoadAudit.cache(),save=window.__saveLoadAudit.save(),state=window.__saveLoadAudit.state();return{state,cache,save,hash:window.__saveLoadAudit.hash()}});
+ const repeatedAfter=await repeated.page.evaluate(()=>{const cache=window.__saveLoadAudit.cache(),save=window.__saveLoadAudit.save(),state=window.__saveLoadAudit.state();return{state,cache,save,hash:window.__saveLoadAudit.hash(),trace:window.__saveLoadAudit.trace()}});
  if(repeated.errors.length)throw new Error('Repeated-reload browser errors: '+repeated.errors.join('; '));
  const repeatedGeometryDiff=diff(canonical(repeatedStart.geometry),canonical(repeatedGeometry));
  const repeatedPaths=diff(canonical(reference.state),canonical(repeatedAfter.state));
  const repeatedIdentical=reference.hash===repeatedAfter.hash;
  const repeatedCacheValid=repeatedCacheInvalidated&&repeatedAfter.cache.gridReady&&repeatedAfter.cache.bucketsReady;
  const targetedValueDifferences=saveRestoreDiff.filter(p=>/^people\.\d+\._wearCell$/.test(p)||/^bushes\.\d+\.(depleted|regrowAt|harvests)$/.test(p)).map(path=>({path,before:valueAt(first.state,path),after:valueAt(loadedState,path)}));
- const report={kind:'save-load-continuity',loadTrace,targetedValueDifferences,firstChronologicalDivergence:targetedValueDifferences.length?{stage:'immediate-save-load-restore',path:targetedValueDifferences[0].path,before:targetedValueDifferences[0].before,after:targetedValueDifferences[0].after}:null,build:Number(html.match(/const MY_BUILD\s*=\s*(\d+)/)?.[1]||0),offlineMinutes:actualOffline,repeatedReloadOfflineMinutes:repeatedOffline,
+ const firstAnimalTraceDivergence=(a,b)=>{for(let i=0;i<Math.min(a.length,b.length);i++){
+  const ap=diff(canonical(a[i].animals),canonical(b[i].animals),20),rp=diff(canonical(a[i].rngStates),canonical(b[i].rngStates),20);
+  if(ap.length||rp.length)return{quantum:i+1,clock:a[i].clock,animalDifferences:diffValues(canonical(a[i].animals),canonical(b[i].animals),ap),rngDifferences:diffValues(canonical(a[i].rngStates),canonical(b[i].rngStates),rp),pathCache:{uninterrupted:{blockedSig:a[i].blockedSig,size:a[i].pathCacheSize},reloaded:{blockedSig:b[i].blockedSig,size:b[i].pathCacheSize}}}
+ }return a.length===b.length?null:{quantum:Math.min(a.length,b.length)+1,uninterruptedTraceLength:a.length,reloadedTraceLength:b.length}};
+ const report={kind:'save-load-continuity',loadTrace,targetedValueDifferences,firstChronologicalDivergence:targetedValueDifferences.length?{stage:'immediate-save-load-restore',path:targetedValueDifferences[0].path,before:targetedValueDifferences[0].before,after:targetedValueDifferences[0].after}:null,traceQuanta:{uninterrupted:reference.trace.length,reloaded:after.trace.length,repeatedReload:repeatedAfter.trace.length},firstAnimalDivergence:firstAnimalTraceDivergence(reference.trace,after.trace),firstRepeatedAnimalDivergence:firstAnimalTraceDivergence(reference.trace,repeatedAfter.trace),build:Number(html.match(/const MY_BUILD\s*=\s*(\d+)/)?.[1]||0),offlineMinutes:actualOffline,repeatedReloadOfflineMinutes:repeatedOffline,
  saveRestoreHashBefore: first.hash,saveRestoreHashAfter:loadedHash,saveRestoreIdentical,saveRestoreDiffPaths:saveRestoreDiff,saveRestoreDifferences:diffValues(canonical(first.state),canonical(loadedState),saveRestoreDiff),
  uninterruptedHash:reference.hash,reloadHash:after.hash,identical,diffPaths:paths,firstFinalDifferences:diffValues(canonical(reference.state),canonical(after.state),paths),
  repeatedReloads:2,repeatedReloadHash:repeatedAfter.hash,repeatedReloadIdentical:repeatedIdentical,repeatedReloadDiffPaths:repeatedPaths,firstRepeatedReloadDifferences:diffValues(canonical(reference.state),canonical(repeatedAfter.state),repeatedPaths),
