@@ -207,11 +207,17 @@ if (process.argv.includes('--self-test')) {
     console.error('SELF-TEST FAILED: missing sentinel accepted'); process.exitCode = 1;
   } else console.log('SELF-TEST PASS: missing sentinel rejected');
 
-  const movementMarker = requiredMarkers[requiredMarkers.length-1];
-  const movementRegression = source.replace(movementMarker,'/* terrain correction removed */');
-  if (!auditRuntime(movementRegression).some(x => x === 'missing sentinel: ' + movementMarker)) {
+  const endpointMarker = requiredMarkers.find(marker => marker.startsWith('if(!start||!goal)'));
+  const endpointRegression = source.replace(endpointMarker,'/* blocked endpoint guard removed */');
+  if (!auditRuntime(endpointRegression).some(x => x === 'missing sentinel: ' + endpointMarker)) {
     console.error('SELF-TEST FAILED: blocked path endpoint regression accepted'); process.exitCode = 1;
   } else console.log('SELF-TEST PASS: missing blocked-endpoint rejection sentinel rejected');
+
+  const riverMarker = requiredMarkers.find(marker => marker.startsWith('if(riverBankSeed!==seed)'));
+  const riverRegression = source.replace(riverMarker,'/* stale river bank cache guard removed */');
+  if (!auditRuntime(riverRegression).some(x => x === 'missing sentinel: ' + riverMarker)) {
+    console.error('SELF-TEST FAILED: stale river-bank cache regression accepted'); process.exitCode = 1;
+  } else console.log('SELF-TEST PASS: missing seed-aware river-bank cache guard rejected');
 
   const badIdentity = source.replace(/const MY_BUILD\s*=\s*\d+/, 'const MY_BUILD=0');
   if (!auditRuntime(badIdentity).some(x => x.startsWith('build identity mismatch:'))) {
