@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0474</div>
+<div id="buildNumber">BUILD #0475</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0474</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0475</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -1112,9 +1112,9 @@ function draw(){
   return}
  ctx.save();ctx.translate(W/2,H/2);ctx.scale(camera.zoom,camera.zoom*0.82);/*rot disabled upright*/ctx.translate(-camera.x,-camera.y);
  // Long Run terrain: continuous elevation, hillshade shadows
- const CELL=camera.zoom<0.25?64:32;
- const vx0=camera.x-W/camera.zoom-600,vx1=camera.x+W/camera.zoom+600;
- const vy0=camera.y-H/camera.zoom-600,vy1=camera.y+H/camera.zoom+600;
+ const CELL=camera.zoom<0.12?128:camera.zoom<0.25?64:32;
+ const vx0=camera.x-W/(2*camera.zoom)-64,vx1=camera.x+W/(2*camera.zoom)+64;
+ const vy0=camera.y-H/(2*camera.zoom)-64,vy1=camera.y+H/(2*camera.zoom)+64;
  const seasonName=seasonOf(gameDay);
  const grassShades=seasonName==='Spring'?['#5a7a34','#668544','#4e6e2e']:
   seasonName==='Summer'?['#4e6e2a','#5a7c32','#688a3c']:
@@ -1138,7 +1138,7 @@ function draw(){
    ctx.fillRect(gx+hh*24,gy+((hh*97)%1)*24,3,2);
    ctx.fillRect(gx+((hh*57)%1)*24,gy+hh*20,2,3)}
   // hillshade: NW light, slopes shadowed like The Long Run
-  if(e>=SEA_LEVEL){
+  if(e>=SEA_LEVEL&&camera.zoom>0.35){
    const slope=(elevationAt(tx+1,ty)-e)+(elevationAt(tx,ty+1)-e);
    if(slope>0.012){ctx.fillStyle='rgba(20,40,20,'+Math.min(0.4,slope*3)+')';
     ctx.fillRect(gx,gy,CELL+1,CELL+1)}
@@ -4210,7 +4210,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=474;
+const MY_BUILD=475;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
