@@ -268,7 +268,8 @@ try{
  }
  await successionStep(fixture.successorId,fixture.childId,fixture.childName,fixture.successorName);
  await successionStep(fixture.childId,fixture.grandchildId,fixture.grandchildName,fixture.childName);
- console.log('WOOD LEDGER REPORT');console.log(JSON.stringify({skipped,afterOffline},null,2));\n console.log('SETTLEMENT STORAGE CONTINUITY PASS: exact Wood/Berries/Bread/Wheat transfer; no repeat-haul duplication; dead owner inventory retained; spouse hut succession and mayor succession exactly once; storage and inventory survived repeated reload, one-day skip and offline progression.');
+ console.log('WOOD LEDGER REPORT');console.log(JSON.stringify({skipped,afterOffline},null,2));
+ console.log('SETTLEMENT STORAGE CONTINUITY PASS: exact Wood/Berries/Bread/Wheat transfer; no repeat-haul duplication; dead owner inventory retained; spouse hut succession and mayor succession exactly once; storage and inventory survived repeated reload, one-day skip and offline progression.');
 }finally{
  if(browser)await browser.close();
  await new Promise(resolve=>server.close(resolve));
