@@ -1301,3 +1301,14 @@ Defect: the source declared `civTick(mins)` twice. The later declaration replace
 Fix: renamed the earlier function to `technologyTick(mins)` and wired it into `familyTick()` under its own profiler bucket. The later `civTick(mins)` remains the single population/knowledge-loss owner. Both now execute once per family simulation quantum; the previous duplicate-call repair remains intact.
 
 Verification: both embedded JavaScript blocks compile. Extracted technologyTick fixture with 2 Iron + 1 Coal confirms it consumes inputs, creates an Iron sword, awards 20 Smithing XP and records technology/stage. Source audit confirms one definition/call for each system and one technologyTick call in familyTick. Full long-run tech progression, save/load and Muse/browser verification pending.
+
+
+## BUILD #0590 — urgent thirst outranks GOAP food work
+
+Parent HEAD: bb792e2642a2b2819386ace02997d3d130b46edb
+
+Defect: adult `goapFoodTick()` ran before the normal water-vs-food priority branch and claimed every hungry NPC with food <=5. It could keep a person gathering/buying/eating while thirst was already the more urgent need. The subsequent carried-berry shortcut also ran before water priority, so even a queued food plan could prevent drinking.
+
+Fix: when water <=5 and water <= food, GOAP clears its food plan and yields to the existing water survival branch. The carried-berry shortcut uses the same comparison and defers too. When hunger is more urgent, the physical GOAP food chain remains unchanged.
+
+Verification: both embedded JavaScript blocks compile. Extracted GOAP fixtures confirm a thirsty/hungry NPC preserves carried food and yields to water, while a hungry/well-watered NPC still consumes carried berries. Source audit confirms both food entry points use the same urgency comparison. Full multi-day survival and live browser/Muse verification pending. No economy work added.
