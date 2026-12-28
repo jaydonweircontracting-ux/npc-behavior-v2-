@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0652</div>
+<div id="buildNumber">BUILD #0653</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0652 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0653 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -4552,12 +4552,22 @@ function endConvo(interrupted){
    plan.share.direction.distance+').');
   unlockIdeas(learner);refreshTabs(learner)}}
  convoCooldownUntil=totalGameMins+Math.max(360,780-(a.traits.sociability+b.traits.sociability)*20);
- if(plan.outcome.romance&&!areKin(a,b)&&!a.partnerId&&!b.partnerId){
-  for(const r of[ra,rb]){r.romanceStage=Math.max(1,r.romanceStage||0);r.courting=(r.courting||0)+1}
-  if((ra.courting||0)>=3&&!a.partnerId&&!b.partnerId){
+ // Revalidate at completion: a participant may have died, acquired a
+ // partner, or become ineligible since the courtship plan was created.
+ if(!interrupted&&plan.outcome.romance&&!a.dead&&!b.dead&&
+    a.age>=18&&b.age>=18&&!a.partnerId&&!b.partnerId&&!areKin(a,b)){
+  for(const r of[ra,rb]){
+   r.romanceStage=Math.max(1,r.romanceStage||0);
+   r.courting=(r.courting||0)+1}
+  if((ra.courting||0)>=3&&!a.dead&&!b.dead&&
+     !a.partnerId&&!b.partnerId&&!areKin(a,b)){
    a.partnerId=b.id;b.partnerId=a.id;
-   a.memories.push('Became partners with '+b.name);
-   b.memories.push('Became partners with '+a.name);
+   const eventA='Became partners with '+b.name;
+   const eventB='Became partners with '+a.name;
+   a.memories=Array.isArray(a.memories)?a.memories:[];
+   b.memories=Array.isArray(b.memories)?b.memories:[];
+   if(!a.memories.includes(eventA))a.memories.push(eventA);
+   if(!b.memories.includes(eventB))b.memories.push(eventB);
    a.thought=b.name.split(' ')[0]+' is my partner now.';
    b.thought=a.name.split(' ')[0]+' is my partner now.'}}
  const act=plan.outcome.group;convo=null;
@@ -5601,9 +5611,10 @@ function attractionTo(p,other){
  return Math.max(0,Math.min(10,compatibility(p,other)*0.7+
   r.friendship/12+r.trust/15-r.tension/3+h.libido/4+h.oxytocin/6-h.stressHormone/5))}
 function romanceSegment(a,b,ra,rb,lines,firstA,firstB){
- if(a.age<18||b.age<18||a.gender===b.gender)return null;
+ if(!a||!b||a===b||a.dead||b.dead||a.age<18||b.age<18||a.gender===b.gender)return null;
+ if((a.partnerId&&a.partnerId!==b.id)||(b.partnerId&&b.partnerId!==a.id))return null;
  const score=relScore(ra);
- if(a.partnerId===b.id){
+ if(a.partnerId===b.id&&b.partnerId===a.id){
   lines.push({who:a,text:'I am glad it is you and me out here, '+firstB+'.'});
   lines.push({who:b,text:'Me too. We make a good team.'});
   return{partner:true}}
@@ -7473,7 +7484,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=652
+const MY_BUILD=653
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
