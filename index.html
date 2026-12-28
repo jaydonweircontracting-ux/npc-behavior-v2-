@@ -34,9 +34,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0515</div>
+<div id="buildNumber">BUILD #0516</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0515</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0516</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -86,7 +86,7 @@ function applyDisplaySettings(){document.body.classList.toggle('text-large',disp
  document.body.classList.toggle('high-contrast',!!displaySettings.contrast)}
 applyDisplaySettings();
 function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Energy',(p.brain&&p.brain.body?p.brain.body.energy:10),'#3ddc84'],['Light',(p.brain&&p.brain.body&&p.brain.body.light!==undefined?p.brain.body.light:10),'#ffd94d'],['Warmth',(p.brain&&p.brain.body&&p.brain.body.warmth!==undefined?p.brain.body.warmth:8),'#ff7a45'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+Math.max(0,Math.min(100,b[1]*10))+'%"></div></div>').join('')+'<br>'+(p.sleeping?'Sleeping':'Awake')+' · '+(p.action||'')}
-function drainNeeds(mins,forceStep){if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;let rem=mins,guard=0;const wasSkipping=skipping;if(mins>=1440||forceStep)skipping=true;
+function drainNeeds(mins,forceStep){if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;let rem=mins,guard=0;const wasSkipping=skipping;if(mins>=60||forceStep||window.__simMode==='skip'||window.__simMode==='offline')skipping=true;
  while(rem>0&&guard++<300000){const step=Math.min(rem,30);rem-=step;gameMinutes+=step;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}const d0=step/(12*60)*10;
   people.forEach(p=>{if(p.dead)return;const rate=10/(12*60)*(p.age<3?0.15:p.age<13?0.4:1);['food','water'].forEach(k=>{const atZero=p[k]<=0?step:Math.max(0,step-p[k]/rate);p[k]=Math.max(0,p[k]-d0*(p.age<3?0.15:p.age<13?0.4:1));p.hp=Math.max(0,p.hp-atZero/(2*60)*10)});p._lodAcc=(p._lodAcc||0)+step;if(p._lodAcc>=30&&p.hp>0){p._lodAcc=0; // LOD survival: source must be reachable; food depletes a real bush
    const reach=step*40; // walk speed 45px/min, path margin
@@ -113,10 +113,22 @@ function drainNeeds(mins,forceStep){if(typeof people==='undefined'||(typeof menu
 // game-minutes) and identical LOD replenishment cadence, so the same
 // elapsed time produces the same survival outcome however it is
 // chunked. Deaths still route only through killPerson.
+let simRemainder=0;
 function advanceTime(mins,mode){
  if(!(mins>0))return 0;
- drainNeeds(mins,mode==='offline'?60:undefined);
+ window.__simMode=mode||'realtime';
+ if(window.__simMode==='realtime'){drainNeeds(mins);return mins}
+ // fixed-step survival accumulator: survival quanta of 5 game-minutes
+ // are identical however external time is chunked; the fractional
+ // remainder carries over (and persists in saves) instead of being
+ // applied with caller-dependent step sizes.
+ simRemainder+=mins;
+ let quanta=Math.floor(simRemainder/5);
+ if(quanta>0){simRemainder-=quanta*5;
+  while(quanta-->0)drainNeeds(5,mode==='offline'?60:undefined)}
+ window.__simMode='realtime';
  return mins}
+window.__simRemainder=()=>simRemainder;
 window.advanceTime=advanceTime;
 function updateClock(now){
  const elapsed=Math.max(0,Math.min(1000,now-lastClockTick));lastClockTick=now;
@@ -3733,7 +3745,7 @@ function brainTick(p,mins){
   if(Math.random()<0.06)acquireCondition(p,
    ['vision','hearing','mobility'][Math.floor(Math.random()*3)],
    'getting older')}
- if(totalGameMins-b.lastBrain<(skipping?1440:30))return;
+ if(totalGameMins-b.lastBrain<360)return;
  b.lastBrain=totalGameMins;
  if(p.memories.length>220)p.memories=p.memories.slice(-200);
  if(p.conversations.length>20)p.conversations=p.conversations.slice(-20);
@@ -3779,7 +3791,7 @@ function brainTick(p,mins){
  if(p.known['pond'])associate(p,'pond',0.05,-0.02);
  if(p.known['berry bush'])associate(p,'berries',0.05,-0.02);
  updateDrives(p);updateThoughts(p);
- mindTick(p,mins);
+ bodyTick(p,360);
  // internal thought surfaces when not talking
  if(!p.speech&&!(typeof convo!=='undefined'&&convo&&(p===convo.a||p===convo.b))){
   const th=internalThought(p);
@@ -3815,20 +3827,20 @@ function dream(p){
  p.thought=b.emotions.fear>=6?'I woke up unsettled. I do not know why.':
   'I feel rested.';
  return dreamText}
-function mindTick(p,mins){
+function bodyTick(p,mins){
  const b=ensureMind(p),e=b.emotions,hour=(typeof gameMinutes!=='undefined'?gameMinutes:480)/60;
  const night=hour>=20||hour<5;
  // bodily signals
  const act=p.action||'';
  const cost=p.sleeping?0.45:/Walking|Heading|Exploring|Collecting|Going|Seeking/.test(act)?-0.32:
   /Picking|Gathering|Inspecting/.test(act)?-0.25:/Talking/.test(act)?-0.15:-0.12;
- b.body.energy=Math.max(0,Math.min(10,b.body.energy+cost*(p.age<13||p.age>=65?1.25:1)));
+ b.body.energy=Math.max(0,Math.min(10,b.body.energy+cost*12*(p.age<13||p.age>=65?1.25:1)));
  b.body.pain=Math.max(0,10-p.hp);
  {const h=b.hormones;
   const partnerNear=p.partnerId&&people.some(q=>q.id===p.partnerId&&!q.dead&&
    Math.hypot(q.x-p.x,q.y-p.y)<200);
-  h.oxytocin=Math.max(0,Math.min(10,h.oxytocin+(partnerNear?0.2:-0.05)));
-  h.dopamine=Math.max(0,Math.min(10,h.dopamine+(b.emotions.joy>=6?0.15:-0.05)));
+  h.oxytocin=Math.max(0,Math.min(10,h.oxytocin+(partnerNear?1.2:-0.3)));
+  h.dopamine=Math.max(0,Math.min(10,h.dopamine+(b.emotions.joy>=6?0.9:-0.3)));
   h.stressHormone=Math.max(0,Math.min(10,b.body.stress));
   h.libido=Math.max(0,Math.min(10,h.libido+((h.libidoBase||5)-h.libido)*0.05+(Math.random()-0.5)*0.2-
    (b.body.energy<=3?0.2:0)-(h.stressHormone>=7?0.2:0)))}
@@ -3836,11 +3848,11 @@ function mindTick(p,mins){
   const dark=hour>=19||hour<6;
   const nearFire=campfires.some(f=>f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<260);
   b.body.light=Math.max(0,Math.min(10,b.body.light+
-   (!dark?0.8:nearFire?0.7:-0.45)));
+   (!dark?4.8:nearFire?4.2:-2.7)));
   if(dark&&b.body.light<=2)b.emotions.fear=Math.min(10,b.emotions.fear+0.3);
   const nearFire2=campfires.some(f=>f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<260);
   b.body.temperature=Math.max(0,Math.min(10,5+weather.temp/4+(nearFire2?3:0)));
-  if(weather.temp<0&&!nearFire2){b.body.energy=Math.max(0,b.body.energy-0.15);
+  if(weather.temp<0&&!nearFire2){b.body.energy=Math.max(0,b.body.energy-0.9);
    b.body.comfort=Math.max(0,b.body.comfort-0.3)}
   const wet=weather.kind==='Rain'||weather.kind==='Thunderstorm';
   const snowing=weather.kind==='Snow'||weather.kind==='Snowstorm';
@@ -4623,7 +4635,7 @@ document.getElementById('savesClose').addEventListener('click',()=>
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
-// ===== central death lifecycle (BUILD #0515) =====
+// ===== central death lifecycle (BUILD #0516) =====
 // One transition owns death: validated killPerson -> immutable record ->
 // exactly-one chronicle entry -> exactly-once family notification.
 // Outcomes: 'invalid' (no mutation), 'already_recorded' (first event wins),
@@ -5281,7 +5293,7 @@ function saveGame(){if(skipping||window.__importingSave)return;try{
  const prev=localStorage.getItem(SAVE_KEY);
  if(prev)localStorage.setItem(SAVE_KEY+'-backup',prev);
  localStorage.setItem(SAVE_KEY,JSON.stringify({schema:SAVE_SCHEMA,seed,savedAt:Date.now(),
- people:savePeople,gameMinutes,gameDay,totalGameMins,deathSeq,convoCooldownUntil,conversationLog:conversationLog.slice(-300),
+ people:savePeople,gameMinutes,gameDay,totalGameMins,deathSeq,simRemainder,convoCooldownUntil,conversationLog:conversationLog.slice(-300),
  weather,campfires,beds,stockpile,hut,extraHuts,settlements:window.__settlements||[],
  chronicle:chronicle.slice(-300),crops,animals,furnaces,minedOre,
  board:{...board,posts:(board.posts||[]).slice(-50)},
@@ -5396,7 +5408,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=515;
+const MY_BUILD=516;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}

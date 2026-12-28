@@ -314,3 +314,19 @@ all, water max diff 0.97; food differs by discrete eating events
 at decision boundaries (documented intentional difference, needs
 drain itself is chunk-invariant). A1-A9 re-run 14/14 PASS.
 NOT RUN: 1/10/100-year package, phone FPS.
+
+## BUILD #0516 — Fixed-step simulation equivalence
+
+Parent: BUILD #0515 455708e. Skip/offline time now runs through a
+fixed-step accumulator: exact 5-game-minute quanta regardless of
+external chunking, fractional remainder carried and persisted in
+saves (simRemainder). Realtime stays fractional for smooth movement.
+skipping/mode scheduling explicit by mode, not chunk size. Brain
+cadence fixed 360 game-minutes in both modes (was 30 realtime /
+1440 skipping). Shadowed mindTick renamed bodyTick and actually
+called; energy/hormone/light/cold deltas elapsed-scaled to the
+360-minute cadence. Equivalence +1440 seed fixture: single/hourly/
+10-min chunks all alive 6/6, HP identical, energy/warmth within
+behaviour-randomness tolerance, food/water discrete eating/drinking
+events documented. Day skip ~300ms headless. A1-A9 14/14, pastime
+PASS. NOT RUN: 1/10/100-year, phone FPS.
