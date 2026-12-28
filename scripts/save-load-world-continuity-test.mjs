@@ -36,6 +36,7 @@ async function boot(){const context=await browser.newContext();await context.add
 const diff=(a,b,limit=20)=>{const out=[];const walk=(x,y,p)=>{if(out.length>=limit||Object.is(x,y))return;if(!x||!y||typeof x!=='object'||typeof y!=='object'||Array.isArray(x)!==Array.isArray(y)){out.push(p||'<root>');return}for(const k of new Set([...Object.keys(x),...Object.keys(y)])){if(out.length>=limit)break;walk(x[k],y[k],p?p+'.'+k:k)}};walk(a,b,'');return out};
 const canonical=x=>{const clean=(v,k)=>{if(['path','pathTarget','pathAt','pathBlockedUntil','lastPos','lastPosAt','stuck'].includes(k))return undefined;if(typeof v==='number'&&Number.isFinite(v))return Math.round(v*1000)/1000;if(Array.isArray(v))return v.map(q=>clean(q,'')).filter(q=>q!==undefined);if(v&&typeof v==='object'){const o={};for(const [a,b] of Object.entries(v)){const q=clean(b,a);if(q!==undefined)o[a]=q}return o}return v};return clean(x,'')};
 const valueAt=(obj,path)=>path.split('.').reduce((v,k)=>v==null?undefined:(Array.isArray(v)?v[Number(k)]:v[k]),obj);
+const diffValues=(a,b,paths)=>paths.map(path=>({path,before:valueAt(a,path),after:valueAt(b,path)}));
 try{
  browser=await chromium.launch({headless:true,args:['--no-sandbox']});
  const reload=await boot();
@@ -91,9 +92,9 @@ try{
  const repeatedCacheValid=repeatedCacheInvalidated&&repeatedAfter.cache.gridReady&&repeatedAfter.cache.bucketsReady;
  const targetedValueDifferences=saveRestoreDiff.filter(p=>/^people\.\d+\._wearCell$/.test(p)||/^bushes\.\d+\.(depleted|regrowAt|harvests)$/.test(p)).map(path=>({path,before:valueAt(first.state,path),after:valueAt(loadedState,path)}));
  const report={kind:'save-load-continuity',loadTrace,targetedValueDifferences,firstChronologicalDivergence:targetedValueDifferences.length?{stage:'immediate-save-load-restore',path:targetedValueDifferences[0].path,before:targetedValueDifferences[0].before,after:targetedValueDifferences[0].after}:null,build:Number(html.match(/const MY_BUILD\s*=\s*(\d+)/)?.[1]||0),offlineMinutes:actualOffline,repeatedReloadOfflineMinutes:repeatedOffline,
- saveRestoreHashBefore: first.hash,saveRestoreHashAfter:loadedHash,saveRestoreIdentical,saveRestoreDiffPaths:saveRestoreDiff,
- uninterruptedHash:reference.hash,reloadHash:after.hash,identical,diffPaths:paths,
- repeatedReloads:2,repeatedReloadHash:repeatedAfter.hash,repeatedReloadIdentical:repeatedIdentical,repeatedReloadDiffPaths:repeatedPaths,
+ saveRestoreHashBefore: first.hash,saveRestoreHashAfter:loadedHash,saveRestoreIdentical,saveRestoreDiffPaths:saveRestoreDiff,saveRestoreDifferences:diffValues(canonical(first.state),canonical(loadedState),saveRestoreDiff),
+ uninterruptedHash:reference.hash,reloadHash:after.hash,identical,diffPaths:paths,firstFinalDifferences:diffValues(canonical(reference.state),canonical(after.state),paths),
+ repeatedReloads:2,repeatedReloadHash:repeatedAfter.hash,repeatedReloadIdentical:repeatedIdentical,repeatedReloadDiffPaths:repeatedPaths,firstRepeatedReloadDifferences:diffValues(canonical(reference.state),canonical(repeatedAfter.state),repeatedPaths),
  geometry:{generatedVsRestoredIdentical:geometryDiff.length===0,diffPaths:geometryDiff,repeatedReloadGeneratedVsRestoredIdentical:repeatedGeometryDiff.length===0,repeatedReloadDiffPaths:repeatedGeometryDiff},
  caches:{invalidatedBeforeRebuild:cacheWasInvalidated,rebuilt:cacheValid,...after.cache,repeatedReloadInvalidatedBeforeRebuild:repeatedCacheInvalidated,repeatedReloadRebuilt:repeatedCacheValid,...repeatedAfter.cache},
  saves:{first:first.save,afterReload:after.save,uninterrupted:reference.finalSave,repeatedReload:repeatedAfter.save},
