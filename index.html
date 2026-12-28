@@ -7842,6 +7842,16 @@ function restoreActiveGroup(saved){
  return true
 }
 function buildSaveString(level){
+ // Compact only the serialized copy. Autosave cadence is wall-clock based;
+ // mutating live memories/thoughts/relationships here made simulation state
+ // depend on how long each time-advance mode took in real time.
+ const compactMemories=items=>{
+  const memories=Array.isArray(items)?items.slice():[];
+  if(memories.length<=120)return memories;
+  const important=memories.filter(m=>
+   /born|died|partner|pregnant|child|parent|discovered|woke up|killed|split|left/i.test(m));
+  return[...new Set([...important.slice(-40),...memories.slice(-80)])];
+ };
  const savePeople=people.map(p=>{
   if(p.dead){const rels={};for(const k in(p.rels||{})){
     const r=p.rels[k];rels[k]={...r,usedLines:[],facts:(r.facts||[]).slice(-5)}}
@@ -7849,12 +7859,21 @@ function buildSaveString(level){
     thoughts:(p.thoughts||[]).slice(-10),
     conversations:(p.conversations||[]).slice(-2),
     journal:(p.journal||[]).slice(-10)}}
-  if(level<2)return p;
-  const rels={};for(const k in(p.rels||{})){
-   const r=p.rels[k];rels[k]={...r,usedLines:[],facts:(r.facts||[]).slice(-5)}}
-  return{...p,rels,memories:(p.memories||[]).slice(-40),
-   thoughts:(p.thoughts||[]).slice(-20),
-   conversations:(p.conversations||[]).slice(-4),
+  const memories=compactMemories(p.memories);
+  const thoughts=(p.thoughts||[]).slice(level<2?-60:-20);
+  const conversations=(p.conversations||[]).slice(level<2?-10:-4);
+  const rels={};
+  for(const k in(p.rels||{})){
+   const r=p.rels[k];
+   rels[k]=level<2?{...r,
+    usedLines:r.usedLines&&r.usedLines.length>40?r.usedLines.slice(-40):r.usedLines,
+    facts:r.facts&&r.facts.length>20?r.facts.slice(-20):r.facts}:
+    {...r,usedLines:[],facts:(r.facts||[]).slice(-5)};
+  }
+  if(level<2)return{...p,rels,memories,thoughts,conversations};
+  return{...p,rels,memories:memories.slice(-40),
+   thoughts:thoughts.slice(-20),
+   conversations:conversations.slice(-4),
    journal:(p.journal||[]).slice(-10)}});
  const savedChronicle=chronicle.slice(level===0?-300:level===1?-150:-80);
  // Keep every recorded death in the durable save even when the ordinary
@@ -7894,18 +7913,7 @@ function saveGame(){
    p.path=null;p.pathTarget=null;p.pathAt=0;p.pathBlockedUntil=0;
    p.lastPos=null;p.lastPosAt=0;
   }
-  if(p.memories&&p.memories.length>120){
-   const important=p.memories.filter(m=>
-    /born|died|partner|pregnant|child|parent|discovered|woke up|killed|split|left/i.test(m));
-   const recent=p.memories.slice(-80);
-   p.memories=[...new Set([...important.slice(-40),...recent])]}
-  if(p.thoughts&&p.thoughts.length>60)p.thoughts=p.thoughts.slice(-60);
-  if(p.conversations&&p.conversations.length>10)
-   p.conversations=p.conversations.slice(-10);
-  for(const k in(p.rels||{})){
-   const r=p.rels[k];
-   if(r.usedLines&&r.usedLines.length>40)r.usedLines=r.usedLines.slice(-40);
-   if(r.facts&&r.facts.length>20)r.facts=r.facts.slice(-20)}}}catch(e){}
+  }}catch(e){}
  let prev=null;try{prev=localStorage.getItem(SAVE_KEY)}catch(e){}
  let lastErr=null;
  for(const level of[0,1,2]){
