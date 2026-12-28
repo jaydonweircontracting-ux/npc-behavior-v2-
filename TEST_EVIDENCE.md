@@ -2617,3 +2617,34 @@ Limits:
 - This closes the blocked-endpoint fallback defect only. It does not claim the entire generated-world movement audit is complete.
 - Separation/collision regression coverage remains the existing controlled-fixture test; path endpoint coverage uses the actual helper with deterministic obstacle predicates. A browser-driven full-world traversal/stuck-duration test has not been run.
 - Muse verification remains pending; do not treat CI as Muse approval.
+
+
+## BUILD #0666 — movement audit continuation and spatial collision broadphase
+
+### Current runtime audit
+- The runtime now includes the BUILD #0665 blocked-endpoint fix and the subsequent BUILD #0666 spatially indexed obstacle-collision implementation.
+- Audited the broadphase bucket construction and collision ordering against the prior exact hut/furnace/tree/rock collision checks. Candidate buckets retain the original obstacle type ordering and include a 160px safety margin plus cell-radius allowance.
+- Checked obstacle lifecycle invalidation paths: tree felling, rock depletion/regrowth, sapling planting/maturation, resource pruning, hut construction stages, and furnace creation invalidate the obstacle grid so collision buckets are rebuilt on the next collision/path refresh.
+- No additional confirmed runtime movement defect was found in this pass. The current audit does not claim a browser-driven generated-world pathing/stuck test.
+
+### Regression harness integration
+- BUILD #0666 replaced full-list obstacle collision with spatial candidate buckets. The existing separation test initially failed because its isolated harness did not supply the new bucket/grid dependencies; this was a test-fixture integration failure, not evidence of a live runtime regression.
+- Updated `scripts/movement-separation-test.mjs` to build the same fixture candidate buckets and pass the required dependencies into the actual runtime collision function.
+- Expanded `scripts/movement-pathfinding-test.mjs` from three helper checks to six checks, including actual `findPath()` behavior for unresolved blocked starts, unresolved blocked destinations, and preservation of the clear direct-route shortcut.
+
+### Final verification
+- Latest runtime build: `BUILD #0666`; header/menu and `MY_BUILD=666` agree.
+- Runtime blob SHA: `86153025f157c65ece232fab69bdb1593d763413`.
+- Latest main HEAD at verification: `da75fe8a1a69327ca3db7ac3d8e6c5424acac878`.
+- Core regression workflow run: `52257242498`; job `161602215058`; conclusion **success**.
+- CI log: `RUNTIME REGRESSION GUARD PASS: 299 function checks, 33 sentinels, consistent build identity.`
+- CI log: `MOVEMENT SEPARATION PASS: 3380 crossing/overlap scenarios; zero terrain penetrations; zero residual actor overlaps.`
+- CI log: `MOVEMENT PATH ENDPOINT PASS: 6 checks; blocked search returns null, A* rejects blocked endpoints, nearby recovery and direct-route behavior preserved.`
+- Path test final commit: `da75fe8a1a69327ca3db7ac3d8e6c5424acac878`; final test blob: `b118a41e89f97866a54e9ba70276ae55d6e479b3`.
+- Separation harness update commit: `9f912ac8c96f249eeff08d81bbe726872830d4b4`; final separation test blob: `bcfaf3cee9ed117a7953cfa4d7f7270d5cd2099e`.
+- The BUILD #0666 Pages deployment for commit `9f912ac8c96f249eeff08d81bbe726872830d4b4` completed successfully. A newer Pages run for the test-only HEAD `da75fe8a1a69327ca3db7ac3d8e6c5424acac878` was still in progress at this evidence update.
+- Muse verification is not available through the connected tools in this session; no Muse approval or acceptance is claimed.
+
+### Scope
+- Runtime path endpoint behavior was corrected in BUILD #0665; BUILD #0666's spatial collision broadphase was audited and the test harness was adapted to it.
+- No economy or gameplay features were added. Full-world browser traversal, long-duration stuck recovery, and Muse acceptance remain open evidence items.
