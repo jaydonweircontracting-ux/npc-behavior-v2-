@@ -5730,7 +5730,7 @@ function spawnAnimals(){
  for(let i=0;i<14;i++){const q=wildPoint(620);animals.push({kind:'rabbit',...q,hp:3,tx:0,ty:0,food:8,water:8,age:2})}
  for(let i=0;i<7;i++){const q=wildPoint(620);animals.push({kind:'fox',...q,hp:5,tx:0,ty:0,food:8,water:8,age:2})}
  for(let i=0;i<4;i++){const q=wildPoint(950);animals.push({kind:'wolf',...q,hp:12,tx:0,ty:0,food:8,water:8,age:2})}
- for(let i=0;i<6;i++){const q=wildPoint(620);animals.push({kind:'horse',...q,hp:20,tx:0,ty:0,food:8,water:8,age:4,trust:0,owner:null})}
+ for(let i=0;i<6;i++){const q=wildPoint(620);animals.push({kind:'horse',...q,hp:20,tx:0,ty:0,food:8,water:8,age:4,trust:0,owner:null})}}
 function animalTick(mins){
  spawnAnimals();
  const peopleHash=spatialHash(people.filter(p=>!p.dead),300);
