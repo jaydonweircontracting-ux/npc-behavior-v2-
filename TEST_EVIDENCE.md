@@ -1481,3 +1481,25 @@ Verification:
 - Fetched the committed source from main and compiled both embedded JavaScript blocks with the V8 Function parser — 2/2 PASS.
 - Source assertions against the committed functions: BUILD #0602 marker present; urgent interruption has no dialogue-index gate; survival apology/farewell text retained; interrupted outcome neutralization present; romance/group suppressed; interruption flag retained in conversation log — 6/6 PASS.
 - These are source/compile checks, not a full runtime simulation. Live browser behaviour, death interruption, urgent needs during approach/first turn, transcript/memory accuracy, relationship deltas and Muse acceptance require independent in-world verification.
+
+
+## BUILD #0603 — interrupted conversations do not corrupt completed relationship history
+
+Parent code commit: 196596cd66b6e576913b6b96e00c76876573a63d
+
+Defect: BUILD #0602 neutralized friendship/trust/romance outcomes on interruption, but `endConvo(true)` still incremented the completed-conversation counter, granted +2 familiarity, added interest facts and a mood reward, and overwrote each participant's last completed reciprocal exchange. This caused unfinished conversations to inflate relationship progress and could erase the actual memory used for future recall.
+
+Fix:
+- Interrupted conversations remain visible in each participant's transcript and receive an explicit cut-short memory.
+- They do not increment completed conversation count, familiarity, friendship, trust, tension, facts, mood, promises, romance or group activity.
+- They do not overwrite the last completed reciprocal exchange. The previous recall anchor remains intact.
+- Normal completed conversations retain their prior progression and memory behaviour.
+- The encounter still records that the NPCs met and updates last-talk/topic metadata; no new feature or economy work.
+
+Verification against the actual extracted `endConvo` function in a deterministic V8 fixture harness:
+- Interrupted path: 8/8 PASS — completed count unchanged, familiarity unchanged, relationship values unchanged, prior recall preserved, no unverified interest facts, no mood reward, transcript retained, cut-short memory retained.
+- Normal completion path: 6/6 PASS — conversation count, familiarity, friendship/trust, reciprocal memory, facts and mood progression all preserved.
+- Both embedded JavaScript blocks compile — 2/2 PASS.
+- Total: 16/16 behavioural/source checks PASS.
+
+Limits: this is an extracted-function fixture, not a full browser/world simulation. Live dialogue quality, real NPC memory UI, relationship decay over multi-day play, death interruption, save/load persistence and Muse acceptance remain for independent in-world verification.
