@@ -8,6 +8,7 @@ on:
       - 'scripts/regression-guard.mjs'
       - 'scripts/movement-separation-test.mjs'
       - 'scripts/movement-pathfinding-test.mjs'
+      - 'scripts/generated-world-movement-test.mjs'
       - 'development/INDEX_HTML_EDITING_RULES.md'
       - 'development/INDEX_HTML_CHANGE_OVERRIDE.md'
       - '.github/workflows/regression-guard.yml'
@@ -40,3 +41,9 @@ jobs:
         run: node scripts/movement-separation-test.mjs
       - name: Test blocked path endpoint handling
         run: node scripts/movement-pathfinding-test.mjs
+      - name: Install headless browser for generated-world movement audit
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Validate real NPC traversal in generated worlds
+        run: node scripts/generated-world-movement-test.mjs
