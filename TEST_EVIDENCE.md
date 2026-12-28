@@ -365,3 +365,13 @@ now guarded by _interp flag: authoritative coordinates restored
 before any re-swap and after the people draw loop, so a missed
 restore can never feed display coordinates into simulation.
 Pastime PASS. REA run recorded in development/TOOLS.md.
+
+## BUILD #0521 — Simulation boundary + utility plan chains
+
+Parent #0520 5bca1e7. Authoritative p.x/p.y never overwritten:
+draw loop uses a read-only display proxy (x/y from _rx/_ry, all
+other reads/writes forwarded), furnace restore removed, _interp
+gone. Utility plan chains in brainTick: food/water/rest scored,
+explicit plan {goal,source,utility,steps,replans} on the mind,
+urgent needs already interrupt schedules/pastimes. __plan hook.
+Pastime PASS.

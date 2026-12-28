@@ -34,9 +34,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0520</div>
+<div id="buildNumber">BUILD #0521</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0520</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0521</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -520,7 +520,6 @@ function nearestOreTile(kind,cx,cy){
    if(oreAtTile(x,y)===kind){oreTileCache[kind]={x,y};return oreTileCache[kind]}}
  return null}
 function furnaceTick(mins){
- for(const p of people){if(p._interp){p.x=p._ox;p.y=p._oy;p._interp=false}}
  for(const f of furnaces){
   if(!f.job)continue;
   f.job.left-=mins;
@@ -1391,28 +1390,26 @@ function draw(){
  // render interpolation: authoritative sim steps in 5-min quanta,
  // drawn positions ease toward authoritative positions each frame
  for(const p of people){
-  if(p._interp){p.x=p._ox;p.y=p._oy;p._interp=false}
   if(p._rx===undefined||Math.hypot(p.x-p._rx,p.y-p._ry)>400){p._rx=p.x;p._ry=p.y}
-  p._rx+=(p.x-p._rx)*0.08;p._ry+=(p.y-p._ry)*0.08;
-  p._ox=p.x;p._oy=p.y;p.x=p._rx;p.y=p._ry;p._interp=true}
+  p._rx+=(p.x-p._rx)*0.08;p._ry+=(p.y-p._ry)*0.08}
  const placedBoxes=[]; // speech/thought bubble collision registry, reset each frame
  const insideSeen={}; // per-hut occupant label offsets, reset each frame
- for(const p of people){
-  if(p===followPerson&&!p.dead){
+ for(const p0 of people){const p=new Proxy(p0,{get:(t,k)=>k==='x'?t._rx:k==='y'?t._ry:t[k],set:(t,k,v)=>{t[k]=v;return true}});
+  if(p0===followPerson&&!p.dead){
    ctx.strokeStyle='#ffd91a';ctx.lineWidth=3;
    ctx.beginPath();ctx.ellipse(p.x,p.y+12,26,11,0,0,7);ctx.stroke();
    ctx.strokeStyle='rgba(255,217,26,0.5)';ctx.lineWidth=6;
    ctx.beginPath();ctx.ellipse(p.x,p.y+12,30,13,0,0,7);ctx.stroke()}
   if(p.inside){const hx2=p.insideHut?p.insideHut.x:hut?hut.x:p.x,hy2=p.insideHut?p.insideHut.y:hut?hut.y:p.y;
    const key2=Math.round(hx2)+','+Math.round(hy2),slot=insideSeen[key2]||0;insideSeen[key2]=slot+1;
-   if((displaySettings.labels||p===followPerson)&&(camera.zoom>=0.35||p===followPerson)){const label=p.name+' (inside)'+(p.sleeping?' Zzz':'');
+   if((displaySettings.labels||p0===followPerson)&&(camera.zoom>=0.35||p0===followPerson)){const label=p.name+' (inside)'+(p.sleeping?' Zzz':'');
     ctx.font='600 '+(12*displaySettings.textScale)+'px system-ui';ctx.textAlign='center';
     const tw=ctx.measureText(label).width,ly=hy2-92-slot*17;
     ctx.fillStyle='rgba(20,26,20,0.72)';ctx.beginPath();
     if(ctx.roundRect)ctx.roundRect(hx2-tw/2-6,ly-11,tw+12,16,8);else ctx.rect(hx2-tw/2-6,ly-11,tw+12,16);
     ctx.fill();placedBoxes.push({x:hx2-tw/2-6,y:ly-11,w:tw+12,h:16});
-    ctx.fillStyle=p===followPerson?'#ffd91a':'#fff';ctx.fillText(label,hx2,ly)}continue}
-  if(displaySettings.cone&&!p.dead&&p===followPerson){ctx.fillStyle='rgba(255,235,120,0.35)';ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.arc(p.x,p.y,90,p.face-0.5,p.face+0.5);ctx.closePath();ctx.fill()}
+    ctx.fillStyle=p0===followPerson?'#ffd91a':'#fff';ctx.fillText(label,hx2,ly)}continue}
+  if(displaySettings.cone&&!p.dead&&p0===followPerson){ctx.fillStyle='rgba(255,235,120,0.35)';ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.arc(p.x,p.y,90,p.face-0.5,p.face+0.5);ctx.closePath();ctx.fill()}
   {const sunA=((gameMinutes/60-6)/12)*Math.PI;
    const shLen=Math.max(4,26*Math.abs(Math.cos(sunA)));
    const shX=p.x+Math.cos(sunA)*shLen*0.6;
@@ -1558,13 +1555,13 @@ function draw(){
     ctx.moveTo(x+11*sc,y+3*sc);ctx.lineTo(x+18*sc,y-7*sc);ctx.stroke()}
    if(p.pregnantUntil){const mo=(totalGameMins-(p.pregnantSince||totalGameMins))/(30*1440);
     if(mo>3)ellipse(x,y+2*sc,Math.min(10,4+mo*0.6)*sc,Math.min(10,4+mo*0.6)*sc,'#f2a7c3')}}
-  if((displaySettings.labels||p===followPerson)&&(camera.zoom>=0.35||p===followPerson)){ctx.font='600 '+(13*displaySettings.textScale)+'px system-ui';ctx.textAlign='center';
+  if((displaySettings.labels||p0===followPerson)&&(camera.zoom>=0.35||p0===followPerson)){ctx.font='600 '+(13*displaySettings.textScale)+'px system-ui';ctx.textAlign='center';
    const nLabel=p.name+(p.sleeping?'  Zzz':''),nw=ctx.measureText(nLabel).width+8;
    let ny=p.y-18;
    for(let guard=0;guard<8;guard++){const hit=placedBoxes.find(r=>p.x-nw/2<r.x+r.w&&p.x+nw/2>r.x&&ny-12<r.y+r.h&&ny+3>r.y);if(!hit)break;ny=hit.y-4}
    placedBoxes.push({x:p.x-nw/2,y:ny-12,w:nw,h:15});
    ctx.lineWidth=displaySettings.contrast?5:3;ctx.strokeStyle=displaySettings.contrast?'#000':'#315c38';ctx.strokeText(nLabel,p.x,ny);
-   ctx.fillStyle=p===followPerson?'#ffd91a':'#fff';ctx.fillText(nLabel,p.x,ny)}
+   ctx.fillStyle=p0===followPerson?'#ffd91a':'#fff';ctx.fillText(nLabel,p.x,ny)}
   if(!p.dead){let ly=p.y-34;
    const wrap=t=>{const words=String(t).split(' '),lines=[];let cur='';
     for(const w of words){if((cur+' '+w).trim().length>26){lines.push(cur.trim());cur=w}else cur+=' '+w}
@@ -1578,12 +1575,12 @@ function draw(){
     ctx.strokeStyle=color;ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=color;
     lines.forEach((l,i)=>ctx.fillText(l,p.x,by+4+_fs+i*_lh));ly=by-4};
    if(p._shownAction!==p.action){p._shownAction=p.action;p._actionAt=performance.now()}
-   if(displaySettings.thoughts&&p===followPerson&&p.action&&performance.now()-(p._actionAt||0)<3500){
+   if(displaySettings.thoughts&&p0===followPerson&&p.action&&performance.now()-(p._actionAt||0)<3500){
     ctx.font='700 '+(12*displaySettings.textScale)+'px system-ui';ctx.lineWidth=displaySettings.contrast?5:3;ctx.strokeStyle=displaySettings.contrast?'#000':'#17351f';
     ctx.strokeText(p.action,p.x,ly);ctx.fillStyle='#3dff6e';ctx.fillText(p.action,p.x,ly);ly-=10}
    const mono=monologue(p);
    if(p._shownMono!==mono){p._shownMono=mono;p._monoAt=performance.now()}
-   if(displaySettings.thoughts&&p===followPerson&&mono)box(mono,'#ffe14d');
+   if(displaySettings.thoughts&&p0===followPerson&&mono)box(mono,'#ffe14d');
    if(p._shownSpeech!==p.speech){p._shownSpeech=p.speech;p._speechAt=performance.now()}
    if(displaySettings.speech&&p.speech&&performance.now()-(p._speechAt||0)<6500)box(p.speech,'#ffffff');}
  }
@@ -4682,7 +4679,7 @@ document.getElementById('savesClose').addEventListener('click',()=>
 function settlementStage(){const pop=people.filter(p=>!p.dead).length;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
  return pop>=40?'Town':pop>=15?'Village':huts>=2?'Homesteads':huts>=1?'Homestead':'Camp'}
-// ===== central death lifecycle (BUILD #0520) =====
+// ===== central death lifecycle (BUILD #0521) =====
 // One transition owns death: validated killPerson -> immutable record ->
 // exactly-one chronicle entry -> exactly-once family notification.
 // Outcomes: 'invalid' (no mutation), 'already_recorded' (first event wins),
@@ -5457,7 +5454,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=520;
+const MY_BUILD=521;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
