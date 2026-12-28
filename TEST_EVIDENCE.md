@@ -1205,3 +1205,14 @@ Defect: `findPath` keyed cache entries by start/goal grid cell and obstacle sign
 Fix: a cached route is reused only when its final point matches the exact requested target (within 1px), and the current start has a clear line to its first waypoint. Otherwise A* recomputes and replaces the cache entry. No economy code changed.
 
 Verification: both embedded JavaScript blocks compile. Deterministic extracted-function fixture with two targets (100,20) and (110,20) in the same 40px goal cell confirms the second route ends at its own requested target; this fixture fails under the prior cache-hit behavior. Live browser movement, obstacle courses, and Muse acceptance remain pending.
+
+
+## BUILD #0582 — core recipe/save persistence repair
+
+Parent HEAD: b6c25d969a9f90709f90ca81d3e195daed5655eb
+
+Defect: `ensurePerson()` initialized `p.recipes` as an array, while the actual game treats recipes as a keyed object (`axe`, `bed`, and book-taught recipe names). JavaScript allows named properties on arrays at runtime, but `JSON.stringify()` omits those properties. Learned axe/bed recipes therefore vanished on save/reload and could be repeatedly re-researched.
+
+Fix: normalize missing, invalid, or array-valued recipe collections to a plain object before any game systems use them. Existing valid object-based recipe knowledge remains intact. No save schema bump required; the next save stores recipes as ordinary object properties.
+
+Verification: both embedded JavaScript blocks compile. Extracted `ensurePerson()` fixture confirms legacy array conversion, axe and bed recipe persistence through JSON save/load, and preservation of existing object recipes. Live browser crafting/save/load and Muse acceptance pending.
