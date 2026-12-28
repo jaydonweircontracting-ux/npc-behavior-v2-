@@ -30,9 +30,9 @@ try{
    p.food=10;p.water=10;p.hp=10;p.partnerId=null;p.formerPartnerId=null;
    p.childIds=[];p.parentIds=[]}}
   owner.dead=false;owner.hp=10;owner.age=40;owner.food=10;owner.water=10;
-  owner.partnerId=successor.id;owner.childIds=[];owner.parentIds=[];
+  owner.partnerId=successor.id;owner.childIds=[];owner.parentIds=[];owner.rels={};owner.relationships=owner.rels;owner.affairId=null;
   successor.dead=false;successor.hp=10;successor.age=35;successor.food=10;successor.water=10;
-  successor.partnerId=owner.id;successor.childIds=[];successor.parentIds=[];
+  successor.partnerId=owner.id;successor.childIds=[];successor.parentIds=[];successor.rels={};successor.relationships=successor.rels;successor.affairId=null;
   const name='LedgerTestSettlement';
   const st={name,x:owner.x,y:owner.y,founder:owner.name,foundedDay:1,
    members:[owner.name,successor.name],mayor:owner.name,
