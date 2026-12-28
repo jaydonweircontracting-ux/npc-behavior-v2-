@@ -1678,3 +1678,29 @@ Verification against committed source:
 - Interrupted apology remains unrewarded because `endConvo()` clears friend/trust/tension before applying relationship progression — PASS.
 
 Limits: source-contract and deterministic outcome-precedence checks; not a full browser/world simulation or save/reload test. Muse must verify in-world completed and interrupted apologies, reciprocal relationship values, repeated conversations and persistence. CI and Muse acceptance are not claimed.
+
+
+## BUILD #0614 — sleeping NPCs wake for survival needs
+
+Parent main HEAD: `efd1f323169ffb012020f8bf6852f8feb948c038`.
+
+Confirmed defect: the sleeping-state wake condition only interrupted sleep when food or water fell to `<=2`, while the active survival planner begins food/water intervention at `<=5`. A sleeper could therefore remain asleep through the normal survival intervention band and only wake at a more dangerous level.
+
+Fix: align the sleeping-state food/water wake thresholds to `<=5`. The existing wake path clears `sleeping` and `sleepSpot`, records sleep duration and dreams, then falls through into the same tick's child/survival/work logic. Energy and morning wake conditions are unchanged. No new routine, economy or feature systems added. HUD/menu/runtime identity advanced to #0614.
+
+Verification:
+- sleep wake condition uses food<=5 and water<=5 — PASS
+- old late-only food/water threshold absent from sleeping branch — PASS
+- normal survival branch uses matching <=5 threshold — PASS
+- wake clears sleeping state and sleep spot — PASS
+- woken NPC continues into same-tick survival planner — PASS
+- build identity advanced consistently — PASS
+- food at intervention threshold: food=5, water=8, energy=4, morning=false → wake=true — PASS
+- water at intervention threshold: food=8, water=5, energy=4, morning=false → wake=true — PASS
+- just above both needs thresholds: food=5.01, water=5.01, energy=4, morning=false → wake=false — PASS
+- fully rested wake: food=8, water=8, energy=9.5, morning=false → wake=true — PASS
+- morning recovery wake: food=8, water=8, energy=7, morning=true → wake=true — PASS
+- healthy night sleep continues: food=8, water=8, energy=4, morning=false → wake=false — PASS
+- Six deterministic threshold fixtures passed; includes food and water at threshold, just above threshold, full-energy wake, morning wake, and healthy night sleep continuation.
+
+Limits: source-contract and isolated threshold fixtures. No full browser day/night simulation, no real save/reload test, and no live NPC movement observation. CI and Muse acceptance are not claimed.
