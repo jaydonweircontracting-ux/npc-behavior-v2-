@@ -1223,7 +1223,7 @@ function merchantSuccession(deceased){
  if(!merchantShop||!deceased||
   (merchantShop.ownerId!==deceased.id&&
    !(merchantShop.ownerId==null&&merchantShop.formerOwnerId===deceased.id)))return null;
- if(merchantShop.successionResolvedFromId===deceased.id)
+ if(merchantShop.successionResolvedFromId===deceased.id&&shopOwner())
   return shopOwner();
  const adults=people.filter(p=>p!==deceased&&!p.dead&&p.age>=18);
  const family=adults.filter(q=>q.id===deceased.partnerId||
@@ -1244,7 +1244,9 @@ function merchantSuccession(deceased){
   chronicleEvent(successor.name+' succeeded '+deceased.name+' as keeper of the Town Market');
  }else{
   merchantShop.ownerId=null;merchantShop.ownerName='';merchantShop.vacantSince=totalGameMins;
-  chronicleEvent('The Town Market became vacant after '+deceased.name+' died; its stock awaits a successor');
+  if(merchantShop.vacancyRecordedForId!==deceased.id){
+   merchantShop.vacancyRecordedForId=deceased.id;
+   chronicleEvent('The Town Market became vacant after '+deceased.name+' died; its stock awaits a successor')}
  }
  return successor
 }
