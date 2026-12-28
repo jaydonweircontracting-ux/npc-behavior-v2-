@@ -279,7 +279,7 @@ async function boot(seed,route='/'){
  await context.addInitScript(seed=>{localStorage.clear();localStorage.setItem('npcWorldSeed',String(seed))},seed);
  const page=await context.newPage();page.setDefaultTimeout(30*60*1000);
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('console',msg=>{const t=msg.text();if(t.startsWith('[FULLWORLD_PROGRESS]'))process.stdout.write(t+'\n');});
- await page.goto(''+baseUrl+route,{waitUntil:'load',timeout:60000});
+ await page.goto(baseUrl+route,{waitUntil:'load',timeout:60000});
  await page.waitForFunction(()=>typeof window.__runWorld==='function',null,{timeout:30000});
  // drainNeeds intentionally pauses while the opening menu is active. Enter
  // the world before running real-time, accelerated, offline or UI skip modes.
