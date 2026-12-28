@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0638</div>
+<div id="buildNumber">BUILD #0639</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0638 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0639 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -6407,9 +6407,10 @@ function chronicleHasDeath(p,cause){
   return text.startsWith(p.name+' died at age ')&&
    text.endsWith(' — '+cause)})}
 function ensureDeathChronicle(p,cause,force){
- if(p._deathChronicleDone)return;
- if(force||!chronicleHasDeath(p,cause))
-  chronicleEvent(p.name+' died at age '+Math.floor(p.age)+' — '+cause);
+ // The completion flag can outlive a bounded chronicle save window.
+ // Trust the actual event ledger, and reconstruct a missing death entry once.
+ if(chronicleHasDeath(p,cause)){p._deathChronicleDone=true;return}
+ chronicleEvent(p.name+' died at age '+Math.floor(p.age)+' — '+cause);
  p._deathChronicleDone=true}
 function killPerson(p,cause,context){
  if(!isHumanPerson(p))return'invalid';
@@ -7044,13 +7045,20 @@ function buildSaveString(level){
    thoughts:(p.thoughts||[]).slice(-20),
    conversations:(p.conversations||[]).slice(-4),
    journal:(p.journal||[]).slice(-10)}});
+ const savedChronicle=chronicle.slice(level===0?-300:level===1?-150:-80);
+ // Keep every recorded death in the durable save even when the ordinary
+ // chronicle is reduced to its compact fallback window.
+ for(const p of people){if(!p.dead||!p.deathRecord)continue;
+  const text=p.name+' died at age '+Math.floor(p.deathRecord.age)+' — '+p.deathRecord.cause;
+  if(!savedChronicle.some(e=>{const t=e&&e.text?e.text:String(e||'');return t===text}))
+   savedChronicle.push({year:p.deathRecord.year||1,text})}
  return JSON.stringify({schema:SAVE_SCHEMA,seed,savedAt:Date.now(),
  rngStates:{...rngStates},people:savePeople,gameMinutes,gameDay,totalGameMins,deathSeq,simRemainder,settlementAcc,convoCooldownUntil,
  conversationLog:conversationLog.slice(level===0?-300:level===1?-100:-30),
  activeConversation:serializeActiveConversation(),
  activeGroup:serializeActiveGroup(),
  weather,campfires,beds,stockpile,hut,extraHuts,merchantShop,governmentTreasury,settlements:window.__settlements||[],
- chronicle:chronicle.slice(level===0?-300:level===1?-150:-80),crops,animals,furnaces,minedOre,
+ chronicle:savedChronicle,crops,animals,furnaces,minedOre,
  board:{...board,posts:(board.posts||[]).slice(level===0?-50:level===1?-25:-10)},
  trees,rocks,mines,eventQueue,eventSeq,
  pathWear:level===2?{}:Object.fromEntries(Object.entries(pathWear)
@@ -7259,7 +7267,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=638
+const MY_BUILD=639
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
