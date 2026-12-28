@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0633</div>
+<div id="buildNumber">BUILD #0657</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0633 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0657 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -4513,6 +4513,12 @@ function startGroup(a,b,act){
  for(const p of[a,b]){p.thought='Heading to the '+label+' with '+(p===a?b:a).name.split(' ')[0]+'.'}}
 function endGroup(doneText){
  if(!group)return;const{a,b,act,label}=group;
+ const speaker=group.speaker;
+ // Completion is a reward boundary: revalidate both members and the
+ // persisted speaker before applying any social/activity rewards.
+ if(!a||!b||a.dead||b.dead||a.hp<=0||b.hp<=0||!speaker||
+    speaker.dead||speaker.hp<=0||(speaker!==a&&speaker!==b)){
+  group=null;saveGame();return}
  for(const[p,other]of[[a,b],[b,a]]){
   p.speech='';p.mood=Math.min(10,p.mood+2);
   const r=relOf(p,other);r.friendship+=3;r.trust+=2;r.familiarity+=1;
@@ -4522,7 +4528,10 @@ function endGroup(doneText){
  group=null;convoCooldownUntil=totalGameMins+360;saveGame()}
 function groupTick(mins){
  if(!group)return;const{a,b,act,target,label}=group;
- if(a.dead||b.dead){group=null;return}
+ const speaker=group.speaker;
+ if(!a||!b||a.dead||b.dead||a.hp<=0||b.hp<=0||!speaker||
+    speaker.dead||speaker.hp<=0||(speaker!==a&&speaker!==b)){
+  group=null;saveGame();return}
  if(a.food<=5||a.water<=5||b.food<=5||b.water<=5){
   const needy=a.food<=2||a.water<=2?a:b;
   needy.speech='I need to sort food and water first — sorry.';
@@ -7018,8 +7027,9 @@ function restoreActiveGroup(saved){
  const a=byId(saved.aId),b=byId(saved.bId),speaker=byId(saved.speakerId);
  const acts=['gather','pond','explore','rest'];
  const t=saved.target;
- if(!a||!b||!speaker||a===b||a.dead||b.dead||!acts.includes(saved.act)||
-  !t||!Number.isFinite(t.x)||!Number.isFinite(t.y)||
+ if(!a||!b||!speaker||a===b||a.dead||b.dead||speaker.dead||
+  a.hp<=0||b.hp<=0||speaker.hp<=0||(speaker!==a&&speaker!==b)||
+  !acts.includes(saved.act)||!t||!Number.isFinite(t.x)||!Number.isFinite(t.y)||
   t.x<0||t.y<0||t.x>=WORLD.w||t.y>=WORLD.h)return false;
  group={a,b,speaker,act:saved.act,label:String(saved.label||saved.act),
   target:{x:t.x,y:t.y},phase:saved.phase==='do'?'do':'travel',
@@ -7252,7 +7262,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=633
+const MY_BUILD=657
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
