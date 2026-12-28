@@ -90,6 +90,7 @@ const requiredMarkers = [
   'const savedAt=window.__loadedSaveAt','p.pathTarget={x:tp.x,y:tp.y}',
   'p.pathAt=totalGameMins','const start=!blockedAt(sx,sy)?{cx:startCx,cy:startCy}:nearestFreeCell(startCx,startCy);',
   'function fineGridPath(sx,sy,tx,ty,cacheKey){','if(!found)return fineGridPath(sx,sy,tx,ty,cacheKey);',
+  'const nearest=(cx,cy)=>{\n  if(inside(cx,cy)){const p=point(cx,cy);if(!blockedAt(p.x,p.y))return{cx,cy}}\n  for(let r=1;r<15;r++)',
   'if(!lineClear(from.x,from.y,pts[i].x,pts[i].y))return fail();',
   'if(!start||!goal)return fineGridPath(sx,sy,tx,ty,null); // retry at biome-aligned resolution before declaring no route','Number.isFinite(p.sleepStart)?p.sleepStart:totalGameMins',
   'p.pathBlockedUntil=0;p.lastPos=null;p.lastPosAt=totalGameMins;p.stuck=0',
@@ -247,6 +248,13 @@ if (process.argv.includes('--self-test')) {
   if (!auditRuntime(endpointRegression).some(x => x === 'missing sentinel: ' + endpointMarker)) {
     console.error('SELF-TEST FAILED: blocked path endpoint regression accepted'); process.exitCode = 1;
   } else console.log('SELF-TEST PASS: missing blocked-endpoint rejection sentinel rejected');
+
+  const fineEndpointRadiusMarker = requiredMarkers.find(marker => marker.startsWith('const nearest=(cx,cy)=>{'));
+  const unboundedFineEndpoint = source.replace(fineEndpointRadiusMarker,
+    fineEndpointRadiusMarker.replace('r<15','r<Math.max(FW,FH)'));
+  if (!auditRuntime(unboundedFineEndpoint).some(x => x === 'missing sentinel: ' + fineEndpointRadiusMarker)) {
+    console.error('SELF-TEST FAILED: unbounded fine-grid endpoint snap accepted'); process.exitCode = 1;
+  } else console.log('SELF-TEST PASS: fine-grid endpoint recovery remains locally bounded');
 
   const fineGridMarker = requiredMarkers.find(marker => marker.startsWith('if(!found)return fineGridPath('));
   const fineGridRegression = source.replace(fineGridMarker,'if(!found)return[];');
