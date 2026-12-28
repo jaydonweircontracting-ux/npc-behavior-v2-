@@ -4,8 +4,8 @@ import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
-const html=readFileSync('index.html','utf8');
-const server=createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(html)});
+const html=readFileSync('index.html','utf8');\nconst auditPrelude = "window.__woodAudit=window.__woodAudit||{seq:0,rows:[],harvests:0};\nwindow.__woodAudit.snapshot=()=>{const ps=people||[],ss=settlements||[],sites=[...(typeof extraHuts!=='undefined'?extraHuts:[])];return{minute:totalGameMins+gameMinutes,trees:trees.length,harvests:window.__woodAudit.harvests,inventory:ps.reduce((n,p)=>n+((p.inventory||{}).Wood||0),0),storage:ss.reduce((n,s)=>n+((s.storage||{}).Wood||0),0),delivered:sites.reduce((n,h)=>n+(h.deliveredWood||0),0),members:ps.map(p=>({id:p.id,name:p.name,dead:!!p.dead,settlement:p.settlement,wood:(p.inventory||{}).Wood||0})),settlements:ss.map(s=>({name:s.name,wood:(s.storage||{}).Wood||0,mayor:s.mayor,history:(s.history||[]).slice()})),huts:sites.map(h=>({ownerId:h.ownerId,ownerName:h.ownerName,by:h.by,successionToId:h.successionToId,successionResolvedFromId:h.successionResolvedFromId,successionEventForId:h.successionEventForId,deliveredWood:h.deliveredWood||0})),campfires:(campfires||[]).map(f=>({burning:f.burning,until:f.until,by:f.by}))}};\nwindow.__woodAudit.last=window.__woodAudit.snapshot();"\nconst instrumentedHtml=html.replace("\\n})();\\n\\nconst MY_BUILD=",'\\n'+auditPrelude++"\\n})();\\n\\nconst MY_BUILD=").replace("while(quanta-->0)drainNeeds(q)","while(quanta-->0){const __wb=window.__woodAudit?.snapshot?.();drainNeeds(q);const __wa=window.__woodAudit?.snapshot?.();if(__wb&&__wa){const __h=__wa.harvests-__wb.harvests;const __b=__wb.inventory+__wb.storage+__wb.delivered;const __a=__wa.inventory+__wa.storage+__wa.delivered;window.__woodAudit.rows.push({minute:__wa.minute,treesBefore:__wb.trees,treesAfter:__wa.trees,harvestCount:__h,harvestWood:__h*3,inventoryBefore:__wb.inventory,inventoryAfter:__wa.inventory,storageBefore:__wb.storage,storageAfter:__wa.storage,deliveredBefore:__wb.delivered,deliveredAfter:__wa.delivered,inventoryDelta:__wa.inventory-__wb.inventory,storageDelta:__wa.storage-__wb.storage,deliveredDelta:__wa.delivered-__wb.delivered,totalBefore:__b,totalAfter:__a,netAfterHarvest:__a-__b-__h*3,members:__wa.members,settlements:__wa.settlements,huts:__wa.huts,campfires:__wa.campfires});window.__woodAudit.seq++}}").replace("function fellTree(p,tr){\\n if(!p||!tr||tr.sapling||tr.depleted||!trees.includes(tr))return false;","function fellTree(p,tr){\\n if(!p||!tr||tr.sapling||tr.depleted||!trees.includes(tr))return false;\\n if(window.__woodAudit)window.__woodAudit.harvests++;");
+const server=createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(instrumentedHtml)});
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const address=server.address();let browser;
 const fail=(message,data)=>{throw new Error(message+': '+JSON.stringify(data))};
@@ -20,7 +20,7 @@ try{
  await page.goto('http://127.0.0.1:'+address.port,{waitUntil:'load'});
  await page.locator('#menuContinue').click();
 
- const fixture=await page.evaluate(()=>{
+ const fixture=await page.evaluate(()=>{window.__woodAudit.rows=[];window.__woodAudit.seq=0;
   const w=window.__npc(),adults=w.people.filter(p=>!p.dead&&p.age>=18);
   if(adults.length<4)throw new Error('need four adult NPCs for three-generation succession');
   const owner=adults[0],successor=adults[1],child=adults[2],grandchild=adults[3];
@@ -157,7 +157,7 @@ try{
   const saved=window.saveGame();if(!saved?.ok)throw new Error('save after settlement long skip failed');
   const afterWood=(after.storage.Wood||0)+current.people.filter(p=>p.settlement===name)
    .reduce((sum,p)=>sum+((p.inventory||{}).Wood||0),0);
-  return{snapshot,after:{storage:{...after.storage},inventory:{...deadOwner.inventory},woodTotal:afterWood}};
+  return{snapshot,after:{storage:{...after.storage},inventory:{...deadOwner.inventory},woodTotal:afterWood},ledger:window.__woodAudit.rows.slice()};
  },{name:fixture.settlement,ownerId:fixture.ownerId});
  if(['Wood','Berries','Bread','Wheat'].some(k=>
     skipped.snapshot.inventory[k]!==skipped.after.inventory[k])||
@@ -194,7 +194,7 @@ try{
     inventory:successor?.inventory,settlement:successor?.settlement},
    settlementMembers:w.people.filter(q=>q.settlement===name).map(q=>({id:q.id,name:q.name,dead:q.dead,
     hp:q.hp,age:q.age,food:q.food,water:q.water,deathRecord:q.deathRecord})),
-   woodTotal,offlineMins:window.__offlineMins,offlineError:window.__offlineErr||null};
+   woodTotal,offlineMins:window.__offlineMins,offlineError:window.__offlineErr||null,ledger:window.__woodAudit.rows.slice(),ledgerRows:window.__woodAudit.rows.length};
  },{name:fixture.settlement,ownerId:fixture.ownerId,successorId:fixture.successorId});
  if(!afterOffline.dead||afterOffline.hutOwnerId!==fixture.successorId||
     afterOffline.mayor!==afterOffline.expectedMayor||afterOffline.mayorEventCount!==1||
@@ -269,7 +269,7 @@ try{
  }
  await successionStep(fixture.successorId,fixture.childId,fixture.childName,fixture.successorName);
  await successionStep(fixture.childId,fixture.grandchildId,fixture.grandchildName,fixture.childName);
- console.log('SETTLEMENT STORAGE CONTINUITY PASS: exact Wood/Berries/Bread/Wheat transfer; no repeat-haul duplication; dead owner inventory retained; spouse hut succession and mayor succession exactly once; storage and inventory survived repeated reload, one-day skip and offline progression.');
+ console.log('WOOD LEDGER REPORT');console.log(JSON.stringify({skipped,afterOffline},null,2));\n console.log('SETTLEMENT STORAGE CONTINUITY PASS: exact Wood/Berries/Bread/Wheat transfer; no repeat-haul duplication; dead owner inventory retained; spouse hut succession and mayor succession exactly once; storage and inventory survived repeated reload, one-day skip and offline progression.');
 }finally{
  if(browser)await browser.close();
  await new Promise(resolve=>server.close(resolve));
