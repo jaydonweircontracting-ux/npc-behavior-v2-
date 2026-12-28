@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0568</div>
+<div id="buildNumber">BUILD #0570</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0568 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0570 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -588,6 +588,44 @@ function fellTree(p,tr){
  return true;
 }
 window.__fellTree=fellTree;
+// Construction is a physical material loop: cut timber -> carry it to the
+// site -> unload a visible pile -> build only from delivered materials.
+function constructionStep(p,site,mins,label,workThreshold,workRate){
+ if(!p||!site||site.stage>=3)return'done';
+ const costs=[6,8,8],names=['foundation','walls','roof'],stage=site.stage||0;
+ const cost=costs[stage],inv=p.inventory||(p.inventory={});
+ site.deliveredWood=Math.max(0,Math.floor(site.deliveredWood||0));
+ const need=cost-site.deliveredWood;
+ if(need>0){
+  if((inv.Wood||0)>0){
+   p.action='Hauling wood to '+label;
+   p.thought='Carrying cut timber to the building site before construction can continue.';
+   if(Math.hypot(p.x-site.x,p.y-site.y)>70){walkTo(p,{x:site.x-60,y:site.y+30},mins);return'moving_material'}
+   const load=Math.min(need,inv.Wood,Math.max(1,Math.floor(carryCapacity(p)*0.6)));
+   inv.Wood-=load;if(!inv.Wood)delete inv.Wood;
+   site.deliveredWood+=load;site.lastDeliveryAt=totalGameMins;
+   p.memories.push('Carried '+load+' Wood to '+label+'; '+site.deliveredWood+'/'+cost+' delivered for the '+names[stage]);
+   return'delivered'
+  }
+  const tr=trees.filter(t=>!t.sapling).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+  if(tr){
+   p.action='Gathering timber for '+label;
+   p.thought='We need more timber. I will fell a tree, carry the logs back, and add them to the pile.';
+   if(walkTo(p,{x:tr.x-35,y:tr.y},mins)&&fellTree(p,tr))p.memories.push('Collected timber for '+label+'; next task is hauling it to the site');
+   return'gathering_material'
+  }
+  p.action='Searching for timber for '+label;
+  p.thought='The construction site needs more wood. I must find a tree to harvest.';
+  return'waiting_material'
+ }
+ p.action='Building the '+names[stage]+' of '+label;
+ p.thought='The required timber is stacked here. I can work on the '+names[stage]+' now.';
+ if(Math.hypot(p.x-site.x,p.y-site.y)>70){walkTo(p,{x:site.x-60,y:site.y+30},mins);return'moving_to_work'}
+ site.progress=(site.progress||0)+mins*workRate;
+ if(site.progress>=workThreshold){site.progress=0;site.deliveredWood-=cost;site.stage++;p.memories.push('Completed the '+names[stage]+' at '+label);return'completed_stage'}
+ return'working'
+}
+window.__constructionStep=constructionStep;
 // Berry bushes provide three harvests per growth cycle. The third
 // harvest removes the shrub for three in-game days before it regrows.
 function plantSapling(p){
@@ -1807,6 +1845,14 @@ function draw(){
    ellipse(bx,by+3,b.s*1.2,b.s*.55,'#285b35aa');ellipse(bx,by,b.s,b.s*.72,'#397d42');ellipse(bx-b.s*.5,by-2,b.s*.62,b.s*.58,'#478e49');
    if(b.berries){ctx.fillStyle='#d33';for(let i=0;i<6;i++){ctx.beginPath();ctx.arc(bx-8+i*3.2,by-4+(i%2)*7,2.6,0,7);ctx.fill()}}}}
  for(const f of flowers){ellipse(f.x,f.y,2.1,2.1,f.c)}
+ function drawConstructionPile(site){
+  if(!site||site.stage>=3)return;
+  const count=Math.max(0,Math.min(16,site.deliveredWood||0));
+  if(site.stage===0){ctx.strokeStyle='#b99a61';ctx.lineWidth=3;ctx.strokeRect(site.x-42,site.y-22,84,44)}
+  for(let i=0;i<count;i++){const x=site.x-28+(i%4)*15,y=site.y+27-Math.floor(i/4)*7;ctx.strokeStyle='#80552f';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x-5,y);ctx.lineTo(x+5,y-2);ctx.stroke()}
+  if(count){ctx.font='600 10px system-ui';ctx.textAlign='center';ctx.fillStyle='#f4e2b8';ctx.fillText(count+' Wood delivered',site.x,site.y+43)}
+ }
+ drawConstructionPile(hut);for(const eh of extraHuts)drawConstructionPile(eh);
  // ambient occlusion under hut
  if(hut){ellipse(hut.x,hut.y+26,74,15,'rgba(15,30,18,0.4)')}
  if(hut){const hx=hut.x,hy=hut.y;
@@ -1864,6 +1910,7 @@ function draw(){
     ctx.quadraticCurveTo(hx,hy-50,hx-30,hy-58);ctx.closePath();ctx.fill()}}}
  for(const eh of extraHuts){const hx=eh.x,hy=eh.y;
   ellipse(hx,hy+16,60,10,'#244d32aa');
+  if(eh.stage>=1){ctx.fillStyle='#8a6a44';ctx.beginPath();ctx.ellipse(hx,hy+18,50,10,0,0,Math.PI*2);ctx.fill()}
   if(eh.stage>=2){ctx.fillStyle='#a07a4a';ctx.beginPath();
    ctx.moveTo(hx-40,hy+18);ctx.quadraticCurveTo(hx-42,hy-6,hx-26,hy-14);
    ctx.lineTo(hx+26,hy-14);ctx.quadraticCurveTo(hx+42,hy-6,hx+40,hy+18);
@@ -3188,66 +3235,33 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
        p.action='Gathering stone';p.thought='These sharp stones will do.'}
       continue}}}
    if(totalGameMins>=30*1440&&p.age>=13&&p.inventory['Stone axe']&&(!hut||hut.stage<3)){
-    const costs=[6,8,8],names=['hut floor','hut walls','hut roof'];
     if(!hut){const f=campfires[0]||{x:p.x,y:p.y};
-     {const hs=settlementBuildSpot(f.x,f.y,extraHuts,230);hut={x:hs.x,y:hs.y,stage:0,by:p.name}}
-     p.thought='We need shelter from rain and snow. I will build a hut here, piece by piece.';
+     const hs=settlementBuildSpot(f.x,f.y,extraHuts,230);
+     hut={x:hs.x,y:hs.y,stage:0,by:p.name,progress:0,deliveredWood:0};
+     p.thought='We need shelter. I will establish a site, gather timber, haul it here, then build it piece by piece.';
      p.memories.push('Started building a wooden hut at camp')}
-    if((p.inventory.Wood||0)>=costs[hut.stage]){
-     p.action='Building the '+names[hut.stage];
-     p.thought='Working on the '+names[hut.stage]+'. This takes days of work.';
-     if(Math.hypot(p.x-hut.x,p.y-hut.y)>70){walkTo(p,{x:hut.x-60,y:hut.y+30},mins);continue}
-     hut.progress=(hut.progress||0)+mins;
-     if(hut.progress<1500)continue;
-     hut.progress=0;
-     p.inventory.Wood-=costs[hut.stage];
-     if(!p.inventory.Wood)delete p.inventory.Wood;
-     hut.stage++;
-     p.speech=hut.stage>=3?'The hut is finished! We have a home.':
-      'The '+names[hut.stage-1]+' is done. Next piece.';
-     p.memories.push('Built the '+names[hut.stage-1]);
-     if(hut.stage>=3){beds=[]; // beds move inside / removed once hut done
-      people.forEach(q=>{if(!q.dead)
-       q.memories.push('Our wooden hut was finished. We have shelter now. Beds moved inside.')});
-      chronicleEvent('First hut finished by '+p.name)}
-     continue}
-    const tr=trees.filter(t=>!t.sapling).sort((a,b)=>
-     Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
-    if(tr){p.action='Chopping wood for the hut';
-     p.thought='I need more wood for the next piece of the hut.';
-     if(walkTo(p,{x:tr.x-35,y:tr.y},mins)){
-      fellTree(p,tr)}
-     continue}}
+    const result=constructionStep(p,hut,mins,'the first hut',1500,1);
+    if(result==='completed_stage'){
+     p.speech=hut.stage>=3?'The hut is finished! We have a home.':'The '+['foundation','walls','roof'][hut.stage-1]+' is done. Next piece.';
+     if(hut.stage>=3){beds=[];people.forEach(q=>{if(!q.dead)q.memories.push('Our wooden hut was finished. We have shelter now. Beds moved inside.')});chronicleEvent('First hut finished by '+p.name)}
+    }
+    continue
+   }
    if(totalGameMins>=30*1440&&p.age>=18&&p.inventory['Stone axe']&&hut&&hut.stage>=3&&
     people.filter(q=>!q.dead).length>=6&&
     !extraHuts.some(h=>h.by===p.name&&h.stage>=3)&&extraHuts.length<6){
-    let nh=extraHuts.find(h=>h.stage<3); // cooperate on oldest site first
-    if(!nh&&extraHuts.filter(h=>h.stage<3).length<2){const ang=Math.random()*Math.PI*2;
-     let spot=settlementBuildSpot(hut.x,hut.y,[hut,...extraHuts],390);
-     nh={x:spot.x,y:spot.y,stage:0,by:p.name,progress:0};
-     extraHuts.push(nh);
-     p.memories.push('Our family is growing. I will build our own hut nearby.');
+    let nh=extraHuts.find(h=>h.stage<3);
+    if(!nh&&extraHuts.filter(h=>h.stage<3).length<2){
+     const spot=settlementBuildSpot(hut.x,hut.y,[hut,...extraHuts],390);
+     nh={x:spot.x,y:spot.y,stage:0,by:p.name,progress:0,deliveredWood:0};
+     extraHuts.push(nh);p.memories.push('Our family is growing. I will build our own hut nearby.');
      chronicleEvent(p.name+' started a new hut — settlement growing')}
-    const costs2=[6,8,8];
-    if((p.inventory.Wood||0)>=costs2[nh.stage]){
-     p.action='Building our family hut';
-     if(Math.hypot(p.x-nh.x,p.y-nh.y)>70){walkTo(p,{x:nh.x-60,y:nh.y+30},mins);continue}
-     nh.progress=(nh.progress||0)+mins*2;
-     if(nh.progress>=600){nh.progress=0;
-      p.inventory.Wood-=costs2[nh.stage];
-      if(!p.inventory.Wood)delete p.inventory.Wood;
-      nh.stage++;
-      if(nh.stage>=3){p.speech='Our own hut is finished!';
-       p.memories.push('Finished our family hut');
-       chronicleEvent('New family hut finished by '+p.name+
-        ' — now a '+settlementStage())}}
-     continue}
-    const tr2=trees.filter(t=>!t.sapling).sort((a,b)=>
-     Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
-    if(tr2){p.action='Chopping wood for our hut';
-     if(walkTo(p,{x:tr2.x-35,y:tr2.y},mins)){
-      fellTree(p,tr2)}
-     continue}}
+    if(nh){
+     const result=constructionStep(p,nh,mins,'our family hut',600,2);
+     if(result==='completed_stage'&&nh.stage>=3){p.speech='Our own hut is finished!';p.memories.push('Finished our family hut');chronicleEvent('New family hut finished by '+p.name+' — now a '+settlementStage())}
+     continue
+    }
+   }
    if(p.age>=13){
     const wolf=animals.find(a=>a.kind==='wolf'&&a.hp>0&&
      Math.hypot(a.x-p.x,a.y-p.y)<260);
@@ -6364,7 +6378,7 @@ function weatherTick(){
 }
 const SAVE_KEY='npc-behavior-v2-save';
 let skipping=false;
-const SAVE_SCHEMA=6; // v6 persists permanent boulders, mine structures/upgrades, and tree seedlings
+const SAVE_SCHEMA=7; // v7 persists construction-site delivered timber and work progress
 // Quota-safe save (BUILD #0553): the old order wrote the backup
 // BEFORE the main save inside one try/catch, so once backup+main
 // exceeded the localStorage quota (~5MB; a year-old world was
@@ -6589,7 +6603,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=568;
+const MY_BUILD=570;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}

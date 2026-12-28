@@ -1029,3 +1029,18 @@ Reran the exact helper fixtures against #0568 after the floating-point maturity 
 - Both embedded JavaScript blocks compile. Build marker #0568 and SAVE_SCHEMA 6 verified. Save payload contains trees, rocks (including `infinite`), and mines; load restores mine records and tree/rock arrays.
 
 All helper and seeded-generation fixtures pass. Remaining verification is live browser/Muse coverage, including visual placement, NPC behavior, real mining routes, and save/load through the UI. No Pages deployment or Muse acceptance is claimed.
+
+## BUILD #0570 — physical settlement construction and timber hauling
+
+Parent HEAD: ce2a6c65be112d61d663dad6355a3b38bc943663
+
+Implementation:
+- Unified first-hut and family-hut construction through `constructionStep`.
+- Each foundation/wall/roof stage requires 6/8/8 Wood delivered to the actual site before work can start.
+- NPCs fell a mature tree for 3 Wood + 1 Sapling, carry timber to the project, unload it into `site.deliveredWood`, then return to work. No remote inventory deduction magically completes a building.
+- Site tracks delivered timber, delivery time and work progress; these fields persist through existing hut/extraHuts save serialization. Save schema advanced to v7.
+- Visible foundation stakes and delivered log piles show construction material at the actual site; family-hut floors now appear at stage 1.
+- Guarded the family-hut worker branch when no site is available.
+- Construction progress thresholds remain 1,500 work-minutes for first hut and 600 work-minutes at 2x rate for family huts.
+
+Verification: both embedded JavaScript blocks compile; source audit confirms both hut paths use the shared hauling helper, delivered materials are required before work, project state is already included in save/load payload, and old instant inventory-spend branches are gone. Deterministic logistics fixtures and full browser/Muse verification remain to be run. No deployment or Muse acceptance claimed.
