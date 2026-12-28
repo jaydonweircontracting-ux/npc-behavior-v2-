@@ -27,9 +27,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0465</div>
+<div id="buildNumber">BUILD #0466</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0465</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0466</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -2642,7 +2642,7 @@ function buildPlan(a,b){
   say(a,pickLine(a,ra,['Hi there. I don\'t think we\'ve met — I\'m '+a.name+'.',
    'Hello. I\'m '+firstA+'. I haven\'t seen you around here before.',
    'Hi, I\'m '+a.name+'. What\'s your name?']));
-  say(b,'I\'m '+b.name+'. '+(b.traits.kindness>=6?'Nice to meet you, '+firstA+'.':'Hello, '+firstA+'.'));
+  say(b,pickLine(b,rb,['I\'m '+b.name+'. Nice to meet you, '+firstA+'.','Name is '+firstB+'. Good to see a friendly face.','I\'m '+firstB+'. You are new here too?']));
   say(a,pickLine(a,ra,['Do you know where we are? I do not remember coming here.',
    'This place... have you been here long? Everything feels new to me.',
    'I keep looking for something familiar. Nothing. You?',
@@ -4179,7 +4179,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=465;
+const MY_BUILD=466;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
