@@ -3479,7 +3479,16 @@ function directionDescription(guide,listener,key){
  for(const k of Object.keys(guide.known||{})){
   if(k===key)continue;
   const v=guide.known[k];
-  if(v&&Number.isFinite(v.x)&&Number.isFinite(v.y))landmarks.push({name:k==='fire'?'campfire':k,x:v.x,y:v.y});
+  if(v&&Number.isFinite(v.x)&&Number.isFinite(v.y)&&
+     Math.hypot(v.x-target.x,v.y-target.y)>1)
+   landmarks.push({name:k==='fire'?'campfire':k,x:v.x,y:v.y});
+ }
+ // The real shared campfire is a usable landmark even when an NPC has
+ // not separately recorded it in personal discovery knowledge.
+ for(const f of (typeof campfires!=='undefined'?campfires:[])){
+  if(f&&Number.isFinite(f.x)&&Number.isFinite(f.y)&&
+     Math.hypot(f.x-target.x,f.y-target.y)>1)
+   landmarks.push({name:'campfire',x:f.x,y:f.y});
  }
  const origin=landmarks.sort((x,y)=>Math.hypot(x.x-listener.x,x.y-listener.y)-Math.hypot(y.x-listener.x,y.y-listener.y))[0]||{name:'where we are',x:listener.x,y:listener.y};
  const dx=target.x-origin.x,dy=target.y-origin.y;
@@ -3540,12 +3549,21 @@ window.__conversationRegression=()=>{
  const firstMeeting=intro.length===2&&intro[0].speaker===a.name&&
   intro[1].speaker===b.name&&intro[0].text.includes('Avery')&&intro[1].text.includes('Morgan');
  const onePerTick=new Set(emitted.map(x=>x.tick)).size===emitted.length;
- return{passed:alternating&&firstMeeting&&route&&route.origin==='campfire'&&
-  route.direction==='east'&&onePerTick&&emitted.length===turns.length,
-  checks:{alternatingTurns:alternating,firstMeetingOrder:firstMeeting,
+ const compass=['east','south-east','south','south-west','west','north-west','north','north-east'];
+ const compassChecks=compass.map((expected,i)=>{
+  const angle=i*Math.PI/4;
+  const target={x:100+Math.cos(angle)*200,y:100+Math.sin(angle)*200};
+  const actual=directionDescription({known:{pond:target}},{x:100,y:100},'pond');
+  return{expected,actual:actual&&actual.direction,pass:!!actual&&actual.origin==='campfire'&&actual.direction===expected};
+ });
+ const passed=alternating&&firstMeeting&&route&&route.origin==='campfire'&&
+  route.direction==='east'&&onePerTick&&emitted.length===turns.length&&
+  compassChecks.every(x=>x.pass);
+ return{passed,checks:{alternatingTurns:alternating,firstMeetingOrder:firstMeeting,
    landmarkRoute:route,oneSpeakerPerTick:onePerTick,
-   allTurnsDelivered:emitted.length===turns.length},
-  fixtureTranscript:emitted};
+   allTurnsDelivered:emitted.length===turns.length,
+   allEightCompassDirections:compassChecks.every(x=>x.pass)},
+  compassChecks,fixtureTranscript:emitted};
 };
 function buildPlan(a,b){
  const ra=relOf(a,b),rb=relOf(b,a),lines=[],firstA=a.name.split(' ')[0],firstB=b.name.split(' ')[0];
@@ -3822,7 +3840,9 @@ function buildPlan(a,b){
  }
  const orderedLines=alternateDialogueTurns(lines,a,b);
  return{lines:orderedLines,topic,outcome,share,firstMeeting,
-  directionExchange:!!(share&&share.direction)}}
+  // Record every direction request, including a failed route, so the
+  // transcript audit cannot hide a missing landmark explanation.
+  directionExchange:!!share}}
 function endConvo(interrupted){
  if(!convo)return;const{a,b,plan,record}=convo;
  a.speech='';b.speech='';
