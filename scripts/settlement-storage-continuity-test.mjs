@@ -1,3 +1,9 @@
+#!/usr/bin/env node
+// Settlement storage accounting across transfer, death/succession, skip, offline and reload.
+import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
+import { chromium } from 'playwright';
+
 const html=readFileSync('index.html','utf8');
 const auditPrelude="window.__woodAudit=window.__woodAudit||{seq:0,rows:[],harvests:0};\nwindow.__woodAudit.snapshot=()=>{const ps=people||[],ss=settlements||[],sites=[...(typeof extraHuts!=='undefined'?extraHuts:[])];return{minute:totalGameMins+gameMinutes,trees:trees.length,harvests:window.__woodAudit.harvests,inventory:ps.reduce((n,p)=>n+((p.inventory||{}).Wood||0),0),storage:ss.reduce((n,s)=>n+((s.storage||{}).Wood||0),0),delivered:sites.reduce((n,h)=>n+(h.deliveredWood||0),0),members:ps.map(p=>({id:p.id,name:p.name,dead:!!p.dead,settlement:p.settlement,wood:(p.inventory||{}).Wood||0})),settlements:ss.map(s=>({name:s.name,wood:(s.storage||{}).Wood||0,mayor:s.mayor,history:(s.history||[]).slice()})),huts:sites.map(h=>({ownerId:h.ownerId,ownerName:h.ownerName,by:h.by,successionToId:h.successionToId,successionResolvedFromId:h.successionResolvedFromId,successionEventForId:h.successionEventForId,deliveredWood:h.deliveredWood||0})),campfires:(campfires||[]).map(f=>({burning:f.burning,until:f.until,by:f.by}))}};\nwindow.__woodAudit.last=window.__woodAudit.snapshot();";
 const instrumentedHtml=html.replace("\n})();\n\nconst MY_BUILD=", '\n' + auditPrelude + "\n})();\n\nconst MY_BUILD=")
