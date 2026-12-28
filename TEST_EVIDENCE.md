@@ -539,3 +539,33 @@ Number.isFinite (rejects null/string coercion).
   integration, real pathfinding/obstacle scenarios, actual browser save
   round-trip, long-skip survival benchmark, device FPS, Pages deployment,
   and Muse acceptance are NOT claimed; require independent Muse run.
+
+## BUILD #0544 — Physical merchant shop and succession
+
+- Added a persistent Town Market with a fixed world position and separate
+  food stock, sales count, gross profit ledger, owner identity, and restock
+  history. Save schema advanced to v4; the shop object is included in save
+  data and restored with malformed/negative food stock entries rejected.
+- Merchant election opens the shop for an eligible adult with sufficient
+  wealth. The shopkeeper returns to and remains at the storefront; the
+  shopkeeper restocks Bread/Berries from communal stockpile surplus while
+  preserving a three-unit reserve and capping each shop item at twelve.
+- GOAP now sees stocked shops as buy sources. Customers travel to the fixed
+  storefront, and a purchase is rejected unless both buyer and shopkeeper
+  are physically within the shop radius. Payment uses the existing atomic
+  currency path; stock decreases, customer inventory increases, sales and
+  gross profit update, and buyer/seller memories record the transaction.
+- The central validated death transition invokes merchant succession. An
+  eligible adult family member is preferred; otherwise the strongest
+  eligible adult inherits the shop. Ownership and remaining stock persist.
+  If no adult exists, the shop is left vacant for later succession.
+- Deterministic isolated harness: PASS — 9 cases covering merchant election,
+  surplus restocking/reserve, physical sale and profit, remote-buyer denial,
+  GOAP shop selection, multi-tick customer travel/purchase, consumption and
+  plan clearing, adult-child succession, and JSON persistence of ownership,
+  stock, sales, and profit.
+- Both embedded JavaScript script blocks compile with Function constructor.
+- Verification boundary: isolated harness uses mocked payment, movement,
+  world stockpile, and chronicle helpers. Full browser storefront rendering,
+  actual browser save/reload, pathfinding obstacles, offline progression,
+  live Pages deployment, and Muse acceptance are NOT claimed.
