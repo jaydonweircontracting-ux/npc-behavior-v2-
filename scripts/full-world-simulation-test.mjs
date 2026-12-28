@@ -203,10 +203,16 @@ const telemetry = `
    try{pondTarget=nearestObj(p,'pond')}catch(error){pondTarget={error:String(error)}}
    try{riverTarget=nearestRiver(p.x,p.y)}catch(error){riverTarget={error:String(error)}}
    let pondPathProbe=null;
-   try{if(pondTarget?.tp){const route=findPath(p.x,p.y,pondTarget.tp.x,pondTarget.tp.y);pondPathProbe={
-    startBlocked:blockedAt(p.x,p.y),targetBlocked:blockedAt(pondTarget.tp.x,pondTarget.tp.y),
-    routeLength:route.length,routeFirst:route[0]||null,routeLast:route.at(-1)||null,
-    lineClear:lineClear(p.x,p.y,pondTarget.tp.x,pondTarget.tp.y)}}}catch(error){pondPathProbe={error:String(error)}}
+   try{if(pondTarget?.tp){const route=findPath(p.x,p.y,pondTarget.tp.x,pondTarget.tp.y),cx=Math.floor(p.x/CELL),cy=Math.floor(p.y/CELL);let nearestFree40=null;
+    outer:for(let radius=1;radius<=40;radius++)for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++){
+     if(Math.max(Math.abs(dx),Math.abs(dy))!==radius)continue;const nx=cx+dx,ny=cy+dy;
+     if(nx<0||ny<0||nx>=GW||ny>=GH)continue;if(!blockedAt(nx*CELL+20,ny*CELL+20)){nearestFree40={cx:nx,cy:ny,radius};break outer}}
+    pondPathProbe={startBlocked:blockedAt(p.x,p.y),targetBlocked:blockedAt(pondTarget.tp.x,pondTarget.tp.y),
+     startBiome:biomeAt(p.x,p.y),startCell:{cx,cy,centerBiome:biomeAt(cx*CELL+20,cy*CELL+20),blocked:!!blockedGrid[cy*GW+cx]},
+     nearestFree11:nearestFreeCell(cx,cy),nearestFree40,routeLength:route.length,routeFirst:route[0]||null,routeLast:route.at(-1)||null,
+     lineClear:lineClear(p.x,p.y,pondTarget.tp.x,pondTarget.tp.y),
+     nearbyTrees:trees.filter(t=>Math.hypot(t.x-p.x,t.y-p.y)<180).map(t=>({x:t.x,y:t.y,s:t.s,d:Math.hypot(t.x-p.x,t.y-p.y)})).slice(0,12),
+     nearbyRocks:rocks.filter(t=>!t.depleted&&Math.hypot(t.x-p.x,t.y-p.y)<180).map(t=>({x:t.x,y:t.y,s:t.s,d:Math.hypot(t.x-p.x,t.y-p.y)})).slice(0,12)}}}catch(error){pondPathProbe={error:String(error)}}
    deaths.push({name:p.name,cause,day:gameDay,minute:totalGameMins,pondPathProbe,
     food:p.food,water:p.water,hp:p.hp,position:{x:p.x,y:p.y},
     action:p.action,thought:p.thought,job:p.job,
