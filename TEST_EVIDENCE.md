@@ -1584,3 +1584,22 @@ Verification:
 - HUD/menu/runtime build markers checked — PASS.
 
 Limits: deterministic extracted-branch fixtures and script compilation, not full browser simulation. Muse must verify actual family deaths, grief memory, relationship-specific conversations and save/load in-world. CI and Muse acceptance not claimed.
+
+## BUILD #0609 — reciprocal personality-driven disagreement
+
+Parent main HEAD: `7fcba3a0d5de62e43e4d8230ac226b5e0798ea49`.
+
+Confirmed defect: disagreement dialogue was largely generic. The responder's reply ignored their own patience, confidence, sensitivity and curiosity; the initiator's follow-up used patience alone. Relationship tension was also calculated only from the initiator's patience. A patient/curious NPC could receive the same dismissive reply as an impatient NPC, and the responder's temperament did not affect the social consequence.
+
+Fix: both speakers' dialogue now reflects their own traits. Curiosity invites explanation; sensitivity protects the relationship; confidence states a firm position; patience changes the response to friction. Tension now considers both participants' patience and both participants' curiosity. Disagreement still grants no friendship or trust reward. Build identity #0609; no new features or economy work.
+
+Verification:
+- Both embedded JavaScript blocks compile — 2/2 PASS.
+- Extracted actual disagreement branch tested with 10 deterministic personality combinations — PASS.
+- Responder curiosity, sensitivity, confidence and patience each change the responder's actual reply — PASS.
+- Initiator curiosity, sensitivity, confidence and patience each change the initiator's follow-up — PASS.
+- Patience changes tension; two impatient speakers create more tension than two curious speakers — PASS.
+- Disagreement grants no friendship/trust reward across all fixtures — PASS.
+- HUD, menu and runtime build markers all report #0609 — PASS.
+
+Limits: deterministic extracted-branch tests and JavaScript compilation only. Not a full live-world/browser or save/load test. Muse must verify real in-world conversations and relationship effects. CI and Muse acceptance are not claimed.
