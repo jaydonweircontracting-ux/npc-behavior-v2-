@@ -1728,3 +1728,8 @@ Verification:
 - Five deterministic collision-condition fixtures passed: snapshot occupant, live-reference occupant, outsider in footprint, wrong-hut occupant, and south door approach.
 
 Limits: source-contract checks and isolated collision-condition fixtures. No live browser movement/separation run, no visual inspection of campfire/board gathering, and no save/reload simulation. CI and Muse acceptance are not claimed.
+
+
+### BUILD #0616 continuity note
+
+A subsequent independent BUILD #0616 commit advanced the HUD/menu/runtime identity after the #0615 hut-collision patch. The #0615 coordinate-based occupant exemption remains present in the current #0616 `main` source. Current identity verified: HUD `BUILD #0616`, menu `BUILD #0616`, `MY_BUILD=616`. The latest #0616 changes are outside the scope of the hut collision fix; no claim is made here about their verification.
