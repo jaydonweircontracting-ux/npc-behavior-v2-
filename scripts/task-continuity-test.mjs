@@ -70,7 +70,29 @@ try{
  },fixture.id);
  if(persisted.booksRead!==completion.afterFirst||!persisted.recipe||persisted.reading!==null)
   throw new Error('completed reading reward changed after reload: '+JSON.stringify(persisted));
- console.log('TASK CONTINUITY PASS: active food/fire/pastime/reading state survives reload; stale navigation state is cleared; reading reward completes exactly once across save/reload.');
+ const fireCompletion=await page.evaluate(id=>{
+  const world=window.__npc(),p=world.people.find(q=>q.id===id);
+  let fire=world.campfires.find(q=>q.burning&&Math.hypot(q.x-p.x,q.y-p.y)<=90);
+  if(!fire){fire={x:p.x+40,y:p.y,burning:true,until:world.totalGameMins+10,by:p.name};world.campfires.push(fire)}
+  p.inventory=p.inventory||{};p.inventory.Wood=1;
+  p.fireTask={type:'tend',x:fire.x,y:fire.y,ready:true};
+  const before=fire.until,first=window.__completeFireTask(p);
+  const after=fire.until,wood=p.inventory.Wood||0;
+  const second=window.__completeFireTask(p);
+  const saved=window.saveGame();if(!saved||!saved.ok)throw new Error('fire completion save failed');
+  return{first,second,before,after,wood,task:p.fireTask};
+ },fixture.id);
+ if(!fireCompletion.first?.success||fireCompletion.second!==false||
+    fireCompletion.after!==fireCompletion.before+240||fireCompletion.wood!==0||fireCompletion.task!==null)
+  throw new Error('fire task reward was not exactly once: '+JSON.stringify(fireCompletion));
+ await page.reload({waitUntil:'load'});
+ const fireReload=await page.evaluate(id=>{
+  const world=window.__npc(),p=world.people.find(q=>q.id===id);
+  return{wood:p.inventory.Wood||0,task:p.fireTask,fireUntil:world.campfires.find(q=>q.burning&&Math.hypot(q.x-p.x,q.y-p.y)<=90)?.until};
+ },fixture.id);
+ if(fireReload.wood!==0||fireReload.task!==null||fireReload.fireUntil!==fireCompletion.after)
+  throw new Error('completed fire task changed after reload: '+JSON.stringify(fireReload));
+ console.log('TASK CONTINUITY PASS: active food/fire/pastime/reading state survives reload; stale navigation state is cleared; reading and fire rewards complete exactly once across save/reload.');
 }finally{
  if(browser)await browser.close();
  await new Promise(resolve=>server.close(resolve));
