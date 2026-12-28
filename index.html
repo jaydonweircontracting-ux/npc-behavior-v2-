@@ -6365,7 +6365,7 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  settlementAcc=(typeof s.settlementAcc==='number'&&Number.isFinite(s.settlementAcc))?
   Math.max(0,Math.min(1439.999,s.settlementAcc)):0;
  simRemainder=(typeof s.simRemainder==='number'&&isFinite(s.simRemainder))?
-  Math.max(0,Math.min(4.999,s.simRemainder)):0;
+  Math.max(0,Math.min(29.999,s.simRemainder)):0;
  convoCooldownUntil=s.convoCooldownUntil||0;conversationLog=Array.isArray(s.conversationLog)?s.conversationLog:[];
  if(s.weather)weather=s.weather;
  if(s.campfires)campfires=s.campfires;
