@@ -1524,3 +1524,24 @@ Verification against the committed source:
 - Total: 10/10 source/compile/behaviour checks PASS.
 
 Limits: helper-level deterministic fixture, not a full browser/world simulation. Live interruption timing, memory UI, save/load persistence, personality-specific dialogue quality, recall accuracy and multi-day relationship consistency still require Muse in-world verification. No CI or Muse acceptance is claimed.
+
+## BUILD #0606 — defer apology personality change until completed conversation
+
+Parent main HEAD: `6af53416df3d199cfa983449cd1d2a81a206e29b`.
+
+Confirmed defect: when an NPC initiated an apology, `buildPlan()` immediately called `driftKindness(a, 0.05)`. Planning happens before the exchange finishes. An interruption could therefore change the apologizing NPC's kindness even though the apology was never completed, contradicting the interrupted-conversation no-progression rule.
+
+Fix:
+- `buildPlan()` now stores `kindnessDrift: 0.05` as pending plan data rather than mutating the NPC trait.
+- `endConvo()` applies the pending personality delta only when `interrupted === false`.
+- Completed apologies retain the original +0.05 kindness adjustment; interrupted apologies apply no trait or relationship progression.
+- HUD, menu and update-check build identity advanced to #0606.
+- No economy or new feature work.
+
+Verification against committed source:
+- Both embedded JavaScript blocks compile — 2/2 PASS.
+- Source contract: build identity aligned, plan contains no kindness mutation, pending delta returned, completion guard present — 4/4 PASS.
+- Executed the actual extracted `endConvo()` function with deterministic stubs. Interrupted apology: kindness remains 6.00, no completed-conversation relationship reward — PASS. Completed apology: kindness becomes 6.05 exactly once, both reciprocal conversation records and +2 friendship outcomes preserved — PASS.
+- Total: 8/8 source/compile/behaviour checks PASS.
+
+Limits: extracted actual-function fixture, not a full browser/world simulation. Personality dialogue quality, memory recall fidelity, save/load and multi-day relationship consistency still need Muse in-world verification. No CI or Muse acceptance is claimed.
