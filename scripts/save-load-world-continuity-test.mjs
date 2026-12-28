@@ -18,16 +18,19 @@ const telemetry=String.raw`
  advance:async mins=>{let done=0;await new Promise(resolve=>{const slice=()=>{const t=performance.now();while(done<mins&&performance.now()-t<8){const n=Math.min(5,mins-done);advanceTime(n,'offline');done+=n}if(done<mins)requestAnimationFrame(slice);else resolve()};requestAnimationFrame(slice)});return done}};
 `;
 if(html.split(anchor).length!==2)throw new Error('Runtime instrumentation anchor missing');
-const instrumented=html.replace(anchor,'\n'+telemetry+anchor);
+const offlineGate='const slice=()=>{\n  const t0=performance.now();\n  while(done<mins';
+if(!html.includes(offlineGate))throw new Error('offline slice gate anchor missing');
+const gatedHtml=html.replace(offlineGate,"const slice=()=>{if(window.__auditPauseOffline){requestAnimationFrame(slice);return}\n  const t0=performance.now();\n  while(done<mins");
+const instrumented=gatedHtml.replace(anchor,'\n'+telemetry+anchor);
 const server=createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(instrumented)});
 await new Promise(r=>server.listen(4173,'127.0.0.1',r));
 let browser;
-async function boot(){const context=await browser.newContext();await context.addInitScript(()=>{if(!sessionStorage.getItem('__saveLoadAuditInitialized')){localStorage.clear();localStorage.setItem('npcWorldSeed','73421');sessionStorage.setItem('__saveLoadAuditInitialized','1')}});const page=await context.newPage();page.setDefaultTimeout(180000);const errors=[];page.on('pageerror',e=>errors.push(String(e)));await page.goto('http://127.0.0.1:4173',{waitUntil:'load'});await page.waitForFunction(()=>window.__saveLoadAudit&&window.__menuOpen!==undefined);if(await page.evaluate(()=>window.__menuOpen!==false))await page.locator('#menuContinue').click();await page.waitForFunction(()=>window.__menuOpen===false);return{context,page,errors}}
+async function boot(){const context=await browser.newContext();await context.addInitScript(()=>{window.__auditPauseOffline=true;if(!sessionStorage.getItem('__saveLoadAuditInitialized')){localStorage.clear();localStorage.setItem('npcWorldSeed','73421');sessionStorage.setItem('__saveLoadAuditInitialized','1')}});const page=await context.newPage();page.setDefaultTimeout(180000);const errors=[];page.on('pageerror',e=>errors.push(String(e)));await page.goto('http://127.0.0.1:4173',{waitUntil:'load'});await page.waitForFunction(()=>window.__saveLoadAudit&&window.__menuOpen!==undefined);if(await page.evaluate(()=>window.__menuOpen!==false))await page.locator('#menuContinue').click();await page.waitForFunction(()=>window.__menuOpen===false);return{context,page,errors}}
 const diff=(a,b,limit=20)=>{const out=[];const walk=(x,y,p)=>{if(out.length>=limit||Object.is(x,y))return;if(!x||!y||typeof x!=='object'||typeof y!=='object'||Array.isArray(x)!==Array.isArray(y)){out.push(p||'<root>');return}for(const k of new Set([...Object.keys(x),...Object.keys(y)])){if(out.length>=limit)break;walk(x[k],y[k],p?p+'.'+k:k)}};walk(a,b,'');return out};
 try{
  browser=await chromium.launch({headless:true,args:['--no-sandbox']});
  const reload=await boot();
- const first=await reload.page.evaluate(async()=>{await window.__saveLoadAudit.advance(1440);const save=window.__saveLoadAudit.save();return{save,geometry:window.__saveLoadAudit.geometry()}});
+ const first=await reload.page.evaluate(async()=>{await window.__saveLoadAudit.advance(1440);const save=window.__saveLoadAudit.save();return{save,geometry:window.__saveLoadAudit.geometry(),state:window.__saveLoadAudit.state(),hash:window.__saveLoadAudit.hash()}});
  if(!first.save?.ok)throw new Error('First save failed: '+JSON.stringify(first.save));
  await reload.page.evaluate(n=>{const k='npc-behavior-v2-save',s=JSON.parse(localStorage.getItem(k));s.savedAt=Date.now()-((n-10)/1.5*1000);localStorage.setItem(k,JSON.stringify(s))},1440);
  await reload.page.reload({waitUntil:'load'});
@@ -35,12 +38,15 @@ try{
  const actualOffline=await reload.page.evaluate(()=>window.__saveLoadAudit.offlineMins());
  const cacheWasInvalidated=await reload.page.evaluate(()=>window.__saveLoadAudit.cache().wasNull);
  const restoredGeometry=await reload.page.evaluate(()=>window.__saveLoadAudit.geometry());
+ const loadedState=await reload.page.evaluate(()=>window.__saveLoadAudit.state());
+ const loadedHash=await reload.page.evaluate(()=>window.__saveLoadAudit.hash());
  await reload.page.waitForFunction(()=>window.__menuOpen!==false);
  await reload.page.locator('#menuContinue').click();
+ await reload.page.evaluate(()=>{window.__auditPauseOffline=false});
  await reload.page.waitForFunction(()=>!window.__skippingNow&&document.getElementById('liveMsg').textContent.startsWith('While you were away ('),{timeout:180000});
  const after=await reload.page.evaluate(()=>{const cache=window.__saveLoadAudit.cache(),save=window.__saveLoadAudit.save(),state=window.__saveLoadAudit.state();return{state,cache,save,hash:window.__saveLoadAudit.hash()}});
  if(reload.errors.length)throw new Error('Reload browser errors: '+reload.errors.join('; '));
- const geometryDiff=diff(canonical(first.geometry),canonical(restoredGeometry)),cacheValid=cacheWasInvalidated&&after.cache.gridReady&&after.cache.bucketsReady;
+ const geometryDiff=diff(canonical(first.geometry),canonical(restoredGeometry)),saveRestoreDiff=diff(canonical(first.state),canonical(loadedState)),saveRestoreIdentical=first.hash===loadedHash,cacheValid=cacheWasInvalidated&&after.cache.gridReady&&after.cache.bucketsReady;
  const uninterrupted=await boot();
  const reference=await uninterrupted.page.evaluate(async n=>{await window.__saveLoadAudit.advance(1440);const saved=window.__saveLoadAudit.save();await window.__saveLoadAudit.advance(n);const finalSave=window.__saveLoadAudit.save();return{saved,finalSave,state:window.__saveLoadAudit.state(),hash:window.__saveLoadAudit.hash()}},actualOffline);
  if(uninterrupted.errors.length)throw new Error('Uninterrupted browser errors: '+uninterrupted.errors.join('; '));
@@ -65,6 +71,7 @@ try{
  const repeatedGeometry=await repeated.page.evaluate(()=>window.__saveLoadAudit.geometry());
  await repeated.page.waitForFunction(()=>window.__menuOpen!==false);
  await repeated.page.locator('#menuContinue').click();
+ await repeated.page.evaluate(()=>{window.__auditPauseOffline=false});
  await repeated.page.waitForFunction(()=>!window.__skippingNow&&document.getElementById('liveMsg').textContent.startsWith('While you were away ('),{timeout:180000});
  const repeatedAfter=await repeated.page.evaluate(()=>{const cache=window.__saveLoadAudit.cache(),save=window.__saveLoadAudit.save(),state=window.__saveLoadAudit.state();return{state,cache,save,hash:window.__saveLoadAudit.hash()}});
  if(repeated.errors.length)throw new Error('Repeated-reload browser errors: '+repeated.errors.join('; '));
@@ -73,14 +80,14 @@ try{
  const repeatedIdentical=reference.hash===repeatedAfter.hash;
  const repeatedCacheValid=repeatedCacheInvalidated&&repeatedAfter.cache.gridReady&&repeatedAfter.cache.bucketsReady;
  const report={kind:'save-load-continuity',build:Number(html.match(/const MY_BUILD\s*=\s*(\d+)/)?.[1]||0),offlineMinutes:actualOffline,repeatedReloadOfflineMinutes:repeatedOffline,
- uninterruptedHash:reference.hash,reloadHash:after.hash,identical,diffPaths:paths,
+ saveRestoreHashBefore: first.hash,saveRestoreHashAfter:loadedHash,saveRestoreIdentical,saveRestoreDiffPaths:saveRestoreDiff,\n uninterruptedHash:reference.hash,reloadHash:after.hash,identical,diffPaths:paths,
  repeatedReloads:2,repeatedReloadHash:repeatedAfter.hash,repeatedReloadIdentical:repeatedIdentical,repeatedReloadDiffPaths:repeatedPaths,
  geometry:{generatedVsRestoredIdentical:geometryDiff.length===0,diffPaths:geometryDiff,repeatedReloadGeneratedVsRestoredIdentical:repeatedGeometryDiff.length===0,repeatedReloadDiffPaths:repeatedGeometryDiff},
  caches:{invalidatedBeforeRebuild:cacheWasInvalidated,rebuilt:cacheValid,...after.cache,repeatedReloadInvalidatedBeforeRebuild:repeatedCacheInvalidated,repeatedReloadRebuilt:repeatedCacheValid,...repeatedAfter.cache},
  saves:{first:first.save,afterReload:after.save,uninterrupted:reference.finalSave,repeatedReload:repeatedAfter.save},
  finalClock:{uninterrupted:reference.state.clock,reloaded:after.state.clock,repeatedReload:repeatedAfter.state.clock}};
  console.log('SAVE/LOAD WORLD CONTINUITY REPORT');console.log(JSON.stringify(report,null,2));
- if(!identical||!repeatedIdentical||geometryDiff.length||repeatedGeometryDiff.length||!cacheValid||!repeatedCacheValid||!first.save?.ok||!after.save?.ok||!reference.finalSave?.ok||!repeatedAfter.save?.ok){console.error('SAVE/LOAD CONTINUITY NOT MET');process.exitCode=1}
+ if(!saveRestoreIdentical||!identical||!repeatedIdentical||geometryDiff.length||repeatedGeometryDiff.length||!cacheValid||!repeatedCacheValid||!first.save?.ok||!after.save?.ok||!reference.finalSave?.ok||!repeatedAfter.save?.ok){console.error('SAVE/LOAD CONTINUITY NOT MET');process.exitCode=1}
  await reload.context.close();await uninterrupted.context.close();
 }catch(e){console.error(e);process.exitCode=1}
 finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
