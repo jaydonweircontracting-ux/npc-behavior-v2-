@@ -24,6 +24,7 @@ try{
  const harvest=await page.evaluate(()=>{
   const w=window.__npc(),p=w.people.find(q=>!q.dead&&q.age>=13);
   if(!p)throw new Error('no living adult fixture NPC');
+  p.age=12;p.food=10;p.water=10;p.hp=10;p.energy=10;p.settlement=null;p.job=null;p.recipes={};p.unlocked=[];p.goapFood=null;p.fireTask=null;p.pastime=null;p.reading=null;
   p.inventory=p.inventory||{};p.inventory.Wood=0;p.inventory.Sapling=0;
   const candidates=w.trees.filter(t=>!t.sapling&&!t.depleted).slice(0,2);
   if(candidates.length!==2)throw new Error('need two mature trees');
@@ -61,7 +62,7 @@ try{
   const after={wood:p.inventory.Wood||0,saplings:p.inventory.Sapling||0,
    stage:w.extraHuts.find(h=>h.testContinuityId==='construction-continuity-0684').stage};
   const saved=window.saveGame();if(!saved?.ok)throw new Error('save after long skip failed');
-  return{before,after,totalGameMins:w.totalGameMins};
+  return{before,after,totalGameMins:window.__npc().totalGameMins};
  },harvest.id);
  if(JSON.stringify(skip.before)!==JSON.stringify(skip.after))
   fail('long skip duplicated or lost construction resources',skip);
