@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0698</div>
+<div id="buildNumber">BUILD #0699</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0698 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0699 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -199,7 +199,7 @@ const LAST=['Stone','River','Wolf','Oak','Fern','Clay','Hawk','Bear','Elm','Fox'
 // shipped this TDZ and the script died on load).
 const rngStates={};
 function mkPerson(x,y,female){const first=(female?FEMALE:MALE)[Math.floor(simRandom('mkPerson')*10)];
- return{id:simRandom('mkPerson').toString(36).slice(2,9),x,y,_wearCell:wearKey(x,y),color:female?'#ff83b5':'#54a9ff',gender:female?'Female':'Male',
+ return{id:simRandom('mkPerson').toString(36).slice(2,9),x,y,_wearCell:wearKey(x,y),path:null,pathTarget:null,pathAt:0,pathBlockedUntil:0,lastPos:null,lastPosAt:0,stuck:0,color:female?'#ff83b5':'#54a9ff',gender:female?'Female':'Male',
  name:first+' '+LAST[Math.floor(simRandom('mkPerson')*LAST.length)],age:20+Math.floor(simRandom('mkPerson')*21),
  face:female?Math.PI:0,str:1+Math.floor(simRandom('mkPerson')*10),dex:1+Math.floor(simRandom('mkPerson')*10),luck:1+Math.floor(simRandom('mkPerson')*10),int:1+Math.floor(simRandom('mkPerson')*10),combatLevel:1,statPoints:0,hp:10,food:10,water:10,inventory:{},memories:[],discoveries:[],known:{},thought:'',inspectTimer:0,ideas:[],partnerId:null,parentIds:[],childIds:[],pregnantUntil:0,lifespan:72+Math.floor(simRandom('mkPerson')*18)}}
 // Six founders begin as one readable campfire group, not six distant spawns.
@@ -6013,7 +6013,8 @@ function birth(mother,father){
     shirt:pick(M.shirt,F.shirt),pants:pick(M.pants,F.pants),
     pattern:pick(M.pattern,F.pattern,'plain'),shoes:pick(M.shoes,F.shoes,'#3a2c1c'),
     height:blend(M.height,F.height,1),build:blend(M.build,F.build,1)}}}
- child._wearCell=wearKey(child.x,child.y);
+ child._wearCell=wearKey(child.x,child.y);child.path=null;child.pathTarget=null;
+ child.pathAt=0;child.pathBlockedUntil=0;child.lastPos=null;child.lastPosAt=0;child.stuck=0;
  mother.childIds.push(child.id);father.childIds.push(child.id);mother.lastBirth=totalGameMins;
  people.push(child);
  for(const parent of[mother,father]){
@@ -7648,7 +7649,7 @@ function saveGame(){
   // These defaults must not appear only after reload and alter continuity hashes.
   if(!p.pathTarget&&(!p.path||!p.path.length)){
    p.path=null;p.pathTarget=null;p.pathAt=0;p.pathBlockedUntil=0;
-   p.lastPos=null;p.lastPosAt=totalGameMins;
+   p.lastPos=null;p.lastPosAt=0;
   }
   if(p.memories&&p.memories.length>120){
    const important=p.memories.filter(m=>
@@ -7882,7 +7883,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=698
+const MY_BUILD=699
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
