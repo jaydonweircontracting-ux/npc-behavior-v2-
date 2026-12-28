@@ -110,7 +110,9 @@ const requiredMarkers = [
   'if(!p||!tr||tr.sapling||tr.depleted||!trees.includes(tr))return false;',
   'window.__npc=()=>({people,convo,convos,totalGameMins,hut,extraHuts,homeHutFor,weather,campfires,beds,stockpile,furnaces,chronicle,pathWear,trees,rocks,settlements});',
   'window.__settlementAudit=()=>({haulTick,tradeTick});',
-  'const partnerId=deceased.partnerId||deceased.formerPartnerId;',
+  'const partnerId=deceased.partnerId||\n   (deceased.formerPartnerDeathId===deceased.id?deceased.formerPartnerId:null);',
+  'person.formerPartnerDeathId=deceased.id;',
+  'survivor.formerPartnerDeathId=deceased.id;',
   'person.formerPartnerId=other.id;person.formerPartnerName=other.name;',
   'site.deliveredWood+=load;site.lastDeliveryAt=totalGameMins;',
   // Path endpoints must never fall back to a blocked cell after bounded search.
