@@ -99,7 +99,7 @@ try{
   // The continuity fixture is about ownership/ledger transfer, not food access.
   // Feed the successor after the ledger snapshot so natural starvation cannot
   // invalidate the succession assertion during the two-day offline interval.
-  successor.food=100;successor.water=100;successor.inventory.Berries=100;successor.inventory.Bread=100;
+  successor.food=100;successor.water=100;
 
  const death=await page.evaluate(({name,ownerId,successorId,ownerName,successorName})=>{
   const w=window.__npc(),owner=w.people.find(q=>q.id===ownerId),successor=w.people.find(q=>q.id===successorId);
