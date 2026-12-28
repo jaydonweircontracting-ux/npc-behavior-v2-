@@ -34,9 +34,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0544</div>
+<div id="buildNumber">BUILD #0545</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0544</div>
+<div id="mainMenu"><h1>NPC Behavior</h1><div class="sub">BUILD #0545</div>
 <button id="menuContinue">Continue</button>
 <button id="menuNew">New Game</button>
 <button id="menuSave">Save Game</button>
@@ -436,9 +436,9 @@ function societyTick(mins){
  const adults=people.filter(p=>!p.dead&&p.age>=18);
  if(adults.length>=6&&!window._leader){
   const lead=adults.reduce((a,b)=>(b.int>a.int?b:a));
-  window._leader=lead.name;
+  window._leader=lead.name;lead.job='Mayor';
   chronicleEvent(lead.name+' became leader of the settlement');
-  lead.memories.push('Became leader of the settlement')}
+  lead.memories.push('Became leader and mayor of the settlement')}
  if(adults.length>=10&&simRandom('society')<mins/1440*0.1){
   const a=adults[Math.floor(Math.random()*adults.length)];
   const b=adults[Math.floor(Math.random()*adults.length)];
@@ -886,6 +886,76 @@ function mintCoins(p){
    chronicleEvent('First coins minted by '+p.name+' as communities trade')}
  return made>0}
 let merchantShop=null;
+// Public funds are physical silver coins, not an abstract numeric balance.
+let governmentTreasury={silverCoins:0,taxCollected:0,wagesPaid:0,
+ shortageDays:0,lastTaxDay:-1,lastWageDay:-1,wageCursor:0,ledger:[]};
+function treasuryEntry(day,type,person,amount,balance,detail){
+ const e={day,type,person:person||'',amount,balance,detail:detail||'',at:totalGameMins};
+ governmentTreasury.ledger.push(e);
+ if(governmentTreasury.ledger.length>240)
+  governmentTreasury.ledger.splice(0,governmentTreasury.ledger.length-240);
+ return e
+}
+function governmentTick(){
+ const t=governmentTreasury,day=Math.floor(totalGameMins/1440);
+ if(day<=0)return;
+ if(t.lastTaxDay!==day){
+  t.lastTaxDay=day;
+  const mayor=people.find(p=>!p.dead&&p.job==='Mayor')||null;
+  let collected=0;
+  for(const q of people){
+   if(q.dead||q===mayor||wealth(q)<10||!q.inventory||
+      !(q.inventory['Silver coin']>0))continue;
+   q.inventory['Silver coin']--;
+   if(!q.inventory['Silver coin'])delete q.inventory['Silver coin'];
+   t.silverCoins++;t.taxCollected++;collected++;
+   treasuryEntry(day,'tax',q.name,1,t.silverCoins,'wealth tax');
+   q.memories.push('Paid one silver coin in settlement tax');
+  }
+  if(collected){
+   if(mayor)mayor.memories.push('Collected '+collected+' silver coins into the public treasury');
+   chronicleEvent('Treasury collected '+collected+' silver coins in tax');
+  }
+ }
+ if(t.lastWageDay!==day){
+  t.lastWageDay=day;
+  const guards=people.filter(p=>!p.dead&&p.age>=13&&
+   (p.job==='Guard'||p.job==='Soldier'))
+   .sort((a,b)=>String(a.id).localeCompare(String(b.id))||
+    String(a.name).localeCompare(String(b.name)));
+  let paid=0,unpaid=0;
+  if(guards.length){
+   const start=((t.wageCursor||0)%guards.length+guards.length)%guards.length;
+   for(let n=0;n<guards.length;n++){
+    const g=guards[(start+n)%guards.length];
+    const due=1+Math.max(0,Math.floor(g.wageArrears||0));
+    const amount=Math.min(due,t.silverCoins);
+    if(amount){
+     t.silverCoins-=amount;g.inventory=g.inventory||{};
+     g.inventory['Silver coin']=(g.inventory['Silver coin']||0)+amount;
+     g.wageArrears=due-amount;t.wagesPaid+=amount;paid+=amount;
+     treasuryEntry(day,'guard-wage',g.name,-amount,t.silverCoins,
+      amount===due?'daily wage and arrears':'partial wage; balance exhausted');
+     g.memories.push('Received '+amount+' silver coin'+(amount===1?'':'s')+
+      ' in guard wages from the public treasury');
+    }else g.wageArrears=due;
+    if(g.wageArrears>0){
+     unpaid+=g.wageArrears;g.wageStatus='unpaid';
+     g.thought='The treasury cannot cover my full guard wage. '+g.wageArrears+
+      ' silver coin'+(g.wageArrears===1?' is':'s are')+' owed.';
+     g.memories.push('Guard wage shortage: '+g.wageArrears+
+      ' silver coin'+(g.wageArrears===1?' remains':'s remain')+' unpaid');
+     treasuryEntry(day,'wage-shortage',g.name,0,t.silverCoins,g.wageArrears+' coin arrears');
+    }else{g.wageStatus='paid';g.thought='My guard wage was paid from the public treasury.'}
+   }
+   t.wageCursor=(start+1)%guards.length;
+  }
+  if(unpaid){t.shortageDays++;chronicleEvent('Treasury wage shortage: '+unpaid+
+   ' guard silver coin'+(unpaid===1?' unpaid':'s unpaid'))}
+  else if(paid)chronicleEvent('Treasury paid '+paid+' silver coins in guard wages');
+ }
+}
+window.__government=()=>JSON.parse(JSON.stringify(governmentTreasury));
 function shopOwner(){return merchantShop&&people.find(p=>
  p.id===merchantShop.ownerId&&!p.dead&&p.age>=18)||null}
 function shopFood(){return merchantShop&&merchantShop.stock?
@@ -2567,7 +2637,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
   if(d>0&&d<26){const push=(26-d)/2;
    a.x-=dx/d*push;a.y-=dy/d*push;
    b.x+=dx/d*push;b.y+=dy/d*push}}if(typeof people!=='undefined')people.forEach(p=>{ensurePerson(p);if(p.hp<=0&&!p.dead)(()=>{const nd=needsDeath(p);return killPerson(p,nd.cause,nd.context)})()});if(typeof people==='undefined'||typeof trees==='undefined')return;
- totalGameMins+=mins;prof('familyTick',()=>familyTick(mins));
+ totalGameMins+=mins;governmentTick();prof('familyTick',()=>familyTick(mins));
  if(!skipping||convo||group||totalGameMins%1440<mins){prof('socialTick',()=>socialTick(mins));prof('groupTick',()=>groupTick(mins))}prof('waterCollision',()=>people.forEach(waterCollision));
  for(const b of bushes)if(!b.berries&&b.regrowAt&&totalGameMins>=b.regrowAt){b.berries=true;b.regrowAt=0}
  for(const p of people){
@@ -4319,18 +4389,7 @@ function brainTick(p,mins){
     stockpile.Wood-=10;p.cart=true;
     p.memories.push('Built a cart for my horse');
     chronicleEvent(p.name+' built the first horse cart')}}
-  {const day=Math.floor(totalGameMins/1440);
-   if(p.job==='Mayor'&&p._taxDay!==day&&day>0){p._taxDay=day;
-    let tax=0;for(const q of people)if(!q.dead&&q!==p&&wealth(q)>=10&&q.inventory['Silver coin']>0){
-     q.inventory['Silver coin']--;if(!q.inventory['Silver coin'])delete q.inventory['Silver coin'];
-     p.inventory['Silver coin']=(p.inventory['Silver coin']||0)+1;tax++}
-    if(tax){p.memories.push('Collected '+tax+' silver coins in tax');
-     chronicleEvent('Tax collected: '+tax+' silver coins')}}
-   if((p.job==='Guard'||p.job==='Soldier')&&p._upkeepDay!==day){p._upkeepDay=day;
-    if((p.inventory.Bread||0)>0){p.inventory.Bread--;
-     if(!p.inventory.Bread)delete p.inventory.Bread;p.food=Math.min(10,p.food+3)}
-    else if(wealth(p)>=1){/* wage spent on food via merchant */}
-    else p.thought='No pay and no food. Guarding on an empty stomach.'}}
+  // Government taxes and guard payroll settle once per world day in governmentTick().
   {const m=ensureMerchant();if(m&&p===m)merchantShopTick(mins)}
   if(coinEra()&&((p.inventory['Gold chunk']||0)+(p.inventory['Silver chunk']||0))>=2)
    mintCoins(p);}
@@ -5023,6 +5082,15 @@ function renderPeople(){ // population/settlement dashboard from live state
   (crops.length?' · '+crops.length+' crop'+(crops.length===1?'':'s'):'')+
   (animalLine?' · '+esc(animalLine):'')+'</p>'+
   (stock?'<p style="margin:0 0 8px">Stockpile: '+stock+'</p>':'')+
+  '<p style="margin:0 0 8px">Public treasury: '+governmentTreasury.silverCoins+
+   ' silver coins · tax collected '+governmentTreasury.taxCollected+
+   ' · guard wages paid '+governmentTreasury.wagesPaid+
+   ' · shortage days '+governmentTreasury.shortageDays+'</p>'+
+  '<details style="margin:0 0 8px"><summary>Government ledger ('+governmentTreasury.ledger.length+
+   ' entries)</summary><ul style="margin:4px 0;padding-left:20px">'+
+   governmentTreasury.ledger.slice(-8).reverse().map(e=>'<li>Day '+e.day+' · '+esc(e.type)+' · '+
+   esc(e.person||'Treasury')+' · '+e.amount+' · balance '+e.balance+
+   (e.detail?' · '+esc(e.detail):'')+'</li>').join('')+'</ul></details>'+
   (alive.length?'<ul style="margin:4px 0;padding-left:20px">'+
    alive.slice().sort((a,b)=>b.age-a.age).map(p=>'<li><b>'+esc(p.name)+'</b> · '+
     Math.floor(p.age)+' · '+esc(lifeStage(p))+
@@ -5857,7 +5925,7 @@ function weatherTick(){
 }
 const SAVE_KEY='npc-behavior-v2-save';
 let skipping=false;
-const SAVE_SCHEMA=4; // v4 persists physical merchant shop and stock
+const SAVE_SCHEMA=5; // v5 persists government treasury and its auditable coin ledger
 function saveGame(){if(skipping||window.__importingSave)return;try{
  for(const p of people){
   if(p.memories&&p.memories.length>120){
@@ -5888,7 +5956,7 @@ function saveGame(){if(skipping||window.__importingSave)return;try{
  if(prev)localStorage.setItem(SAVE_KEY+'-backup',prev);
  localStorage.setItem(SAVE_KEY,JSON.stringify({schema:SAVE_SCHEMA,seed,savedAt:Date.now(),
  people:savePeople,gameMinutes,gameDay,totalGameMins,deathSeq,simRemainder,settlementAcc,convoCooldownUntil,conversationLog:conversationLog.slice(-300),
- weather,campfires,beds,stockpile,hut,extraHuts,merchantShop,settlements:window.__settlements||[],
+ weather,campfires,beds,stockpile,hut,extraHuts,merchantShop,governmentTreasury,settlements:window.__settlements||[],
  chronicle:chronicle.slice(-300),crops,animals,furnaces,minedOre,
  board:{...board,posts:(board.posts||[]).slice(-50)},
  trees,eventQueue,eventSeq,
@@ -5920,6 +5988,15 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  if(s.campfires)campfires=s.campfires;
  if(s.beds)beds=s.beds;
  if(s.stockpile)stockpile=s.stockpile;
+ governmentTreasury=s.governmentTreasury&&typeof s.governmentTreasury==='object'?s.governmentTreasury:
+  {silverCoins:0,taxCollected:0,wagesPaid:0,shortageDays:0,lastTaxDay:-1,lastWageDay:-1,wageCursor:0,ledger:[]};
+ governmentTreasury.silverCoins=Number.isFinite(governmentTreasury.silverCoins)?Math.max(0,Math.floor(governmentTreasury.silverCoins)):0;
+ for(const k of ['taxCollected','wagesPaid','shortageDays','wageCursor'])
+  governmentTreasury[k]=Number.isFinite(governmentTreasury[k])?Math.max(0,Math.floor(governmentTreasury[k])):0;
+ for(const k of ['lastTaxDay','lastWageDay'])
+  governmentTreasury[k]=Number.isFinite(governmentTreasury[k])?Math.floor(governmentTreasury[k]):-1;
+ governmentTreasury.ledger=Array.isArray(governmentTreasury.ledger)?governmentTreasury.ledger.filter(e=>
+  e&&Number.isFinite(e.day)&&typeof e.type==='string'&&Number.isFinite(e.amount)&&Number.isFinite(e.balance)).slice(-240):[];
  merchantShop=s.merchantShop&&typeof s.merchantShop==='object'?s.merchantShop:null;
  if(merchantShop){
   merchantShop.stock=merchantShop.stock&&typeof merchantShop.stock==='object'?merchantShop.stock:{};
@@ -6029,7 +6106,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=544;
+const MY_BUILD=545;
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?v='+Date.now());const t=await r.text();
  const m=t.match(/BUILD #(\d+)/);const el=document.getElementById('liveMsg');
  if(m&&+m[1]>MY_BUILD){el.textContent='● NEW UPDATE READY BUILD #'+m[1];el.style.background='#1e9e44';el.style.color='#fff'}
