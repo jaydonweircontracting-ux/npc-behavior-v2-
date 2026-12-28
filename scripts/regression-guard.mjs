@@ -67,8 +67,8 @@ export function auditRuntime(text) {
     if (!text.includes(marker)) add('missing sentinel: ' + marker);
   }
 
-  const header = text.match(/id="buildNumber">BUILD #(\\d+)/);
-  const menu = text.match(/class="sub">BUILD #(\\d+)\\s*·\\s*A living world/);
+  const header = text.match(/id="buildNumber">BUILD #(\d+)/);
+  const menu = text.match(/class="sub">BUILD #(\d+)\\s*·\\s*A living world/);
   const runtime = text.match(/const MY_BUILD\\s*=\\s*(\\d+)/);
   if (!header) add('missing build-number header');
   if (!menu) add('missing build-number menu subtitle');
@@ -93,7 +93,7 @@ if (process.argv.includes('--self-test')) {
   } else {
     console.log('SELF-TEST PASS: deliberately removed sentinel was rejected');
   }
-  const badIdentity = source.replace(/const MY_BUILD\\s*=\\s*\\d+/, 'const MY_BUILD=0');
+  const badIdentity = source.replace(/const MY_BUILD\s*=\s*\d+/, 'const MY_BUILD=0');
   if (!auditRuntime(badIdentity).some(x => x.startsWith('build identity mismatch:'))) {
     console.error('SELF-TEST FAILED: guard did not reject inconsistent build identity');
     process.exitCode = 1;
