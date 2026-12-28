@@ -1,0 +1,30 @@
+name: Core runtime regression guard
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'scripts/regression-guard.mjs'
+      - 'development/INDEX_HTML_EDITING_RULES.md'
+      - '.github/workflows/regression-guard.yml'
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'scripts/regression-guard.mjs'
+      - 'development/INDEX_HTML_EDITING_RULES.md'
+      - '.github/workflows/regression-guard.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  runtime-regression-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check critical runtime sentinels and build identity
+        run: node scripts/regression-guard.mjs --self-test
