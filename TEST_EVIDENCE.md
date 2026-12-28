@@ -740,3 +740,14 @@ Regression fixture run against the exact #0556 action-emote helper source:
 Screenshot description for Muse (design description, NOT a captured screenshot): in the normal world view, a small dark circular badge with the relevant emoji floats roughly 49 world-pixels above each NPC and bobs gently. During chopping/mining/berry harvesting, a short tool-arm swing is visible and the nearby matching tree/rock/bush trembles subtly. The icon changes when the NPC's action changes; idle NPCs show no badge. At the campfire introduction, founders show 💬 rather than 🔥.
 
 Verification boundary: no live browser screenshot or Pages deployment was captured in this run. Muse must inspect the deployed #0556 build for icon readability, positioning, animation smoothness, action-to-icon correctness, and whether shaking is visible without making resources look unstable.
+
+
+### BUILD #0556 action coverage follow-up
+
+Code follow-up: b94fb2d954cc5d4ff6872ad1d00420480fa9256d
+
+- Audited 87 distinct literal NPC action assignments in the current source.
+- Expanded mapping for wood collection/tool crafting, looking around new ground, discussing/teaching, and furnace construction-site work.
+- Exact-source action audit now maps these additional action strings: "Collecting wood from camp" → 🪓; "Crafting a stone axe" and "Making a wood axe" → 🪓; "Looking around new ground" → 🔍; "Discussing" and "Teaching" → 💬; "Walking to the furnace site" → 🏠.
+- Remaining unmapped actions are intentional neutral/travel/support/medical/reading/planting/idle or non-user-facing status strings; no fabricated category icon is assigned to them.
+- This follow-up retains the original 16-case regression mapping and both embedded scripts compile.
