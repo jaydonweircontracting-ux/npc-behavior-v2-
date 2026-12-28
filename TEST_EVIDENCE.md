@@ -2517,3 +2517,40 @@ Limits:
 - GitHub Actions run `52254940617` on guard-fix commit `32cd24785e24c620c2f197c6769d20fa0f75ef54` completed successfully.
 - Job `runtime-regression-guard`: success. Logs explicitly report: removed-sentinel self-test passed; inconsistent-build-identity self-test passed; runtime guard passed with 21 functions, 30 sentinels, and consistent build identity.
 - This is an actual GitHub Actions pass, not a local simulation. It validates the committed #0659 source snapshot at the workflow run's head SHA. The final evidence-only commit does not alter runtime or guard code.
+
+
+## BUILD #0663 — commit-delta overwrite guard and complete function audit
+
+### Commit-delta protection
+- Guard compares `index.html` against the parent commit on pushes, or merge-base against the PR base. Workflow checkout now uses `fetch-depth: 0` so the comparison history is available.
+- Block threshold: deleted lines greater than `max(200, ceil(previous line count × 2.5%))`, OR declared top-level function count drops greater than `max(3, ceil(previous function count × 2%))`.
+- Legitimate large refactors require `development/INDEX_HTML_CHANGE_OVERRIDE.md` to be changed in the same push commit / PR change set. Evidence must contain `override: approved`, the exact comparison `base_commit` SHA, and non-placeholder `reason`, `scope`, `reviewer`, `tests`, and `risk_review` fields. Missing, stale, or incomplete evidence blocks the change.
+- Editing rules document the no-whole-file-replacement rule, thresholds, and override format.
+
+### Full runtime declaration audit
+- Scanned current `index.html`: **299 unique top-level function declarations**.
+- Guard now requires all **299/299** declarations, plus 30 behavior sentinels and header/menu/`MY_BUILD` consistency. The prior 21-function list was insufficient; the expanded audit now includes all declared runtime functions, including previously uncovered world generation, simulation, social/knowledge, condition, carrying, history, rendering, and utility functions.
+- No required function is missing from the current runtime; no duplicate function entries remain.
+
+### Negative/positive tests
+- Removed behavior sentinel rejected.
+- Mismatched build identity rejected.
+- Simulated 450-line deletion blocked without override.
+- Simulated function count drop from 299 to 280 blocked without override.
+- Complete same-change evidence override accepted.
+- Missing same-change override file rejected.
+- Stale base SHA rejected.
+- Placeholder evidence rejected.
+- Ordinary 100-line targeted edit allowed.
+- Guard source syntax parsed; current runtime audit clean.
+
+### GitHub Actions verification
+- Workflow run: `52255742386`; job `runtime-regression-guard` completed successfully.
+- Log confirms all ten self-tests passed, including deletion threshold, function-count drop, valid/invalid override evidence, sentinel and identity negatives.
+- CI output: `RUNTIME REGRESSION GUARD PASS: 299 function checks, 30 sentinels, consistent build identity.`
+- Actual parent comparison passed for BUILD #0663: 3 deleted lines, previous file 7,771 lines, previous/current function counts 299/299, deletion limit 200, function-drop limit 6.
+
+### Build identity and limitations
+- Header: `BUILD #0663`; menu: `BUILD #0663 · A living world`; runtime constant: `MY_BUILD=663`.
+- Runtime commit: `ed0bea5fbfb1c6d839dd8d2da0c7843e911747b6`; runtime blob: `c458824d22d7dd9bf91bec36cb2e15593aa9f387`.
+- CI confirms guard logic on the changed #0663 commit. No browser/Muse session was available, so live-world/Muse acceptance and published Pages behavior remain pending.
