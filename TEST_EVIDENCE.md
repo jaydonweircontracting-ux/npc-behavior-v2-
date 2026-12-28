@@ -1733,3 +1733,28 @@ Limits: source-contract checks and isolated collision-condition fixtures. No liv
 ### BUILD #0616 continuity note
 
 A subsequent independent BUILD #0616 commit advanced the HUD/menu/runtime identity after the #0615 hut-collision patch. The #0615 coordinate-based occupant exemption remains present in the current #0616 `main` source. Current identity verified: HUD `BUILD #0616`, menu `BUILD #0616`, `MY_BUILD=616`. The latest #0616 changes are outside the scope of the hut collision fix; no claim is made here about their verification.
+
+
+## BUILD #0617 — collision-aware animal wandering
+
+Parent main HEAD: `070edcb68878e9d21f00397a2666b7e47076f1dd`.
+
+Confirmed defect: animals using `wander()` checked only biome transitions (water/mountain). Unlike animal pursuit/drinking movement, the wander step did not consult `blockedAt()`, the shared obstacle grid used by pathfinding. As a result, wandering animals could walk through tree/rock/hut collision cells rather than turning or selecting another route.
+
+Fix: each wandering step now checks `blockedAt(nx,ny)`. When blocked, the animal abandons the stale wander target and tries a clear horizontal or vertical slide; if neither axis is clear it stops for this tick and selects a new target on a later tick. Water/mountain avoidance and world bounds remain intact. No ecology systems or features added. HUD/menu/runtime identity advanced to #0617.
+
+Verification:
+- wander uses shared obstacle grid for forward step — PASS
+- blocked route resets stale wander target — PASS
+- axis slide checks obstacle grid — PASS
+- water/mountain avoidance retained — PASS
+- world bounds retained — PASS
+- build identity #0617 — PASS
+- tree/structure obstacle blocks forward movement and clears target — PASS
+- blocked diagonal can slide along clear axis — PASS
+- water boundary remains impassable — PASS
+- clear terrain preserves normal movement — PASS
+- Embedded script syntax compilation: 2/2 passed.
+- Four deterministic movement-condition fixtures passed: obstacle blocks forward movement, diagonal axis-slide, water boundary rejection, and unobstructed movement.
+
+Limits: compile/source-contract checks and isolated deterministic movement-condition fixtures. No live browser animal simulation, no measured wolf-to-camp distances, no saved-world ecology run, and no Muse acceptance claimed. Spawn fallback and resource target/reachability audits remain unverified and are not changed in this build.
