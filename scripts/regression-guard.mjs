@@ -103,6 +103,8 @@ const requiredMarkers = [
   'waterHome:nearestAnimalWaterAnchor(x,y)',
   'waterHome:nearestAnimalWaterAnchor(spawn.x,spawn.y)',
   'waterHomeValid=homeLand&&findPath(origin.x,origin.y,waterHome.x,waterHome.y).length>0&&',
+  'for(let n=0;n<anchors.length&&!spawn;n++){',
+  'spawn=findWorldSpawn(anchor.x,anchor.y,null,null,20);',
   ' return null}\nfunction findPath('
 ];
 
