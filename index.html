@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0718</div>
+<div id="buildNumber">BUILD #0719</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0718 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0719 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -121,8 +121,12 @@ function advanceTime(mins,mode){
  const q=5;
  simRemainder+=mins;
  let quanta=Math.floor(simRemainder/q);
- if(quanta>0){simRemainder-=quanta*q;
-  while(quanta-->0)drainNeeds(q)}
+ if(quanta>0){
+  const budgeted=!!window.__realtimeFrame&&mode==='realtime';
+  const deadline=budgeted?performance.now()+8:Infinity;
+  while(quanta>0){drainNeeds(q);simRemainder-=q;quanta--;
+   if(budgeted&&performance.now()>=deadline)break}
+ }
  window.__simMode='realtime';
  return mins}
 window.__simRemainder=()=>simRemainder;
@@ -2293,6 +2297,16 @@ function draw(){
   r.stepDistance=Math.hypot(dx,dy);r.walkDistance+=r.stepDistance;
   r.prevX=r.x;r.prevY=r.y;
  }
+ for(const a of animals){
+  let r=npcRenderStates.get(a);
+  if(!r){r={x:a.x,y:a.y,targetX:a.x,targetY:a.y,startX:a.x,startY:a.y,startAt:renderNow,durationMs:renderDurationMs,prevX:a.x,prevY:a.y,stepDistance:0,walkDistance:0};npcRenderStates.set(a,r)}
+  const jump=Math.hypot(a.x-r.targetX,a.y-r.targetY);
+  if(jump>400||skipping||window.__skippingNow){r.x=a.x;r.y=a.y;r.targetX=a.x;r.targetY=a.y;r.startX=a.x;r.startY=a.y;r.startAt=renderNow;r.prevX=a.x;r.prevY=a.y;r.stepDistance=0}
+  else if(a.x!==r.targetX||a.y!==r.targetY){r.startX=r.x;r.startY=r.y;r.targetX=a.x;r.targetY=a.y;r.startAt=renderNow;r.durationMs=renderDurationMs}
+  const progress=Math.min(1,Math.max(0,(renderNow-r.startAt)/Math.max(1,r.durationMs)));
+  r.x=r.startX+(r.targetX-r.startX)*progress;r.y=r.startY+(r.targetY-r.startY)*progress;
+  const dx=r.x-r.prevX,dy=r.y-r.prevY;r.stepDistance=Math.hypot(dx,dy);r.walkDistance+=r.stepDistance;r.prevX=r.x;r.prevY=r.y;
+ }
  // Camera follows the same interpolated display position as every actor part.
  if(followPerson&&!followPerson.dead){
   const r=npcRenderStates.get(followPerson);
@@ -2546,29 +2560,30 @@ function draw(){
    if(age>=2){ctx.fillStyle='#e8c14a';ctx.beginPath();
     ctx.ellipse(c.x+i*6,c.y+2-hgt,3,6,0,0,7);ctx.fill()}}}
  for(const a of animals){
+  const ar=npcRenderStates.get(a),ax=ar?ar.x:ax,ay=ar?ar.y:ay;
   const sc=a.kind==='horse'?1.8:a.kind==='rabbit'?((a.age!==undefined&&a.age<1)?0.3:0.55):((a.age!==undefined&&a.age<1)?0.65:1.1);
   const col=a.kind==='horse'?'#7a4a2a':a.kind==='wolf'?'#5a5a66':a.kind==='fox'?'#d97a2c':'#cfc8bc';
   const dark=a.kind==='wolf'?'#3f3f49':a.kind==='fox'?'#a85a1c':'#a39a8c';
-  const bob=Math.sin(performance.now()/180+a.x)*1.2;
-  ellipse(a.x,a.y+9*sc,15*sc,4*sc,'#1f4a2a99');
+  const bob=Math.sin(performance.now()/180+ax)*1.2;
+  ellipse(ax,ay+9*sc,15*sc,4*sc,'#1f4a2a99');
   // legs
   ctx.strokeStyle=dark;ctx.lineWidth=3*sc;ctx.lineCap='round';
   for(const lx of[-8,-3,5,10]){ctx.beginPath();
-   ctx.moveTo(a.x+lx*sc,a.y+3*sc);
-   ctx.lineTo(a.x+lx*sc,a.y+(a.kind==='rabbit'?7:10)*sc);ctx.stroke()}
+   ctx.moveTo(ax+lx*sc,ay+3*sc);
+   ctx.lineTo(ax+lx*sc,ay+(a.kind==='rabbit'?7:10)*sc);ctx.stroke()}
   // tail
   ctx.strokeStyle=a.kind==='fox'?'#e8e0d0':col;
   ctx.lineWidth=(a.kind==='fox'?6:a.kind==='wolf'?5:3)*sc;
-  ctx.beginPath();ctx.moveTo(a.x-12*sc,a.y-2*sc);
-  ctx.quadraticCurveTo(a.x-20*sc,a.y-(a.kind==='rabbit'?2:8)*sc,
-   a.x-(a.kind==='rabbit'?16:23)*sc,a.y-(a.kind==='rabbit'?6:3)*sc);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(ax-12*sc,ay-2*sc);
+  ctx.quadraticCurveTo(ax-20*sc,ay-(a.kind==='rabbit'?2:8)*sc,
+   ax-(a.kind==='rabbit'?16:23)*sc,ay-(a.kind==='rabbit'?6:3)*sc);ctx.stroke();
   // body
-  ellipse(a.x,a.y+bob*0.3,(a.kind==='wolf'?15:12)*sc,
+  ellipse(ax,ay+bob*0.3,(a.kind==='wolf'?15:12)*sc,
    (a.kind==='wolf'?10:8)*sc,col);
-  ellipse(a.x-2*sc,a.y-3*sc,9*sc,5*sc,
+  ellipse(ax-2*sc,ay-3*sc,9*sc,5*sc,
    a.kind==='fox'?'#e89a4c':a.kind==='wolf'?'#6e6e7c':'#e2dcd2');
   // head + snout + ears
-  const hx=a.x+13*sc,hy=a.y-6*sc+bob*0.3;
+  const hx=ax+13*sc,hy=ay-6*sc+bob*0.3;
   ellipse(hx,hy,7*sc,6*sc,col);
   ctx.fillStyle=col;ctx.beginPath();
   ctx.moveTo(hx+4*sc,hy-2*sc);ctx.lineTo(hx+12*sc,hy+1*sc);
@@ -2594,8 +2609,8 @@ function draw(){
   ctx.beginPath();ctx.arc(hx+3*sc,hy-2*sc,1.7*sc,0,7);ctx.fill();
   ctx.font='600 10px system-ui';ctx.textAlign='center';
   ctx.lineWidth=3;ctx.strokeStyle='#17351f';
-  ctx.strokeText(a.kind,a.x,a.y-20*sc);
-  ctx.fillStyle='#fff';ctx.fillText(a.kind,a.x,a.y-20*sc)}
+  ctx.strokeText(a.kind,ax,ay-20*sc);
+  ctx.fillStyle='#fff';ctx.fillText(a.kind,ax,ay-20*sc)}
  for(const bd of beds){
   ctx.fillStyle='#8a6b42';ctx.beginPath();ctx.roundRect(bd.x-26,bd.y-13,52,26,5);ctx.fill();
   ctx.fillStyle='#c9b458';ctx.beginPath();ctx.roundRect(bd.x-22,bd.y-9,44,18,4);ctx.fill();
@@ -3122,7 +3137,8 @@ function findPathUncached(sx,sy,tx,ty){
    smooth.push(pts[i]);from=pts[i]}}
  if(pathCache.size>400)pathCache.clear();
  pathCache.set(cacheKey,smooth.map(p=>({x:p.x,y:p.y})));
- return
+ return smooth;
+}
 const exactPathCache=new Map();
 function findPath(sx,sy,tx,ty){
  if(![sx,sy,tx,ty].every(Number.isFinite))return[];
@@ -3134,7 +3150,6 @@ function findPath(sx,sy,tx,ty){
  exactPathCache.set(key,result.map(p=>({x:p.x,y:p.y})));
  return result;
 }
- smooth}
 function worldReachabilityMap(origin){
  refreshObstacleGrid();
  const start=nearestFreeCell(Math.min(GW-1,Math.max(0,Math.floor(origin.x/CELL))),
@@ -8228,7 +8243,7 @@ resize();
    setTimeout(waitMenu,500);return}
   requestAnimationFrame(slice)};
  waitMenu();
-}catch(e){window.__offlineErr=String(e&&e.message||e)}})();setInterval(saveGame,5000);window.saveGame=saveGame;window.walkTo=walkTo;window.findPath=findPath;window.__collisionCheck=()=>{const bad=[];
+}catch(e){window.__offlineErr=String(e&&e.message||e)}})();setInterval(()=>{if(window.__skippingNow||skipping)return;const save=()=>{if(!window.__skippingNow&&!skipping)saveGame()};if('requestIdleCallback'in window)requestIdleCallback(save,{timeout:4000});else setTimeout(save,0)},5000);window.saveGame=saveGame;window.walkTo=walkTo;window.findPath=findPath;window.__collisionCheck=()=>{const bad=[];
  for(const p of people){if(p.dead||p.insideHut)continue;
   for(const hh of [hut,...extraHuts]){if(!hh||hh.stage<2)continue;
    if(Math.abs(p.x-hh.x)<20&&p.y>hh.y+5)continue;
@@ -8256,14 +8271,14 @@ window.__renderSmoothnessSnapshot=()=>({camera:{x:camera.x,y:camera.y},follow:fo
 window.__renderSmoothnessPrepare=(speed=1)=>{displaySettings.speed=0;window.__renderSmoothnessSpeed=speed;for(const p of people){const r={x:p.x,y:p.y,targetX:p.x,targetY:p.y,startX:p.x,startY:p.y,startAt:performance.now(),durationMs:5000/(1.5*speed),prevX:p.x,prevY:p.y,stepDistance:0,walkDistance:0};npcRenderStates.set(p,r)}if(people[0]){selectedPerson=people[0];followPerson=people[0]}return people.length};
 window.__settlementAudit=()=>({haulTick,tradeTick});addEventListener('resize',resize);
 let fpsFrames=0,fpsAt=performance.now();window.__fps=0;
-function clockLoop(now){updateClock(now);
+function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally{window.__realtimeFrame=false}
  fpsFrames++;if(now-fpsAt>1000){window.__fps=fpsFrames;
   fpsFrames=0;fpsAt=now}
  draw();if(hexView)drawHexView();requestAnimationFrame(clockLoop)}
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=718
+const MY_BUILD=719
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
