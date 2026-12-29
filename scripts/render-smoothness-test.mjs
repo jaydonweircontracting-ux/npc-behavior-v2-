@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 
 let html=readFileSync('index.html','utf8');
 const captureAnchor="window.__renderSmoothnessPrepare=(speed=1)=>{";
-const captureHook="window.__renderSmoothnessCapture=cb=>{const original=draw;draw=function(){const out=original.apply(this,arguments);if(window.__renderSmoothnessAfterDraw)window.__renderSmoothnessAfterDraw();return out};window.__renderSmoothnessAfterDraw=cb};\\n";
+const captureHook="window.__renderSmoothnessCapture=cb=>{const original=draw;draw=function(){const out=original.apply(this,arguments);if(window.__renderSmoothnessAfterDraw)window.__renderSmoothnessAfterDraw();return out};window.__renderSmoothnessAfterDraw=cb};\n";
 if(!html.includes(captureAnchor))throw new Error('render capture anchor missing');
 html=html.replace(captureAnchor,captureHook+captureAnchor);
 const server=createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(html)});
