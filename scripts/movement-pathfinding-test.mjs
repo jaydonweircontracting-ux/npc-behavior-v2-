@@ -116,7 +116,7 @@ if(helperStart<0||helperEnd<0||optimizedStart<0||optimizedEnd<0)
   throw new Error('Could not extract optimized lineClear and conservative cell proof');
 const helperSource=source.slice(helperStart,helperEnd);
 const optimizedSource=source.slice(optimizedStart,optimizedEnd);
-const makeOptimized=new Function('WORLD','CELL','GW','GH','blockedGrid','obstacleBuckets','pond','refreshObstacleGrid','blockedAt','window','uniformClearStamp','uniformClearValue','obstacleGridGeneration',
+const makeOptimized=new Function('WORLD','CELL','GW','GH','blockedGrid','obstacleBuckets','pond','refreshObstacleGrid','blockedAt','window','uniformClearStamp','uniformClearValue','obstacleGridGeneration','obstacleBucketObjects','terrainGrid','seed','terrainGridSeed',
   helperSource+'\n'+optimizedSource+'\nreturn lineClear;');
 let differentialSegments=0,differentialDiffs=0,referenceSamples=0,optimizedBlockedAtCalls=0,skippedSamples=0;
 const firstDiffs=[];
@@ -135,12 +135,13 @@ for(let worldIndex=0;worldIndex<4;worldIndex++){
  const pond={x:800+rand()*1600,y:800+rand()*1600,rx:45+rand()*90,ry:35+rand()*75};
  const obstacles=[],buckets=Array.from({length:GW0*GH0},()=>[]),uniformClearStamp=new Uint32Array(GW0*GH0),uniformClearValue=new Uint8Array(GW0*GH0);let obstacleGridGeneration=1;
  const addObstacle=(type,o,ox,oy,rad)=>{
-  obstacles.push({type,o});
+  const entryId=obstacles.length;
+  obstacles.push({type,o,kind:type==='hut'?0:type==='furnace'?1:type==='tree'?2:3});
   const reach=rad+160+C*0.72;
   const x0=Math.max(0,Math.floor((ox-reach)/C)),x1=Math.min(GW0-1,Math.floor((ox+reach)/C));
   const y0=Math.max(0,Math.floor((oy-reach)/C)),y1=Math.min(GH0-1,Math.floor((oy+reach)/C));
   for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++)
-   if(Math.hypot(cx*C+20-ox,cy*C+20-oy)<=reach)buckets[cy*GW0+cx].push({type,o});
+   if(Math.hypot(cx*C+20-ox,cy*C+20-oy)<=reach)buckets[cy*GW0+cx].push(entryId);
  };
  for(let k=0;k<240;k++){
   const x=rand()*W,y=rand()*H,t=k%4;
@@ -163,7 +164,8 @@ for(let worldIndex=0;worldIndex<4;worldIndex++){
   if(Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.08)return true;
   const cx=Math.floor(x/C),cy=Math.floor(y/C),cell=cy*GW0+cx;
   if(grid[cell]){const b=biomeAt(x,y);if(b==='water'||b==='mountain')return true}
-  for(const entry of buckets[cell]||[]){
+  for(const entryId of buckets[cell]||[]){
+   const entry=obstacles[entryId];
    const o=entry.o;
    if(entry.type==='hut'){
     const dx=(x-o.x)/58,dy=(y-(o.y-10))/42,d=Math.hypot(dx,dy);
@@ -174,7 +176,9 @@ for(let worldIndex=0;worldIndex<4;worldIndex++){
   }
   return false;
  };
- const optimized=makeOptimized(world,C,GW0,GH0,grid,buckets,pond,()=>{},(x,y)=>{optimizedBlockedAtCalls++;return blockedAtFixture(x,y)}, {},uniformClearStamp,uniformClearValue,obstacleGridGeneration);
+ const terrainGridFixture=new Uint8Array(GW0*GH0);
+ for(let i=0;i<terrainGridFixture.length;i++)if(biome[i])terrainGridFixture[i]=1;
+ const optimized=makeOptimized(world,C,GW0,GH0,grid,buckets,pond,()=>{},(x,y)=>{optimizedBlockedAtCalls++;return blockedAtFixture(x,y)}, {},uniformClearStamp,uniformClearValue,obstacleGridGeneration,obstacles,terrainGridFixture,1,1);
  const reference=(x1,y1,x2,y2)=>{
   const d=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(d));
   for(let i=1;i<n;i++){referenceSamples++;if(blockedAtFixture(x1+(x2-x1)*i/n,y1+(y2-y1)*i/n))return false}

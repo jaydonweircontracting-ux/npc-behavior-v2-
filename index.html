@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0768</div>
+<div id="buildNumber">BUILD #0770</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0768 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0770 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3235,14 +3235,56 @@ function lineClear(x1,y1,x2,y2){
  // hundreds of clear pixels per call). The one-sample back-off keeps the
  // jump conservative at cell boundaries: every sample that might fall
  // outside the proven-clear cell is still checked exactly as before.
- let lastCx=null,lastCy=null,lastClear=false;
+ // Samples in cells that are not proven clear run blockedAt's exact tests
+ // inline with hoisted state: a 7-day skip makes ~953k lineClear calls
+ // with ~17M samples, and routing each sample through blockedAt re-paid
+ // the call, the uniform-clear stamp recheck (already known false here),
+ // and per-sample bucket/terrain lookups. The obstacle state cannot
+ // change during one call (no reentrancy), so buckets, objects, terrain
+ // and pond fields are captured once, after the same lazy refresh
+ // blockedAt would have done; per-cell candidates and terrain verdict are
+ // refetched only when the sample crosses into a new cell. Test order and
+ // arithmetic are identical to blockedAt: bounds, terrain, pond, then
+ // bucket candidates in bucket order.
+ let lastCx=null,lastCy=null,lastClear=false,hoisted=false;
+ let buckets=null,objects=null,terrain=null,cands=null,cellTerrain=false;
+ let pondX=0,pondY=0,pondRx=1,pondRy=1,pondBoxX=0,pondBoxY=0;
  for(let i=1;i<n;){
   const x=x1+dx*i/n,y=y1+dy*i/n;
   const cx=Math.floor(x/CELL),cy=Math.floor(y/CELL);
   if(cx!==lastCx||cy!==lastCy){lastCx=cx;lastCy=cy;
-   lastClear=lineCellUniformlyClear(cx,cy)}
+   lastClear=lineCellUniformlyClear(cx,cy);
+   if(!lastClear&&hoisted){const cell=cy*GW+cx;
+    cellTerrain=!!(terrain&&terrain[cell]);
+    cands=buckets?buckets[cell]:null}}
   if(!lastClear){
-   if(blockedAt(x,y))return false;
+   if(!(x>=0&&y>=0&&x<WORLD.w&&y<WORLD.h))return false;
+   if(!hoisted){hoisted=true;
+    if(!blockedGrid||terrainGridSeed!==seed)refreshObstacleGrid();
+    buckets=obstacleBuckets;objects=obstacleBucketObjects;terrain=terrainGrid;
+    pondX=pond.x;pondY=pond.y;pondRx=pond.rx;pondRy=pond.ry;
+    pondBoxX=pondRx*1.081;pondBoxY=pondRy*1.081;
+    const cell=cy*GW+cx;
+    cellTerrain=!!(terrain&&terrain[cell]);
+    cands=buckets?buckets[cell]:null}
+   if(cellTerrain)return false;
+   if(Math.abs(x-pondX)<pondBoxX&&Math.abs(y-pondY)<pondBoxY&&
+      Math.hypot((x-pondX)/pondRx,(y-pondY)/pondRy)<1.08)return false;
+   if(cands)for(let ci=0;ci<cands.length;ci++){
+    const entry=objects[cands[ci]],o=entry.o,odx=x-o.x,ody=y-o.y;
+    if(entry.kind===0){
+     if(Math.abs(odx)>58.000001||Math.abs(y-(o.y-10))>42.000001)continue;
+     const ex=odx/58,ey=(y-(o.y-10))/42,sq=ex*ex+ey*ey;
+     const inside=sq<0.999998||(sq<=1.000002&&Math.hypot(ex,ey)<1);
+     if(inside&&(ex!==0||ey!==0)&&!(Math.abs(odx)<20&&y>o.y+5))return false;
+    }else{
+     if(entry.kind===3&&o.depleted)continue;
+     const rad=entry.kind===2?16*o.s+6:entry.kind===3?o.s+6:34;
+     if(Math.abs(odx)>rad+0.000001||Math.abs(ody)>rad+0.000001)continue;
+     const sq=odx*odx+ody*ody,rr=rad*rad;
+     if((odx!==0||ody!==0)&&(sq<rr*0.999998||(sq<=rr*1.000002&&Math.hypot(odx,ody)<rad)))return false;
+    }
+   }
    i++;continue}
   let tExit=Infinity;
   if(dx>0)tExit=Math.min(tExit,((cx+1)*CELL-x1)/dx);
@@ -8761,7 +8803,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=769
+const MY_BUILD=770
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
