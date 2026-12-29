@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0729</div>
+<div id="buildNumber">BUILD #0730</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0729 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0730 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3046,7 +3046,7 @@ function* fineGridPathGenerator(sx,sy,tx,ty,cacheKey){
   if(i===pts.length-1||!lineClear(from.x,from.y,pts[i+1].x,pts[i+1].y)){
    smooth.push(pts[i]);from=pts[i]}
  }
- if(cacheKey){if(pathCache.size>400)pathCache.clear();pathCacheMeta.clear();pathCache.set(cacheKey,smooth.map(p=>({...p})));pathCacheMeta.set(cacheKey,{sx,sy,tx,ty})}
+ if(cacheKey){if(pathCache.size>400){pathCache.clear();pathCacheMeta.clear()}pathCache.set(cacheKey,smooth.map(p=>({...p})));pathCacheMeta.set(cacheKey,{sx,sy,tx,ty})}
  return smooth;
 }
 function fineGridPath(sx,sy,tx,ty,cacheKey){
@@ -3148,6 +3148,9 @@ function findPathUncached(sx,sy,tx,ty,owner){
 const exactPathCache=new Map(),pendingPathJobs=[];
 function findPath(sx,sy,tx,ty,owner){
  if(![sx,sy,tx,ty].every(Number.isFinite))return[];
+ // Refresh obstacle identity before any cache lookup. A stale blockedSig must
+ // never let an exact-path hit bypass a changed obstacle layout.
+ refreshObstacleGrid();
  const key=[sx,sy,tx,ty,blockedSig,pathWearRev].join('|');
  const hit=exactPathCache.get(key);
  if(hit!==undefined)return hit.map(p=>({x:p.x,y:p.y}));
@@ -8382,7 +8385,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=729
+const MY_BUILD=730
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
