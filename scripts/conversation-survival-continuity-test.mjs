@@ -67,7 +67,7 @@ try{
   // hard-coded coordinate that can sit inside an obstacle.
   const buyer=alive[4],owner=alive[3];
   buyer.food=2;buyer.water=8;buyer.inventory=buyer.inventory||{};
-  buyer.inventory['Silver coin']=20;buyer.known=buyer.known||{};buyer.known['berry bush']=true;
+  buyer.inventory['Silver coin']=20;buyer.inventory['Gold chunk']=100;buyer.known=buyer.known||{};buyer.known['berry bush']=true;
   buyer.goapFood=null;owner.dead=false;owner.age=Math.max(20,owner.age);owner.inventory={};
   for(const person of w.people){person.inventory=person.inventory||{};delete person.inventory.Berries;delete person.inventory.Bread;delete person.inventory.Meat}
   for(const bush of survival.bushes()){bush.berries=0;bush.depleted=true}
@@ -102,7 +102,7 @@ try{
      !Number.isFinite(marketPlan.shopTargetY)||
      survival.isBlocked(marketPlan.shopTargetX,marketPlan.shopTargetY)||
      (marketPlan.shopTargetX===market.x+65&&marketPlan.shopTargetY===market.y+35))
-   throw new Error('food plan did not retain the clear market approach');
+   throw new Error('food plan did not retain the clear market approach: '+JSON.stringify({plan:marketPlan,action:buyer.action,goap:window.__goap(buyer),owner:{id:owner.id,age:owner.age,dead:owner.dead},shop:market,wealth:buyer.inventory['Gold chunk']*25+(buyer.inventory['Silver coin']||0),approach,marketPathLength:marketPath.length}));
 
   // A stalled market trip must set a cooldown; the next replan cannot
   // immediately choose the same inaccessible shop or seller.
