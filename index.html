@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0771</div>
+<div id="buildNumber">BUILD #0772</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0771 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0772 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3254,7 +3254,15 @@ function lineClear(x1,y1,x2,y2){
   const cx=Math.floor(x/CELL),cy=Math.floor(y/CELL);
   if(cx!==lastCx||cy!==lastCy){lastCx=cx;lastCy=cy;
    lastClear=lineCellUniformlyClear(cx,cy);
-   if(!lastClear&&hoisted){const cell=cy*GW+cx;
+   if(!lastClear){
+    if(!(x>=0&&y>=0&&x<WORLD.w&&y<WORLD.h))return false;
+    if(!hoisted){hoisted=true;
+     if(!blockedGrid||terrainGridSeed!==seed)refreshObstacleGrid();
+     buckets=obstacleBuckets;objects=obstacleBucketObjects;terrain=terrainGrid;
+     pondX=pond.x;pondY=pond.y;pondRx=pond.rx;pondRy=pond.ry;
+     pondBoxX=pondRx*1.081;pondBoxY=pondRy*1.081;
+    }
+    const cell=cy*GW+cx;
     cellTerrain=!!(terrain&&terrain[cell]);
     const raw=buckets?buckets[cell]:null;
     // Conservative cell-segment broadphase: discard only candidates whose
@@ -3282,14 +3290,6 @@ function lineClear(x1,y1,x2,y2){
    }}
   if(!lastClear){
    if(!(x>=0&&y>=0&&x<WORLD.w&&y<WORLD.h))return false;
-   if(!hoisted){hoisted=true;
-    if(!blockedGrid||terrainGridSeed!==seed)refreshObstacleGrid();
-    buckets=obstacleBuckets;objects=obstacleBucketObjects;terrain=terrainGrid;
-    pondX=pond.x;pondY=pond.y;pondRx=pond.rx;pondRy=pond.ry;
-    pondBoxX=pondRx*1.081;pondBoxY=pondRy*1.081;
-    const cell=cy*GW+cx;
-    cellTerrain=!!(terrain&&terrain[cell]);
-    cands=buckets?buckets[cell]:null}
    if(cellTerrain)return false;
    if(Math.abs(x-pondX)<pondBoxX&&Math.abs(y-pondY)<pondBoxY&&
       Math.hypot((x-pondX)/pondRx,(y-pondY)/pondRy)<1.08)return false;
@@ -8826,7 +8826,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=771
+const MY_BUILD=772
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
