@@ -67,7 +67,7 @@ try{
   // hard-coded coordinate that can sit inside an obstacle.
   const buyer=alive[4],owner=alive[3];
   buyer.food=2;buyer.water=8;buyer.inventory=buyer.inventory||{};
-  buyer.inventory.Silver=20;buyer.known=buyer.known||{};buyer.known['berry bush']=true;
+  buyer.inventory['Silver coin']=20;buyer.known=buyer.known||{};buyer.known['berry bush']=true;
   buyer.goapFood=null;owner.dead=false;owner.age=Math.max(20,owner.age);owner.inventory={};
   for(const person of w.people){person.inventory=person.inventory||{};delete person.inventory.Berries;delete person.inventory.Bread;delete person.inventory.Meat}
   for(const bush of survival.bushes()){bush.berries=0;bush.depleted=true}
