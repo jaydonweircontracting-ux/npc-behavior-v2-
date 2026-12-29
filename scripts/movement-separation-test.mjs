@@ -50,8 +50,8 @@ const obstacleCollision = new Function(
   collisionSource + '\nreturn obstacleCollision;'
 )(waterCollision,hut,extraHuts,furnaces,trees,rocks,{},obstacleBuckets,()=>{},CELL,GW,GH);
 const separatePeople = new Function(
-  'WORLD','obstacleCollision',separationSource + '\nreturn separatePeople;'
-)({w:1000,h:1000},obstacleCollision);
+  'WORLD','obstacleCollision','window',separationSource + '\nreturn separatePeople;'
+)({w:1000,h:1000},obstacleCollision,{});
 
 function insideObstacle(p) {
   const pondD = Math.hypot((p.x-pond.x)/pond.rx,(p.y-pond.y)/pond.ry);
