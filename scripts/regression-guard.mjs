@@ -99,7 +99,7 @@ const requiredMarkers = [
   'p.pathAt=totalGameMins','const start=!blockedAt(sx,sy)?{cx:startCx,cy:startCy}:nearestFreeCell(startCx,startCy);',
   'function fineGridPath(sx,sy,tx,ty,cacheKey){','if(!found)return fineGridPathOrQueue(sx,sy,tx,ty,cacheKey,owner);',
   'if(uniformClearStamp[cell]===obstacleGridGeneration){if(uniformClearValue[cell]===1)return false}',
-  'const entry=obstacleBucketObjects[candidates[ci]]',\n  'const raw=buckets?buckets[cell]:null;',\n  'const near=(px,py,r)=>{const u=den?Math.max(0,Math.min(1,((px-ax)*sdx+(py-ay)*sdy)/den)):0;',
+  'const entry=obstacleBucketObjects[candidates[ci]]',\n  'const raw=buckets?buckets[cell]:null;',\n  'pondCellNear=near(pondX,pondY,Math.max(pondRx,pondRy)*1.08);',\n  'const near=(px,py,r)=>{const u=den?Math.max(0,Math.min(1,((px-ax)*sdx+(py-ay)*sdy)/den)):0;',
   'uniformClearStamp[cell]===generation',
   'obstacleBucketObjects.push({type,o,kind:',
   'const canLazyExpand=!!blockedGrid&&!!obstacleBuckets&&terrainGridSeed===seed&&',
