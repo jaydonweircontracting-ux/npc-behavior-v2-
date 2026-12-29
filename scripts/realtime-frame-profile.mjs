@@ -12,6 +12,9 @@ const __profileWrap=(name,fn)=>function(...args){
  try{return fn.apply(this,args)}finally{window.__perfProfileRecord(name,start)}};
 findPath=__profileWrap('pathfinding',findPath);
 draw=__profileWrap('draw',draw);
+buildSaveString=__profileWrap('buildSaveString',buildSaveString);
+Storage.prototype.setItem=__profileWrap('setItem',Storage.prototype.setItem);
+ctx.fillText=__profileWrap('fillText',ctx.fillText);
 window.__profileEnableTerrain=()=>{
  elevationAt=__profileWrap('elevationAt',elevationAt);
  lrBiomeRaw=__profileWrap('lrBiomeRaw',lrBiomeRaw);
@@ -51,11 +54,12 @@ instrument("if(!window.__skippingNow&&!skipping)saveGame()","if(!window.__skippi
 const server=createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(source)});
 await new Promise(r=>server.listen(4175,'127.0.0.1',r));
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
-const report={test:'realtime-frame-profile-baseline',build:738,requestedSecondsPerSpeed:60,skipProfileRequested:'one-day skip',speeds:[],passed:true};
+const buildMatch=source.match(/const MY_BUILD\\s*=\\s*(\\d+)/);if(!buildMatch)throw new Error('cannot read runtime build identity');
+const report={test:'realtime-frame-profile-baseline',build:Number(buildMatch[1]),viewport:{width:390,height:844,deviceScaleFactor:1,isMobile:true,hasTouch:true},requestedSecondsPerSpeed:60,skipProfileRequested:'one-day skip',speeds:[],passed:true};
 const quantile=(a,q)=>{if(!a.length)return 0;const b=[...a].sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor((b.length-1)*q))]};
 try{
  for(const speed of [1,2,4]){
-  const page=await browser.newPage({viewport:{width:1280,height:800}});
+  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
   const errors=[];page.on('pageerror',e=>errors.push(String(e)));
   await page.goto('http://127.0.0.1:4175/',{waitUntil:'load',timeout:60000});
   await page.waitForFunction(()=>typeof window.__perfProfileSnapshot==='function'&&typeof window.__npc==='function',null,{timeout:30000});
@@ -91,7 +95,7 @@ try{
   report.speeds.push({speed,durationSeconds:60,fps:+(d.length/60).toFixed(1),frames:d.length,frameMs:{mean:+(d.reduce((a,b)=>a+b,0)/Math.max(1,d.length)).toFixed(2),p50:+quantile(d,.50).toFixed(2),p95:+quantile(d,.95).toFixed(2),p99:+quantile(d,.99).toFixed(2),max:+Math.max(0,...d).toFixed(2)},counts:Object.fromEntries(thresholds.map(t=>['gt'+String(t).replace('.','_')+'ms',d.filter(x=>x>t).length])),correlatedSpikeFrames:correlations,eventCosts:byName,world:data.world,spikeExamples:top,browserErrors:errors});
   await page.close();
  }
- const skipPage=await browser.newPage({viewport:{width:1280,height:800}});
+ const skipPage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
  const skipErrors=[];skipPage.on('pageerror',e=>skipErrors.push(String(e)));
  await skipPage.goto('http://127.0.0.1:4175/',{waitUntil:'load',timeout:60000});
  await skipPage.waitForFunction(()=>typeof window.__perfProfileSnapshot==='function'&&typeof window.__npc==='function',null,{timeout:30000});
@@ -105,7 +109,7 @@ try{
  const skipWallMs=Date.now()-skipStart;
  const skipProfile=await skipPage.evaluate(()=>window.__perfProfileSnapshot());
  const skipCosts={};
- for(const name of ['draw','elevationAt','lrBiomeRaw','temperatureAt','goapFoodTick','nearestObj','nearestObjBerry','nearestObjOther','socialTick','socialTickOne','groupTick','animalTick','separatePeople','obstacleCollision','refreshObstacleGrid','buildPlan','walkTo','ensureSocial','nextConversationTurn','pathfinding','fineGridPath','pathJobSlice','quantum','npcTick']){
+ for(const name of ['draw','fillText','buildSaveString','setItem','elevationAt','lrBiomeRaw','temperatureAt','goapFoodTick','nearestObj','nearestObjBerry','nearestObjOther','socialTick','socialTickOne','groupTick','animalTick','separatePeople','obstacleCollision','refreshObstacleGrid','buildPlan','walkTo','ensureSocial','nextConversationTurn','pathfinding','fineGridPath','pathJobSlice','quantum','npcTick']){
   const v=skipProfile.totals?.[name]||{calls:0,totalMs:0,maxMs:0};
   skipCosts[name]={calls:v.calls,totalMs:+v.totalMs.toFixed(2),maxMs:+v.maxMs.toFixed(2),shareOfSkipWallPct:+(v.totalMs/Math.max(1,skipWallMs)*100).toFixed(2)};
  }

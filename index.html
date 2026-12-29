@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0740</div>
+<div id="buildNumber">BUILD #0741</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0740 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0741 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -156,7 +156,7 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
   // The former 240-minute batch could run eight NPC ticks before yielding.
   const stepSize=5;
   const frameBudgetMs=12;
-  const label=button.textContent;let done=0,lastDraw=0;
+  const label=button.textContent;let done=0,lastDraw=performance.now();
   const audit0={people:people.length,dead:people.filter(p=>p.dead).length,
    known:people.reduce((n,p)=>n+Object.keys(p.known||{}).length,0)};
   const btns=[...document.querySelectorAll('#timeSkips button[data-mins]')];
@@ -167,7 +167,8 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
     const part=Math.min(stepSize,skipMins-done);
     advanceTime(part,'skip');done+=part}
    button.textContent='Simulating '+Math.round(done/skipMins*100)+'%';
-   if(done>=skipMins||performance.now()-lastDraw>500){lastDraw=performance.now();updateClock(lastClockTick);draw()}
+   // Progress text is refreshed every slice; redraw the world at most every 2s.
+   if(done>=skipMins||performance.now()-lastDraw>2000){lastDraw=performance.now();updateClock(lastClockTick);draw()}
    if(done<skipMins){requestAnimationFrame(slice);return}
    window.__skippingNow=false;button.textContent=label;
    btns.forEach(b=>b.disabled=false);saveGame();
@@ -8530,7 +8531,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=740
+const MY_BUILD=741
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
