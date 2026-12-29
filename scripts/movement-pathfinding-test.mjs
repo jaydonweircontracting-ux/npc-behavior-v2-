@@ -114,6 +114,16 @@ const optimizedStart=source.indexOf('function lineClear(');
 const optimizedEnd=source.indexOf('\nconst pathCache',optimizedStart);
 if(helperStart<0||helperEnd<0||optimizedStart<0||optimizedEnd<0)
   throw new Error('Could not extract optimized lineClear and conservative cell proof');
+const segmentFilterMarkers=[
+ 'const raw=buckets?buckets[cell]:null;',
+ 'const near=(px,py,r)=>',
+ 'near(o.x,o.y-10,58)',
+ 'Math.max(pondRx,pondRy)*1.08',
+ 'if(pondCellNear&&Math.abs(x-pondX)'
+];
+const missingSegmentFilterMarkers=segmentFilterMarkers.filter(marker=>!source.includes(marker));
+if(missingSegmentFilterMarkers.length)
+ throw new Error('Production lineClear segment candidate filter is incomplete: '+missingSegmentFilterMarkers.join(' | '));
 const helperSource=source.slice(helperStart,helperEnd);
 const optimizedSource=source.slice(optimizedStart,optimizedEnd);
 const makeOptimized=new Function('WORLD','CELL','GW','GH','blockedGrid','obstacleBuckets','pond','refreshObstacleGrid','blockedAt','window','uniformClearStamp','uniformClearValue','obstacleGridGeneration','obstacleBucketObjects','terrainGrid','seed','terrainGridSeed',
@@ -200,7 +210,7 @@ for(let worldIndex=0;worldIndex<4;worldIndex++){
   if(expected!==actual){differentialDiffs++;if(firstDiffs.length<5)firstDiffs.push({world:worldIndex,segment:k,start:{x:x1,y:y1},end:{x:x2,y:y2},expected,actual})}
  }
 }
-lineClearDifferential={segments:differentialSegments,diffs:differentialDiffs,worlds:4,referenceSamples,optimizedBlockedAtCalls,
+lineClearDifferential={segments:differentialSegments,diffs:differentialDiffs,worlds:4,segmentCandidateFilter:'present',referenceSamples,optimizedBlockedAtCalls,
  skippedSamples:referenceSamples-optimizedBlockedAtCalls,firstDiffs};
 if(differentialSegments<200000||differentialDiffs!==0)
  throw new Error('lineClear differential mismatch: '+JSON.stringify(lineClearDifferential));
