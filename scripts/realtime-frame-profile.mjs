@@ -21,6 +21,8 @@ drawRivers=__profileWrap('drawRivers',drawRivers);
 drawActionEmote=__profileWrap('drawActionEmote',drawActionEmote);
 renderThoughts=__profileWrap('renderThoughts',renderThoughts);
 processPendingPathJobs=__profileWrap('pathJobSlice',processPendingPathJobs);
+nearestObj=__profileWrap('nearestObj',nearestObj);
+socialTick=__profileWrap('socialTick',socialTick);
 window.__perfProfileSnapshot=()=>{const totals=window.__perfProfileTotals;window.__perfProfileTotals={};return{events:window.__perfProfileEvents.splice(0),totals,gameMins:totalGameMins,people:people.length,alive:people.filter(p=>!p.dead).length,save:window.__saveStatus||null,pendingPaths:pendingPathJobs.length}};
 `;
 source=source.replace(anchor,hook+'\n'+anchor);
@@ -33,7 +35,7 @@ instrument("if(!window.__skippingNow&&!skipping)saveGame()","if(!window.__skippi
 const server=createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(source)});
 await new Promise(r=>server.listen(4175,'127.0.0.1',r));
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
-const report={test:'realtime-frame-profile-baseline',build:723,requestedSecondsPerSpeed:60,speeds:[],passed:true};
+const report={test:'realtime-frame-profile-baseline',build:724,requestedSecondsPerSpeed:60,skipProfileRequested:'one-day skip',speeds:[],passed:true};
 const quantile=(a,q)=>{if(!a.length)return 0;const b=[...a].sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor((b.length-1)*q))]};
 try{
  for(const speed of [1,2,4]){
@@ -73,6 +75,24 @@ try{
   report.speeds.push({speed,durationSeconds:60,frames:d.length,frameMs:{mean:+(d.reduce((a,b)=>a+b,0)/Math.max(1,d.length)).toFixed(2),p50:+quantile(d,.50).toFixed(2),p95:+quantile(d,.95).toFixed(2),p99:+quantile(d,.99).toFixed(2),max:+Math.max(0,...d).toFixed(2)},counts:Object.fromEntries(thresholds.map(t=>['gt'+String(t).replace('.','_')+'ms',d.filter(x=>x>t).length])),correlatedSpikeFrames:correlations,eventCosts:byName,world:data.world,spikeExamples:top,browserErrors:errors});
   await page.close();
  }
+ const skipPage=await browser.newPage({viewport:{width:1280,height:800}});
+ const skipErrors=[];skipPage.on('pageerror',e=>skipErrors.push(String(e)));
+ await skipPage.goto('http://127.0.0.1:4175/',{waitUntil:'load',timeout:60000});
+ await skipPage.waitForFunction(()=>typeof window.__perfProfileSnapshot==='function'&&typeof window.__npc==='function',null,{timeout:30000});
+ await skipPage.locator('#menuContinue').click();
+ await skipPage.waitForTimeout(3000);
+ const skipStart=Date.now();
+ await skipPage.locator('#timeSkips button[data-mins="1440"]').click();
+ await skipPage.waitForFunction(()=>window.__skippingNow===false,{timeout:120000});
+ const skipWallMs=Date.now()-skipStart;
+ const skipProfile=await skipPage.evaluate(()=>window.__perfProfileSnapshot());
+ const skipCosts={};
+ for(const name of ['nearestObj','socialTick','pathfinding','fineGridPath','pathJobSlice','quantum','npcTick']){
+  const v=skipProfile.totals?.[name]||{calls:0,totalMs:0,maxMs:0};
+  skipCosts[name]={calls:v.calls,totalMs:+v.totalMs.toFixed(2),maxMs:+v.maxMs.toFixed(2),shareOfSkipWallPct:+(v.totalMs/Math.max(1,skipWallMs)*100).toFixed(2)};
+ }
+ report.skip={requestedGameMinutes:1440,wallMs:skipWallMs,gameMins:skipProfile.gameMins,people:skipProfile.people,alive:skipProfile.alive,costs:skipCosts,pendingPaths:skipProfile.pendingPaths,browserErrors:skipErrors};
+ await skipPage.close();
  mkdirSync('full-world-reports',{recursive:true});
  writeFileSync('full-world-reports/realtime-frame-profile.json',JSON.stringify(report,null,2));
  console.log('REALTIME FRAME PROFILE BASELINE: '+JSON.stringify(report));
