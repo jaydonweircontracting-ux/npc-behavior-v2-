@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0762</div>
+<div id="buildNumber">BUILD #0763</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0762 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0763 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3050,7 +3050,7 @@ function waterCollision(p){
  if(d<1.03){if(d===0){p.x=pond.x-pond.rx*1.03;p.y=pond.y}else{p.x=pond.x+dx/d*pond.rx*1.03;p.y=pond.y+dy/d*pond.ry*1.03}}}
 // ---------- A* pathfinding around water, trees and rocks ----------
 const CELL=32,GW=Math.ceil(WORLD.w/CELL),GH=Math.ceil(WORLD.h/CELL);
-const PATH_NEIGHBORS=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+const PATH_NEIGHBORS=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,Math.SQRT2],[1,-1,Math.SQRT2],[-1,1,Math.SQRT2],[-1,-1,Math.SQRT2]];
 let blockedGrid=null,blockedSig='',obstacleBuckets=null,obstacleBucketObjects=[],obstacleCheckedAt=-1;
 let terrainGrid=null,terrainGridSeed=null,terrainGridBuilds=0;
 let obstacleGridGeneration=0,uniformClearStamp=new Uint32Array(GW*GH),uniformClearValue=new Uint8Array(GW*GH);
@@ -3353,7 +3353,7 @@ function findPathUncached(sx,sy,tx,ty,owner){
   if(closed.has(ck))continue;closed.add(ck);
   if(cur.cx===goal.cx&&cur.cy===goal.cy){found=cur;break}
   for(let ni=0;ni<PATH_NEIGHBORS.length;ni++){
-   const dx=PATH_NEIGHBORS[ni][0],dy=PATH_NEIGHBORS[ni][1];
+   const dx=PATH_NEIGHBORS[ni][0],dy=PATH_NEIGHBORS[ni][1],stepDistance=PATH_NEIGHBORS[ni][2];
    const nx=cur.cx+dx,ny=cur.cy+dy;
    if(nx<0||ny<0||nx>=GW||ny>=GH)continue;
    const nextX=nx*CELL+20,nextY=ny*CELL+20;
@@ -3369,7 +3369,7 @@ function findPathUncached(sx,sy,tx,ty,owner){
                blockedAt(cur.cx*CELL+20,(cur.cy+dy)*CELL+20)))continue;
    const wear=wearAt(nextX,nextY);
    const roadMul=wear>=6?0.55:wear>=3?0.75:wear>=1?0.9:1; // cobble/dirt/trail
-   const ng=gs.get(ck)+Math.hypot(dx,dy)*roadMul*
+   const ng=gs.get(ck)+stepDistance*roadMul*
     (riverAt(nx*CELL+20,ny*CELL+20)?2.2:1),nk=key(nx,ny); // fording is slow, prefer dry/narrow
    if(ng<(gs.get(nk)??1e9)){gs.set(nk,ng);came.set(nk,cur);
     push({cx:nx,cy:ny,f:ng+h(nx,ny)})}}}
@@ -8716,7 +8716,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=762
+const MY_BUILD=763
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
