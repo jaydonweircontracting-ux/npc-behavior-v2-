@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0750</div>
+<div id="buildNumber">BUILD #0751</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0750 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0751 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -7792,9 +7792,6 @@ function spawnAnimals(){
  for(let i=0;i<4;i++){const q=wildPoint(950);if(q)animals.push({kind:'wolf',...q,hp:12,tx:0,ty:0,food:8,water:8,age:2})}
  for(let i=0;i<6;i++){const q=wildPoint(620);if(q)animals.push({kind:'horse',...q,hp:20,tx:0,ty:0,food:8,water:8,age:4,trust:0,owner:null})}
 }
-// A path edge remains clear while its obstacle revision and waypoint are unchanged.
-// WeakMap metadata avoids adding transient cache fields to saved animal state.
-const animalNavSegmentCache=new WeakMap();
 function animalTick(mins){
  spawnAnimals();
  const livingPeople=people.filter(p=>!p.dead);
@@ -7862,17 +7859,8 @@ function animalTick(mins){
    while(step>0&&path.length&&guard++<256){
     const wp=path[0],dx=wp.x-a.x,dy=wp.y-a.y,d=Math.hypot(dx,dy);
     if(d<1){path.shift();continue}
-    // The actor advances along this same straight segment in <=8px steps.
-    // Once lineClear has validated it, each remaining segment is a subset
-    // of that proof. Recheck only when the waypoint or obstacle revision
-    // changes; blockedAt still guards every actual movement increment.
-    const cachedSegment=animalNavSegmentCache.get(a);
-    if(!cachedSegment||cachedSegment.waypoint!==wp||cachedSegment.obstacleRev!==obstacleRev){
-     navStats.lineClearChecks=(navStats.lineClearChecks||0)+1;
-     if(!lineClear(a.x,a.y,wp.x,wp.y)){
-      if(!replan())break;continue}
-     animalNavSegmentCache.set(a,{waypoint:wp,obstacleRev});
-    }else navStats.lineClearCacheHits=(navStats.lineClearCacheHits||0)+1;
+    if(!lineClear(a.x,a.y,wp.x,wp.y)){
+     if(!replan())break;continue}
     const move=Math.min(step,d);let rem=move,blocked=false;
     while(rem>0){const inc=Math.min(8,rem),nx=a.x+dx/d*inc,ny=a.y+dy/d*inc;
      if(blockedAt(nx,ny)&&!blockedAt(a.x,a.y)){blocked=true;break}
@@ -8670,7 +8658,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=750
+const MY_BUILD=751
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
