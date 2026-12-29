@@ -13,7 +13,7 @@ const names = ['people','chronicle','SAVE_SCHEMA','seed','rngStates','gameMinute
  'serializeActiveConversations','serializeActiveGroup','weather','campfires','beds','stockpile',
  'hut','extraHuts','merchantShop','governmentTreasury','settlements','crops','animals','furnaces',
  'minedOre','pathWearRev','pathWear','board','trees','rocks','mines','eventQueue','eventSeq',
- 'executedEvents','bushes','skipping','window','localStorage','SAVE_KEY'];
+ 'executedEvents','bushes','skipping','window','localStorage','pendingPathJobs','flushPendingPathJobs','SAVE_KEY'];
 const state = {
  people:[{id:1,name:'Sentinel NPC',dead:false,path:null,pathTarget:null,
   memories:Array.from({length:135},(_,i)=>'memory-'+i),
@@ -32,7 +32,7 @@ const state = {
  pathWearRev:0,pathWear:{},board:{},trees:[],rocks:[],mines:[],eventQueue:[],
  eventSeq:0,executedEvents:[],bushes:[],skipping:false,window:{},
  localStorage:{value:null,getItem(){return this.value},setItem(_key,value){this.value=value}},
- SAVE_KEY:'sentinel-save'
+ pendingPathJobs:[],flushPendingPathJobs(){},SAVE_KEY:'sentinel-save'
 };
 const runtime = new Function(...names,functions+'\nreturn {buildSaveString,saveGame};')(
  ...names.map(name=>state[name]));
