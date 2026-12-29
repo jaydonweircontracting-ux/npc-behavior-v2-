@@ -218,7 +218,8 @@ try{
     hp:q.hp,age:q.age,food:q.food,water:q.water,deathRecord:q.deathRecord})),
    woodTotal,offlineMins:window.__offlineMins,offlineError:window.__offlineErr||null,woodLedger,ledgerRows:rows.length,unclassifiedRows:rows.filter(r=>(r.netAfterHarvest||0)+(r.constructionConsumption||0)+(r.fireConsumption||0)!==0).map(r=>({minute:r.minute,netAfterHarvest:r.netAfterHarvest,fireConsumption:r.fireConsumption,constructionConsumption:r.constructionConsumption,harvestWood:r.harvestWood,inventoryDelta:r.inventoryDelta,storageDelta:r.storageDelta,stockpileDelta:(r.stockpileAfter||0)-(r.stockpileBefore||0),memberWoodDelta:r.memberWoodDelta||[]}))};
  },{name:fixture.settlement,ownerId:fixture.ownerId,successorId:fixture.successorId,startMinute:skipped.snapshot.minute});
- // Carried wood may be legitimately spent on crafting; verify audited sinks rather than requiring carried totals to stay flat.\n if(!afterOffline.dead||afterOffline.successor.dead||afterOffline.hutOwnerId!==fixture.successorId||
+ // Carried wood may be legitimately spent on crafting; verify audited sinks rather than requiring carried totals to stay flat.
+ if(!afterOffline.dead||afterOffline.successor.dead||afterOffline.hutOwnerId!==fixture.successorId||
     afterOffline.mayor!==afterOffline.expectedMayor||afterOffline.mayorEventCount!==1||
     afterOffline.offlineMins<1440||afterOffline.offlineError||
     ['Wood','Berries','Bread','Wheat'].some(k=>afterOffline.inventory[k]!==2)||
