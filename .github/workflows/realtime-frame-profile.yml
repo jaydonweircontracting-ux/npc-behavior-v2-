@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/realtime-frame-profile.yml'
       - 'scripts/realtime-frame-profile.mjs'
+      - 'index.html'
 concurrency:
   group: realtime-frame-profile-${{ github.ref }}
   cancel-in-progress: false
