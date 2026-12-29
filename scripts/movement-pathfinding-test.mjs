@@ -5,6 +5,8 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 let diagnosticFixture = 'runtime-function-extraction';
 let diagnosticPositions = null;
 let checks = 0;
+let lineClearDifferential = null;
+let movementCrossings = null;
 const reportPath = 'full-world-reports/movement-pathfinding.json';
 try {
 const source = readFileSync('index.html', 'utf8');
@@ -99,6 +101,105 @@ const rightOpeningCrossing=crossesOpeningBoundary(416);
 if(!leftOpeningCrossing||!rightOpeningCrossing)
   throw new Error('fine-grid fallback did not cross both shoreline opening boundaries: '+
     JSON.stringify({leftOpeningCrossing,rightOpeningCrossing,path:fineFallbackPath}));
+checks++;
+
+movementCrossings={left:leftOpeningCrossing,right:rightOpeningCrossing};
+diagnosticFixture='lineClear-randomized-differential';
+diagnosticPositions={worlds:4,segmentsRequired:200000,cellSize:32};
+// Exercise the exact production helper and optimized lineClear extracted
+// from index.html. The reference remains the original <=1px sampler.
+const helperStart=source.indexOf('function lineCellUniformlyClear(');
+const helperEnd=source.indexOf('\\nfunction lineClear(',helperStart);
+const optimizedStart=source.indexOf('function lineClear(');
+const optimizedEnd=source.indexOf('\\nconst pathCache',optimizedStart);
+if(helperStart<0||helperEnd<0||optimizedStart<0||optimizedEnd<0)
+  throw new Error('Could not extract optimized lineClear and conservative cell proof');
+const helperSource=source.slice(helperStart,helperEnd);
+const optimizedSource=source.slice(optimizedStart,optimizedEnd);
+const makeOptimized=new Function('WORLD','CELL','GW','GH','blockedGrid','obstacleBuckets','pond','refreshObstacleGrid','blockedAt',
+  helperSource+'\\n'+optimizedSource+'\\nreturn lineClear;');
+let differentialSegments=0,differentialDiffs=0,referenceSamples=0,optimizedBlockedAtCalls=0,skippedSamples=0;
+const firstDiffs=[];
+for(let worldIndex=0;worldIndex<4;worldIndex++){
+ const W=3200,H=3200,C=32,GW0=W/C,GH0=H/C;
+ let seed=(0x9e3779b9^(worldIndex*0x85ebca6b))>>>0;
+ const rand=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return(seed>>>0)/4294967296};
+ const biome=new Uint8Array(GW0*GH0),grid=new Uint8Array(GW0*GH0);
+ // Generated water/mountain/clear terrain with a one-cell narrow shoreline
+ // passage and irregular coast edges in every seeded world.
+ for(let cy=0;cy<GH0;cy++)for(let cx=0;cx<GW0;cx++){
+  const v=rand();biome[cy*GW0+cx]=v<0.075?1:v<0.12?2:0;
+ }
+ for(let cy=12;cy<88;cy++){biome[cy*GW0+49]=1;biome[cy*GW0+50]=0;biome[cy*GW0+51]=1}
+ for(let i=0;i<grid.length;i++)if(biome[i])grid[i]=1;
+ const pond={x:800+rand()*1600,y:800+rand()*1600,rx:45+rand()*90,ry:35+rand()*75};
+ const obstacles=[],buckets=Array.from({length:GW0*GH0},()=>[]);
+ const addObstacle=(type,o,ox,oy,rad)=>{
+  obstacles.push({type,o});
+  const reach=rad+160+C*0.72;
+  const x0=Math.max(0,Math.floor((ox-reach)/C)),x1=Math.min(GW0-1,Math.floor((ox+reach)/C));
+  const y0=Math.max(0,Math.floor((oy-reach)/C)),y1=Math.min(GH0-1,Math.floor((oy+reach)/C));
+  for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++)
+   if(Math.hypot(cx*C+20-ox,cy*C+20-oy)<=reach)buckets[cy*GW0+cx].push({type,o});
+ };
+ for(let k=0;k<240;k++){
+  const x=rand()*W,y=rand()*H,t=k%4;
+  if(t===0){const o={x,y,stage:2};addObstacle('hut',o,x,y,72)}
+  else if(t===1){const o={x,y};addObstacle('furnace',o,x,y,34)}
+  else if(t===2){const o={x,y,s:0.5+rand()*2};addObstacle('tree',o,x,y,16*o.s+6)}
+  else{const o={x,y,s:4+rand()*20,depleted:false};addObstacle('rock',o,x,y,o.s+6)}
+ }
+ // Fixed edge fixtures force samples near every obstacle type and pond edge.
+ for(const [type,o,rad] of [
+  ['hut',{x:1600,y:1600,stage:2},72],
+  ['furnace',{x:1100,y:1400},34],
+  ['tree',{x:2050,y:1500,s:1.1},23.6],
+  ['rock',{x:2450,y:2100,s:17,depleted:false},23]
+ ])addObstacle(type,o,o.x,o.y,rad);
+ const world={w:W,h:H};
+ const biomeAt=(x,y)=>{const cx=Math.max(0,Math.min(GW0-1,Math.floor(x/C))),cy=Math.max(0,Math.min(GH0-1,Math.floor(y/C)));const v=biome[cy*GW0+cx];return v===1?'water':v===2?'mountain':'grass'};
+ const blockedAtFixture=(x,y)=>{
+  if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0||x>=W||y>=H)return true;
+  if(Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.08)return true;
+  const cx=Math.floor(x/C),cy=Math.floor(y/C),cell=cy*GW0+cx;
+  if(grid[cell]){const b=biomeAt(x,y);if(b==='water'||b==='mountain')return true}
+  for(const entry of buckets[cell]||[]){
+   const o=entry.o;
+   if(entry.type==='hut'){
+    const dx=(x-o.x)/58,dy=(y-(o.y-10))/42,d=Math.hypot(dx,dy);
+    if(d<1&&d>0&&!(Math.abs(x-o.x)<20&&y>o.y+5))return true;
+   }else if(entry.type==='furnace'){const d=Math.hypot(x-o.x,y-o.y);if(d<34&&d>0)return true}
+   else if(entry.type==='tree'){const d=Math.hypot(x-o.x,y-o.y);if(d<16*o.s+6&&d>0)return true}
+   else if(entry.type==='rock'&&!o.depleted){const d=Math.hypot(x-o.x,y-o.y);if(d<o.s+6&&d>0)return true}
+  }
+  return false;
+ };
+ const optimized=makeOptimized(world,C,GW0,GH0,grid,buckets,pond,()=>{},(x,y)=>{optimizedBlockedAtCalls++;return blockedAtFixture(x,y)});
+ const reference=(x1,y1,x2,y2)=>{
+  const d=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(d));
+  for(let i=1;i<n;i++){referenceSamples++;if(blockedAtFixture(x1+(x2-x1)*i/n,y1+(y2-y1)*i/n))return false}
+  return true;
+ };
+ for(let k=0;k<50000;k++){
+  let x1,y1,x2,y2;
+  if(k%4===0){
+   // Alternate pond/obstacle edge and narrow-shore boundary-focused segments.
+   if(k%8===0){const a=rand()*Math.PI*2;x1=pond.x+Math.cos(a)*pond.rx*1.08;y1=pond.y+Math.sin(a)*pond.ry*1.08;x2=x1+(rand()-.5)*240;y2=y1+(rand()-.5)*240}
+   else{const x=(49+rand()*3)*C,y=(12+rand()*76)*C;x1=x+(rand()-.5)*80;y1=y+(rand()-.5)*220;x2=x+(rand()-.5)*220;y2=y+(rand()-.5)*220}
+  }else{
+   x1=rand()*W;y1=rand()*H;
+   const angle=rand()*Math.PI*2,length=2+rand()*500;
+   x2=x1+Math.cos(angle)*length;y2=y1+Math.sin(angle)*length;
+  }
+  const expected=reference(x1,y1,x2,y2),actual=optimized(x1,y1,x2,y2);
+  differentialSegments++;
+  if(expected!==actual){differentialDiffs++;if(firstDiffs.length<5)firstDiffs.push({world:worldIndex,segment:k,start:{x:x1,y:y1},end:{x:x2,y:y2},expected,actual})}
+ }
+}
+lineClearDifferential={segments:differentialSegments,diffs:differentialDiffs,worlds:4,referenceSamples,optimizedBlockedAtCalls,
+ skippedSamples:referenceSamples-optimizedBlockedAtCalls,firstDiffs};
+if(differentialSegments<200000||differentialDiffs!==0)
+ throw new Error('lineClear differential mismatch: '+JSON.stringify(lineClearDifferential));
 checks++;
 
 
@@ -275,9 +376,9 @@ console.log('MOVEMENT PATH ENDPOINT PASS: '+checks+' checks; blocked endpoints, 
 mkdirSync('full-world-reports',{recursive:true});
 writeFileSync(reportPath,JSON.stringify({
   test:'movement-pathfinding',seed:'deterministic-fixture-suite',
-  passed:true,checksCompleted:checks,fixture:'all',
-  positions:'Per-fixture inputs are encoded in the test; no stochastic world seed is used.',
-  assertions:{expected:'all movement/path invariants pass',actual:checks+' checks passed'},
+  passed:true,checksCompleted:checks,fixture:'all',movementCrossings,lineClearDifferential,
+  positions:'Movement crossings and randomized generated-world segment inputs are recorded in this report.',
+  assertions:{expected:'all movement/path invariants pass and optimized lineClear exactly matches reference sampler',actual:checks+' checks passed; '+(lineClearDifferential?.segments||0)+' differential segments; '+(lineClearDifferential?.diffs||0)+' differences'},
   failure:null
 },null,2));
 } catch(error) {
@@ -286,7 +387,7 @@ writeFileSync(reportPath,JSON.stringify({
   const report={
     test:'movement-pathfinding',seed:'deterministic-fixture-suite',
     passed:false,checksCompleted:checks,fixture:diagnosticFixture,
-    positions:diagnosticPositions,
+    positions:diagnosticPositions,movementCrossings,lineClearDifferential,
     assertion:{name:message,expected:'the active movement/path invariant passes',actual:message},
     stack:String(error && error.stack || '')
   };

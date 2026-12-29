@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0713</div>
+<div id="buildNumber">BUILD #0714</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0713 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0714 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -2909,10 +2909,34 @@ function blockedAt(x,y){
  }
  return false}
 window.__biomeAt=biomeAt;window.__blockedAt=blockedAt;
+// A cell is skippable only when every blockedAt source is excluded:
+// blockedGrid=0 proves every overlapping biome tile is walkable; an empty
+// obstacle bucket excludes every conservatively indexed obstacle; the pond
+// AABB excludes its exact ellipse. Anything uncertain remains sampled.
+function lineCellUniformlyClear(cx,cy){
+ if(cx<0||cy<0||cx>=GW||cy>=GH)return false;
+ if(!blockedGrid)refreshObstacleGrid();
+ const x0=cx*CELL,y0=cy*CELL,x1=x0+CELL,y1=y0+CELL;
+ if(x1>WORLD.w||y1>WORLD.h)return false;
+ const cell=cy*GW+cx;
+ if(blockedGrid[cell])return false;
+ const candidates=obstacleBuckets&&obstacleBuckets[cell];
+ if(candidates&&candidates.length)return false;
+ const px=pond.x,py=pond.y,rx=pond.rx*1.08,ry=pond.ry*1.08;
+ if(x0<=px+rx&&x1>=px-rx&&y0<=py+ry&&y1>=py-ry)return false;
+ return true;
+}
 function lineClear(x1,y1,x2,y2){
  const d=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(d));
- // Sample at <=1px intervals so smoothing cannot skip sub-cell wall corners.
- for(let i=1;i<n;i++)if(blockedAt(x1+(x2-x1)*i/n,y1+(y2-y1)*i/n))return false;
+ let lastCell=-1,lastCellClear=false;
+ // Preserve the exact reference sample coordinates and order. Only omit
+ // blockedAt calls for samples in cells proven uniformly clear above.
+ for(let i=1;i<n;i++){
+  const x=x1+(x2-x1)*i/n,y=y1+(y2-y1)*i/n;
+  const cx=Math.floor(x/CELL),cy=Math.floor(y/CELL),cell=cy*GW+cx;
+  if(cell!==lastCell){lastCell=cell;lastCellClear=lineCellUniformlyClear(cx,cy)}
+  if(!lastCellClear&&blockedAt(x,y))return false;
+ }
  return true}
 const pathCache=new Map();
 function nearestFreeCell(cx,cy){
@@ -8140,7 +8164,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=713
+const MY_BUILD=714
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
