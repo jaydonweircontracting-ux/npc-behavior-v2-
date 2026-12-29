@@ -83,7 +83,7 @@ const requiredMarkers = [
   'const atWaterEdge=',
   'const base=Math.atan2(tp.y-p.y,tp.x-p.x),move=Math.min(step,td+24)',
   'p.food>2&&p.water<=5&&p.water<=p.food',
-  'const q=5','const budgeted=!!window.__realtimeFrame&&mode===\\'realtime\\';','const deadline=budgeted?performance.now()+8:Infinity;','if(budgeted&&performance.now()>=deadline)break','requestIdleCallback(save,{timeout:4000})','return smooth;\\n}\\nconst exactPathCache=new Map();','for(const a of animals){',
+  'const q=5","const budgeted=!!window.__realtimeFrame&&mode==='realtime';",'const deadline=budgeted?performance.now()+8:Infinity;','if(budgeted&&performance.now()>=deadline)break','requestIdleCallback(save,{timeout:4000})','return smooth;\\n}\\nconst exactPathCache=new Map();','for(const a of animals){',
   // Recovery, scheduler, travel and sleep.
   'window.__loadedSaveAt=Number.isFinite(s.savedAt)?s.savedAt:0',
   'blockedGrid=null;obstacleBuckets=null;obstacleCheckedAt=-1;',
