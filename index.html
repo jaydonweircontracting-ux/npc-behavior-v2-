@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0731</div>
+<div id="buildNumber">BUILD #0732</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0731 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0732 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -8144,7 +8144,7 @@ function buildSaveString(level){
  conversationLog:conversationLog.slice(level===0?-300:level===1?-100:-30),
  activeConversation:serializeActiveConversations(),
  activeGroup:serializeActiveGroup(),
- weather,campfires,beds,stockpile,hut,extraHuts,merchantShop,governmentTreasury,settlements:window.__settlements||[],
+ weather,campfires,beds,stockpile,hut,extraHuts,merchantShop,priceCache,governmentTreasury,settlements:window.__settlements||[],
  chronicle:savedChronicle,crops,animals,furnaces,minedOre,pathWearRev,
  board:{...board,posts:(board.posts||[]).slice(level===0?-50:level===1?-25:-10)},
  trees,rocks,mines,eventQueue,eventSeq,
@@ -8259,6 +8259,12 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  governmentTreasury.ledger=Array.isArray(governmentTreasury.ledger)?governmentTreasury.ledger.filter(e=>
   e&&Number.isFinite(e.day)&&typeof e.type==='string'&&Number.isFinite(e.amount)&&Number.isFinite(e.balance)).slice(-240):[];
  merchantShop=s.merchantShop&&typeof s.merchantShop==='object'?s.merchantShop:null;
+ // Daily smoothed market prices influence GOAP buy-versus-gather choices.
+ // They are authoritative simulation state, not a disposable rendering cache.
+ for(const k of Object.keys(priceCache))delete priceCache[k];
+ if(s.priceCache&&typeof s.priceCache==='object')for(const [item,c] of Object.entries(s.priceCache))
+  if(c&&Number.isFinite(c.day)&&Number.isFinite(c.price)&&c.price>0)
+   priceCache[item]={day:Math.floor(c.day),price:c.price};
  if(merchantShop){
   merchantShop.stock=merchantShop.stock&&typeof merchantShop.stock==='object'?merchantShop.stock:{};
   for(const item of ['Bread','Berries'])
@@ -8398,7 +8404,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=731
+const MY_BUILD=732
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
