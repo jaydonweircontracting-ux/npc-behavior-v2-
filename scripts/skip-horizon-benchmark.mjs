@@ -28,7 +28,7 @@ try{
  const page=await browser.newPage({viewport:{width:viewport.width,height:viewport.height},
   deviceScaleFactor:viewport.deviceScaleFactor,isMobile:viewport.isMobile,hasTouch:viewport.hasTouch});
  page.on('pageerror',e=>report.browserErrors.push(String(e)));
- await page.addInitScript(()=>{localStorage.removeItem('npc-behavior-v2-save');localStorage.setItem('npcWorldSeed','42')});
+ await page.addInitScript(()=>{localStorage.removeItem('npc-behavior-v2-save');localStorage.setItem('npcWorldSeed','42');let state=(42^0x9e3779b9)>>>0;Math.random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}});
  await page.goto('http://127.0.0.1:4175/?seed=42',{waitUntil:'load',timeout:60000});
  await page.waitForFunction(()=>typeof window.__stateHash==='function'&&
   typeof window.__npc==='function'&&typeof window.__movementSnapshot==='function'&&

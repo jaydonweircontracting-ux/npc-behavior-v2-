@@ -424,7 +424,7 @@ process.once('SIGINT',()=>handleTermination('SIGINT',130));
 const persistReports=()=>durableReport();const originalPush=reports.push.bind(reports);reports.push=(...items)=>{const n=originalPush(...items);persistReports();return n};
 async function boot(seed,route='/'){
  const context=await browser.newContext();
- await context.addInitScript(seed=>{localStorage.clear();localStorage.setItem('npcWorldSeed',String(seed))},seed);
+ await context.addInitScript(seed=>{localStorage.clear();localStorage.setItem('npcWorldSeed',String(seed));let state=((Number(seed)>>>0)^0x9e3779b9)>>>0;Math.random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}},seed);
  const page=await context.newPage();page.setDefaultTimeout(30*60*1000);
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('console',msg=>{const t=msg.text();if(t.startsWith('[FULLWORLD_PROGRESS]'))process.stdout.write(t+'\n');});
  await page.goto(baseUrl+route,{waitUntil:'load',timeout:60000});

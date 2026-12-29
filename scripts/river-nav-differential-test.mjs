@@ -10,7 +10,7 @@ try{
  browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  const page=await browser.newPage({viewport:{width:390,height:844}});
  page.on('pageerror',e=>{throw e});
- await page.addInitScript(()=>{localStorage.removeItem('npc-behavior-v2-save');localStorage.setItem('npcWorldSeed','42')});
+ await page.addInitScript(()=>{localStorage.removeItem('npc-behavior-v2-save');localStorage.setItem('npcWorldSeed','42');let state=(42^0x9e3779b9)>>>0;Math.random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}});
  await page.goto('http://127.0.0.1:4176/?seed=42',{waitUntil:'load',timeout:60000});
  await page.waitForFunction(()=>typeof window.__riverAudit==='function'&&typeof window.__npc==='function',{timeout:30000});
  await page.locator('#menuContinue').click();
