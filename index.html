@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0724</div>
+<div id="buildNumber">BUILD #0725</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0724 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0725 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -8133,9 +8133,7 @@ function buildSaveString(level){
  executedEvents:[...executedEvents].slice(level===0?-200:level===1?-100:-50),
  bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0,harvests:b.harvests||0,depleted:!!b.depleted}))},
  (k,v)=>{
-  if(k==='relationships'||
-     k==='_shownMono'||k==='_monoAt'||
-     k==='_navPath'||k==='_navTarget'||k==='_navAt')
+  if(k==='relationships'||k==='_shownMono'||k==='_monoAt')
    return undefined;
   return v})}
 function saveGame(){if(pendingPathJobs.length)flushPendingPathJobs();
@@ -8259,8 +8257,6 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  if(s.chronicle)chronicle=s.chronicle;
  if(s.crops)crops=s.crops;
  if(s.animals)animals=s.animals;
- if(Array.isArray(animals))for(const a of animals)
-  if(a&&typeof a==='object'){delete a._navPath;delete a._navTarget;delete a._navAt}
  if(s.furnaces)furnaces=s.furnaces;
  if(s.mines)mines=Array.isArray(s.mines)?s.mines:[];
  if(s.minedOre)minedOre=s.minedOre;
@@ -8381,7 +8377,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=724
+const MY_BUILD=725
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
