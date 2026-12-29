@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0732</div>
+<div id="buildNumber">BUILD #0735</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0732 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0735 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -257,6 +257,21 @@ function elevationAt(x,y){
  if(hd<42)e=Math.max(e,0.52+(1-hd/42)*0.14);
  else if(hd<58)e=Math.max(e,SEA_LEVEL+0.02+(1-(hd-42)/16)*0.1);
  return clamp01(e)}
+// Exact memoization for integer terrain samples. elevationAt is pure for a
+// given seed and integer coordinate; fractional simulation samples stay raw.
+const __elevationAtUncached=elevationAt;
+const __elevationAtCache=new Map();
+let __elevationAtCacheSeed=seed;
+elevationAt=function(x,y){
+ if(!Number.isInteger(x)||!Number.isInteger(y))return __elevationAtUncached(x,y);
+ if(__elevationAtCacheSeed!==seed){__elevationAtCache.clear();__elevationAtCacheSeed=seed}
+ const key=x+','+y;
+ if(__elevationAtCache.has(key))return __elevationAtCache.get(key);
+ const value=__elevationAtUncached(x,y);
+ if(__elevationAtCache.size>=60000)__elevationAtCache.clear();
+ __elevationAtCache.set(key,value);
+ return value;
+};
 function temperatureAt(x,y){
  const e=elevationAt(x,y);
  const eq=(hash2(0,0,seed^0xe9a7)-0.5)*240;
@@ -8424,11 +8439,11 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
  if(pendingPathJobs.length)processPendingPathJobs(6);
  fpsFrames++;if(now-fpsAt>1000){window.__fps=fpsFrames;
   fpsFrames=0;fpsAt=now}
- draw();if(hexView)drawHexView();requestAnimationFrame(clockLoop)}
+ if(!window.__skippingNow){draw();if(hexView)drawHexView()}requestAnimationFrame(clockLoop)}
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=732
+const MY_BUILD=735
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
