@@ -11,7 +11,7 @@ const fail=(message,data)=>{throw new Error(message+': '+JSON.stringify(data))};
 try{
  browser=await chromium.launch({headless:true,args:['--no-sandbox']});
  const context=await browser.newContext();
- await context.addInitScript(()=>{localStorage.clear();localStorage.setItem('npcWorldSeed','73421')});
+ await context.addInitScript(()=>{localStorage.clear();localStorage.setItem('npcWorldSeed','73421');let state=(73421^0x9e3779b9)>>>0;Math.random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}});
  const page=await context.newPage();page.on('pageerror',e=>{throw e});
  await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'load'});
  await page.locator('#menuContinue').click();
@@ -59,10 +59,68 @@ try{
   if(window.__survivalAudit().goapFoodTick(candidate,1)!==false||candidate.goapFood)
    throw new Error('adult food plan did not yield to reachable river thirst');
   const child={x:bank.x,y:bank.y,water:4,known:{},age:10};
-  const childTarget=window.__survivalAudit().waterTarget(child,true);
+  const survival=window.__survivalAudit();
+  const childTarget=survival.waterTarget(child,true);
   if(!childTarget?.useRiver||!childTarget.target)throw new Error('child river water target was not reachable');
+
+  // A market approach must route to a clear point around the shop, not a
+  // hard-coded coordinate that can sit inside an obstacle.
+  const buyer=alive[2],owner=alive[3];
+  buyer.x=1450;buyer.y=1450;buyer.food=2;buyer.water=8;buyer.inventory=buyer.inventory||{};
+  buyer.inventory.Silver=20;buyer.known=buyer.known||{};buyer.known['berry bush']=true;
+  buyer.goapFood=null;owner.dead=false;owner.age=Math.max(20,owner.age);owner.inventory={};
+  for(const person of w.people){person.inventory=person.inventory||{};delete person.inventory.Berries;delete person.inventory.Bread;delete person.inventory.Meat}
+  for(const bush of survival.bushes()){bush.berries=0;bush.depleted=true}
+  let market=null,approach=null,marketPath=null,blockedMarketPoint=null;
+  for(const[dx,dy]of[[250,180],[-250,180],[250,-180],[-250,-180],[320,0],[0,320]]){
+   const shop={x:buyer.x+dx,y:buyer.y+dy,ownerId:owner.id,name:'Town Market',
+    stock:{Berries:20,Bread:0},sales:0,profit:0};
+   survival.setMerchantShop(shop);
+   const rock={x:shop.x+65,y:shop.y+35,s:1,depleted:false};
+   w.rocks.push(rock);survival.refreshObstacleGrid();
+   const candidate=survival.foodShopApproach(buyer),path=candidate&&survival.pathTo(buyer,candidate);
+   if(survival.isBlocked(rock.x,rock.y)&&candidate&&!survival.isBlocked(candidate.x,candidate.y)&&path&&path.length){
+    market=shop;approach=candidate;marketPath=path;blockedMarketPoint=rock;break;
+   }
+   w.rocks.pop();survival.refreshObstacleGrid();
+  }
+  if(!market)throw new Error('market did not select a clear reachable approach around blocked default target');
+  survival.goapFoodTick(buyer,5);
+  const marketPlan=buyer.goapFood;
+  if(!marketPlan?.shop||!Number.isFinite(marketPlan.shopTargetX)||
+     !Number.isFinite(marketPlan.shopTargetY)||
+     survival.isBlocked(marketPlan.shopTargetX,marketPlan.shopTargetY)||
+     (marketPlan.shopTargetX===market.x+65&&marketPlan.shopTargetY===market.y+35))
+   throw new Error('food plan did not retain the clear market approach');
+
+  // A failed shop route is cooled down; the NPC must not choose the same
+  // inaccessible market/seller again on the immediate replan.
+  buyer.goapFood={phase:'replan',failures:1,replans:1,retryAt:w.totalGameMins-1,
+   avoidShopUntil:w.totalGameMins+1440,avoidSellerId:owner.id,avoidSellerUntil:w.totalGameMins+1440};
+  survival.goapFoodTick(buyer,5);
+  if(buyer.goapFood?.shop||buyer.goapFood?.avoidShopUntil<w.totalGameMins)
+   throw new Error('failed market route was retried or its cooldown was discarded');
+
+  // Infants inherit their carrier's shelter, remain carried outside shelter,
+  // and sleep safely so energy and warmth recover.
+  const parent=alive[4],baby=survival.makePerson(parent.x+16,parent.y+12,true);
+  baby.age=0.2;baby.food=8;baby.water=8;baby.parentIds=[parent.id];baby.carriedBy=parent.id;
+  survival.ensureMind(baby);baby.brain.body.energy=0;baby.brain.body.warmth=2;
+  parent.childIds=parent.childIds||[];parent.childIds.push(baby.id);
+  parent.inside=true;parent.insideHut={x:parent.x,y:parent.y,stage:2};
+  parent.sleeping=true;parent.action='Sleeping';
+  w.people.push(baby);
+  survival.familyTick(5);survival.bodyTick(baby,5);
+  if(baby.carriedBy||!baby.inside||baby.insideHut!==parent.insideHut||
+     !baby.sleeping||baby.brain.body.energy<=0||baby.brain.body.warmth<=2)
+   throw new Error('infant shelter/sleep recovery failed: '+JSON.stringify({
+    carriedBy:baby.carriedBy,inside:baby.inside,sleeping:baby.sleeping,
+    energy:baby.brain.body.energy,warmth:baby.brain.body.warmth}));
   return{threeDisjointRestored:true,duplicateSelfInitiatorSpeakerRejected:true,
-   hunger,thirst,adultRiverPriority:true,childRiverTarget:childTarget.target};
+   hunger,thirst,adultRiverPriority:true,childRiverTarget:childTarget.target,
+   marketApproach:{x:approach.x,y:approach.y,blockedDefault:true,pathLength:marketPath.length},
+   marketCooldown:true,infantCare:{inside:baby.inside,sleeping:baby.sleeping,
+    energy:baby.brain.body.energy,warmth:baby.brain.body.warmth}};
  });
  console.log('CONVERSATION/SURVIVAL CONTINUITY PASS: '+JSON.stringify(result));
 }finally{

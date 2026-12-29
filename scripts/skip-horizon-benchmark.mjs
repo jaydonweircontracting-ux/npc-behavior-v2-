@@ -124,7 +124,8 @@ try{
  report.passed=report.browserErrors.length===0&&current.totalGameMins===targetMins&&
   current.storageSeed==='42'&&current.alive>0&&current.lastSkipQuantum===expectedQuantum&&
   current.skipQuantumCount===expectedQuanta&&current.simulationSteps===expectedSimulationSteps&&
-  current.stateHash!==before.stateHash;
+  current.stateHash!==before.stateHash&&
+  (minutes!==518400||(current.atRiskInfants||[]).every(p=>(p.warmth??0)>2&&(p.energy??0)>2));
  report.historyDelta={chronicleEntries:current.chronicleLength-before.chronicleLength,
   recentEvents:current.chronicle};
  write();
