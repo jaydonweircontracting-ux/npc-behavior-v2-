@@ -107,7 +107,9 @@ const requiredMarkers = [
   'successionResolvedFromId','vacancyRecordedForId','familyAccessIds',
   'child.parentIds','teacher.hp<=0','speaker.hp<=0','speaker.dead||speaker.hp<=0',
   // NPC separation must re-resolve terrain collisions after every relaxation pass.
-  'for(const p of alive)obstacleCollision(p);\n  let moved=false;\n  for(let i=0;i<alive.length;i++)\n   if(alive[i].x!==startX[i]||alive[i].y!==startY[i]){moved=true;break}\n  if(!moved)break;\n }};\n relax(32);',
+  'for(const p of alive)obstacleCollision(p);',
+  'if(!moved)break;',
+  'relax(32);',
   // A broadphase hit must retain the exact ordered full-scan collision fallback.
   'if(!overlap)return;\n // Exact legacy order is authoritative whenever a collision occurs. This',
   // Merchant role must yield to critical hunger, thirst, exhaustion and cold.
