@@ -12,7 +12,6 @@ on:
       - 'scripts/render-smoothness-test.mjs'
       - 'scripts/conversation-survival-continuity-test.mjs'
       - 'scripts/generated-world-movement-test.mjs'
-      - 'scripts/full-world-simulation-test.mjs'
       - 'scripts/task-continuity-test.mjs'
       - 'scripts/construction-continuity-test.mjs'
       - 'scripts/settlement-storage-continuity-test.mjs'
@@ -20,7 +19,6 @@ on:
       - 'development/INDEX_HTML_EDITING_RULES.md'
       - 'development/INDEX_HTML_CHANGE_OVERRIDE.md'
       - '.github/workflows/regression-guard.yml'
-      - '.github/workflows/full-world-core-audit.yml'
   pull_request:
     paths:
       - 'index.html'
@@ -30,14 +28,12 @@ on:
       - 'scripts/movement-pathfinding-test.mjs'
       - 'scripts/conversation-survival-continuity-test.mjs'
       - 'scripts/generated-world-movement-test.mjs'
-      - 'scripts/full-world-simulation-test.mjs'
       - 'scripts/task-continuity-test.mjs'
       - 'scripts/construction-continuity-test.mjs'
       - 'scripts/settlement-storage-continuity-test.mjs'
       - 'development/INDEX_HTML_EDITING_RULES.md'
       - 'development/INDEX_HTML_CHANGE_OVERRIDE.md'
       - '.github/workflows/regression-guard.yml'
-      - '.github/workflows/full-world-core-audit.yml'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-${{ github.run_id }}
@@ -101,43 +97,3 @@ jobs:
       - name: Audit save/load geometry, collision caches and offline progression
         run: node scripts/save-load-world-continuity-test.mjs
 
-  full-world-criteria:
-    name: Full-world criterion — ${{ matrix.label }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: ${{ matrix.timeout }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - label: Seed 42 — 30 days
-            criterion: seed42-30d
-            timeout: 120
-          - label: Seed 73421 — 90 days
-            criterion: seed73421-90d
-            timeout: 180
-          - label: Four-mode equivalence — 1 day + 30 days
-            criterion: equivalence-30d
-            timeout: 360
-          - label: Broadphase — 30 days + 90 days
-            criterion: broadphase-90d
-            timeout: 360
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Install headless browser
-        run: |
-          npm install --no-save playwright@1.56.1
-          npx playwright install --with-deps chromium
-      - name: Run isolated criterion
-        run: timeout --signal=TERM --kill-after=30s ${{ matrix.criterion == 'broadphase-90d' && '120m' || '80m' }} node scripts/full-world-simulation-test.mjs "${{ matrix.criterion }}"
-      - name: Upload criterion report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: guard-${{ matrix.criterion }}
-          path: full-world-reports/${{ matrix.criterion }}.json
-          if-no-files-found: warn
