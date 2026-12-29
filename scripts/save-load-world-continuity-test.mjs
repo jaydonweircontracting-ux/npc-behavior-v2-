@@ -14,7 +14,7 @@ const canonical=x=>{const clean=(v,k)=>{if(Array.isArray(v))return v.map(q=>clea
  const hash=x=>{const s=JSON.stringify(canonical(x));let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(16)};
  const geometry=()=>({trees:trees.map(t=>[t.x,t.y,t.s,t.sapling||false,t.depleted||false]),rocks:rocks.map(r=>[r.x,r.y,r.s,r.depleted||false,r.infinite||false]),bushes:bushes.map(b=>[b.x,b.y,b.berries,b.depleted||false,b.regrowAt||0]),hut:cp(hut),extraHuts:cp(extraHuts),furnaces:cp(furnaces),mines:cp(mines)});
  const cache=()=>{const wasNull=blockedGrid===null&&obstacleBuckets===null;refreshObstacleGrid();const a=people.find(p=>!p.dead),b=people.find(p=>!p.dead&&p!==a);let pathLength=0;if(a&&b)pathLength=findPath(a.x,a.y,b.x+180,b.y+130).length;return{wasNull,gridReady:blockedGrid instanceof Uint8Array&&blockedGrid.length===GW*GH,bucketsReady:Array.isArray(obstacleBuckets)&&obstacleBuckets.length===GW*GH,blockedSig,pathWearRev,pathCacheSize:pathCache.size,bucketEntries:obstacleBuckets?.reduce((n,x)=>n+x.length,0)||0,pathLength}};
- window.__saveLoadAudit={state,hash:()=>hash(state()),geometry,cache,save:()=>saveGame(),offlineMins:()=>window.__offlineMins,loadTrace:()=>cp(window.__auditLoadTrace||[]),
+ window.__saveLoadAudit={state,hash:()=>hash(state()),hashState:hash,geometry,cache,save:()=>saveGame(),offlineMins:()=>window.__offlineMins,loadTrace:()=>cp(window.__auditLoadTrace||[]),
  advance:async mins=>{let done=0;await new Promise(resolve=>{const slice=()=>{const t=performance.now();while(done<mins&&performance.now()-t<8){const n=Math.min(5,mins-done);advanceTime(n,'offline');done+=n}if(done<mins)requestAnimationFrame(slice);else resolve()};requestAnimationFrame(slice)});return done},
  resetTrace:()=>{window.__auditAnimalTrace=[];window.__auditChronicleCursor=(window.__auditChronicleEmissions||[]).length;window.__auditWearCursor=(window.__auditWearEvents||[]).length},
  trace:()=>cp(window.__auditAnimalTrace||[]),
@@ -86,18 +86,18 @@ const checkpointReplay=async()=>{
   await Promise.all([advanceMode(a.page,minutes,mode),advanceMode(b.page,minutes,mode)]);
   const [traceA,traceB]=await Promise.all([a.page.evaluate(()=>window.__saveLoadAudit.trace()),b.page.evaluate(()=>window.__saveLoadAudit.trace())]);
   const firstBranchDivergence=firstAnimalTraceDivergence(traceA,traceB);
-  const snap=await a.page.evaluate(()=>{const saved=window.__saveLoadAudit.save();const raw=JSON.parse(localStorage.getItem('npc-behavior-v2-save'));raw.savedAt=Date.now()+86400000;localStorage.setItem('npc-behavior-v2-save',JSON.stringify(raw));const state=window.__saveLoadAudit.state();return{saved,state,hash:window.__saveLoadAudit.hash(),minute:state.clock.totalGameMins+state.clock.gameMinutes,saveDiagnostics:{skipping:window.__saveLoadAudit.state().clock.skipping,skipNow:window.__skippingNow,saveStatus:window.__saveStatus,rawPeople:raw.people.map(p=>({id:p.id,x:p.x,y:p.y,wearCell:p._wearCell,path:p.path,pathTarget:p.pathTarget}))},activeActions:state.people.filter(p=>p.action&&!/^(idle|sleeping|resting)$/i.test(p.action)).length,actions:state.people.filter(p=>p.action&&!/^(idle|sleeping|resting)$/i.test(p.action)).slice(0,4).map(p=>({id:p.id,action:p.action,pathLength:p.path?.length||0}))}});
+  const snap=await a.page.evaluate(()=>{const saved=window.__saveLoadAudit.save();const raw=JSON.parse(localStorage.getItem('npc-behavior-v2-save'));raw.savedAt=Date.now()+86400000;localStorage.setItem('npc-behavior-v2-save',JSON.stringify(raw));const state=window.__saveLoadAudit.state();return{saved,state,hash:window.__saveLoadAudit.hashState(state),minute:state.clock.totalGameMins+state.clock.gameMinutes,saveDiagnostics:{skipping:window.__saveLoadAudit.state().clock.skipping,skipNow:window.__skippingNow,saveStatus:window.__saveStatus,rawPeople:raw.people.map(p=>({id:p.id,x:p.x,y:p.y,wearCell:p._wearCell,path:p.path,pathTarget:p.pathTarget}))},activeActions:state.people.filter(p=>p.action&&!/^(idle|sleeping|resting)$/i.test(p.action)).length,actions:state.people.filter(p=>p.action&&!/^(idle|sleeping|resting)$/i.test(p.action)).slice(0,4).map(p=>({id:p.id,action:p.action,pathLength:p.path?.length||0}))}});
   if(!snap.saved?.ok)throw new Error(name+' checkpoint save failed: '+JSON.stringify(snap.saved));
-  const reference=await b.page.evaluate(()=>{const saved=window.__saveLoadAudit.save();return{saved,state:window.__saveLoadAudit.state(),hash:window.__saveLoadAudit.hash()}});
+  const reference=await b.page.evaluate(()=>{const saved=window.__saveLoadAudit.save(),state=window.__saveLoadAudit.state();return{saved,state,hash:window.__saveLoadAudit.hashState(state)}});
   if(!reference.saved?.ok)throw new Error(name+' uninterrupted checkpoint save failed: '+JSON.stringify(reference.saved));
   if(reference.hash!==snap.hash)throw new Error(name+' uninterrupted checkpoint state diverged before reload: '+JSON.stringify({savedHash:snap.hash,referenceHash:reference.hash,differences:firstDifferences(snap.state,reference.state),firstQuantumDivergence:firstBranchDivergence}));
   await reloadStable(a.page);
   await a.page.waitForFunction(()=>window.__saveLoadAudit&&window.__menuOpen!==false&&Number.isFinite(window.__saveLoadAudit.offlineMins()));
-  const loaded=await a.page.evaluate(()=>({state:window.__saveLoadAudit.state(),hash:window.__saveLoadAudit.hash(),offline:window.__saveLoadAudit.offlineMins(),diagnostics:{skipping:window.__saveLoadAudit.state().clock.skipping,skipNow:window.__skippingNow,saveStatus:window.__saveStatus,people:window.__saveLoadAudit.state().people.map(p=>({id:p.id,x:p.x,y:p.y,wearCell:p._wearCell,path:p.path,pathTarget:p.pathTarget})),loadTrace:window.__saveLoadAudit.loadTrace()}}));
+  const loaded=await a.page.evaluate(()=>{const state=window.__saveLoadAudit.state();return{state,hash:window.__saveLoadAudit.hashState(state),offline:window.__saveLoadAudit.offlineMins(),diagnostics:{skipping:window.__saveLoadAudit.state().clock.skipping,skipNow:window.__skippingNow,saveStatus:window.__saveStatus,people:window.__saveLoadAudit.state().people.map(p=>({id:p.id,x:p.x,y:p.y,wearCell:p._wearCell,path:p.path,pathTarget:p.pathTarget})),loadTrace:window.__saveLoadAudit.loadTrace()}}});
   if(loaded.offline>0)throw new Error(name+' checkpoint unexpectedly accrued offline minutes: '+loaded.offline);
   const loadDiffPaths=diff(canonical(snap.state),canonical(loaded.state),40);const loadDiffValues=loadDiffPaths.map(path=>({path,before:valueAt(snap.state,path),after:valueAt(loaded.state,path)}));const loadEqual=loaded.hash===snap.hash;
   await a.page.locator('#menuContinue').click();await a.page.waitForFunction(()=>window.__menuOpen===false);
-  const replayed=await a.page.evaluate(()=>({state:window.__saveLoadAudit.state(),hash:window.__saveLoadAudit.hash()}));
+  const replayed=await a.page.evaluate(()=>{const state=window.__saveLoadAudit.state();return{state,hash:window.__saveLoadAudit.hashState(state)}});
   const ah=replayed.hash,bh=reference.hash;
   points.push({name,mode,minutes,minute:snap.minute,activeActions:snap.activeActions,actionSamples:snap.actions,saveHash:snap.hash,loadedHash:loaded.hash,loadEqual,loadDifferences:firstDifferences(snap.state,loaded.state),saveDiagnostics:snap.saveDiagnostics,loadDiagnostics:loaded.diagnostics,firstBranchDivergence,uninterruptedHash:bh,replayedHash:ah,replayEqual:ah===bh,replayDifferences:firstDifferences(reference.state,replayed.state)});
   if(!loadEqual||ah!==bh)throw new Error(name+' checkpoint deterministic replay mismatch: '+JSON.stringify(points.at(-1)));
@@ -107,10 +107,13 @@ const checkpointReplay=async()=>{
  // Save at the midpoint of a 600-minute skip, then resume the remaining skip.
  await checkpoint('mid-skip',300,'skip');
  await Promise.all([advanceMode(a.page,300,'skip'),advanceMode(b.page,300,'skip')]);
- const [finalA,finalB,finalStateA,finalStateB,finalTraceA,finalTraceB]=await Promise.all([
-  a.page.evaluate(()=>window.__saveLoadAudit.hash()),b.page.evaluate(()=>window.__saveLoadAudit.hash()),
+ const [finalStateA,finalStateB,finalTraceA,finalTraceB]=await Promise.all([
   a.page.evaluate(()=>window.__saveLoadAudit.state()),b.page.evaluate(()=>window.__saveLoadAudit.state()),
   a.page.evaluate(()=>window.__saveLoadAudit.trace()),b.page.evaluate(()=>window.__saveLoadAudit.trace())
+ ]);
+ const [finalA,finalB]=await Promise.all([
+  a.page.evaluate(state=>window.__saveLoadAudit.hashState(state),finalStateA),
+  b.page.evaluate(state=>window.__saveLoadAudit.hashState(state),finalStateB)
  ]);
  const finalDiffPaths=diff(canonical(finalStateB),canonical(finalStateA),40);
  const finalBranchDivergence=firstAnimalTraceDivergence(finalTraceB,finalTraceA);
