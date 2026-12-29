@@ -115,7 +115,7 @@ const checkpointReplay=async()=>{
  const finalDiffPaths=diff(canonical(finalStateB),canonical(finalStateA),40);
  const finalBranchDivergence=firstAnimalTraceDivergence(finalTraceB,finalTraceA);
  points.push({name:'post-skip-replay',minute:1200,uninterruptedHash:finalB,replayedHash:finalA,replayEqual:finalA===finalB,
-  finalDifferences:diffValues(canonical(finalStateB),canonical(finalStateA),finalDiffPaths),firstBranchDivergence});
+  finalDifferences:diffValues(canonical(finalStateB),canonical(finalStateA),finalDiffPaths),firstBranchDivergence:finalBranchDivergence});
  if(finalA!==finalB)throw new Error('post-skip deterministic replay mismatch: '+JSON.stringify(points.at(-1)));
  await a.context.close();await b.context.close();return points;
 };
