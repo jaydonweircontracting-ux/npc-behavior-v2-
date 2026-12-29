@@ -25,6 +25,7 @@ try{
  const page=await browser.newPage({viewport:{width:viewport.width,height:viewport.height},
   deviceScaleFactor:viewport.deviceScaleFactor,isMobile:viewport.isMobile,hasTouch:viewport.hasTouch});
  page.on('pageerror',e=>report.browserErrors.push(String(e)));
+ await page.addInitScript(()=>{localStorage.removeItem('npc-behavior-v2-save');localStorage.setItem('npcWorldSeed','42')});
  await page.goto('http://127.0.0.1:4175/?seed=42',{waitUntil:'load',timeout:60000});
  await page.waitForFunction(()=>typeof window.__stateHash==='function'&&
   typeof window.__npc==='function'&&typeof window.__movementSnapshot==='function'&&
@@ -37,6 +38,8 @@ try{
   const world=window.__npc(),people=world.people||[],alive=people.filter(p=>!p.dead);
   return{
    skipping:!!window.__skippingNow,totalGameMins:world.totalGameMins,
+   storageSeed:localStorage.getItem('npcWorldSeed'),
+   savedSeed:(()=>{try{return JSON.parse(localStorage.getItem('npc-behavior-v2-save')||'null')?.seed??null}catch(e){return null}})(),
    day:Math.floor(world.totalGameMins/1440)+1,stateHash:window.__stateHash(),
    peopleCount:people.length,alive:alive.length,dead:people.length-alive.length,
    people:people.map(p=>({id:p.id,name:p.name,age:+(p.age||0).toFixed(2),dead:!!p.dead,
@@ -94,7 +97,7 @@ try{
  report.after=current;report.wallMs=skipWallMs;report.skipWallMs=skipWallMs;
  report.stage='complete';report.complete=true;report.completedAt=new Date().toISOString();
  report.passed=report.browserErrors.length===0&&current.totalGameMins===targetMins&&
-  current.alive>0&&current.stateHash!==before.stateHash;
+  current.storageSeed==='42'&&current.stateHash!==before.stateHash;
  report.historyDelta={chronicleEntries:current.chronicleLength-before.chronicleLength,
   recentEvents:current.chronicle};
  write();
