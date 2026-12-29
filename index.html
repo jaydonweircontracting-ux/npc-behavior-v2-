@@ -1926,7 +1926,6 @@ function resourceActionShake(item,now){
  return{x:Math.sin(now/48+(best.p.id||'').length)*amp,
   y:Math.cos(now/57+(best.p.id||'').length)*amp*.35};
 }
-const npcRenderStates=new WeakMap();
 function draw(){
  if(!W||!H)return;
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
@@ -2267,40 +2266,18 @@ function draw(){
     y=a.y-70+(b.y-a.y)*t+Math.sin(t*Math.PI)*22;
     ctx.fillStyle=cols[Math.floor(t*10)%5];ctx.beginPath();
     ctx.moveTo(x-5,y);ctx.lineTo(x+5,y);ctx.lineTo(x,y+9);ctx.closePath();ctx.fill()}}}
- // Render-only interpolation state lives outside NPC objects so saves,
- // deterministic simulation state and world hashes remain untouched.
- const renderNow=performance.now();
- const renderSpeed=Math.max(0.01,Number(window.__renderSmoothnessSpeed)||displaySettings.speed||1);
- const renderDurationMs=5000/(1.5*renderSpeed)*1000;
- for(const p of people){
-  let r=npcRenderStates.get(p);
-  if(!r){r={x:p.x,y:p.y,targetX:p.x,targetY:p.y,startX:p.x,startY:p.y,
-   startAt:renderNow,durationMs:renderDurationMs,prevX:p.x,prevY:p.y,
-   stepDistance:0,walkDistance:0};npcRenderStates.set(p,r)}
-  const jump=Math.hypot(p.x-r.targetX,p.y-r.targetY);
-  if(jump>400||skipping||window.__skippingNow){
-   r.x=p.x;r.y=p.y;r.targetX=p.x;r.targetY=p.y;
-   r.startX=p.x;r.startY=p.y;r.startAt=renderNow;
-   r.prevX=p.x;r.prevY=p.y;r.stepDistance=0;
-  }else if(p.x!==r.targetX||p.y!==r.targetY){
-   r.startX=r.x;r.startY=r.y;r.targetX=p.x;r.targetY=p.y;
-   r.startAt=renderNow;r.durationMs=renderDurationMs;
-  }
-  const progress=Math.min(1,Math.max(0,(renderNow-r.startAt)/Math.max(1,r.durationMs)));
-  r.x=r.startX+(r.targetX-r.startX)*progress;
-  r.y=r.startY+(r.targetY-r.startY)*progress;
-  const dx=r.x-r.prevX,dy=r.y-r.prevY;
-  r.stepDistance=Math.hypot(dx,dy);r.walkDistance+=r.stepDistance;
-  r.prevX=r.x;r.prevY=r.y;
- }
- // Camera follows the same interpolated display position as every actor part.
+ // characters
  if(followPerson&&!followPerson.dead){
-  const r=npcRenderStates.get(followPerson);
-  const fx=r?r.x:followPerson.x,fy=r?r.y:followPerson.y;
-  camera.x+=(fx-camera.x)*0.12;camera.y+=(fy-camera.y)*0.12}
+  camera.x+=(followPerson.x-camera.x)*0.12;
+  camera.y+=(followPerson.y-camera.y)*0.12}
+ // render interpolation: authoritative sim steps in 1-min quanta,
+ // drawn positions ease toward authoritative positions each frame
+ for(const p of people){
+  if(p._rx===undefined||Math.hypot(p.x-p._rx,p.y-p._ry)>400){p._rx=p.x;p._ry=p.y}
+  p._rx+=(p.x-p._rx)*0.08;p._ry+=(p.y-p._ry)*0.08}
  const placedBoxes=[]; // speech/thought bubble collision registry, reset each frame
  const insideSeen={}; // per-hut occupant label offsets, reset each frame
- for(const p0 of people){const rs=npcRenderStates.get(p0);const p=new Proxy(p0,{get:(t,k)=>k==='x'?(rs?.x??t.x):k==='y'?(rs?.y??t.y):k==='_renderMoved'?(rs?.stepDistance||0):k==='_walkDistance'?(rs?.walkDistance||0):t[k],set:(t,k,v)=>{if(k==='x'||k==='y'){console.warn('display proxy blocked authoritative write',k);return true}t[k]=v;return true}});
+ for(const p0 of people){const p=new Proxy(p0,{get:(t,k)=>k==='x'?t._rx:k==='y'?t._ry:t[k],set:(t,k,v)=>{if(k==='x'||k==='y'){console.warn('display proxy blocked authoritative write',k);return true}t[k]=v;return true}});
   if(p0===followPerson&&!p.dead){
    ctx.strokeStyle='#ffd91a';ctx.lineWidth=3;
    ctx.beginPath();ctx.ellipse(p.x,p.y+12,26,11,0,0,7);ctx.stroke();
@@ -2352,9 +2329,10 @@ function draw(){
    const ageSc=p.age<3?0.42:p.age<6?0.58:p.age<13?0.74:p.age<18?0.9:1;
    const sc=ageSc*L.height;
    const bw=L.build;
-   const moved=p._renderMoved||0;
-   const walking=!p.sleeping&&moved>=0.01;
-   const walk=walking?Math.sin((p._walkDistance||0)*0.16)*3.4*sc:0;
+   const moved=Math.hypot(p.x-(p._px??p.x),p.y-(p._py??p.y));
+   p._px=p.x;p._py=p.y;
+   const walking=!p.sleeping&&moved>=0.05;
+   const walk=walking?Math.sin(performance.now()/150+p.x)*3.4*sc:0;
    const cold=p.brain&&p.brain.body&&p.brain.body.warmth<=3;
    const shiver=cold?Math.sin(performance.now()/40)*0.8:0;
    const elder=p.age>=65;
@@ -7845,23 +7823,63 @@ function restoreActiveConversation(saved,append=false){
  const byId=id=>people.find(p=>p&&String(p.id)===String(id));
  const a=byId(saved.aId),b=byId(saved.bId),initiator=byId(saved.initiatorId);
  if(!a||!b||!initiator||a.dead||b.dead||initiator.dead||a===b||(initiator!==a&&initiator!==b))return false;
+ // Fail closed on a corrupt/legacy plan: a future approachSince would
+ // disable the 45-min approach timeout and freeze both people, empty
+ // lines/record speak blank bubbles and poison the transcript, a ghost
+ // record speaker invents a participant, and a self-teach or a share the
+ // teacher never learned fabricates knowledge provenance (and crashes
+ // endConvo on teacher.known[k]).
+ if(typeof saved.plan.topic!=='string'||!saved.plan.topic.trim())return false;
+ if(Number.isFinite(saved.approachSince)&&
+  (saved.approachSince<0||saved.approachSince>totalGameMins))return false;
  const rawLines=Array.isArray(saved.plan.lines)?saved.plan.lines:[];
- if(!rawLines.length||rawLines.some(l=>!l||(String(l.whoId)!==aKey&&String(l.whoId)!==bKey)))return false;
- const lines=rawLines.map(l=>({who:byId(l.whoId),text:String(l.text||'')}));
+ if(!rawLines.length||rawLines.length>100||rawLines.some(l=>!l||
+  (String(l.whoId)!==aKey&&String(l.whoId)!==bKey)||
+  typeof l.text!=='string'||!l.text.trim()))return false;
+ const lines=rawLines.map(l=>({who:byId(l.whoId),text:l.text}));
  if(lines.some(l=>!l.who||l.who.dead))return false;
+ const rawRecord=Array.isArray(saved.record)?saved.record:[];
+ if(rawRecord.length>lines.length||rawRecord.some(l=>!l||
+  (l.speaker!==a.name&&l.speaker!==b.name)||
+  typeof l.text!=='string'||!l.text.trim()))return false;
+ const record=rawRecord.map(l=>({speaker:l.speaker,text:l.text}));
  const share=saved.plan.share?{teacher:byId(saved.plan.share.teacherId),
   learner:byId(saved.plan.share.learnerId),k:saved.plan.share.k,
-  direction:saved.plan.share.direction&&typeof saved.plan.share.direction==='object'?{...saved.plan.share.direction}:null}:null;
- if(share&&(!share.teacher||!share.learner||share.teacher.dead||share.learner.dead||(share.teacher!==a&&share.teacher!==b)||(share.learner!==a&&share.learner!==b)))return false;
+  direction:saved.plan.share.direction&&typeof saved.plan.share.direction==='object'&&
+   typeof saved.plan.share.direction.origin==='string'&&
+   typeof saved.plan.share.direction.direction==='string'&&
+   typeof saved.plan.share.direction.distance==='string'?
+   {origin:saved.plan.share.direction.origin,
+    direction:saved.plan.share.direction.direction,
+    distance:saved.plan.share.direction.distance}:null}:null;
+ if(share&&(!share.teacher||!share.learner||share.teacher.dead||share.learner.dead||
+  share.teacher===share.learner||
+  (share.teacher!==a&&share.teacher!==b)||(share.learner!==a&&share.learner!==b)||
+  !Object.prototype.hasOwnProperty.call(LEARN,share.k)||
+  !(share.teacher.known&&share.teacher.known[share.k])))return false;
  const rumour=saved.plan.rumour?{listener:byId(saved.plan.rumour.listenerId),
-  text:String(saved.plan.rumour.text||'')}:null;
- if(rumour&&(!rumour.listener||rumour.listener.dead||(rumour.listener!==a&&rumour.listener!==b)))return false;
+  text:typeof saved.plan.rumour.text==='string'?saved.plan.rumour.text:''}:null;
+ if(rumour&&(!rumour.listener||rumour.listener.dead||!rumour.text.trim()||
+  (rumour.listener!==a&&rumour.listener!==b)))return false;
  const idx=Math.max(0,Math.min(lines.length,Math.floor(Number(saved.idx)||0)));
- const restored={a,b,initiator,idx,timer:Number.isFinite(saved.timer)?saved.timer:0,
+ // Sanitize numeric plan fields instead of rejecting the whole chat:
+ // NaN/Infinity outcome would poison friendship/trust forever, and a
+ // huge timer would freeze the conversation mid-line.
+ const rawOutcome=saved.plan.outcome&&typeof saved.plan.outcome==='object'?saved.plan.outcome:{};
+ const clampOutcome=v=>Number.isFinite(v)?Math.max(-5,Math.min(5,v)):0;
+ const outcome={friend:clampOutcome(rawOutcome.friend),
+  trust:clampOutcome(rawOutcome.trust),tension:clampOutcome(rawOutcome.tension),
+  promise:!!rawOutcome.promise,romance:!!rawOutcome.romance,partner:!!rawOutcome.partner,
+  group:['gather','pond','explore','rest'].includes(rawOutcome.group)?rawOutcome.group:null};
+ const restored={a,b,initiator,idx,
+  timer:Number.isFinite(saved.timer)?Math.max(-60,Math.min(60,saved.timer)):0,
   approachSince:Number.isFinite(saved.approachSince)?saved.approachSince:null,
-  interrupting:!!saved.interrupting,
-  record:Array.isArray(saved.record)?saved.record.map(l=>({speaker:String(l.speaker||''),text:String(l.text||'')})):[],
-  plan:{...saved.plan,lines,share,rumour}};
+  interrupting:!!saved.interrupting,record,
+  plan:{...saved.plan,topic:saved.plan.topic,outcome,lines,share,rumour,
+   kindnessDrift:Number.isFinite(saved.plan.kindnessDrift)?
+    Math.max(-5,Math.min(5,saved.plan.kindnessDrift)):0,
+   firstMeeting:!!saved.plan.firstMeeting,recall:!!saved.plan.recall,
+   directionExchange:!!saved.plan.directionExchange}};
  if(append)convos.push(restored);else convos=[restored];
  convo=convos[0]||null;
  return true
@@ -8200,8 +8218,8 @@ window.__regression=()=>{const t={};
  t.pass=Object.entries(t).every(([k,v])=>v!==false&&v!=='NOT TESTED')?'PASS':'INCOMPLETE';
  return t};
 window.__npc=()=>({people,convo,convos,totalGameMins,hut,extraHuts,homeHutFor,weather,campfires,beds,stockpile,furnaces,chronicle,pathWear,trees,rocks,settlements});
-window.__renderSmoothnessSnapshot=()=>({camera:{x:camera.x,y:camera.y},follow:followPerson?(()=>{const r=npcRenderStates.get(followPerson);return{id:followPerson.id,x:followPerson.x,y:followPerson.y,rx:r?.x??followPerson.x,ry:r?.y??followPerson.y}})():null,people:people.map(p=>{const r=npcRenderStates.get(p);return{id:p.id,x:p.x,y:p.y,rx:r?.x??p.x,ry:r?.y??p.y}})});
-window.__renderSmoothnessPrepare=(speed=1)=>{displaySettings.speed=0;window.__renderSmoothnessSpeed=speed;for(const p of people){const r={x:p.x,y:p.y,targetX:p.x,targetY:p.y,startX:p.x,startY:p.y,startAt:performance.now(),durationMs:5000/(1.5*speed)*1000,prevX:p.x,prevY:p.y,stepDistance:0,walkDistance:0};npcRenderStates.set(p,r)}if(people[0]){selectedPerson=people[0];followPerson=people[0]}return people.length};
+window.__renderSmoothnessSnapshot=()=>({camera:{x:camera.x,y:camera.y},follow:followPerson?{id:followPerson.id,x:followPerson.x,y:followPerson.y,rx:followPerson._rx,ry:followPerson._ry}:null,people:people.map(p=>({id:p.id,x:p.x,y:p.y,rx:p._rx,ry:p._ry}))});
+window.__renderSmoothnessPrepare=()=>{displaySettings.speed=0;for(const p of people){p._rx=p.x;p._ry=p.y;p._renderAuthX=p.x;p._renderAuthY=p.y;p._renderAuthAt=performance.now();p._renderFrameAt=performance.now();p._renderVx=0;p._renderVy=0}if(people[0]){selectedPerson=people[0];followPerson=people[0]}return people.length};
 window.__settlementAudit=()=>({haulTick,tradeTick});addEventListener('resize',resize);
 let fpsFrames=0,fpsAt=performance.now();window.__fps=0;
 function clockLoop(now){updateClock(now);
