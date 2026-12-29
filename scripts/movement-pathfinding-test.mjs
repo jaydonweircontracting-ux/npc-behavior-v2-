@@ -117,7 +117,7 @@ if(helperStart<0||helperEnd<0||optimizedStart<0||optimizedEnd<0)
 const helperSource=source.slice(helperStart,helperEnd);
 const optimizedSource=source.slice(optimizedStart,optimizedEnd);
 const makeOptimized=new Function('WORLD','CELL','GW','GH','blockedGrid','obstacleBuckets','pond','refreshObstacleGrid','blockedAt',
-  helperSource+'\\n'+optimizedSource+'\\nreturn lineClear;');
+  helperSource+'\n'+optimizedSource+'\nreturn lineClear;');
 let differentialSegments=0,differentialDiffs=0,referenceSamples=0,optimizedBlockedAtCalls=0,skippedSamples=0;
 const firstDiffs=[];
 for(let worldIndex=0;worldIndex<4;worldIndex++){
