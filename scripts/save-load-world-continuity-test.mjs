@@ -28,7 +28,7 @@ if(html.split(anchor).length!==2)throw new Error('Runtime instrumentation anchor
 const offlineGate='const slice=()=>{const t0=performance.now();\n  while(done<mins';
 if(!html.includes(offlineGate))throw new Error('offline slice gate anchor missing');
 const gatedHtml=html.replace(offlineGate,"const slice=()=>{if(window.__auditPauseOffline){requestAnimationFrame(slice);return}\n  const t0=performance.now();\n  while(done<mins");
-const advanceQuantum='while(quanta>0){\n  const budgeted=!!window.__realtimeFrame&&mode===\'realtime\';';
+const advanceQuantum='if(quanta>0){\n  const budgeted=!!window.__realtimeFrame&&mode===\'realtime\';';
 if(!gatedHtml.includes(advanceQuantum))throw new Error('advance quantum budget trace anchor missing');
 const quantumTracedHtml=gatedHtml.replace('while(quanta>0){drainNeeds(q);simRemainder-=q;quanta--;','while(quanta>0){drainNeeds(q);simRemainder-=q;quanta--;if(window.__saveLoadAudit?.step)window.__saveLoadAudit.step();');
 const loadEnter="function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;";
