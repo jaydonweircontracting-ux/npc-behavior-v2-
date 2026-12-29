@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0741</div>
+<div id="buildNumber">BUILD #0742</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0741 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0742 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3046,25 +3046,38 @@ function blockedAt(x,y){
  if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0||
     x>=WORLD.w||y>=WORLD.h)return true;
  if(!blockedGrid||terrainGridSeed!==seed)refreshObstacleGrid();
- if(Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.08)return true;
  const cx=Math.floor(x/CELL),cy=Math.floor(y/CELL),cell=cy*GW+cx;
  // CELL=32 is exactly one biome tile, so the cached terrain grid answers
  // the old biomeAt(x,y) water/mountain recheck exactly (same tile floor),
  // with no string-key cache lookup per blockedAt query. Obstacle stamps in
  // blockedGrid still fall through to the exact bucket radii below.
  if(terrainGrid&&terrainGrid[cell])return true;
+ // Pond ellipse, with an exact AABB fast-reject: outside the box the
+ // normalised distance is >=1.08 on that axis alone, so the hypot cannot
+ // come back under 1.08. Inside the box the original test runs unchanged.
+ if(Math.abs(x-pond.x)<pond.rx*1.081&&Math.abs(y-pond.y)<pond.ry*1.081&&
+    Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.08)return true;
  const candidates=obstacleBuckets&&obstacleBuckets[cell]||[];
  for(const entry of candidates){
-  const o=entry.o;
+  const o=entry.o,dx=x-o.x,dy=y-o.y;
+  // AABB fast-reject per obstacle: |dx| or |dy| beyond the exact radius
+  // proves hypot(dx,dy) is beyond it too, so only candidates inside the
+  // box pay for the hypot. The exact tests below are unchanged.
   if(entry.type==='hut'){
-   const dx=(x-o.x)/58,dy=(y-(o.y-10))/42,d=Math.hypot(dx,dy);
-   if(d<1&&d>0&&!(Math.abs(x-o.x)<20&&y>o.y+5))return true;
+   if(Math.abs(dx)>58.000001||Math.abs(y-(o.y-10))>42.000001)continue;
+   const ex=dx/58,ey=(y-(o.y-10))/42,d=Math.hypot(ex,ey);
+   if(d<1&&d>0&&!(Math.abs(dx)<20&&y>o.y+5))return true;
   }else if(entry.type==='furnace'){
-   const d=Math.hypot(x-o.x,y-o.y);if(d<34&&d>0)return true;
+   if(Math.abs(dx)>34.000001||Math.abs(dy)>34.000001)continue;
+   const d=Math.hypot(dx,dy);if(d<34&&d>0)return true;
   }else if(entry.type==='tree'){
-   const d=Math.hypot(x-o.x,y-o.y);if(d<16*o.s+6&&d>0)return true;
+   const rad=16*o.s+6;
+   if(Math.abs(dx)>rad+0.000001||Math.abs(dy)>rad+0.000001)continue;
+   const d=Math.hypot(dx,dy);if(d<rad&&d>0)return true;
   }else if(entry.type==='rock'&&!o.depleted){
-   const d=Math.hypot(x-o.x,y-o.y);if(d<o.s+6&&d>0)return true;
+   const rad=o.s+6;
+   if(Math.abs(dx)>rad+0.000001||Math.abs(dy)>rad+0.000001)continue;
+   const d=Math.hypot(dx,dy);if(d<rad&&d>0)return true;
   }
  }
  return false}
@@ -3090,17 +3103,29 @@ function lineCellUniformlyClear(cx,cy){
  return true;
 }
 function lineClear(x1,y1,x2,y2){
- const d=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(d));
- let lastCell=-1,lastCellClear=false;
- // Preserve the exact reference sample coordinates and order. Only omit
- // blockedAt calls for samples in cells proven uniformly clear above.
- for(let i=1;i<n;i++){
-  const x=x1+(x2-x1)*i/n,y=y1+(y2-y1)*i/n;
-  const cx=Math.floor(x/CELL),cy=Math.floor(y/CELL),cell=cy*GW+cx;
-  if(cell!==lastCell){lastCell=cell;lastCellClear=lineCellUniformlyClear(cx,cy)}
-  if(!lastCellClear&&blockedAt(x,y))return false;
+ const dx=x2-x1,dy=y2-y1,d=Math.hypot(dx,dy),n=Math.max(1,Math.ceil(d));
+ // Preserve the exact reference sample coordinates and order. Samples in
+ // a cell proven uniformly clear above cannot be blocked, so jump straight
+ // to the last sample that could still lie in that cell instead of stepping
+ // 1px at a time through it (long waypoint/smoothing checks crossed
+ // hundreds of clear pixels per call). The one-sample back-off keeps the
+ // jump conservative at cell boundaries: every sample that might fall
+ // outside the proven-clear cell is still checked exactly as before.
+ for(let i=1;i<n;){
+  const x=x1+dx*i/n,y=y1+dy*i/n;
+  const cx=Math.floor(x/CELL),cy=Math.floor(y/CELL);
+  if(!lineCellUniformlyClear(cx,cy)){
+   if(blockedAt(x,y))return false;
+   i++;continue}
+  let tExit=Infinity;
+  if(dx>0)tExit=Math.min(tExit,((cx+1)*CELL-x1)/dx);
+  else if(dx<0)tExit=Math.min(tExit,(cx*CELL-x1)/dx);
+  if(dy>0)tExit=Math.min(tExit,((cy+1)*CELL-y1)/dy);
+  else if(dy<0)tExit=Math.min(tExit,(cy*CELL-y1)/dy);
+  i=Math.min(n,Math.max(i+1,Math.ceil(tExit*n)-1));
  }
  return true}
+window.__lineClear=lineClear;
 const pathCache=new Map(),pathCacheMeta=new Map();
 function nearestFreeCell(cx,cy){
  if(!blockedAt(cx*CELL+20,cy*CELL+20))return{cx,cy};
@@ -3528,21 +3553,29 @@ function obstacleCollision(p){
   // scan, preserving collision chains and exact authoritative positions.
   const candidates=obstacleBuckets[cy*GW+cx]||[];
   for(const entry of candidates){
-   const o=entry.o;
+   const o=entry.o,dx=p.x-o.x,dy=p.y-o.y;
+   // Same AABB fast-reject as blockedAt: outside the radius box the
+   // exact hypot test cannot pass; inside it runs unchanged.
    if(entry.type==='hut'){
     const hh=o;
     if(p.insideHut===hh||(p.inside&&p.insideHut&&p.insideHut.x===hh.x&&p.insideHut.y===hh.y))continue;
-    const dx=(p.x-hh.x)/58,dy=(p.y-(hh.y-10))/42,d=Math.hypot(dx,dy);
-    if(d<1&&d>0&&!(Math.abs(p.x-hh.x)<20&&p.y>hh.y+5)){overlap=true;break}
+    if(Math.abs(dx)>58.000001||Math.abs(p.y-(hh.y-10))>42.000001)continue;
+    const ex=dx/58,ey=(p.y-(hh.y-10))/42,d=Math.hypot(ex,ey);
+    if(d<1&&d>0&&!(Math.abs(dx)<20&&p.y>hh.y+5)){overlap=true;break}
    }else if(entry.type==='furnace'){
-    const d=Math.hypot(p.x-o.x,p.y-o.y);
+    if(Math.abs(dx)>34.000001||Math.abs(dy)>34.000001)continue;
+    const d=Math.hypot(dx,dy);
     if(d<34&&d>0){overlap=true;break}
    }else if(entry.type==='tree'){
-    const d=Math.hypot(p.x-o.x,p.y-o.y);
-    if(d<16*o.s+6&&d>0){overlap=true;break}
+    const rad=16*o.s+6;
+    if(Math.abs(dx)>rad+0.000001||Math.abs(dy)>rad+0.000001)continue;
+    const d=Math.hypot(dx,dy);
+    if(d<rad&&d>0){overlap=true;break}
    }else if(entry.type==='rock'&&!o.depleted){
-    const d=Math.hypot(p.x-o.x,p.y-o.y);
-    if(d<o.s+6&&d>0){overlap=true;break}
+    const rad=o.s+6;
+    if(Math.abs(dx)>rad+0.000001||Math.abs(dy)>rad+0.000001)continue;
+    const d=Math.hypot(dx,dy);
+    if(d<rad&&d>0){overlap=true;break}
    }
   }
  }
@@ -8531,7 +8564,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=741
+const MY_BUILD=742
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
