@@ -106,10 +106,14 @@ const checkpointReplay=async()=>{
  await checkpoint('mid-action',540,'realtime');
  // Save at the midpoint of a 600-minute skip, then resume the remaining skip.
  await checkpoint('mid-skip',300,'skip');
- await Promise.all([advanceMode(a.page,300,'skip'),advanceMode(b.page,300,'skip')]);
- const [finalStateA,finalStateB,finalTraceA,finalTraceB]=await Promise.all([
+ const clockProbe=page=>page.evaluate(()=>({clock:window.__saveLoadAudit.state().clock,loadedSaveAt:window.__loadedSaveAt,offlineMins:window.__offlineMins,now:Date.now(),skipNow:window.__skippingNow,simMode:window.__simMode}));
+ const [startA,startB]=await Promise.all([clockProbe(a.page),clockProbe(b.page)]);
+ await Promise.all([a.page.evaluate(()=>window.__saveLoadAudit.resetTrace()),b.page.evaluate(()=>window.__saveLoadAudit.resetTrace())]);
+ const [doneA,doneB]=await Promise.all([advanceMode(a.page,300,'skip'),advanceMode(b.page,300,'skip')]);
+ const [finalStateA,finalStateB,finalTraceA,finalTraceB,endA,endB]=await Promise.all([
   a.page.evaluate(()=>window.__saveLoadAudit.state()),b.page.evaluate(()=>window.__saveLoadAudit.state()),
-  a.page.evaluate(()=>window.__saveLoadAudit.trace()),b.page.evaluate(()=>window.__saveLoadAudit.trace())
+  a.page.evaluate(()=>window.__saveLoadAudit.trace()),b.page.evaluate(()=>window.__saveLoadAudit.trace()),
+  clockProbe(a.page),clockProbe(b.page)
  ]);
  const [finalA,finalB]=await Promise.all([
   a.page.evaluate(state=>window.__saveLoadAudit.hashState(state),finalStateA),
@@ -118,7 +122,8 @@ const checkpointReplay=async()=>{
  const finalDiffPaths=diff(canonical(finalStateB),canonical(finalStateA),40);
  const finalBranchDivergence=firstAnimalTraceDivergence(finalTraceB,finalTraceA);
  points.push({name:'post-skip-replay',minute:1200,uninterruptedHash:finalB,replayedHash:finalA,replayEqual:finalA===finalB,
-  finalDifferences:diffValues(canonical(finalStateB),canonical(finalStateA),finalDiffPaths),firstBranchDivergence:finalBranchDivergence});
+  finalDifferences:diffValues(canonical(finalStateB),canonical(finalStateA),finalDiffPaths),firstBranchDivergence:finalBranchDivergence,
+  advanceDiagnostics:{startA,startB,doneA,doneB,endA,endB,traceLengths:{a:finalTraceA.length,b:finalTraceB.length}}});
  if(finalA!==finalB)throw new Error('post-skip deterministic replay mismatch: '+JSON.stringify(points.at(-1)));
  await a.context.close();await b.context.close();return points;
 };
