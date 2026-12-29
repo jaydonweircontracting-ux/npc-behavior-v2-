@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0721</div>
+<div id="buildNumber">BUILD #0722</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0721 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0722 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -7836,13 +7836,22 @@ function serializeActiveConversation(c=convo){
  if(!c||!c.a||!c.b||!c.plan)return null;
  const id=p=>p&&p.id!=null?String(p.id):null;
  const plan=c.plan;
+ const rawOutcome=plan.outcome&&typeof plan.outcome==='object'?plan.outcome:{};
+ const outcome={
+  ...rawOutcome,
+  friend:Number.isFinite(rawOutcome.friend)?Math.max(-5,Math.min(5,rawOutcome.friend)):0,
+  trust:Number.isFinite(rawOutcome.trust)?Math.max(-5,Math.min(5,rawOutcome.trust)):0,
+  tension:Number.isFinite(rawOutcome.tension)?Math.max(-5,Math.min(5,rawOutcome.tension)):0,
+  promise:!!rawOutcome.promise,romance:!!rawOutcome.romance,partner:!!rawOutcome.partner,
+  group:['gather','pond','explore','rest'].includes(rawOutcome.group)?rawOutcome.group:null
+ };
  return{aId:id(c.a),bId:id(c.b),initiatorId:id(c.initiator),
   idx:Number.isFinite(c.idx)?c.idx:0,
   timer:Number.isFinite(c.timer)?c.timer:0,
   approachSince:Number.isFinite(c.approachSince)?c.approachSince:null,
   interrupting:!!c.interrupting,
   record:Array.isArray(c.record)?c.record.map(l=>({speaker:String(l.speaker||''),text:String(l.text||'')})):[],
-  plan:{topic:String(plan.topic||''),outcome:plan.outcome&&typeof plan.outcome==='object'?{...plan.outcome}:{},
+  plan:{topic:String(plan.topic||''),outcome,
    lines:(Array.isArray(plan.lines)?plan.lines:[]).map(l=>({whoId:id(l.who),text:String(l.text||'')})),
    share:plan.share?{teacherId:id(plan.share.teacher),learnerId:id(plan.share.learner),k:plan.share.k,
     direction:plan.share.direction&&typeof plan.share.direction==='object'?{...plan.share.direction}:null}:null,
@@ -8269,7 +8278,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=721
+const MY_BUILD=722
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
