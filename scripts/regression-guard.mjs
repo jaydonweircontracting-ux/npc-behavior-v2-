@@ -99,6 +99,8 @@ const requiredMarkers = [
   'p.pathAt=totalGameMins','const start=!blockedAt(sx,sy)?{cx:startCx,cy:startCy}:nearestFreeCell(startCx,startCy);',
   'function fineGridPath(sx,sy,tx,ty,cacheKey){','if(!found)return fineGridPathOrQueue(sx,sy,tx,ty,cacheKey,owner);',
   'if(lineCellUniformlyClear(cx,cy))return false;',
+  'for(let need=1;need<=16;need++){',
+  'const candidate=sorted[need-1];',
   'const nearest=(cx,cy)=>{\n  if(inside(cx,cy)){const p=point(cx,cy);if(!blockedAt(p.x,p.y))return{cx,cy}}\n  for(let r=1;r<15;r++)',
   'if(!lineClear(from.x,from.y,pts[i].x,pts[i].y))return fail();',
   'if(!start||!goal)return fineGridPathOrQueue(sx,sy,tx,ty,null,owner);','Number.isFinite(p.sleepStart)?p.sleepStart:totalGameMins',
