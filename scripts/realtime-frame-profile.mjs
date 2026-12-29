@@ -32,6 +32,10 @@ findPath=__profileWrap('findPath',findPath);
 processPendingPathJobs=__profileWrap('pathJobSlice',processPendingPathJobs);
 const __nearestObjOriginal=nearestObj;nearestObj=function(p,k){const start=performance.now();try{return __nearestObjOriginal.apply(this,arguments)}finally{window.__perfProfileRecord(k==='berry bush'?'nearestObjBerry':'nearestObjOther',start)}};
 socialTick=__profileWrap('socialTick',socialTick);
+groupTick=__profileWrap('groupTick',groupTick);
+animalTick=__profileWrap('animalTick',animalTick);
+separatePeople=__profileWrap('separatePeople',separatePeople);
+obstacleCollision=__profileWrap('obstacleCollision',obstacleCollision);
 socialTickOne=__profileWrap('socialTickOne',socialTickOne);
 buildPlan=__profileWrap('buildPlan',buildPlan);
 walkTo=__profileWrap('walkTo',walkTo);
@@ -47,7 +51,7 @@ instrument("if(!window.__skippingNow&&!skipping)saveGame()","if(!window.__skippi
 const server=createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(source)});
 await new Promise(r=>server.listen(4175,'127.0.0.1',r));
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
-const report={test:'realtime-frame-profile-baseline',build:733,requestedSecondsPerSpeed:60,skipProfileRequested:'one-day skip',speeds:[],passed:true};
+const report={test:'realtime-frame-profile-baseline',build:737,requestedSecondsPerSpeed:60,skipProfileRequested:'one-day skip',speeds:[],passed:true};
 const quantile=(a,q)=>{if(!a.length)return 0;const b=[...a].sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor((b.length-1)*q))]};
 try{
  for(const speed of [1,2,4]){
@@ -73,7 +77,7 @@ try{
   });
   const d=data.frames.map(x=>x.dt),thresholds=[16.7,33,50,100];
   const spikeFrames=data.frames.filter(f=>f.dt>16.7);
-  const correlations=Object.fromEntries(['quantum','npcTick','pathfinding','pathJobSlice','autosave','draw','longtask','other'].map(k=>[k,0]));
+  const correlations=Object.fromEntries(['quantum','npcTick','animalTick','socialTick','groupTick','separatePeople','obstacleCollision','refreshObstacleGrid','pathfinding','pathJobSlice','autosave','draw','longtask','other'].map(k=>[k,0]));
   const top=[];
   for(const f of spikeFrames){
    const hit=data.events.filter(e=>e.start<f.end&&e.end>f.start);
@@ -101,7 +105,7 @@ try{
  const skipWallMs=Date.now()-skipStart;
  const skipProfile=await skipPage.evaluate(()=>window.__perfProfileSnapshot());
  const skipCosts={};
- for(const name of ['draw','elevationAt','lrBiomeRaw','temperatureAt','goapFoodTick','nearestObj','nearestObjBerry','nearestObjOther','socialTick','socialTickOne','buildPlan','walkTo','ensureSocial','nextConversationTurn','pathfinding','fineGridPath','pathJobSlice','quantum','npcTick']){
+ for(const name of ['draw','elevationAt','lrBiomeRaw','temperatureAt','goapFoodTick','nearestObj','nearestObjBerry','nearestObjOther','socialTick','socialTickOne','groupTick','animalTick','separatePeople','obstacleCollision','refreshObstacleGrid','buildPlan','walkTo','ensureSocial','nextConversationTurn','pathfinding','fineGridPath','pathJobSlice','quantum','npcTick']){
   const v=skipProfile.totals?.[name]||{calls:0,totalMs:0,maxMs:0};
   skipCosts[name]={calls:v.calls,totalMs:+v.totalMs.toFixed(2),maxMs:+v.maxMs.toFixed(2),shareOfSkipWallPct:+(v.totalMs/Math.max(1,skipWallMs)*100).toFixed(2)};
  }
