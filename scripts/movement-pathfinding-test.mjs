@@ -109,9 +109,9 @@ diagnosticPositions={worlds:4,segmentsRequired:200000,cellSize:32};
 // Exercise the exact production helper and optimized lineClear extracted
 // from index.html. The reference remains the original <=1px sampler.
 const helperStart=source.indexOf('function lineCellUniformlyClear(');
-const helperEnd=source.indexOf('\\nfunction lineClear(',helperStart);
+const helperEnd=source.indexOf('\nfunction lineClear(',helperStart);
 const optimizedStart=source.indexOf('function lineClear(');
-const optimizedEnd=source.indexOf('\\nconst pathCache',optimizedStart);
+const optimizedEnd=source.indexOf('\nconst pathCache',optimizedStart);
 if(helperStart<0||helperEnd<0||optimizedStart<0||optimizedEnd<0)
   throw new Error('Could not extract optimized lineClear and conservative cell proof');
 const helperSource=source.slice(helperStart,helperEnd);
