@@ -33,10 +33,11 @@ try{
        const prevSign=reversalsById[p.id]?.sign||0,sign=Math.abs(dx)>0.001?Math.sign(dx):0;
        if(sign&&prevSign&&sign!==prevSign)reversalsById[p.id].count++;
        if(!reversalsById[p.id])reversalsById[p.id]={sign,count:0};else if(sign)reversalsById[p.id].sign=sign;
-       frames.push({id:p.id,dt,delta,dx,dy,expected,snap:delta>3*expected+0.25});
-       offsets.push(Math.hypot(p.x-p.rx,p.y-p.ry));
+       const offset=Math.hypot(p.x-p.rx,p.y-p.ry);
+       frames.push({id:p.id,dt,delta,dx,dy,expected,offset,snap:delta>3*expected+0.25});
+       offsets.push(offset);
       }
-      if(snap.follow&&Number.isFinite(snap.follow.rx))cameraOffsets.push(Math.hypot(snap.follow.x-snap.follow.rx,snap.follow.y-snap.follow.ry));
+      if(snap.follow&&Number.isFinite(snap.follow.rx))cameraOffsets.push(Math.hypot(snap.camera.x-snap.follow.rx,snap.camera.y-snap.follow.ry));
      }
      previous=snap;
      if(now-started<durationMs)requestAnimationFrame(tick);else{clearInterval(timer);resolve()}
@@ -46,13 +47,13 @@ try{
    const mean=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:0;
    const deltas=frames.map(f=>f.delta),snaps=frames.filter(f=>f.snap);
    const founders=[...new Set(frames.map(f=>f.id))].map(id=>{
-    const fs=frames.filter(f=>f.id===id),os=offsets;return{id,frames:fs.length,maxDelta:Math.max(0,...fs.map(f=>f.delta)),meanDelta:mean(fs.map(f=>f.delta)),snaps:fs.filter(f=>f.snap).length,reversals:reversalsById[id]?.count||0};
+    const fs=frames.filter(f=>f.id===id);return{id,frames:fs.length,maxDelta:Math.max(0,...fs.map(f=>f.delta)),meanDelta:mean(fs.map(f=>f.delta)),maxAuthoritativeDisplayOffset:Math.max(0,...fs.map(f=>f.offset)),meanAuthoritativeDisplayOffset:mean(fs.map(f=>f.offset)),snaps:fs.filter(f=>f.snap).length,reversals:reversalsById[id]?.count||0};
    });
    return{speed,durationSeconds:durationMs/1000,founderCount:count,frames:frames.length,
     displayDeltaPx:{max:Math.max(0,...deltas),mean:mean(deltas)},snaps:snaps.length,
     directionReversals:Object.values(reversalsById).reduce((s,v)=>s+v.count,0),
     authoritativeDisplayOffsetPx:{max:Math.max(0,...offsets),mean:mean(offsets)},
-    cameraFollowTargetOffsetPx:{max:Math.max(0,...cameraOffsets),mean:mean(cameraOffsets)},
+    cameraToFollowDisplayOffsetPx:{max:Math.max(0,...cameraOffsets),mean:mean(cameraOffsets)},
     founders};
   },{speed,durationMs:10000});
   report.results.push(sample);
