@@ -8170,6 +8170,8 @@ window.__regression=()=>{const t={};
  t.pass=Object.entries(t).every(([k,v])=>v!==false&&v!=='NOT TESTED')?'PASS':'INCOMPLETE';
  return t};
 window.__npc=()=>({people,convo,convos,totalGameMins,hut,extraHuts,homeHutFor,weather,campfires,beds,stockpile,furnaces,chronicle,pathWear,trees,rocks,settlements});
+window.__renderSmoothnessSnapshot=()=>({camera:{x:camera.x,y:camera.y},follow:followPerson?{id:followPerson.id,x:followPerson.x,y:followPerson.y,rx:followPerson._rx,ry:followPerson._ry}:null,people:people.map(p=>({id:p.id,x:p.x,y:p.y,rx:p._rx,ry:p._ry}))});
+window.__renderSmoothnessPrepare=()=>{displaySettings.speed=0;for(const p of people){p._rx=p.x;p._ry=p.y;p._renderAuthX=p.x;p._renderAuthY=p.y;p._renderAuthAt=performance.now();p._renderFrameAt=performance.now();p._renderVx=0;p._renderVy=0}if(people[0]){selectedPerson=people[0];followPerson=people[0]}return people.length};
 window.__settlementAudit=()=>({haulTick,tradeTick});addEventListener('resize',resize);
 let fpsFrames=0,fpsAt=performance.now();window.__fps=0;
 function clockLoop(now){updateClock(now);

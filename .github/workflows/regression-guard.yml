@@ -8,6 +8,7 @@ on:
       - 'scripts/regression-guard.mjs'
       - 'scripts/movement-separation-test.mjs'
       - 'scripts/movement-pathfinding-test.mjs'
+      - 'scripts/render-smoothness-test.mjs'
       - 'scripts/conversation-survival-continuity-test.mjs'
       - 'scripts/generated-world-movement-test.mjs'
       - 'scripts/full-world-simulation-test.mjs'
@@ -79,6 +80,16 @@ jobs:
         run: node scripts/conversation-survival-continuity-test.mjs
       - name: Validate real NPC traversal in generated worlds
         run: node scripts/generated-world-movement-test.mjs
+      - name: Measure per-frame NPC render smoothness at 1x, 2x and 4x
+        if: always()
+        run: node scripts/render-smoothness-test.mjs
+      - name: Upload render smoothness diagnostic
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-smoothness-diagnostics
+          path: full-world-reports/render-smoothness.json
+          if-no-files-found: warn
       - name: Audit NPC task continuity across save and reload boundaries
         run: node scripts/task-continuity-test.mjs
       - name: Audit gathering, hauling and construction continuity
