@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0760</div>
+<div id="buildNumber">BUILD #0761</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0760 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0761 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -413,6 +413,7 @@ function riverAt(x,y){
  if(!isFinite(x)||!isFinite(y))return 0;
  return riverTiles().get(Math.floor(x/32)+','+Math.floor(y/32))||0}
 let riverBankCandidates=null,riverBankSeed=null,riverBankHash=null;
+let riverBankSeenStamp=new Uint32Array(0),riverBankSeenGeneration=0;
 window.__riverNavStats={calls:0,candidatesVisited:0,validCandidates:0,pathAttempts:0,lineClearHits:0,ms:0};
 window.__riverNavStatsReset=()=>{window.__riverNavStats={calls:0,candidatesVisited:0,validCandidates:0,pathAttempts:0,lineClearHits:0,ms:0}};
 function nearestRiver(x,y){
@@ -439,12 +440,17 @@ function nearestRiver(x,y){
   riverBankHash=spatialHash(points,128);
  }
  if(!riverBankHash)riverBankHash=spatialHash(riverBankCandidates,128);
- const nearest=[],seenCandidates=new Set(),maxRadius=Math.hypot(WORLD.w,WORLD.h)+CELL;
+ if(riverBankSeenStamp.length!==riverBankCandidates.length){
+  riverBankSeenStamp=new Uint32Array(riverBankCandidates.length);riverBankSeenGeneration=0}
+ riverBankSeenGeneration=(riverBankSeenGeneration+1)>>>0;
+ if(!riverBankSeenGeneration){riverBankSeenStamp.fill(0);riverBankSeenGeneration=1}
+ const seenGeneration=riverBankSeenGeneration;
+ const nearest=[],maxRadius=Math.hypot(WORLD.w,WORLD.h)+CELL;
  let radius=128;
  while(true){
   riverBankHash.eachNear(x,y,radius,(c,d)=>{
-   if(seenCandidates.has(c.order))return;
-   seenCandidates.add(c.order);stats.candidatesVisited++;
+   if(riverBankSeenStamp[c.order]===seenGeneration)return;
+   riverBankSeenStamp[c.order]=seenGeneration;stats.candidatesVisited++;
    if(blockedAt(c.x,c.y)||riverAt(c.x,c.y))return;
    if(d>30&&Math.floor(c.x/CELL)===Math.floor(x/CELL)&&
       Math.floor(c.y/CELL)===Math.floor(y/CELL))return;
@@ -8706,7 +8712,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=760
+const MY_BUILD=761
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
