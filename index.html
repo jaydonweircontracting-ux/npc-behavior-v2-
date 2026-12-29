@@ -2909,34 +2909,10 @@ function blockedAt(x,y){
  }
  return false}
 window.__biomeAt=biomeAt;window.__blockedAt=blockedAt;
-// A cell is skippable only when every blockedAt source is excluded:
-// blockedGrid=0 proves every overlapping biome tile is walkable; an empty
-// obstacle bucket excludes every conservatively indexed obstacle; the pond
-// AABB excludes its exact ellipse. Anything uncertain remains sampled.
-function lineCellUniformlyClear(cx,cy){
- if(cx<0||cy<0||cx>=GW||cy>=GH)return false;
- if(!blockedGrid)refreshObstacleGrid();
- const x0=cx*CELL,y0=cy*CELL,x1=x0+CELL,y1=y0+CELL;
- if(x1>WORLD.w||y1>WORLD.h)return false;
- const cell=cy*GW+cx;
- if(blockedGrid[cell])return false;
- const candidates=obstacleBuckets&&obstacleBuckets[cell];
- if(candidates&&candidates.length)return false;
- const px=pond.x,py=pond.y,rx=pond.rx*1.08,ry=pond.ry*1.08;
- if(x0<=px+rx&&x1>=px-rx&&y0<=py+ry&&y1>=py-ry)return false;
- return true;
-}
 function lineClear(x1,y1,x2,y2){
  const d=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(d));
- let lastCell=-1,lastCellClear=false;
- // Preserve the exact reference sample coordinates and order. Only omit
- // blockedAt calls for samples in cells proven uniformly clear above.
- for(let i=1;i<n;i++){
-  const x=x1+(x2-x1)*i/n,y=y1+(y2-y1)*i/n;
-  const cx=Math.floor(x/CELL),cy=Math.floor(y/CELL),cell=cy*GW+cx;
-  if(cell!==lastCell){lastCell=cell;lastCellClear=lineCellUniformlyClear(cx,cy)}
-  if(!lastCellClear&&blockedAt(x,y))return false;
- }
+ // Sample at <=1px intervals so smoothing cannot skip sub-cell wall corners.
+ for(let i=1;i<n;i++)if(blockedAt(x1+(x2-x1)*i/n,y1+(y2-y1)*i/n))return false;
  return true}
 const pathCache=new Map();
 function nearestFreeCell(cx,cy){
@@ -3935,7 +3911,11 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
     .find(c=>c&&!c.dead&&c.age>=6&&c.age<13&&c.food<=6);
    if(hungryKid&&(p.inventory.Bread||0)>0){
     const kidApproach={x:hungryKid.x+25,y:hungryKid.y};
-    if(!atApproach(p,kidApproach,30)){
+    // Separation steering keeps people ~38px apart, so arrival at a
+    // spot 25px east of a moving child can be unreachable forever
+    // (parent pinned 39-49px away, delivery never fired). Being
+    // within arm's reach of the child itself is delivery range.
+    if(!atApproach(p,kidApproach,30)&&!atApproach(p,hungryKid,55)){
      p.action='Going to feed '+hungryKid.name.split(' ')[0];
      walkTo(p,kidApproach,mins);continue}
     p.inventory.Bread--;if(!p.inventory.Bread)delete p.inventory.Bread;
@@ -3945,24 +3925,35 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
     .find(c=>c&&!c.dead&&c.age<13&&(c.food<=5||c.water<=5));
    if(needy){
     const cname=needy.name.split(' ')[0];
-    if(needy.water<=5&&needy.water<=needy.food&&p.known['pond']){
+    // A nearby river is cuppable whether or not the pond has been
+    // discovered yet, exactly as adult/child drinking already allows:
+    // a thirsty baby beside a river must not wait on pond knowledge.
+    const rvNear=nearestRiver(p.x,p.y);
+    if(needy.water<=5&&needy.water<=needy.food&&
+       (p.known['pond']||p.carryingWater||(rvNear&&rvNear.d<420))){
      if(p.carryingWater){
       p.action='Bringing water to '+cname;
       p.thought=cname+' is thirsty. I cupped water in my hands for them.';
       const childWaterSpot={x:needy.x+25,y:needy.y};
-      if(!atApproach(p,childWaterSpot,30))walkTo(p,childWaterSpot,mins);
+      if(!atApproach(p,childWaterSpot,30)&&!atApproach(p,needy,55))walkTo(p,childWaterSpot,mins);
       else{
        p.carryingWater=false;needy.water=10;needy.speech='';
        p.speech='Here, drink from my hands, '+cname+'.';
        p.memories.push('Brought cupped water to '+needy.name);
        needy.memories.push(p.name+' brought me water in their hands')}
      }else{
-      const n=nearestObj(p,'pond'),rv=nearestRiver(p.x,p.y);
-      const useRiver=!!rv&&(!n||rv.d<Math.hypot(n.tp.x-p.x,n.tp.y-p.y));
+      const n=p.known['pond']?nearestObj(p,'pond'):null,rv=rvNear;
+      const useRiver=!!rv&&(p.known['pond']
+        ?(!n||rv.d<Math.hypot(n.tp.x-p.x,n.tp.y-p.y)):rv.d<420);
       const waterSpot=useRiver?{x:rv.x,y:rv.y}:n&&n.tp;
       p.action='Cupping water for '+cname;
-      p.thought='I hear '+cname+' crying. I will cup water from the pond or river.';
-      if(waterSpot&&walkTo(p,waterSpot,mins)&&atApproach(p,waterSpot,30)){
+      p.thought='I hear '+cname+' crying. I will cup water from the '+(useRiver?'river':'pond')+'.';
+      if(waterSpot)walkTo(p,waterSpot,mins);
+      // Bank/shore edge counts, as in adult drinking: a blocked exact
+      // river-tile centre must not veto cupping from 24px away.
+      const atCupEdge=waterSpot&&Math.hypot(p.x-waterSpot.x,p.y-waterSpot.y)<=42&&
+       (useRiver||Math.hypot((p.x-pond.x)/pond.rx,(p.y-pond.y)/pond.ry)<1.35);
+      if(waterSpot&&(atApproach(p,waterSpot,30)||atCupEdge)){
        p.carryingWater=true;p.water=10;
        p.speech='I have water for you, '+cname+'. Hold on.'}}
      continue}
@@ -3971,7 +3962,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
       p.action='Bringing berries to '+cname;
       p.thought=cname+' is hungry. Bringing berries.';
       const childFoodSpot={x:needy.x+25,y:needy.y};
-      if(!atApproach(p,childFoodSpot,30))walkTo(p,childFoodSpot,mins);
+      if(!atApproach(p,childFoodSpot,30)&&!atApproach(p,needy,55))walkTo(p,childFoodSpot,mins);
       else{
        p.inventory.Berries--;if(!p.inventory.Berries)delete p.inventory.Berries;
        needy.food=Math.min(10,needy.food+5);needy.speech='';
