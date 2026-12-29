@@ -10,6 +10,7 @@ window.__perfProfileRecord=(name,start)=>{const end=performance.now(),duration=e
 const __profileWrap=(name,fn)=>function(...args){
  const start=performance.now();
  try{return fn.apply(this,args)}finally{window.__perfProfileRecord(name,start)}};
+findPath=__profileWrap('pathfinding',findPath);
 refreshObstacleGrid=__profileWrap('refreshObstacleGrid',refreshObstacleGrid);
 lineClear=__profileWrap('lineClear',lineClear);
 fineGridPath=__profileWrap('fineGridPath',fineGridPath);
@@ -29,7 +30,6 @@ source=source.replace(anchor,hook+'\n'+anchor);
 const instrument=(needle,replacement,all=false)=>{if(!source.includes(needle))throw new Error('profile callsite anchor missing: '+needle);source=all?source.replaceAll(needle,replacement):source.replace(needle,replacement)};
 instrument("if(typeof npcTick==='function')npcTick(step)","if(typeof npcTick==='function'){const __nt=performance.now();npcTick(step);window.__perfProfileRecord('npcTick',__nt)}");
 instrument("while(quanta>0){drainNeeds(q);simRemainder-=q;quanta--;","while(quanta>0){const __qt=performance.now();drainNeeds(q);window.__perfProfileRecord('quantum',__qt);simRemainder-=q;quanta--;");
-instrument("p.path=findPath(p.x,p.y,tp.x,tp.y,p);","{const __pt=performance.now();p.path=findPath(p.x,p.y,tp.x,tp.y,p);window.__perfProfileRecord('pathfinding',__pt)}",true);
 instrument("draw();if(hexView)drawHexView();requestAnimationFrame(clockLoop)}","const __dt=performance.now();draw();window.__perfProfileRecord('draw',__dt);if(hexView)drawHexView();requestAnimationFrame(clockLoop)}");
 instrument("if(!window.__skippingNow&&!skipping)saveGame()","if(!window.__skippingNow&&!skipping){const __st=performance.now();saveGame();window.__perfProfileRecord('autosave',__st)}");
 const server=createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(source)});
