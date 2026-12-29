@@ -11,7 +11,7 @@ const functions = source.slice(start, end);
 const names = ['people','chronicle','SAVE_SCHEMA','seed','rngStates','gameMinutes','gameDay',
  'totalGameMins','deathSeq','simRemainder','settlementAcc','convoCooldownUntil','conversationLog',
  'serializeActiveConversations','serializeActiveGroup','weather','campfires','beds','stockpile',
- 'hut','extraHuts','merchantShop','governmentTreasury','settlements','crops','animals','furnaces',
+ 'hut','extraHuts','merchantShop','priceCache','governmentTreasury','settlements','crops','animals','furnaces',
  'minedOre','pathWearRev','pathWear','board','trees','rocks','mines','eventQueue','eventSeq',
  'executedEvents','bushes','skipping','window','localStorage','pendingPathJobs','flushPendingPathJobs','SAVE_KEY'];
 const state = {
@@ -27,7 +27,7 @@ const state = {
  chronicle:[],SAVE_SCHEMA:1,seed:42,rngStates:{},gameMinutes:480,gameDay:1,
  totalGameMins:0,deathSeq:0,simRemainder:0,settlementAcc:0,convoCooldownUntil:0,
  conversationLog:[],serializeActiveConversations:()=>[],serializeActiveGroup:()=>[],
- weather:{},campfires:[],beds:[],stockpile:{},hut:null,extraHuts:[],merchantShop:null,
+ weather:{},campfires:[],beds:[],stockpile:{},hut:null,extraHuts:[],merchantShop:null,priceCache:{},
  governmentTreasury:0,settlements:[],crops:[],animals:[],furnaces:[],minedOre:[],
  pathWearRev:0,pathWear:{},board:{},trees:[],rocks:[],mines:[],eventQueue:[],
  eventSeq:0,executedEvents:[],bushes:[],skipping:false,window:{},
