@@ -25,6 +25,11 @@ findPath=__profileWrap('findPath',findPath);
 processPendingPathJobs=__profileWrap('pathJobSlice',processPendingPathJobs);
 nearestObj=__profileWrap('nearestObj',nearestObj);
 socialTick=__profileWrap('socialTick',socialTick);
+socialTickOne=__profileWrap('socialTickOne',socialTickOne);
+buildPlan=__profileWrap('buildPlan',buildPlan);
+walkTo=__profileWrap('walkTo',walkTo);
+ensureSocial=__profileWrap('ensureSocial',ensureSocial);
+nextConversationTurn=__profileWrap('nextConversationTurn',nextConversationTurn);
 window.__perfProfileSnapshot=()=>{const totals=window.__perfProfileTotals;window.__perfProfileTotals={};return{events:window.__perfProfileEvents.splice(0),totals,gameMins:totalGameMins,people:people.length,alive:people.filter(p=>!p.dead).length,save:window.__saveStatus||null,pendingPaths:pendingPathJobs.length}};
 `;
 source=source.replace(anchor,hook+'\n'+anchor);
@@ -36,7 +41,7 @@ instrument("if(!window.__skippingNow&&!skipping)saveGame()","if(!window.__skippi
 const server=createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(source)});
 await new Promise(r=>server.listen(4175,'127.0.0.1',r));
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
-const report={test:'realtime-frame-profile-baseline',build:726,requestedSecondsPerSpeed:60,skipProfileRequested:'one-day skip',speeds:[],passed:true};
+const report={test:'realtime-frame-profile-baseline',build:728,requestedSecondsPerSpeed:60,skipProfileRequested:'one-day skip',speeds:[],passed:true};
 const quantile=(a,q)=>{if(!a.length)return 0;const b=[...a].sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor((b.length-1)*q))]};
 try{
  for(const speed of [1,2,4]){
@@ -89,7 +94,7 @@ try{
  const skipWallMs=Date.now()-skipStart;
  const skipProfile=await skipPage.evaluate(()=>window.__perfProfileSnapshot());
  const skipCosts={};
- for(const name of ['nearestObj','socialTick','pathfinding','fineGridPath','pathJobSlice','quantum','npcTick']){
+ for(const name of ['nearestObj','socialTick','socialTickOne','buildPlan','walkTo','ensureSocial','nextConversationTurn','pathfinding','fineGridPath','pathJobSlice','quantum','npcTick']){
   const v=skipProfile.totals?.[name]||{calls:0,totalMs:0,maxMs:0};
   skipCosts[name]={calls:v.calls,totalMs:+v.totalMs.toFixed(2),maxMs:+v.maxMs.toFixed(2),shareOfSkipWallPct:+(v.totalMs/Math.max(1,skipWallMs)*100).toFixed(2)};
  }
