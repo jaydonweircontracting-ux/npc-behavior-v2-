@@ -19,7 +19,7 @@ saveGame=__profileWrap('autosave',saveGame);
 draw=__profileWrap('draw',draw);
 window.__perfProfileSnapshot=()=>({events:window.__perfProfileEvents.splice(0),gameMins:totalGameMins,people:people.length,alive:people.filter(p=>!p.dead).length,save:window.__saveStatus||null});
 `;
-source=source.replace(anchor,hook+'\\n'+anchor);
+source=source.replace(anchor,hook+'\n'+anchor);
 const server=createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(source)});
 await new Promise(r=>server.listen(4175,'127.0.0.1',r));
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
