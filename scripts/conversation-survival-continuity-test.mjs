@@ -65,8 +65,8 @@ try{
 
   // A market approach must route to a clear point around the shop, not a
   // hard-coded coordinate that can sit inside an obstacle.
-  const buyer=alive[2],owner=alive[3];
-  buyer.x=1450;buyer.y=1450;buyer.food=2;buyer.water=8;buyer.inventory=buyer.inventory||{};
+  const buyer=alive[4],owner=alive[3];
+  buyer.food=2;buyer.water=8;buyer.inventory=buyer.inventory||{};
   buyer.inventory.Silver=20;buyer.known=buyer.known||{};buyer.known['berry bush']=true;
   buyer.goapFood=null;owner.dead=false;owner.age=Math.max(20,owner.age);owner.inventory={};
   for(const person of w.people){person.inventory=person.inventory||{};delete person.inventory.Berries;delete person.inventory.Bread;delete person.inventory.Meat}
@@ -75,8 +75,9 @@ try{
   for(const[dx,dy]of[[250,180],[-250,180],[250,-180],[-250,-180],[320,0],[0,320]]){
    const shop={x:buyer.x+dx,y:buyer.y+dy,ownerId:owner.id,name:'Town Market',
     stock:{Berries:20,Bread:0},sales:0,profit:0};
+   if(shop.x<100||shop.y<100||shop.x>survival.world.w-100||shop.y>survival.world.h-100)continue;
    survival.setMerchantShop(shop);
-   const rock={x:shop.x+65,y:shop.y+35,s:1,depleted:false};
+   const rock={x:shop.x+65,y:shop.y+35,s:8,depleted:false};
    w.rocks.push(rock);survival.refreshObstacleGrid();
    const candidate=survival.foodShopApproach(buyer),path=candidate&&survival.pathTo(buyer,candidate);
    if(survival.isBlocked(rock.x,rock.y)&&candidate&&!survival.isBlocked(candidate.x,candidate.y)&&path&&path.length){
@@ -93,34 +94,41 @@ try{
      (marketPlan.shopTargetX===market.x+65&&marketPlan.shopTargetY===market.y+35))
    throw new Error('food plan did not retain the clear market approach');
 
-  // A failed shop route is cooled down; the NPC must not choose the same
-  // inaccessible market/seller again on the immediate replan.
-  buyer.goapFood={phase:'replan',failures:1,replans:1,retryAt:w.totalGameMins-1,
-   avoidShopUntil:w.totalGameMins+1440,avoidSellerId:owner.id,avoidSellerUntil:w.totalGameMins+1440};
+  // A stalled market trip must set a cooldown; the next replan cannot
+  // immediately choose the same inaccessible shop or seller.
+  buyer.goapFood={phase:'travel',source:'buy',shop:true,sellerId:owner.id,item:'Berries',
+   shopTargetX:blockedMarketPoint.x,shopTargetY:blockedMarketPoint.y,
+   lastProgressAt:w.totalGameMins-61,lastDistance:0,started:w.totalGameMins-61,failures:0,replans:0};
+  survival.goapFoodTick(buyer,5);
+  if(buyer.goapFood?.lastFailure!=='travel stalled'||
+     buyer.goapFood?.avoidShopUntil<w.totalGameMins+1000||
+     buyer.goapFood?.avoidSellerId!==owner.id)
+   throw new Error('stalled market trip did not establish shop/seller cooldown: '+JSON.stringify(buyer.goapFood));
+  buyer.goapFood.retryAt=w.totalGameMins-1;
   survival.goapFoodTick(buyer,5);
   if(buyer.goapFood?.shop||buyer.goapFood?.avoidShopUntil<w.totalGameMins)
    throw new Error('failed market route was retried or its cooldown was discarded');
 
   // Infants inherit their carrier's shelter, remain carried outside shelter,
   // and sleep safely so energy and warmth recover.
-  const parent=alive[4],baby=survival.makePerson(parent.x+16,parent.y+12,true);
-  baby.age=0.2;baby.food=8;baby.water=8;baby.parentIds=[parent.id];baby.carriedBy=parent.id;
+  const parent=alive[5],baby=survival.makePerson(parent.x+16,parent.y+12,true);
+  baby.age=0.2;baby.food=4;baby.water=4;baby.parentIds=[parent.id];baby.carriedBy=parent.id;
   survival.ensureMind(baby);baby.brain.body.energy=0;baby.brain.body.warmth=2;
   parent.childIds=parent.childIds||[];parent.childIds.push(baby.id);
-  parent.inside=true;parent.insideHut={x:parent.x,y:parent.y,stage:2};
+  parent.food=8;parent.water=8;parent.inside=true;parent.insideHut={x:parent.x,y:parent.y,stage:2};
   parent.sleeping=true;parent.action='Sleeping';
   w.people.push(baby);
   survival.familyTick(5);survival.bodyTick(baby,5);
   if(baby.carriedBy||!baby.inside||baby.insideHut!==parent.insideHut||
-     !baby.sleeping||baby.brain.body.energy<=0||baby.brain.body.warmth<=2)
+     !baby.sleeping||baby.food<=5||baby.water<=5||baby.brain.body.energy<=0||baby.brain.body.warmth<=2)
    throw new Error('infant shelter/sleep recovery failed: '+JSON.stringify({
     carriedBy:baby.carriedBy,inside:baby.inside,sleeping:baby.sleeping,
-    energy:baby.brain.body.energy,warmth:baby.brain.body.warmth}));
+    food:baby.food,water:baby.water,energy:baby.brain.body.energy,warmth:baby.brain.body.warmth}));
   return{threeDisjointRestored:true,duplicateSelfInitiatorSpeakerRejected:true,
    hunger,thirst,adultRiverPriority:true,childRiverTarget:childTarget.target,
    marketApproach:{x:approach.x,y:approach.y,blockedDefault:true,pathLength:marketPath.length},
    marketCooldown:true,infantCare:{inside:baby.inside,sleeping:baby.sleeping,
-    energy:baby.brain.body.energy,warmth:baby.brain.body.warmth}};
+    food:baby.food,water:baby.water,energy:baby.brain.body.energy,warmth:baby.brain.body.warmth}};
  });
  console.log('CONVERSATION/SURVIVAL CONTINUITY PASS: '+JSON.stringify(result));
 }finally{
