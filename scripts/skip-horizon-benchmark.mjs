@@ -14,7 +14,7 @@ const build=Number(buildMatch[1]);
 const viewport={width:390,height:844,deviceScaleFactor:1,isMobile:true,hasTouch:true};
 const reportPath='full-world-reports/skip-horizon-'+minutes+'.json';
 mkdirSync('full-world-reports',{recursive:true});
-const report={test:'skip-horizon-benchmark',build,seed:42,label,horizonMinutes:minutes,
+const report={test:'skip-horizon-benchmark',build,seed:42,label,horizonMinutes:minutes,pollIntervalMs:25,
  viewport,stage:'starting',complete:false,passed:false,checkpoints:[],browserErrors:[]};
 const write=()=>writeFileSync(reportPath,JSON.stringify(report,null,2));
 const server=createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(source)});
@@ -80,7 +80,7 @@ try{
    console.log('[SKIP_HORIZON_PROGRESS] '+label+' '+report.progressPct.toFixed(2)+'% day='+current.day+
     ' wallMs='+report.wallMs+' hash='+current.stateHash+' alive='+current.alive);
   }
-  await page.waitForTimeout(10000);
+  await page.waitForTimeout(25);
  }
  report.after=current;report.wallMs=Date.now()-report.startedWallClockMs;
  report.stage='complete';report.complete=true;report.completedAt=new Date().toISOString();
