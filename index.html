@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0770</div>
+<div id="buildNumber">BUILD #0771</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0770 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0771 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3248,7 +3248,7 @@ function lineClear(x1,y1,x2,y2){
  // bucket candidates in bucket order.
  let lastCx=null,lastCy=null,lastClear=false,hoisted=false;
  let buckets=null,objects=null,terrain=null,cands=null,cellTerrain=false;
- let pondX=0,pondY=0,pondRx=1,pondRy=1,pondBoxX=0,pondBoxY=0;
+ let pondX=0,pondY=0,pondRx=1,pondRy=1,pondBoxX=0,pondBoxY=0,pondCellNear=true;
  for(let i=1;i<n;){
   const x=x1+dx*i/n,y=y1+dy*i/n;
   const cx=Math.floor(x/CELL),cy=Math.floor(y/CELL);
@@ -3256,7 +3256,30 @@ function lineClear(x1,y1,x2,y2){
    lastClear=lineCellUniformlyClear(cx,cy);
    if(!lastClear&&hoisted){const cell=cy*GW+cx;
     cellTerrain=!!(terrain&&terrain[cell]);
-    cands=buckets?buckets[cell]:null}}
+    const raw=buckets?buckets[cell]:null;
+    // Conservative cell-segment broadphase: discard only candidates whose
+    // complete blocking envelope cannot touch any point of the line inside
+    // this cell. Exact legacy sample tests below remain authoritative.
+    cands=null;
+    if(raw&&raw.length){
+     let t0=0,t1=1;
+     const clip=(p,q)=>{if(p===0)return q>=0;const r=q/p;if(p<0){if(r>t1)return false;if(r>t0)t0=r}else{if(r<t0)return false;if(r<t1)t1=r}return true};
+     const xlo=cx*CELL,xhi=(cx+1)*CELL,ylo=cy*CELL,yhi=(cy+1)*CELL;
+     const touches=clip(-dx,x1-xlo)&&clip(dx,xhi-x1)&&clip(-dy,y1-ylo)&&clip(dy,yhi-y1)&&t0<=t1;
+     if(touches){
+      const ax=x1+dx*t0,ay=y1+dy*t0,bx=x1+dx*t1,by=y1+dy*t1,sdx=bx-ax,sdy=by-ay,den=sdx*sdx+sdy*sdy;
+      const near=(px,py,r)=>{const u=den?Math.max(0,Math.min(1,((px-ax)*sdx+(py-ay)*sdy)/den)):0;const ex=px-(ax+u*sdx),ey=py-(ay+u*sdy);return ex*ex+ey*ey<=(r+0.001)*(r+0.001)};
+      const kept=[];
+      for(let ci=0;ci<raw.length;ci++){const entry=objects[raw[ci]],o=entry.o;
+       if(entry.kind===0?near(o.x,o.y-10,58):entry.kind===3&&o.depleted?false:near(o.x,o.y,entry.kind===2?16*o.s+6:entry.kind===3?o.s+6:34))kept.push(raw[ci]);
+      }
+      cands=kept.length?kept:null;
+      // The pond is tested separately below; its enclosing circle is a safe
+      // broadphase for the exact ellipse predicate.
+      pondCellNear=near(pondX,pondY,Math.max(pondRx,pondRy)*1.08);
+     }else pondCellNear=false;
+    }else pondCellNear=false;
+   }}
   if(!lastClear){
    if(!(x>=0&&y>=0&&x<WORLD.w&&y<WORLD.h))return false;
    if(!hoisted){hoisted=true;
@@ -8803,7 +8826,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=770
+const MY_BUILD=771
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
