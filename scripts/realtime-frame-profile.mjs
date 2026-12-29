@@ -11,6 +11,8 @@ const __profileWrap=(name,fn)=>function(...args){
  const start=performance.now();
  try{return fn.apply(this,args)}finally{window.__perfProfileRecord(name,start)}};
 findPath=__profileWrap('pathfinding',findPath);
+draw=__profileWrap('draw',draw);
+goapFoodTick=__profileWrap('goapFoodTick',goapFoodTick);
 refreshObstacleGrid=__profileWrap('refreshObstacleGrid',refreshObstacleGrid);
 lineClear=__profileWrap('lineClear',lineClear);
 fineGridPath=__profileWrap('fineGridPath',fineGridPath);
@@ -23,7 +25,7 @@ drawActionEmote=__profileWrap('drawActionEmote',drawActionEmote);
 renderThoughts=__profileWrap('renderThoughts',renderThoughts);
 findPath=__profileWrap('findPath',findPath);
 processPendingPathJobs=__profileWrap('pathJobSlice',processPendingPathJobs);
-nearestObj=__profileWrap('nearestObj',nearestObj);
+const __nearestObjOriginal=nearestObj;nearestObj=function(p,k){const start=performance.now();try{return __nearestObjOriginal.apply(this,arguments)}finally{window.__perfProfileRecord(k==='berry bush'?'nearestObjBerry':'nearestObjOther',start)}};
 socialTick=__profileWrap('socialTick',socialTick);
 socialTickOne=__profileWrap('socialTickOne',socialTickOne);
 buildPlan=__profileWrap('buildPlan',buildPlan);
@@ -36,12 +38,12 @@ source=source.replace(anchor,hook+'\n'+anchor);
 const instrument=(needle,replacement,all=false)=>{if(!source.includes(needle))throw new Error('profile callsite anchor missing: '+needle);source=all?source.replaceAll(needle,replacement):source.replace(needle,replacement)};
 instrument("if(typeof npcTick==='function')npcTick(step)","if(typeof npcTick==='function'){const __nt=performance.now();npcTick(step);window.__perfProfileRecord('npcTick',__nt)}");
 instrument("while(quanta>0){drainNeeds(q);simRemainder-=q;quanta--;","while(quanta>0){const __qt=performance.now();drainNeeds(q);window.__perfProfileRecord('quantum',__qt);simRemainder-=q;quanta--;");
-instrument("draw();if(hexView)drawHexView();requestAnimationFrame(clockLoop)}","const __dt=performance.now();draw();window.__perfProfileRecord('draw',__dt);if(hexView)drawHexView();requestAnimationFrame(clockLoop)}");
+instrument("draw();if(hexView)drawHexView();requestAnimationFrame(clockLoop)}","draw();if(hexView)drawHexView();requestAnimationFrame(clockLoop)}");
 instrument("if(!window.__skippingNow&&!skipping)saveGame()","if(!window.__skippingNow&&!skipping){const __st=performance.now();saveGame();window.__perfProfileRecord('autosave',__st)}");
 const server=createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(source)});
 await new Promise(r=>server.listen(4175,'127.0.0.1',r));
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
-const report={test:'realtime-frame-profile-baseline',build:728,requestedSecondsPerSpeed:60,skipProfileRequested:'one-day skip',speeds:[],passed:true};
+const report={test:'realtime-frame-profile-baseline',build:731,requestedSecondsPerSpeed:60,skipProfileRequested:'one-day skip',speeds:[],passed:true};
 const quantile=(a,q)=>{if(!a.length)return 0;const b=[...a].sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor((b.length-1)*q))]};
 try{
  for(const speed of [1,2,4]){
@@ -94,7 +96,7 @@ try{
  const skipWallMs=Date.now()-skipStart;
  const skipProfile=await skipPage.evaluate(()=>window.__perfProfileSnapshot());
  const skipCosts={};
- for(const name of ['nearestObj','socialTick','socialTickOne','buildPlan','walkTo','ensureSocial','nextConversationTurn','pathfinding','fineGridPath','pathJobSlice','quantum','npcTick']){
+ for(const name of ['draw','goapFoodTick','nearestObj','nearestObjBerry','nearestObjOther','socialTick','socialTickOne','buildPlan','walkTo','ensureSocial','nextConversationTurn','pathfinding','fineGridPath','pathJobSlice','quantum','npcTick']){
   const v=skipProfile.totals?.[name]||{calls:0,totalMs:0,maxMs:0};
   skipCosts[name]={calls:v.calls,totalMs:+v.totalMs.toFixed(2),maxMs:+v.maxMs.toFixed(2),shareOfSkipWallPct:+(v.totalMs/Math.max(1,skipWallMs)*100).toFixed(2)};
  }
