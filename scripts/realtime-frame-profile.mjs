@@ -82,6 +82,7 @@ try{
  await skipPage.locator('#menuContinue').click();
  await skipPage.waitForTimeout(3000);
  const skipStart=Date.now();
+ await skipPage.locator('#timeSkips').evaluate(el=>{el.open=true});
  await skipPage.locator('#timeSkips button[data-mins="1440"]').click();
  await skipPage.waitForFunction(()=>window.__skippingNow===false,{timeout:120000});
  const skipWallMs=Date.now()-skipStart;
