@@ -5,14 +5,11 @@ import {chromium} from 'playwright';
 let source=readFileSync('index.html','utf8');
 const anchor="window.__npc=()=>({people,convo,convos,totalGameMins,hut,extraHuts,homeHutFor,weather,campfires,beds,stockpile,furnaces,chronicle,pathWear,trees";
 const hook=`
-window.__perfProfileEvents=[];
-window.__perfProfileRecord=(name,start)=>{const end=performance.now();if(window.__perfProfileEvents.length<30000)window.__perfProfileEvents.push({name,start,end,duration:end-start,gameMins:totalGameMins,people:people.length})};
+window.__perfProfileEvents=[];window.__perfProfileTotals={};
+window.__perfProfileRecord=(name,start)=>{const end=performance.now(),duration=end-start,t=window.__perfProfileTotals[name]||(window.__perfProfileTotals[name]={calls:0,totalMs:0,maxMs:0,over16:0});t.calls++;t.totalMs+=duration;t.maxMs=Math.max(t.maxMs,duration);if(duration>16.7)t.over16++;if(window.__perfProfileEvents.length<10000&&(duration>2||['quantum','npcTick','pathfinding','autosave','draw','longtask'].includes(name)))window.__perfProfileEvents.push({name,start,end,duration,gameMins:totalGameMins,people:people.length})};
 const __profileWrap=(name,fn)=>function(...args){
  const start=performance.now();
- try{return fn.apply(this,args)}finally{
-  const end=performance.now();
-  if(window.__perfProfileEvents.length<30000)window.__perfProfileEvents.push({name,start,end,duration:end-start,gameMins:totalGameMins,people:people.length});
- }};
+ try{return fn.apply(this,args)}finally{window.__perfProfileRecord(name,start)}};
 refreshObstacleGrid=__profileWrap('refreshObstacleGrid',refreshObstacleGrid);
 lineClear=__profileWrap('lineClear',lineClear);
 fineGridPath=__profileWrap('fineGridPath',fineGridPath);
@@ -23,7 +20,7 @@ drawPond=__profileWrap('drawPond',drawPond);
 drawRivers=__profileWrap('drawRivers',drawRivers);
 drawActionEmote=__profileWrap('drawActionEmote',drawActionEmote);
 renderThoughts=__profileWrap('renderThoughts',renderThoughts);
-window.__perfProfileSnapshot=()=>({events:window.__perfProfileEvents.splice(0),gameMins:totalGameMins,people:people.length,alive:people.filter(p=>!p.dead).length,save:window.__saveStatus||null});
+window.__perfProfileSnapshot=()=>{const totals=window.__perfProfileTotals;window.__perfProfileTotals={};return{events:window.__perfProfileEvents.splice(0),totals,gameMins:totalGameMins,people:people.length,alive:people.filter(p=>!p.dead).length,save:window.__saveStatus||null}};
 `;
 source=source.replace(anchor,hook+'\n'+anchor);
 const instrument=(needle,replacement,all=false)=>{if(!source.includes(needle))throw new Error('profile callsite anchor missing: '+needle);source=all?source.replaceAll(needle,replacement):source.replace(needle,replacement)};
@@ -57,7 +54,7 @@ try{
    });
    observer?.disconnect();
    const prof=window.__perfProfileSnapshot();events.push(...prof.events);
-   return{frames,events,world:{gameMins:prof.gameMins,people:prof.people,alive:prof.alive,save:prof.save}};
+   return{frames,events,totals:prof.totals,world:{gameMins:prof.gameMins,people:prof.people,alive:prof.alive,save:prof.save}};
   });
   const d=data.frames.map(x=>x.dt),thresholds=[16.7,33,50,100];
   const spikeFrames=data.frames.filter(f=>f.dt>16.7);
@@ -71,8 +68,7 @@ try{
    top.push({frameMs:+f.dt.toFixed(2),events:hit.map(e=>({name:e.name,ms:+e.duration.toFixed(2)}))});top.sort((a,b)=>b.frameMs-a.frameMs);if(top.length>20)top.length=20;
   }
   const byName={};
-  for(const e of data.events.filter(e=>e.name!=='longtask')){const x=byName[e.name]||(byName[e.name]={calls:0,totalMs:0,maxMs:0,over16:0});x.calls++;x.totalMs+=e.duration;x.maxMs=Math.max(x.maxMs,e.duration);if(e.duration>16.7)x.over16++}
-  for(const k of Object.keys(byName)){byName[k].totalMs=+byName[k].totalMs.toFixed(2);byName[k].maxMs=+byName[k].maxMs.toFixed(2)}
+  for(const [name,value] of Object.entries(data.totals||{})){byName[name]={calls:value.calls,totalMs:+value.totalMs.toFixed(2),maxMs:+value.maxMs.toFixed(2),over16:value.over16}}
   report.speeds.push({speed,durationSeconds:60,frames:d.length,frameMs:{mean:+(d.reduce((a,b)=>a+b,0)/Math.max(1,d.length)).toFixed(2),p50:+quantile(d,.50).toFixed(2),p95:+quantile(d,.95).toFixed(2),p99:+quantile(d,.99).toFixed(2),max:+Math.max(0,...d).toFixed(2)},counts:Object.fromEntries(thresholds.map(t=>['gt'+String(t).replace('.','_')+'ms',d.filter(x=>x>t).length])),correlatedSpikeFrames:correlations,eventCosts:byName,world:data.world,spikeExamples:top,browserErrors:errors});
   await page.close();
  }
