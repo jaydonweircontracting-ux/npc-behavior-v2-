@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0747</div>
+<div id="buildNumber">BUILD #0748</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0747 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0748 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -6200,7 +6200,8 @@ window.__survivalAudit=()=>({goapFoodTick,waterTarget:survivalWaterTarget,
  foodShopApproach,setMerchantShop:shop=>{merchantShop=shop;obstacleCheckedAt=-1;refreshObstacleGrid()},
  pathTo:(p,t)=>findPath(p.x,p.y,t.x,t.y),isBlocked:(x,y)=>blockedAt(x,y),
  refreshObstacleGrid:()=>{obstacleCheckedAt=-1;refreshObstacleGrid()},bushes:()=>bushes,
- familyTick,bodyTick,ensureMind,makePerson:mkPerson,world:WORLD});
+ familyTick,bodyTick,ensureMind,makePerson:mkPerson,world:WORLD,biomeAt,CELL,
+ prepareMarketTest:()=>{trees.length=0;rocks.length=0;furnaces.length=0;extraHuts.length=0;hut=null;beds.length=0;campfires.length=0;obstacleCheckedAt=-1;refreshObstacleGrid()}});
 window.__goapFood=p=>p&&p.goapFood?{...p.goapFood}:null;
 // IAUS response curve: flat until critical, then spikes
 function needCurve(v){const x=Math.max(0,Math.min(1,(6-v)/6));
@@ -8635,7 +8636,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=747
+const MY_BUILD=748
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');

@@ -71,21 +71,31 @@ try{
   buyer.goapFood=null;owner.dead=false;owner.age=Math.max(20,owner.age);owner.inventory={};
   for(const person of w.people){person.inventory=person.inventory||{};delete person.inventory.Berries;delete person.inventory.Bread;delete person.inventory.Meat}
   for(const bush of survival.bushes()){bush.berries=0;bush.depleted=true}
-  let market=null,approach=null,marketPath=null,blockedMarketPoint=null;
-  for(const[dx,dy]of[[250,180],[-250,180],[250,-180],[-250,-180],[320,0],[0,320]]){
-   const shop={x:buyer.x+dx,y:buyer.y+dy,ownerId:owner.id,name:'Town Market',
-    stock:{Berries:20,Bread:0},sales:0,profit:0};
-   if(shop.x<100||shop.y<100||shop.x>survival.world.w-100||shop.y>survival.world.h-100)continue;
-   survival.setMerchantShop(shop);
-   const rock={x:shop.x+65,y:shop.y+35,s:8,depleted:false};
-   w.rocks.push(rock);survival.refreshObstacleGrid();
-   const candidate=survival.foodShopApproach(buyer),path=candidate&&survival.pathTo(buyer,candidate);
-   if(survival.isBlocked(rock.x,rock.y)&&candidate&&!survival.isBlocked(candidate.x,candidate.y)&&path&&path.length){
-    market=shop;approach=candidate;marketPath=path;blockedMarketPoint=rock;break;
+  survival.prepareMarketTest();
+  let market=null,approach=null,marketPath=null,blockedMarketPoint=null,marketAttempts=[];
+  const land=b=>b!=='water'&&b!=='mountain';
+  for(let x=256;x<survival.world.w-500&&!market;x+=128){
+   for(let y=256;y<survival.world.h-500&&!market;y+=128){
+    if(!land(survival.biomeAt(x,y)))continue;
+    const shop={x:x+240,y:y+160,ownerId:owner.id,name:'Town Market',
+     stock:{Berries:20,Bread:0},sales:0,profit:0};
+    if(!land(survival.biomeAt(shop.x,shop.y)))continue;
+    buyer.x=x;buyer.y=y;buyer.inside=false;buyer.insideHut=null;buyer.carriedBy=null;
+    survival.setMerchantShop(shop);
+    const rock={x:shop.x+65,y:shop.y+35,s:8,depleted:false};
+    if(!land(survival.biomeAt(rock.x,rock.y)))continue;
+    w.rocks.push(rock);survival.refreshObstacleGrid();
+    const candidate=survival.foodShopApproach(buyer),path=candidate&&survival.pathTo(buyer,candidate);
+    const attempt={x,y,shopX:shop.x,shopY:shop.y,blocked:survival.isBlocked(rock.x,rock.y),
+     approach:candidate,pathLength:path?.length||0,approachBlocked:candidate?survival.isBlocked(candidate.x,candidate.y):null};
+    marketAttempts.push(attempt);
+    if(attempt.blocked&&candidate&&!attempt.approachBlocked&&path&&path.length){
+     market=shop;approach=candidate;marketPath=path;blockedMarketPoint=rock;break;
+    }
+    w.rocks.pop();survival.refreshObstacleGrid();
    }
-   w.rocks.pop();survival.refreshObstacleGrid();
   }
-  if(!market)throw new Error('market did not select a clear reachable approach around blocked default target');
+  if(!market)throw new Error('market did not select a clear reachable approach around blocked default target: '+JSON.stringify(marketAttempts.slice(0,12)));
   survival.goapFoodTick(buyer,5);
   const marketPlan=buyer.goapFood;
   if(!marketPlan?.shop||!Number.isFinite(marketPlan.shopTargetX)||
