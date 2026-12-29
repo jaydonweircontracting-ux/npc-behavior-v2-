@@ -30,7 +30,7 @@ const state = {
  weather:{},campfires:[],beds:[],stockpile:{},hut:null,extraHuts:[],merchantShop:null,priceCache:{},
  governmentTreasury:0,settlements:[],crops:[],animals:[],furnaces:[],minedOre:[],
  pathWearRev:0,pathWear:{},board:{},trees:[],rocks:[],mines:[],eventQueue:[],
- eventSeq:0,executedEvents:[],bushes:[],skipping:false,window:{},
+ eventSeq:0,executedEvents:[],bushes:[],skipping:false,window:{__saveDeferStats:{deferred:0,flushed:0}},
  localStorage:{value:null,getItem(){return this.value},setItem(_key,value){this.value=value}},
  pendingPathJobs:[],flushPendingPathJobs(){},SAVE_KEY:'sentinel-save',saveDeferDepth:0,savePending:false
 };
