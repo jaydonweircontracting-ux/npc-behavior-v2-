@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0715</div>
+<div id="buildNumber">BUILD #0716</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0715 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0716 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -5252,11 +5252,19 @@ function socialTickOne(mins,busyActors){
   if(urgent&&!convo.interrupting){
    convo.interrupting=true;
    const other=urgent===a?b:a;
-   const farewell=urgent.food<=2?'Sorry, I have to go — I need to find food.':'Sorry, I have to go — I need water.';
+   // Name the need that is actually urgent (most urgent first when
+   // both): food 4 / water 9 used to say "I need water".
+   const hungry=urgent.food<=5,thirsty=urgent.water<=5;
+   const need=hungry&&thirsty?(urgent.food<=urgent.water?'food and water':'water and food'):
+    hungry?'to find food':'water';
+   const farewell='Sorry, I have to go — I need '+need+'.';
    convo.plan.lines=convo.plan.lines.slice(0,convo.idx);
    convo.plan.lines.push({who:urgent,text:farewell},{who:other,text:'Of course. Go, stay safe.'});
    convo.record.push({speaker:urgent.name,text:farewell},{speaker:other.name,text:'Of course. Go, stay safe.'});
    endConvo(true);
+   // endConvo clears speech: show the farewell bubble the transcript
+   // already claims was said (visible ~6.5s like any speech).
+   urgent.speech=farewell;urgent.speechUntil=Date.now()+6000;
    return;
   }
   const d=Math.hypot(b.x-a.x,b.y-a.y);
@@ -8181,7 +8189,7 @@ function clockLoop(now){updateClock(now);
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=715
+const MY_BUILD=716
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
