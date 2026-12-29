@@ -87,18 +87,19 @@ const requiredMarkers = [
   "const budgeted=!!window.__realtimeFrame&&mode==='realtime';",
   'const deadline=budgeted?performance.now()+8:Infinity;',
   'if(budgeted&&performance.now()>=deadline)break',
+  'if((expanded%32)===0)yield null;','processPendingPathJobs(6)','owner.pathPending=true','if(pendingPathJobs.length)flushPendingPathJobs();',
   'requestIdleCallback(save,{timeout:4000})',
-  'return smooth;\n}\nconst exactPathCache=new Map();',
+  'return smooth;\n}\nfunction fineGridPath(sx,sy,tx,ty,cacheKey){',
   'for(const a of animals){',
   // Recovery, scheduler, travel and sleep.
   'window.__loadedSaveAt=Number.isFinite(s.savedAt)?s.savedAt:0',
   'blockedGrid=null;obstacleBuckets=null;obstacleCheckedAt=-1;',
   'const savedAt=window.__loadedSaveAt','p.pathTarget={x:tp.x,y:tp.y}',
   'p.pathAt=totalGameMins','const start=!blockedAt(sx,sy)?{cx:startCx,cy:startCy}:nearestFreeCell(startCx,startCy);',
-  'function fineGridPath(sx,sy,tx,ty,cacheKey){','if(!found)return fineGridPath(sx,sy,tx,ty,cacheKey);',
+  'function fineGridPath(sx,sy,tx,ty,cacheKey){','if(!found)return fineGridPathOrQueue(sx,sy,tx,ty,cacheKey,owner);',
   'const nearest=(cx,cy)=>{\n  if(inside(cx,cy)){const p=point(cx,cy);if(!blockedAt(p.x,p.y))return{cx,cy}}\n  for(let r=1;r<15;r++)',
   'if(!lineClear(from.x,from.y,pts[i].x,pts[i].y))return fail();',
-  'if(!start||!goal)return fineGridPath(sx,sy,tx,ty,null); // retry at biome-aligned resolution before declaring no route','Number.isFinite(p.sleepStart)?p.sleepStart:totalGameMins',
+  'if(!start||!goal)return fineGridPathOrQueue(sx,sy,tx,ty,null,owner);','Number.isFinite(p.sleepStart)?p.sleepStart:totalGameMins',
   'p.pathBlockedUntil=0;p.lastPos=null;p.lastPosAt=totalGameMins;p.stuck=0',
   'eventQueue,eventSeq','executedEvents:[...executedEvents]',
   // Family/death/succession and interaction integrity.
@@ -141,7 +142,7 @@ const requiredMarkers = [
   'waterHomeValid=homeLand&&findPath(origin.x,origin.y,waterHome.x,waterHome.y).length>0&&',
   'for(let n=0;n<anchors.length&&!spawn;n++){',
   'spawn=findWorldSpawn(anchor.x,anchor.y,null,null,20);',
-  ' return null}\nfunction fineGridPath('
+  ' return null}\nfunction* fineGridPathGenerator('
 ];
 
 export function countDeclaredFunctions(text) {
