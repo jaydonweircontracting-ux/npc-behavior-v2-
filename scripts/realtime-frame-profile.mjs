@@ -46,12 +46,20 @@ window.__perfProfileSnapshot=()=>{const totals=window.__perfProfileTotals;window
 source=source.replace(anchor,hook+'\n'+anchor);
 const instrument=(needle,replacement,all=false)=>{if(!source.includes(needle))throw new Error('profile callsite anchor missing: '+needle);source=all?source.replaceAll(needle,replacement):source.replace(needle,replacement)};
 instrument("if(typeof npcTick==='function')npcTick(step)","if(typeof npcTick==='function'){const __nt=performance.now();npcTick(step);window.__perfProfileRecord('npcTick',__nt)}");
+instrument("for(let gy=Math.floor(vy0/CELL)*CELL;gy<vy1;gy+=CELL","const __terrainStart=performance.now();for(let gy=Math.floor(vy0/CELL)*CELL;gy<vy1;gy+=CELL");
+instrument("drawRivers(vx0,vy0,vx1,vy1);","window.__perfProfileRecord('drawTerrain',__terrainStart);drawRivers(vx0,vy0,vx1,vy1);");
+instrument("// Irregular green founder meadow replaces the bare grey clearing.\n if(camera.zoom>0.075){","const __meadowStart=performance.now();\n // Irregular green founder meadow replaces the bare grey clearing.\n if(camera.zoom>0.075){");
+instrument("// worn dirt paths where NPCs actually walk","window.__perfProfileRecord('drawMeadow',__meadowStart);\n // worn dirt paths where NPCs actually walk");
+instrument("// infinite procedural detail: trees/rocks/bushes/flowers per cell hash\n {const hash=","const __proceduralStart=performance.now();\n // infinite procedural detail: trees/rocks/bushes/flowers per cell hash\n {const hash=");
+instrument("// pond and shoreline","window.__perfProfileRecord('drawProcedural',__proceduralStart);\n // pond and shoreline");
+instrument("// Viewport culling for ground detail + resources:","const __resourceStart=performance.now();\n // Viewport culling for ground detail + resources:");
+instrument("for(const f of flowers){if(inView(f))ellipse(f.x,f.y,2.1,2.1,f.c)}","for(const f of flowers){if(inView(f))ellipse(f.x,f.y,2.1,2.1,f.c)}window.__perfProfileRecord('drawResources',__resourceStart);");
 instrument("while(quanta>0){drainNeeds(q);simRemainder-=q;quanta--;","while(quanta>0){const __qt=performance.now();drainNeeds(q);window.__perfProfileRecord('quantum',__qt);simRemainder-=q;quanta--;");
 instrument("if(!window.__skippingNow&&!skipping)saveGame()","if(!window.__skippingNow&&!skipping){const __st=performance.now();saveGame();window.__perfProfileRecord('autosave',__st)}");
 const server=createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(source)});
 await new Promise(r=>server.listen(4175,'127.0.0.1',r));
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
-const report={test:'realtime-frame-profile-baseline',build:737,requestedSecondsPerSpeed:60,skipProfileRequested:'one-day skip',speeds:[],passed:true};
+const report={test:'realtime-frame-profile-baseline',build:738,requestedSecondsPerSpeed:60,skipProfileRequested:'one-day skip',speeds:[],passed:true};
 const quantile=(a,q)=>{if(!a.length)return 0;const b=[...a].sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor((b.length-1)*q))]};
 try{
  for(const speed of [1,2,4]){
@@ -105,7 +113,7 @@ try{
  const skipWallMs=Date.now()-skipStart;
  const skipProfile=await skipPage.evaluate(()=>window.__perfProfileSnapshot());
  const skipCosts={};
- for(const name of ['draw','elevationAt','lrBiomeRaw','temperatureAt','goapFoodTick','nearestObj','nearestObjBerry','nearestObjOther','socialTick','socialTickOne','groupTick','animalTick','separatePeople','obstacleCollision','refreshObstacleGrid','buildPlan','walkTo','ensureSocial','nextConversationTurn','pathfinding','fineGridPath','pathJobSlice','quantum','npcTick']){
+ for(const name of ['draw','drawTerrain','drawMeadow','drawProcedural','drawResources','elevationAt','lrBiomeRaw','temperatureAt','goapFoodTick','nearestObj','nearestObjBerry','nearestObjOther','socialTick','socialTickOne','groupTick','animalTick','separatePeople','obstacleCollision','refreshObstacleGrid','buildPlan','walkTo','ensureSocial','nextConversationTurn','pathfinding','fineGridPath','pathJobSlice','quantum','npcTick']){
   const v=skipProfile.totals?.[name]||{calls:0,totalMs:0,maxMs:0};
   skipCosts[name]={calls:v.calls,totalMs:+v.totalMs.toFixed(2),maxMs:+v.maxMs.toFixed(2),shareOfSkipWallPct:+(v.totalMs/Math.max(1,skipWallMs)*100).toFixed(2)};
  }
