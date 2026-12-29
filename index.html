@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0774</div>
+<div id="buildNumber">BUILD #0775</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0774 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0775 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3284,11 +3284,12 @@ function lineClear(x1,y1,x2,y2){
        }
        cands=kept.length?kept:null;
       }
-      // The pond is separate from object buckets; always test its enclosing
-      // circle, even when this cell has no obstacle candidates.
+      // The pond is independent of object buckets. Keep its test enabled
+      // whenever clipping cannot prove the segment misses this cell; empty
+      // buckets say nothing about pond occupancy.
       pondCellNear=near(pondX,pondY,Math.max(pondRx,pondRy)*1.08);
-     }else pondCellNear=false;
-    }else pondCellNear=false;
+     }else{cands=raw;pondCellNear=true}
+    }else pondCellNear=true;
    }}
   if(!lastClear){
    if(!(x>=0&&y>=0&&x<WORLD.w&&y<WORLD.h))return false;
