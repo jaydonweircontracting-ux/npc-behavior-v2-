@@ -1,0 +1,53 @@
+name: Skip horizon benchmarks
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/skip-horizon-benchmarks.yml'
+      - 'scripts/skip-horizon-benchmark.mjs'
+      - 'index.html'
+concurrency:
+  group: skip-horizon-benchmarks-${{ github.ref }}-${{ github.run_id }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  horizon:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - minutes: 60
+            label: 1-hour
+          - minutes: 600
+            label: 10-hour
+          - minutes: 1440
+            label: 1-day
+          - minutes: 518400
+            label: 1-year
+          - minutes: 5184000
+            label: 10-year
+          - minutes: 51840000
+            label: 100-year
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install headless Chromium
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Run ${{ matrix.label }} UI skip benchmark and persist simulation proof
+        timeout-minutes: 330
+        run: node scripts/skip-horizon-benchmark.mjs ${{ matrix.minutes }} ${{ matrix.label }}
+      - name: Upload ${{ matrix.label }} wall-time and simulation-proof report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: skip-horizon-${{ matrix.minutes }}
+          path: full-world-reports/skip-horizon-${{ matrix.minutes }}.json
+          if-no-files-found: error

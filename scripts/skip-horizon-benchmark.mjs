@@ -1,0 +1,104 @@
+#!/usr/bin/env node
+import {createServer} from 'node:http';
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {chromium} from 'playwright';
+
+const minutes=Number(process.argv[2]);
+const label=String(process.argv[3]||minutes+' minutes');
+const allowed=[60,600,1440,518400,5184000,51840000];
+if(!allowed.includes(minutes))throw new Error('Unsupported skip horizon: '+minutes);
+const source=readFileSync('index.html','utf8');
+const buildMatch=source.match(/const MY_BUILD\s*=\s*(\d+)/);
+if(!buildMatch)throw new Error('Cannot read runtime build identity');
+const build=Number(buildMatch[1]);
+const viewport={width:390,height:844,deviceScaleFactor:1,isMobile:true,hasTouch:true};
+const reportPath='full-world-reports/skip-horizon-'+minutes+'.json';
+mkdirSync('full-world-reports',{recursive:true});
+const report={test:'skip-horizon-benchmark',build,seed:42,label,horizonMinutes:minutes,
+ viewport,stage:'starting',complete:false,passed:false,checkpoints:[],browserErrors:[]};
+const write=()=>writeFileSync(reportPath,JSON.stringify(report,null,2));
+const server=createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(source)});
+await new Promise(resolve=>server.listen(4175,'127.0.0.1',resolve));
+let browser=null;
+try{
+ browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+ const page=await browser.newPage({viewport:{width:viewport.width,height:viewport.height},
+  deviceScaleFactor:viewport.deviceScaleFactor,isMobile:viewport.isMobile,hasTouch:viewport.hasTouch});
+ page.on('pageerror',e=>report.browserErrors.push(String(e)));
+ await page.goto('http://127.0.0.1:4175/?seed=42',{waitUntil:'load',timeout:60000});
+ await page.waitForFunction(()=>typeof window.__stateHash==='function'&&
+  typeof window.__npc==='function'&&typeof window.__movementSnapshot==='function'&&
+  typeof window.__resourceSnapshot==='function',{timeout:30000});
+ await page.locator('#menuContinue').click();
+ await page.locator('#worldClock').evaluate(el=>{el.open=true});
+ await page.evaluate(()=>{if(typeof window.__displaySettings==='function')window.__displaySettings().speed=0});
+ await page.waitForTimeout(1000);
+ const snapshot=()=>page.evaluate((buttonMins)=>{
+  const world=window.__npc(),people=world.people||[],alive=people.filter(p=>!p.dead);
+  return{
+   skipping:!!window.__skippingNow,totalGameMins:world.totalGameMins,
+   day:Math.floor(world.totalGameMins/1440)+1,stateHash:window.__stateHash(),
+   peopleCount:people.length,alive:alive.length,dead:people.length-alive.length,
+   people:people.map(p=>({id:p.id,name:p.name,age:+(p.age||0).toFixed(2),dead:!!p.dead,
+    hp:+(p.hp||0).toFixed(2),food:+(p.food||0).toFixed(2),water:+(p.water||0).toFixed(2),
+    energy:+(p.brain&&p.brain.body&&p.brain.body.energy||0).toFixed(2),
+    warmth:+(p.brain&&p.brain.body&&p.brain.body.warmth||0).toFixed(2),
+    action:p.action||'',thought:p.thought||'',job:p.job||'',
+    memories:(p.memories||[]).slice(-5),lastMoments:(p.lastMoments||[]).slice(-5),
+    inventory:{...(p.inventory||{})},known:Object.keys(p.known||{})})),
+   chronicleLength:world.chronicle.length,
+   chronicle:world.chronicle.slice(-30).map(e=>typeof e==='string'?e:{year:e.year,text:e.text}),
+   movement:window.__movementSnapshot(),resources:window.__resourceSnapshot(),
+   huts:[world.hut,...(world.extraHuts||[])].filter(Boolean).map(h=>({x:h.x,y:h.y,stage:h.stage,by:h.by,progress:h.progress})),
+   campfires:(world.campfires||[]).map(f=>({x:f.x,y:f.y,burning:f.burning,until:f.until,by:f.by})),
+   progressText:document.querySelector('#timeSkips button[data-mins="'+buttonMins+'"]')?.textContent||''
+  };
+ },minutes);
+ const before=await snapshot(),startMins=before.totalGameMins,targetMins=startMins+minutes;
+ report.startedAt=new Date().toISOString();report.startGameMinutes=startMins;
+ report.before=before;report.stage='running';report.startedWallClockMs=Date.now();write();
+ const button=page.locator('#timeSkips button[data-mins="'+minutes+'"]');
+ await button.click({timeout:30000});
+ let lastCheckpointAt=Date.now(),current=before;
+ const budgetMs=325*60*1000;
+ while(true){
+  current=await snapshot();
+  report.current=current;report.wallMs=Date.now()-report.startedWallClockMs;
+  report.progressPct=Math.max(0,Math.min(100,(current.totalGameMins-startMins)/minutes*100));
+  if(current.totalGameMins>=targetMins&&!current.skipping)break;
+  if(report.wallMs>=budgetMs){
+   report.stage='budget-exceeded';report.failure='Horizon exceeded 325-minute step budget; latest progress checkpoint retained.';
+   report.latestCheckpoint={wallMs:report.wallMs,totalGameMins:current.totalGameMins,stateHash:current.stateHash,
+    alive:current.alive,chronicleLength:current.chronicleLength,progressText:current.progressText};
+   write();throw new Error(report.failure);
+  }
+  if(Date.now()-lastCheckpointAt>=60000){
+   report.checkpoints.push({wallMs:report.wallMs,totalGameMins:current.totalGameMins,
+    day:current.day,stateHash:current.stateHash,alive:current.alive,dead:current.dead,
+    chronicleLength:current.chronicleLength,progressText:current.progressText});
+   lastCheckpointAt=Date.now();write();
+   console.log('[SKIP_HORIZON_PROGRESS] '+label+' '+report.progressPct.toFixed(2)+'% day='+current.day+
+    ' wallMs='+report.wallMs+' hash='+current.stateHash+' alive='+current.alive);
+  }
+  await page.waitForTimeout(10000);
+ }
+ report.after=current;report.wallMs=Date.now()-report.startedWallClockMs;
+ report.stage='complete';report.complete=true;report.completedAt=new Date().toISOString();
+ report.passed=report.browserErrors.length===0&&current.totalGameMins===targetMins&&
+  current.alive>0&&current.stateHash!==before.stateHash;
+ report.historyDelta={chronicleEntries:current.chronicleLength-before.chronicleLength,
+  recentEvents:current.chronicle};
+ write();
+ console.log('[SKIP_HORIZON_COMPLETE] '+label+' wallMs='+report.wallMs+
+  ' gameMinutes='+current.totalGameMins+' hash='+current.stateHash+
+  ' alive='+current.alive+' chronicleDelta='+report.historyDelta.chronicleEntries);
+ if(!report.passed)throw new Error('Skip horizon completed but simulation proof gate failed');
+}catch(error){
+ report.failure=String(error&&error.stack||error);
+ if(report.stage==='running')report.stage='failed';
+ write();
+ throw error;
+}finally{
+ if(browser)await browser.close().catch(()=>{});
+ await new Promise(resolve=>server.close(resolve));
+}

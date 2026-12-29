@@ -53,7 +53,7 @@ if (!unchanged || unchanged.cx !== 7 || unchanged.cy !== 9) {
 checks++;
 
 
-const pathStart = source.indexOf('function fineGridPath(');
+const pathStart = source.indexOf('function* fineGridPathGenerator(');
 const pathEnd = source.indexOf('\nwindow.__townWorldAudit', pathStart);
 if (pathStart < 0 || pathEnd < 0) throw new Error('Could not isolate runtime fine-grid and A* functions');
 const pathSource = source.slice(pathStart, pathEnd);
