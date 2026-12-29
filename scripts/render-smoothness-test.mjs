@@ -5,7 +5,11 @@ import { createServer } from 'node:http';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
 
-const html=readFileSync('index.html','utf8');
+let html=readFileSync('index.html','utf8');
+const captureAnchor="window.__renderSmoothnessPrepare=(speed=1)=>{";
+const captureHook="window.__renderSmoothnessCapture=cb=>{const original=draw;draw=function(){const out=original.apply(this,arguments);if(window.__renderSmoothnessAfterDraw)window.__renderSmoothnessAfterDraw();return out};window.__renderSmoothnessAfterDraw=cb};\\n";
+if(!html.includes(captureAnchor))throw new Error('render capture anchor missing');
+html=html.replace(captureAnchor,captureHook+captureAnchor);
 const server=createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(html)});
 await new Promise(resolve=>server.listen(4174,'127.0.0.1',resolve));
 let browser;
@@ -20,30 +24,28 @@ try{
   const count=await page.evaluate(speed=>window.__renderSmoothnessPrepare(speed),speed);
   const sample=await page.evaluate(async({speed,durationMs,count})=>{
    const interval=1000*225/(67.5*speed);
-   const timer=setInterval(()=>{for(const p of window.__npc().people){p.x+=225}},interval);
    const frames=[],offsets=[],cameraOffsets=[],reversalsById={};
-   let previous=null,started=performance.now(),last=started;
-   await new Promise(resolve=>{
-    const tick=now=>{
-     const snap=window.__renderSmoothnessSnapshot(),dt=Math.max(0,now-last)/1000;last=now;
-     if(previous){
-      const before=new Map(previous.people.map(p=>[p.id,p]));
-      for(const p of snap.people){const q=before.get(p.id);if(!q||!Number.isFinite(q.rx)||!Number.isFinite(p.rx))continue;
-       const dx=p.rx-q.rx,dy=p.ry-q.ry,delta=Math.hypot(dx,dy),expected=67.5*speed*dt;
-       const prior=reversalsById[p.id];
-       if(prior&&delta>0.01&&prior.dx*dx+prior.dy*dy< -0.001)prior.count++;
-       reversalsById[p.id]={dx:delta>0.001?dx:prior?.dx||0,dy:delta>0.001?dy:prior?.dy||0,count:prior?.count||0};
-       const offset=Math.hypot(p.x-p.rx,p.y-p.ry),ratio=expected>0?delta/expected:0;
-       frames.push({id:p.id,dt,delta,dx,dy,expected,ratio,offset,snap:delta>expected*1.75+0.25});
-       offsets.push(offset);
-      }
-      if(snap.follow&&Number.isFinite(snap.follow.rx))cameraOffsets.push(Math.hypot(snap.camera.x-snap.follow.rx,snap.camera.y-snap.follow.ry));
+   let previous=null,last=performance.now();
+   window.__renderSmoothnessCapture(()=>{
+    const now=performance.now(),snap=window.__renderSmoothnessSnapshot(),dt=Math.max(0,now-last)/1000;last=now;
+    if(previous){
+     const before=new Map(previous.people.map(p=>[p.id,p]));
+     for(const p of snap.people){const q=before.get(p.id);if(!q||!Number.isFinite(q.rx)||!Number.isFinite(p.rx))continue;
+      const dx=p.rx-q.rx,dy=p.ry-q.ry,delta=Math.hypot(dx,dy),expected=67.5*speed*dt;
+      const prior=reversalsById[p.id];
+      if(prior&&delta>0.01&&prior.dx*dx+prior.dy*dy< -0.001)prior.count++;
+      reversalsById[p.id]={dx:delta>0.001?dx:prior?.dx||0,dy:delta>0.001?dy:prior?.dy||0,count:prior?.count||0};
+      const offset=Math.hypot(p.x-p.rx,p.y-p.ry),ratio=expected>0?delta/expected:0;
+      frames.push({id:p.id,dt,delta,dx,dy,expected,ratio,offset,snap:delta>expected*1.75+0.25});
+      offsets.push(offset);
      }
-     previous=snap;
-     if(now-started<durationMs)requestAnimationFrame(tick);else{clearInterval(timer);resolve()}
-    };
-    requestAnimationFrame(tick);
+     if(snap.follow&&Number.isFinite(snap.follow.rx))cameraOffsets.push(Math.hypot(snap.camera.x-snap.follow.rx,snap.camera.y-snap.follow.ry));
+    }
+    previous=snap;
    });
+   const timer=setInterval(()=>{for(const p of window.__npc().people)p.x+=225},interval);
+   await new Promise(resolve=>setTimeout(resolve,durationMs));
+   clearInterval(timer);
    const mean=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:0;
    const deltas=frames.map(f=>f.delta),snaps=frames.filter(f=>f.snap);
    const founders=[...new Set(frames.map(f=>f.id))].map(id=>{
