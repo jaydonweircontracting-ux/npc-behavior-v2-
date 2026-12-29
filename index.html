@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0758</div>
+<div id="buildNumber">BUILD #0759</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0758 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0759 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -1086,18 +1086,18 @@ function restoreRngStates(saved){
 function spatialHash(items,cell){
  const map=new Map();
  for(const it of items){
-  const k=Math.floor(it.x/cell)+','+Math.floor(it.y/cell);
+  const k=(Math.floor(it.x/cell)+64)*8192+(Math.floor(it.y/cell)+64);
   if(!map.has(k))map.set(k,[]);
   map.get(k).push(it)}
  return{eachNear(x,y,r,visit){
   for(let cx=Math.floor((x-r)/cell);cx<=Math.floor((x+r)/cell);cx++)
    for(let cy=Math.floor((y-r)/cell);cy<=Math.floor((y+r)/cell);cy++){
-    const bucket=map.get(cx+','+cy);if(bucket)for(const it of bucket){const d=Math.hypot(it.x-x,it.y-y);if(d<=r)visit(it,d)}}
+    const bucket=map.get((cx+64)*8192+(cy+64));if(bucket)for(const it of bucket){const d=Math.hypot(it.x-x,it.y-y);if(d<=r)visit(it,d)}}
  },near(x,y,r){
   const out=[];
   for(let cx=Math.floor((x-r)/cell);cx<=Math.floor((x+r)/cell);cx++)
    for(let cy=Math.floor((y-r)/cell);cy<=Math.floor((y+r)/cell);cy++){
-    const bucket=map.get(cx+','+cy);
+    const bucket=map.get((cx+64)*8192+(cy+64));
     if(bucket)for(const it of bucket)
      if(Math.hypot(it.x-x,it.y-y)<=r)out.push(it)}
   return out}}}
@@ -1161,9 +1161,9 @@ const ITEM_WEIGHT={Wood:2,Stone:3,Berries:0.2,Sapling:0.5,Seeds:0.1,
  Iron:3,Charcoal:0.5};
 function itemWeight(i){return ITEM_WEIGHT[i]||1}
 function carryWeight(p){
- let w=Object.entries(p.inventory||{})
-  .reduce((a,[i,n])=>a+itemWeight(i)*n,0);
- if(p.equipped)for(const i of Object.values(p.equipped))w+=itemWeight(i);
+ let w=0;const inv=p.inventory||{};
+ for(const i in inv)w+=itemWeight(i)*inv[i];
+ if(p.equipped)for(const slot in p.equipped)w+=itemWeight(p.equipped[slot]);
  return Math.round(w*10)/10}
 function carryCapacity(p){
  const base=18+(p.str||5)*2;
@@ -3142,21 +3142,22 @@ function blockedAt(x,y){
   // AABB fast-reject per obstacle: |dx| or |dy| beyond the exact radius
   // proves hypot(dx,dy) is beyond it too, so only candidates inside the
   // box pay for the hypot. The exact tests below are unchanged.
-  if(entry.type==='hut'){
+  if(entry.type==='tree'){
+   const rad=16*o.s+6;
+   if(Math.abs(dx)>rad+0.000001||Math.abs(dy)>rad+0.000001)continue;
+   const d=Math.hypot(dx,dy);if(d<rad&&d>0)return true;
+  }else if(entry.type==='rock'){
+   if(o.depleted)continue;
+   const rad=o.s+6;
+   if(Math.abs(dx)>rad+0.000001||Math.abs(dy)>rad+0.000001)continue;
+   const d=Math.hypot(dx,dy);if(d<rad&&d>0)return true;
+  }else if(entry.type==='hut'){
    if(Math.abs(dx)>58.000001||Math.abs(y-(o.y-10))>42.000001)continue;
    const ex=dx/58,ey=(y-(o.y-10))/42,d=Math.hypot(ex,ey);
    if(d<1&&d>0&&!(Math.abs(dx)<20&&y>o.y+5))return true;
   }else if(entry.type==='furnace'){
    if(Math.abs(dx)>34.000001||Math.abs(dy)>34.000001)continue;
    const d=Math.hypot(dx,dy);if(d<34&&d>0)return true;
-  }else if(entry.type==='tree'){
-   const rad=16*o.s+6;
-   if(Math.abs(dx)>rad+0.000001||Math.abs(dy)>rad+0.000001)continue;
-   const d=Math.hypot(dx,dy);if(d<rad&&d>0)return true;
-  }else if(entry.type==='rock'&&!o.depleted){
-   const rad=o.s+6;
-   if(Math.abs(dx)>rad+0.000001||Math.abs(dy)>rad+0.000001)continue;
-   const d=Math.hypot(dx,dy);if(d<rad&&d>0)return true;
   }
  }
  return false}
@@ -3189,10 +3190,13 @@ function lineClear(x1,y1,x2,y2){
  // hundreds of clear pixels per call). The one-sample back-off keeps the
  // jump conservative at cell boundaries: every sample that might fall
  // outside the proven-clear cell is still checked exactly as before.
+ let lastCx=null,lastCy=null,lastClear=false;
  for(let i=1;i<n;){
   const x=x1+dx*i/n,y=y1+dy*i/n;
   const cx=Math.floor(x/CELL),cy=Math.floor(y/CELL);
-  if(!lineCellUniformlyClear(cx,cy)){
+  if(cx!==lastCx||cy!==lastCy){lastCx=cx;lastCy=cy;
+   lastClear=lineCellUniformlyClear(cx,cy)}
+  if(!lastClear){
    if(blockedAt(x,y))return false;
    i++;continue}
   let tExit=Infinity;
@@ -3634,7 +3638,18 @@ function obstacleCollision(p){
    const entry=obstacleBucketObjects[candidates[ci]],o=entry.o,dx=p.x-o.x,dy=p.y-o.y;
    // Same AABB fast-reject as blockedAt: outside the radius box the
    // exact hypot test cannot pass; inside it runs unchanged.
-   if(entry.type==='hut'){
+   if(entry.type==='tree'){
+    const rad=16*o.s+6;
+    if(Math.abs(dx)>rad+0.000001||Math.abs(dy)>rad+0.000001)continue;
+    const d=Math.hypot(dx,dy);
+    if(d<rad&&d>0){overlap=true;break}
+   }else if(entry.type==='rock'){
+    if(o.depleted)continue;
+    const rad=o.s+6;
+    if(Math.abs(dx)>rad+0.000001||Math.abs(dy)>rad+0.000001)continue;
+    const d=Math.hypot(dx,dy);
+    if(d<rad&&d>0){overlap=true;break}
+   }else if(entry.type==='hut'){
     const hh=o;
     if(p.insideHut===hh||(p.inside&&p.insideHut&&p.insideHut.x===hh.x&&p.insideHut.y===hh.y))continue;
     if(Math.abs(dx)>58.000001||Math.abs(p.y-(hh.y-10))>42.000001)continue;
@@ -3644,16 +3659,6 @@ function obstacleCollision(p){
     if(Math.abs(dx)>34.000001||Math.abs(dy)>34.000001)continue;
     const d=Math.hypot(dx,dy);
     if(d<34&&d>0){overlap=true;break}
-   }else if(entry.type==='tree'){
-    const rad=16*o.s+6;
-    if(Math.abs(dx)>rad+0.000001||Math.abs(dy)>rad+0.000001)continue;
-    const d=Math.hypot(dx,dy);
-    if(d<rad&&d>0){overlap=true;break}
-   }else if(entry.type==='rock'&&!o.depleted){
-    const rad=o.s+6;
-    if(Math.abs(dx)>rad+0.000001||Math.abs(dy)>rad+0.000001)continue;
-    const d=Math.hypot(dx,dy);
-    if(d<rad&&d>0){overlap=true;break}
    }
   }
  }
@@ -8699,7 +8704,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=758
+const MY_BUILD=759
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
