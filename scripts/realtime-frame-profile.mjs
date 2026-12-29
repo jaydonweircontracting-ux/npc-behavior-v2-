@@ -12,6 +12,9 @@ const __profileWrap=(name,fn)=>function(...args){
  try{return fn.apply(this,args)}finally{window.__perfProfileRecord(name,start)}};
 findPath=__profileWrap('pathfinding',findPath);
 draw=__profileWrap('draw',draw);
+elevationAt=__profileWrap('elevationAt',elevationAt);
+lrBiomeRaw=__profileWrap('lrBiomeRaw',lrBiomeRaw);
+temperatureAt=__profileWrap('temperatureAt',temperatureAt);
 goapFoodTick=__profileWrap('goapFoodTick',goapFoodTick);
 refreshObstacleGrid=__profileWrap('refreshObstacleGrid',refreshObstacleGrid);
 lineClear=__profileWrap('lineClear',lineClear);
@@ -97,7 +100,7 @@ try{
  const skipWallMs=Date.now()-skipStart;
  const skipProfile=await skipPage.evaluate(()=>window.__perfProfileSnapshot());
  const skipCosts={};
- for(const name of ['draw','goapFoodTick','nearestObj','nearestObjBerry','nearestObjOther','socialTick','socialTickOne','buildPlan','walkTo','ensureSocial','nextConversationTurn','pathfinding','fineGridPath','pathJobSlice','quantum','npcTick']){
+ for(const name of ['draw','elevationAt','lrBiomeRaw','temperatureAt','goapFoodTick','nearestObj','nearestObjBerry','nearestObjOther','socialTick','socialTickOne','buildPlan','walkTo','ensureSocial','nextConversationTurn','pathfinding','fineGridPath','pathJobSlice','quantum','npcTick']){
   const v=skipProfile.totals?.[name]||{calls:0,totalMs:0,maxMs:0};
   skipCosts[name]={calls:v.calls,totalMs:+v.totalMs.toFixed(2),maxMs:+v.maxMs.toFixed(2),shareOfSkipWallPct:+(v.totalMs/Math.max(1,skipWallMs)*100).toFixed(2)};
  }
