@@ -28,14 +28,14 @@ function waterCollision(p) {
   }
 }
 const CELL = 40, GW = 25, GH = 25;
-const obstacleBuckets = Array.from({length:GW*GH},()=>[]);
+const obstacleBuckets = Array.from({length:GW*GH},()=>[]),obstacleBucketObjects=[];
 const bucket = (type,o,ox,oy,rad) => {
   const reach=rad+160+CELL*0.72;
   const x0=Math.max(0,Math.floor((ox-reach)/CELL)),
     x1=Math.min(GW-1,Math.floor((ox+reach)/CELL)),
     y0=Math.max(0,Math.floor((oy-reach)/CELL)),
     y1=Math.min(GH-1,Math.floor((oy+reach)/CELL));
-  const entry={type,o};
+  const entry=obstacleBucketObjects.length;obstacleBucketObjects.push({type,o});
   for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++)
     if(Math.hypot(cx*CELL+20-ox,cy*CELL+20-oy)<=reach)
       obstacleBuckets[cy*GW+cx].push(entry);
@@ -46,9 +46,9 @@ bucket('tree',trees[0],trees[0].x,trees[0].y,16*trees[0].s+6);
 bucket('rock',rocks[0],rocks[0].x,rocks[0].y,rocks[0].s+6);
 const obstacleCollision = new Function(
   'waterCollision','hut','extraHuts','furnaces','trees','rocks',
-  'blockedGrid','obstacleBuckets','refreshObstacleGrid','CELL','GW','GH',
+  'blockedGrid','obstacleBuckets','obstacleBucketObjects','refreshObstacleGrid','CELL','GW','GH',
   collisionSource + '\nreturn obstacleCollision;'
-)(waterCollision,hut,extraHuts,furnaces,trees,rocks,{},obstacleBuckets,()=>{},CELL,GW,GH);
+)(waterCollision,hut,extraHuts,furnaces,trees,rocks,{},obstacleBuckets,obstacleBucketObjects,()=>{},CELL,GW,GH);
 const separatePeople = new Function(
   'WORLD','obstacleCollision','window',separationSource + '\nreturn separatePeople;'
 )({w:1000,h:1000},obstacleCollision,{});
@@ -92,7 +92,7 @@ if (!scenarios || terrainPenetrations || actorOverlaps) {
 // entering the world after the first bucket build; the old conditional refresh
 // silently missed it because both cache objects were still present.
 let dynamicTime=0,dynamicCheckedAt=-1,dynamicBlockedGrid={},dynamicTrees=[{x:150,y:300,s:1}];
-const dynamicBuckets=Array.from({length:GW*GH},()=>[]);
+const dynamicBuckets=Array.from({length:GW*GH},()=>[]),dynamicEntries=[];
 function refreshDynamicBuckets(){
  if(dynamicBlockedGrid&&dynamicBuckets&&dynamicCheckedAt===dynamicTime)return;
  dynamicCheckedAt=dynamicTime;
@@ -103,7 +103,7 @@ function refreshDynamicBuckets(){
    x1=Math.min(GW-1,Math.floor((t.x+reach)/CELL)),
    y0=Math.max(0,Math.floor((t.y-reach)/CELL)),
    y1=Math.min(GH-1,Math.floor((t.y+reach)/CELL));
-  const entry={type:'tree',o:t};
+  const entry=dynamicEntries.length;dynamicEntries.push({type:'tree',o:t});
   for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++)
    if(Math.hypot(cx*CELL+20-t.x,cy*CELL+20-t.y)<=reach)
     dynamicBuckets[cy*GW+cx].push(entry);
@@ -112,9 +112,9 @@ function refreshDynamicBuckets(){
 }
 const makeDynamicCollision=blocked=>new Function(
  'waterCollision','hut','extraHuts','furnaces','trees','rocks',
- 'blockedGrid','obstacleBuckets','refreshObstacleGrid','CELL','GW','GH',
+ 'blockedGrid','obstacleBuckets','obstacleBucketObjects','refreshObstacleGrid','CELL','GW','GH',
  collisionSource+'\nreturn obstacleCollision;'
-)(waterCollision,null,[],[],dynamicTrees,[],blocked,dynamicBuckets,refreshDynamicBuckets,CELL,GW,GH);
+)(waterCollision,null,[],[],dynamicTrees,[],blocked,dynamicBuckets,dynamicEntries,refreshDynamicBuckets,CELL,GW,GH);
 refreshDynamicBuckets();
 dynamicTime=5;
 dynamicTrees.push({x:500,y:500,s:1});

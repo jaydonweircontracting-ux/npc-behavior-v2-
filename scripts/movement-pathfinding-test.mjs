@@ -116,7 +116,7 @@ if(helperStart<0||helperEnd<0||optimizedStart<0||optimizedEnd<0)
   throw new Error('Could not extract optimized lineClear and conservative cell proof');
 const helperSource=source.slice(helperStart,helperEnd);
 const optimizedSource=source.slice(optimizedStart,optimizedEnd);
-const makeOptimized=new Function('WORLD','CELL','GW','GH','blockedGrid','obstacleBuckets','pond','refreshObstacleGrid','blockedAt','window',
+const makeOptimized=new Function('WORLD','CELL','GW','GH','blockedGrid','obstacleBuckets','pond','refreshObstacleGrid','blockedAt','window','uniformClearStamp','uniformClearValue','obstacleGridGeneration',
   helperSource+'\n'+optimizedSource+'\nreturn lineClear;');
 let differentialSegments=0,differentialDiffs=0,referenceSamples=0,optimizedBlockedAtCalls=0,skippedSamples=0;
 const firstDiffs=[];
@@ -133,7 +133,7 @@ for(let worldIndex=0;worldIndex<4;worldIndex++){
  for(let cy=12;cy<88;cy++){biome[cy*GW0+49]=1;biome[cy*GW0+50]=0;biome[cy*GW0+51]=1}
  for(let i=0;i<grid.length;i++)if(biome[i])grid[i]=1;
  const pond={x:800+rand()*1600,y:800+rand()*1600,rx:45+rand()*90,ry:35+rand()*75};
- const obstacles=[],buckets=Array.from({length:GW0*GH0},()=>[]);
+ const obstacles=[],buckets=Array.from({length:GW0*GH0},()=>[]),uniformClearStamp=new Uint32Array(GW0*GH0),uniformClearValue=new Uint8Array(GW0*GH0);let obstacleGridGeneration=1;
  const addObstacle=(type,o,ox,oy,rad)=>{
   obstacles.push({type,o});
   const reach=rad+160+C*0.72;
@@ -174,7 +174,7 @@ for(let worldIndex=0;worldIndex<4;worldIndex++){
   }
   return false;
  };
- const optimized=makeOptimized(world,C,GW0,GH0,grid,buckets,pond,()=>{},(x,y)=>{optimizedBlockedAtCalls++;return blockedAtFixture(x,y)},{});
+ const optimized=makeOptimized(world,C,GW0,GH0,grid,buckets,pond,()=>{},(x,y)=>{optimizedBlockedAtCalls++;return blockedAtFixture(x,y)}, {},uniformClearStamp,uniformClearValue,obstacleGridGeneration);
  const reference=(x1,y1,x2,y2)=>{
   const d=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(d));
   for(let i=1;i<n;i++){referenceSamples++;if(blockedAtFixture(x1+(x2-x1)*i/n,y1+(y2-y1)*i/n))return false}

@@ -28,7 +28,8 @@ function makeWorld(worldIndex){
  const seed=1000+worldIndex;
  const terrainGrid=new Uint8Array(GW*GH);
  const blockedGrid=new Uint8Array(GW*GH);
- const obstacleBuckets=Array.from({length:GW*GH},()=>[]);
+ const obstacleBuckets=Array.from({length:GW*GH},()=>[]),obstacleBucketObjects=[];
+ const uniformClearStamp=new Uint32Array(GW*GH),uniformClearValue=new Uint8Array(GW*GH);let obstacleGridGeneration=1;
  const pond={x:800+rand()*1600,y:800+rand()*1600,rx:55+rand()*110,ry:45+rand()*90};
  for(let cy=0;cy<GH;cy++)for(let cx=0;cx<GW;cx++){
   if(rand()<0.07){const i=cy*GW+cx;terrainGrid[i]=1;blockedGrid[i]=1;terrainBlocked++}
@@ -38,9 +39,9 @@ function makeWorld(worldIndex){
   const reach=rad+30;
   const x0=Math.max(0,Math.floor((ox-reach)/CELL)),x1=Math.min(GW-1,Math.floor((ox+reach)/CELL));
   const y0=Math.max(0,Math.floor((oy-reach)/CELL)),y1=Math.min(GH-1,Math.floor((oy+reach)/CELL));
-  const entry={type,o};
+  const entryId=obstacleBucketObjects.length;obstacleBucketObjects.push({type,o});
   for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++)
-   if(Math.hypot(cx*CELL+20-ox,cy*CELL+20-oy)<=reach)obstacleBuckets[cy*GW+cx].push(entry);
+   if(Math.hypot(cx*CELL+20-ox,cy*CELL+20-oy)<=reach)obstacleBuckets[cy*GW+cx].push(entryId);
  };
  const stamp=(ox,oy,rad)=>{
   const x0=Math.max(0,Math.floor((ox-rad)/CELL)),x1=Math.min(GW-1,Math.floor((ox+rad)/CELL));
@@ -76,13 +77,13 @@ function makeWorld(worldIndex){
    blockedGrid[cy*GW+cx]=1;
  const WORLD={w:W,h:H};
  const refreshObstacleGrid=()=>{};
- const makeHelper=new Function('WORLD','CELL','GW','GH','blockedGrid','obstacleBuckets','pond','refreshObstacleGrid',
+ const makeHelper=new Function('WORLD','CELL','GW','GH','blockedGrid','obstacleBuckets','obstacleBucketObjects','pond','refreshObstacleGrid','uniformClearStamp','uniformClearValue','obstacleGridGeneration',
   helperSource+'\nreturn lineCellUniformlyClear;');
- const helper=makeHelper(WORLD,CELL,GW,GH,blockedGrid,obstacleBuckets,pond,refreshObstacleGrid);
+ const helper=makeHelper(WORLD,CELL,GW,GH,blockedGrid,obstacleBuckets,obstacleBucketObjects,pond,refreshObstacleGrid,uniformClearStamp,uniformClearValue,obstacleGridGeneration);
  const tracked=(cx,cy)=>{const clear=helper(cx,cy);if(clear)uniformClearSkips++;return clear};
- const makeBlocked=body=>new Function('WORLD','CELL','GW','GH','blockedGrid','terrainGrid','terrainGridSeed','seed','pond','obstacleBuckets','refreshObstacleGrid','lineCellUniformlyClear',
+ const makeBlocked=body=>new Function('WORLD','CELL','GW','GH','blockedGrid','terrainGrid','terrainGridSeed','seed','pond','obstacleBuckets','obstacleBucketObjects','refreshObstacleGrid','lineCellUniformlyClear',
   body+'\nreturn blockedAt;');
- const fast=makeBlocked(blockedSource)(WORLD,CELL,GW,GH,blockedGrid,terrainGrid,seed,seed,pond,obstacleBuckets,refreshObstacleGrid,tracked);
+ const fast=makeBlocked(blockedSource)(WORLD,CELL,GW,GH,blockedGrid,terrainGrid,seed,seed,pond,obstacleBuckets,obstacleBucketObjects,refreshObstacleGrid,tracked);
  const legacy=makeBlocked(legacySource)(WORLD,CELL,GW,GH,blockedGrid,terrainGrid,seed,seed,pond,obstacleBuckets,refreshObstacleGrid,tracked);
  return{fast,legacy,rand,obstacles,pond};
 }
