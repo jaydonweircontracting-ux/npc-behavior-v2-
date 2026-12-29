@@ -12,9 +12,11 @@ const __profileWrap=(name,fn)=>function(...args){
  try{return fn.apply(this,args)}finally{window.__perfProfileRecord(name,start)}};
 findPath=__profileWrap('pathfinding',findPath);
 draw=__profileWrap('draw',draw);
-elevationAt=__profileWrap('elevationAt',elevationAt);
-lrBiomeRaw=__profileWrap('lrBiomeRaw',lrBiomeRaw);
-temperatureAt=__profileWrap('temperatureAt',temperatureAt);
+window.__profileEnableTerrain=()=>{
+ elevationAt=__profileWrap('elevationAt',elevationAt);
+ lrBiomeRaw=__profileWrap('lrBiomeRaw',lrBiomeRaw);
+ temperatureAt=__profileWrap('temperatureAt',temperatureAt);
+};
 goapFoodTick=__profileWrap('goapFoodTick',goapFoodTick);
 refreshObstacleGrid=__profileWrap('refreshObstacleGrid',refreshObstacleGrid);
 lineClear=__profileWrap('lineClear',lineClear);
@@ -91,7 +93,7 @@ try{
  await skipPage.waitForFunction(()=>typeof window.__perfProfileSnapshot==='function'&&typeof window.__npc==='function',null,{timeout:30000});
  await skipPage.locator('#menuContinue').click();
  await skipPage.waitForTimeout(3000);
- await skipPage.evaluate(()=>window.__perfProfileSnapshot()); // reset startup draw totals; measure skip only
+ await skipPage.evaluate(()=>{window.__perfProfileSnapshot();window.__profileEnableTerrain()}); // reset startup totals; profile terrain only during skip
  const skipStart=Date.now();
  await skipPage.locator('#worldClock').evaluate(el=>{el.open=true});
  await skipPage.locator('#timeSkips button[data-mins="1440"]').click();
