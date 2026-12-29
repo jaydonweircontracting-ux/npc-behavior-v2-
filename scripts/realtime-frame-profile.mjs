@@ -67,4 +67,4 @@ try{
  mkdirSync('full-world-reports',{recursive:true});
  writeFileSync('full-world-reports/realtime-frame-profile.json',JSON.stringify(report,null,2));
  console.log('REALTIME FRAME PROFILE BASELINE: '+JSON.stringify(report));
-}finally{await browser.close();await new Promise(r=>server.close(resolve))}
+}finally{await browser.close();await new Promise(resolve=>server.close(resolve))}
