@@ -18,7 +18,7 @@ try{
   await page.goto('http://127.0.0.1:4174/',{waitUntil:'load',timeout:60000});
   await page.waitForFunction(()=>typeof window.__renderSmoothnessPrepare==='function'&&typeof window.__renderSmoothnessSnapshot==='function',null,{timeout:30000});
   const count=await page.evaluate(()=>window.__renderSmoothnessPrepare());
-  const sample=await page.evaluate(async({speed,durationMs})=>{
+  const sample=await page.evaluate(async({speed,durationMs,count})=>{
    const interval=1000*225/(67.5*speed);
    const timer=setInterval(()=>{for(const p of window.__npc().people){p.x+=225}},interval);
    const frames=[],offsets=[],cameraOffsets=[],reversalsById={};
