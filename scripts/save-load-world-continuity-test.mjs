@@ -28,9 +28,9 @@ if(html.split(anchor).length!==2)throw new Error('Runtime instrumentation anchor
 const offlineGate='const slice=()=>{const t0=performance.now();\n  while(done<mins';
 if(!html.includes(offlineGate))throw new Error('offline slice gate anchor missing');
 const gatedHtml=html.replace(offlineGate,"const slice=()=>{if(window.__auditPauseOffline){requestAnimationFrame(slice);return}\n  const t0=performance.now();\n  while(done<mins");
-const advanceQuantum='while(quanta-->0)drainNeeds(q)';
-if(!gatedHtml.includes(advanceQuantum))throw new Error('advance quantum trace anchor missing');
-const quantumTracedHtml=gatedHtml.replace(advanceQuantum,`while(quanta-->0){drainNeeds(q);if(window.__saveLoadAudit?.step)window.__saveLoadAudit.step()}`);
+const advanceQuantum='while(quanta>0){\n  const budgeted=!!window.__realtimeFrame&&mode===\'realtime\';';
+if(!gatedHtml.includes(advanceQuantum))throw new Error('advance quantum budget trace anchor missing');
+const quantumTracedHtml=gatedHtml.replace('while(quanta>0){drainNeeds(q);simRemainder-=q;quanta--;','while(quanta>0){drainNeeds(q);simRemainder-=q;quanta--;if(window.__saveLoadAudit?.step)window.__saveLoadAudit.step();');
 const loadEnter="function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;";
 const loadEnterNew="function loadGame(){try{window.__auditLoadTrace=window.__auditLoadTrace||[];window.__auditLoadTrace.push({stage:'load-enter',clock:{gameMinutes,gameDay,totalGameMins},generatedBushes:bushes.map((b,i)=>({i,berries:b.berries,regrowAt:b.regrowAt||0,harvests:b.harvests||0,depleted:!!b.depleted})),generatedPeople:people.map(p=>({id:p.id,wearCell:p._wearCell||null}))});const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;";
 const peopleAssign=" people=s.people;";
