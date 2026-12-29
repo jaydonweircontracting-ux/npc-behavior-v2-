@@ -14,7 +14,7 @@ const build=Number(buildMatch[1]);
 const viewport={width:390,height:844,deviceScaleFactor:1,isMobile:true,hasTouch:true};
 const reportPath='full-world-reports/skip-horizon-'+minutes+'.json';
 mkdirSync('full-world-reports',{recursive:true});
-const report={test:'skip-horizon-benchmark',build,seed:42,label,horizonMinutes:minutes,pollIntervalMs:25,
+const report={test:'skip-horizon-benchmark',build,seed:42,label,horizonMinutes:minutes,pollIntervalMs:50,
  viewport,stage:'starting',complete:false,passed:false,checkpoints:[],browserErrors:[]};
 const write=()=>writeFileSync(reportPath,JSON.stringify(report,null,2));
 const server=createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(source)});
@@ -59,30 +59,39 @@ try{
  report.before=before;report.stage='running';report.startedWallClockMs=Date.now();write();
  const button=page.locator('#timeSkips button[data-mins="'+minutes+'"]');
  await button.click({timeout:30000});
- let lastCheckpointAt=Date.now(),current=before;
+ const readProgress=()=>page.evaluate(()=>{
+  const world=window.__npc();
+  return{totalGameMins:world.totalGameMins,skipping:!!window.__skippingNow,
+   day:Math.floor(world.totalGameMins/1440)+1};
+ });
+ let lastCheckpointAt=Date.now(),current=before,skipWallMs=0;
  const budgetMs=325*60*1000;
  while(true){
-  current=await snapshot();
-  report.current=current;report.wallMs=Date.now()-report.startedWallClockMs;
-  report.progressPct=Math.max(0,Math.min(100,(current.totalGameMins-startMins)/minutes*100));
-  if(current.totalGameMins>=targetMins&&!current.skipping)break;
-  if(report.wallMs>=budgetMs){
+  const progress=await readProgress();
+  const elapsed=Date.now()-report.startedWallClockMs;
+  report.wallMs=elapsed;
+  report.progressPct=Math.max(0,Math.min(100,(progress.totalGameMins-startMins)/minutes*100));
+  if(progress.totalGameMins>=targetMins&&!progress.skipping){skipWallMs=elapsed;break}
+  if(elapsed>=budgetMs){
+   current=await snapshot();report.current=current;
    report.stage='budget-exceeded';report.failure='Horizon exceeded 325-minute step budget; latest progress checkpoint retained.';
-   report.latestCheckpoint={wallMs:report.wallMs,totalGameMins:current.totalGameMins,stateHash:current.stateHash,
+   report.latestCheckpoint={wallMs:elapsed,totalGameMins:current.totalGameMins,stateHash:current.stateHash,
     alive:current.alive,chronicleLength:current.chronicleLength,progressText:current.progressText};
    write();throw new Error(report.failure);
   }
   if(Date.now()-lastCheckpointAt>=60000){
-   report.checkpoints.push({wallMs:report.wallMs,totalGameMins:current.totalGameMins,
+   current=await snapshot();report.current=current;
+   report.checkpoints.push({wallMs:elapsed,totalGameMins:current.totalGameMins,
     day:current.day,stateHash:current.stateHash,alive:current.alive,dead:current.dead,
     chronicleLength:current.chronicleLength,progressText:current.progressText});
    lastCheckpointAt=Date.now();write();
    console.log('[SKIP_HORIZON_PROGRESS] '+label+' '+report.progressPct.toFixed(2)+'% day='+current.day+
-    ' wallMs='+report.wallMs+' hash='+current.stateHash+' alive='+current.alive);
+    ' wallMs='+elapsed+' hash='+current.stateHash+' alive='+current.alive);
   }
-  await page.waitForTimeout(25);
+  await page.waitForTimeout(50);
  }
- report.after=current;report.wallMs=Date.now()-report.startedWallClockMs;
+ current=await snapshot();report.current=current;
+ report.after=current;report.wallMs=skipWallMs;report.skipWallMs=skipWallMs;
  report.stage='complete';report.complete=true;report.completedAt=new Date().toISOString();
  report.passed=report.browserErrors.length===0&&current.totalGameMins===targetMins&&
   current.alive>0&&current.stateHash!==before.stateHash;
