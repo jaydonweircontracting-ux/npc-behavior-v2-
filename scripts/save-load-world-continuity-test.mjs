@@ -10,13 +10,24 @@ const telemetry=String.raw`
  const cp=x=>JSON.parse(JSON.stringify(x));
  const state=()=>{const ps=cp(people);for(const p of ps)for(const k of['_shownAction','_actionAt','_shownMono','_monoAt','_shownSpeech','_speechAt','_px','_py','_rx','_ry','speechUntil'])delete p[k];
  return{schema:SAVE_SCHEMA,seed,worldLeaderId:window._leaderId||null,civStage:window._civStage??null,tech:window._tech??null,clock:{gameMinutes,gameDay,totalGameMins,deathSeq,simRemainder,settlementAcc,convoCooldownUntil},people:ps,animals:cp(animals),trees:cp(trees),rocks:cp(rocks),bushes:cp(bushes),crops:cp(crops),mines:cp(mines),hut:cp(hut),extraHuts:cp(extraHuts),furnaces:cp(furnaces),campfires:cp(campfires),beds:cp(beds),stockpile:cp(stockpile),weather:cp(weather),chronicle:cp(chronicle),pathWear:cp(pathWear),pathWearRev,eventQueue:cp(eventQueue),eventSeq,executedEvents:[...executedEvents],rngStates:cp(rngStates),conversationLog:cp(conversationLog),activeConversation:cp(serializeActiveConversations()),activeGroup:cp(serializeActiveGroup()),merchantShop:cp(merchantShop),governmentTreasury,settlements:cp(window.__settlements||[]),minedOre:cp(minedOre),board:cp(board)}};
+window.__auditPathCalls=[];let __auditCapturePaths=false;const __auditOriginalFindPath=findPath;
+findPath=function(sx,sy,tx,ty,owner){
+ if(!__auditCapturePaths)return __auditOriginalFindPath(sx,sy,tx,ty,owner);
+ refreshObstacleGrid();
+ const key=[sx,sy,tx,ty,blockedSig,pathWearRev].join('|'),hit=exactPathCache.has(key);
+ const result=__auditOriginalFindPath(sx,sy,tx,ty,owner);
+ window.__auditPathCalls.push({sx,sy,tx,ty,blockedSig,pathWearRev,cacheHit:hit,
+  result:Array.isArray(result)?result.map(p=>({x:p.x,y:p.y})):result});
+ return result;
+};
 const canonical=x=>{const clean=(v,k)=>{if(Array.isArray(v))return v.map(q=>clean(q,'')).filter(q=>q!==undefined);if(v&&typeof v==='object'){const o={};for(const a of Object.keys(v).sort()){const b=v[a],q=clean(b,a);if(q!==undefined)o[a]=q}return o}return v};return clean(x,'')};
  const hash=x=>{const s=JSON.stringify(canonical(x));let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(16)};
  const geometry=()=>({trees:trees.map(t=>[t.x,t.y,t.s,t.sapling||false,t.depleted||false]),rocks:rocks.map(r=>[r.x,r.y,r.s,r.depleted||false,r.infinite||false]),bushes:bushes.map(b=>[b.x,b.y,b.berries,b.depleted||false,b.regrowAt||0]),hut:cp(hut),extraHuts:cp(extraHuts),furnaces:cp(furnaces),mines:cp(mines)});
  const cache=()=>{const wasNull=blockedGrid===null&&obstacleBuckets===null;refreshObstacleGrid();const a=people.find(p=>!p.dead),b=people.find(p=>!p.dead&&p!==a);let pathLength=0;if(a&&b)pathLength=findPath(a.x,a.y,b.x+180,b.y+130).length;return{wasNull,gridReady:blockedGrid instanceof Uint8Array&&blockedGrid.length===GW*GH,bucketsReady:Array.isArray(obstacleBuckets)&&obstacleBuckets.length===GW*GH,blockedSig,pathWearRev,pathCacheSize:pathCache.size,bucketEntries:obstacleBuckets?.reduce((n,x)=>n+x.length,0)||0,pathLength}};
  window.__saveLoadAudit={state,hash:()=>hash(state()),hashState:hash,geometry,cache,save:()=>saveGame(),offlineMins:()=>window.__offlineMins,loadTrace:()=>cp(window.__auditLoadTrace||[]),
  advance:async mins=>{let done=0;await new Promise(resolve=>{const slice=()=>{const t=performance.now();while(done<mins&&performance.now()-t<8){const n=Math.min(5,mins-done);advanceTime(n,'offline');done+=n}if(done<mins)requestAnimationFrame(slice);else resolve()};requestAnimationFrame(slice)});return done},
- resetTrace:()=>{window.__auditAnimalTrace=[];window.__auditChronicleCursor=(window.__auditChronicleEmissions||[]).length;window.__auditWearCursor=(window.__auditWearEvents||[]).length},
+ resetTrace:()=>{window.__auditAnimalTrace=[];window.__auditPathCalls=[];__auditCapturePaths=false;window.__auditChronicleCursor=(window.__auditChronicleEmissions||[]).length;window.__auditWearCursor=(window.__auditWearEvents||[]).length},
+  capturePaths:v=>{__auditCapturePaths=!!v;window.__auditPathCalls=[]},pathTrace:()=>cp(window.__auditPathCalls||[]),
  trace:()=>cp(window.__auditAnimalTrace||[]),
  step:()=>{window.__auditAnimalTrace=window.__auditAnimalTrace||[];window.__auditChronicleCursor=window.__auditChronicleCursor||0;const __ce=window.__auditChronicleEmissions||[];const __cd=__ce.slice(window.__auditChronicleCursor);window.__auditChronicleCursor=__ce.length;const __we=window.__auditWearEvents||[];const __wd=__we.slice(window.__auditWearCursor||0);window.__auditWearCursor=__we.length;window.__auditAnimalTrace.push({
   chronicleLength:chronicle.length,chronicleEmissions:__cd,wearEvents:__wd,pathWear:cp(pathWear),pathWearRev,clock:{gameMinutes,gameDay,totalGameMins,simRemainder,settlementAcc,skipping,simMode:window.__simMode},chronicle:cp(chronicle),
@@ -109,10 +120,13 @@ const checkpointReplay=async()=>{
  const clockProbe=page=>page.evaluate(()=>({clock:window.__saveLoadAudit.state().clock,loadedSaveAt:window.__loadedSaveAt,offlineMins:window.__offlineMins,now:Date.now(),skipNow:window.__skippingNow,simMode:window.__simMode}));
  const [startA,startB]=await Promise.all([clockProbe(a.page),clockProbe(b.page)]);
  await Promise.all([a.page.evaluate(()=>window.__saveLoadAudit.resetTrace()),b.page.evaluate(()=>window.__saveLoadAudit.resetTrace())]);
+ await Promise.all([a.page.evaluate(()=>window.__saveLoadAudit.capturePaths(true)),b.page.evaluate(()=>window.__saveLoadAudit.capturePaths(true))]);
  const [doneA,doneB]=await Promise.all([advanceMode(a.page,300,'skip'),advanceMode(b.page,300,'skip')]);
- const [finalStateA,finalStateB,finalTraceA,finalTraceB,endA,endB]=await Promise.all([
+ await Promise.all([a.page.evaluate(()=>window.__saveLoadAudit.capturePaths(false)),b.page.evaluate(()=>window.__saveLoadAudit.capturePaths(false))]);
+ const [finalStateA,finalStateB,finalTraceA,finalTraceB,finalPathA,finalPathB,endA,endB]=await Promise.all([
   a.page.evaluate(()=>window.__saveLoadAudit.state()),b.page.evaluate(()=>window.__saveLoadAudit.state()),
   a.page.evaluate(()=>window.__saveLoadAudit.trace()),b.page.evaluate(()=>window.__saveLoadAudit.trace()),
+  a.page.evaluate(()=>window.__saveLoadAudit.pathTrace()),b.page.evaluate(()=>window.__saveLoadAudit.pathTrace()),
   clockProbe(a.page),clockProbe(b.page)
  ]);
  const [finalA,finalB]=await Promise.all([
@@ -121,9 +135,10 @@ const checkpointReplay=async()=>{
  ]);
  const finalDiffPaths=diff(canonical(finalStateB),canonical(finalStateA),40);
  const finalBranchDivergence=firstAnimalTraceDivergence(finalTraceB,finalTraceA);
+ const firstPathDivergence=(()=>{for(let i=0;i<Math.min(finalPathA.length,finalPathB.length);i++)if(JSON.stringify(finalPathA[i])!==JSON.stringify(finalPathB[i]))return{index:i,replayed:finalPathA[i],uninterrupted:finalPathB[i]};return finalPathA.length===finalPathB.length?null:{index:Math.min(finalPathA.length,finalPathB.length),replayed:finalPathA.length,uninterrupted:finalPathB.length}})();
  points.push({name:'post-skip-replay',minute:1200,uninterruptedHash:finalB,replayedHash:finalA,replayEqual:finalA===finalB,
   finalDifferences:diffValues(canonical(finalStateB),canonical(finalStateA),finalDiffPaths),firstBranchDivergence:finalBranchDivergence,
-  advanceDiagnostics:{startA,startB,doneA,doneB,endA,endB,traceLengths:{a:finalTraceA.length,b:finalTraceB.length}}});
+  advanceDiagnostics:{startA,startB,doneA,doneB,endA,endB,traceLengths:{a:finalTraceA.length,b:finalTraceB.length},pathTraceLengths:{a:finalPathA.length,b:finalPathB.length},firstPathDivergence}});
  if(finalA!==finalB)throw new Error('post-skip deterministic replay mismatch: '+JSON.stringify(points.at(-1)));
  await a.context.close();await b.context.close();return points;
 };
