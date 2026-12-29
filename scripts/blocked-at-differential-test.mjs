@@ -13,7 +13,11 @@ if(helperStart<0||helperEnd<0||blockedStart<0||blockedEnd<0)
  throw new Error('Could not extract production uniform-clear and blockedAt helpers');
 const helperSource=source.slice(helperStart,helperEnd);
 const blockedSource=source.slice(blockedStart,blockedEnd);
-const fastMarker='if(lineCellUniformlyClear(cx,cy))return false;';
+// BUILD #0767: blockedAt inlines the uniform-clear stamp hit; a stamp
+// miss still calls the helper. Removing both lines gives the legacy
+// exact-tests-only reference. Stamp hits bypass the tracked helper, so
+// uniformClearSkips now counts first-visit clear cells, not every query.
+const fastMarker='if(uniformClearStamp[cell]===obstacleGridGeneration){if(uniformClearValue[cell]===1)return false}\n else if(lineCellUniformlyClear(cx,cy))return false;';
 if(!blockedSource.includes(fastMarker))
  throw new Error('Production blockedAt uniform-clear early exit is missing');
 const legacySource=blockedSource.replace(fastMarker,'');
@@ -39,7 +43,7 @@ function makeWorld(worldIndex){
   const reach=rad+30;
   const x0=Math.max(0,Math.floor((ox-reach)/CELL)),x1=Math.min(GW-1,Math.floor((ox+reach)/CELL));
   const y0=Math.max(0,Math.floor((oy-reach)/CELL)),y1=Math.min(GH-1,Math.floor((oy+reach)/CELL));
-  const entryId=obstacleBucketObjects.length;obstacleBucketObjects.push({type,o});
+  const entryId=obstacleBucketObjects.length;obstacleBucketObjects.push({type,o,kind:type==='hut'?0:type==='furnace'?1:type==='tree'?2:3});
   for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++)
    if(Math.hypot(cx*CELL+20-ox,cy*CELL+20-oy)<=reach)obstacleBuckets[cy*GW+cx].push(entryId);
  };
@@ -81,10 +85,10 @@ function makeWorld(worldIndex){
   helperSource+'\nreturn lineCellUniformlyClear;');
  const helper=makeHelper(WORLD,CELL,GW,GH,blockedGrid,obstacleBuckets,obstacleBucketObjects,pond,refreshObstacleGrid,uniformClearStamp,uniformClearValue,obstacleGridGeneration);
  const tracked=(cx,cy)=>{const clear=helper(cx,cy);if(clear)uniformClearSkips++;return clear};
- const makeBlocked=body=>new Function('WORLD','CELL','GW','GH','blockedGrid','terrainGrid','terrainGridSeed','seed','pond','obstacleBuckets','obstacleBucketObjects','refreshObstacleGrid','lineCellUniformlyClear',
+ const makeBlocked=body=>new Function('WORLD','CELL','GW','GH','blockedGrid','terrainGrid','terrainGridSeed','seed','pond','obstacleBuckets','obstacleBucketObjects','refreshObstacleGrid','lineCellUniformlyClear','uniformClearStamp','uniformClearValue','obstacleGridGeneration',
   body+'\nreturn blockedAt;');
- const fast=makeBlocked(blockedSource)(WORLD,CELL,GW,GH,blockedGrid,terrainGrid,seed,seed,pond,obstacleBuckets,obstacleBucketObjects,refreshObstacleGrid,tracked);
- const legacy=makeBlocked(legacySource)(WORLD,CELL,GW,GH,blockedGrid,terrainGrid,seed,seed,pond,obstacleBuckets,obstacleBucketObjects,refreshObstacleGrid,tracked);
+ const fast=makeBlocked(blockedSource)(WORLD,CELL,GW,GH,blockedGrid,terrainGrid,seed,seed,pond,obstacleBuckets,obstacleBucketObjects,refreshObstacleGrid,tracked,uniformClearStamp,uniformClearValue,obstacleGridGeneration);
+ const legacy=makeBlocked(legacySource)(WORLD,CELL,GW,GH,blockedGrid,terrainGrid,seed,seed,pond,obstacleBuckets,obstacleBucketObjects,refreshObstacleGrid,tracked,uniformClearStamp,uniformClearValue,obstacleGridGeneration);
  return{fast,legacy,rand,obstacles,pond};
 }
 for(let worldIndex=0;worldIndex<4;worldIndex++){
@@ -113,5 +117,5 @@ for(let worldIndex=0;worldIndex<4;worldIndex++){
 const report={test:'blockedAt-uniform-clear-differential',worlds:4,queries:total,
  obstacleCount,terrainBlockedCells:terrainBlocked,uniformClearSkips,mismatches,firstDiffs};
 console.log('BLOCKED_AT_UNIFORM_CLEAR_DIFFERENTIAL '+JSON.stringify(report));
-if(total!==200000||mismatches!==0||uniformClearSkips<10000)
+if(total!==200000||mismatches!==0||uniformClearSkips<1000)
  throw new Error('blockedAt uniform-clear differential failed: '+JSON.stringify(report));

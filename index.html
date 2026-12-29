@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0766</div>
+<div id="buildNumber">BUILD #0767</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0766 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0767 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -203,14 +203,32 @@ const WORLD={w:4400,h:3040};
 // worn paths: repeated walking beats dirt tracks into the ground.
 // 32px cells, wear 0..10, decays daily, established paths walk faster.
 let pathWear={},pathWearRev=0;
+// Numeric mirror of pathWear for wearAt: findPath/walkTo call it per A*
+// neighbour/step and the string key + hash lookup cost ~200ms of a 7-day
+// skip. The object stays authoritative (save/draw/decay unchanged); the
+// mirror is written at every mutation site (deposit, daily decay) and
+// rebuilt whenever pathWear is replaced wholesale (load, audit restore).
+// Float64 keeps values bit-identical; out-of-world queries fall back to
+// the exact string-key lookup.
+const WEAR_GW=Math.ceil(WORLD.w/32),WEAR_GH=Math.ceil(WORLD.h/32);
+const pathWearGrid=new Float64Array(WEAR_GW*WEAR_GH);
+function rebuildWearGrid(){pathWearGrid.fill(0);
+ for(const k in pathWear){const c=k.indexOf(',');if(c<0)continue;
+  const cx=+k.slice(0,c),cy=+k.slice(c+1);
+  if(cx>=0&&cy>=0&&cx<WEAR_GW&&cy<WEAR_GH)pathWearGrid[cy*WEAR_GW+cx]=pathWear[k]}}
 function wearKey(x,y){return Math.floor(x/32)+','+Math.floor(y/32)}
 function wearPathTier(v){return v>=6?3:v>=3?2:v>=1?1:0}
 function depositWear(p){const k=wearKey(p.x,p.y);
  if(p._wearCell===k)return;p._wearCell=k;
  if(biomeAt(p.x,p.y)==='water'||riverAt(p.x,p.y))return;
  const before=pathWear[k]||0,after=Math.min(10,before+0.35);
- pathWear[k]=after;if(wearPathTier(before)!==wearPathTier(after))pathWearRev++}
-function wearAt(x,y){return pathWear[wearKey(x,y)]||0}
+ pathWear[k]=after;
+ const wcx=Math.floor(p.x/32),wcy=Math.floor(p.y/32);
+ if(wcx>=0&&wcy>=0&&wcx<WEAR_GW&&wcy<WEAR_GH)pathWearGrid[wcy*WEAR_GW+wcx]=after;
+ if(wearPathTier(before)!==wearPathTier(after))pathWearRev++}
+function wearAt(x,y){const cx=Math.floor(x/32),cy=Math.floor(y/32);
+ if(cx>=0&&cy>=0&&cx<WEAR_GW&&cy<WEAR_GH)return pathWearGrid[cy*WEAR_GW+cx];
+ return pathWear[wearKey(x,y)]||0}
 function roadTier(x,y){const w=wearAt(x,y);
  return w>=6?'cobble road':w>=3?'dirt road':w>=1?'trail':'wild'}
 window.__roadTier=roadTier;
@@ -3119,7 +3137,12 @@ function refreshObstacleGrid(){
     x1=Math.min(GW-1,Math.floor((ox+reach)/CELL)),
     y0=Math.max(0,Math.floor((oy-reach)/CELL)),
     y1=Math.min(GH-1,Math.floor((oy+reach)/CELL));
-   const entryId=obstacleBucketObjects.length;obstacleBucketObjects.push({type,o});
+   const entryId=obstacleBucketObjects.length;
+   // Numeric kind (hut 0, furnace 1, tree 2, rock 3) so the per-candidate
+   // collision loops branch on a number instead of string compares; type
+   // is kept for diagnostics/harness readers. Radius stays live (tree
+   // growth between rebuilds must read exactly as before).
+   obstacleBucketObjects.push({type,o,kind:type==='hut'?0:type==='furnace'?1:type==='tree'?2:3});
    for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++)
     if(Math.hypot(cx*CELL+20-ox,cy*CELL+20-oy)<=reach)
      obstacleBuckets[cy*GW+cx].push(entryId);
@@ -3136,7 +3159,11 @@ function blockedAt(x,y){
  const cx=Math.floor(x/CELL),cy=Math.floor(y/CELL),cell=cy*GW+cx;
  // The uniform-clear proof excludes terrain, every indexed obstacle and the pond.
  // Keep the exact legacy tests for every cell that is not proven fully clear.
- if(lineCellUniformlyClear(cx,cy))return false;
+ // Inline the uniform-clear stamp hit: same verdict lineCellUniformlyClear
+ // would return for a stamped cell, without the call on every query. A
+ // stamp miss still goes through the helper, which computes and stamps.
+ if(uniformClearStamp[cell]===obstacleGridGeneration){if(uniformClearValue[cell]===1)return false}
+ else if(lineCellUniformlyClear(cx,cy))return false;
  // CELL=32 is exactly one biome tile, so the cached terrain grid answers
  // the old biomeAt(x,y) water/mountain recheck exactly (same tile floor),
  // with no string-key cache lookup per blockedAt query. Obstacle stamps in
@@ -3147,28 +3174,22 @@ function blockedAt(x,y){
  // come back under 1.08. Inside the box the original test runs unchanged.
  if(Math.abs(x-pond.x)<pond.rx*1.081&&Math.abs(y-pond.y)<pond.ry*1.081&&
     Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.08)return true;
- const candidates=obstacleBuckets&&obstacleBuckets[cell]||[];
- for(let ci=0;ci<candidates.length;ci++){
+ const candidates=obstacleBuckets?obstacleBuckets[cell]:null;
+ if(candidates)for(let ci=0;ci<candidates.length;ci++){
   const entry=obstacleBucketObjects[candidates[ci]],o=entry.o,dx=x-o.x,dy=y-o.y;
   // AABB fast-reject per obstacle: |dx| or |dy| beyond the exact radius
   // proves hypot(dx,dy) is beyond it too, so only candidates inside the
-  // box pay for the hypot. The exact tests below are unchanged.
-  if(entry.type==='tree'){
-   const rad=16*o.s+6;
-   if(Math.abs(dx)>rad+0.000001||Math.abs(dy)>rad+0.000001)continue;
-   const d=Math.hypot(dx,dy);if(d<rad&&d>0)return true;
-  }else if(entry.type==='rock'){
-   if(o.depleted)continue;
-   const rad=o.s+6;
-   if(Math.abs(dx)>rad+0.000001||Math.abs(dy)>rad+0.000001)continue;
-   const d=Math.hypot(dx,dy);if(d<rad&&d>0)return true;
-  }else if(entry.type==='hut'){
+  // box pay for the hypot. The exact tests below are unchanged; tree,
+  // rock and furnace share the circle test with their live radius.
+  if(entry.kind===0){
    if(Math.abs(dx)>58.000001||Math.abs(y-(o.y-10))>42.000001)continue;
    const ex=dx/58,ey=(y-(o.y-10))/42,d=Math.hypot(ex,ey);
    if(d<1&&d>0&&!(Math.abs(dx)<20&&y>o.y+5))return true;
-  }else if(entry.type==='furnace'){
-   if(Math.abs(dx)>34.000001||Math.abs(dy)>34.000001)continue;
-   const d=Math.hypot(dx,dy);if(d<34&&d>0)return true;
+  }else{
+   if(entry.kind===3&&o.depleted)continue;
+   const rad=entry.kind===2?16*o.s+6:entry.kind===3?o.s+6:34;
+   if(Math.abs(dx)>rad+0.000001||Math.abs(dy)>rad+0.000001)continue;
+   const d=Math.hypot(dx,dy);if(d<rad&&d>0)return true;
   }
  }
  return false}
@@ -3626,7 +3647,7 @@ window.__townWorldAudit=function(seedList){
    differentSeedsDistinct:new Set(seeds).size===new Set(results.map(r=>r.fingerprint)).size,
    pass:results.every(r=>r.pass)&&new Set(results.map(r=>r.fingerprint)).size===new Set(seeds).size};
  }finally{
-  seed=snap.seed;rand=snap.rand;totalGameMins=snap.totalGameMins;pathWear=snap.pathWear;trees=snap.trees;rocks=snap.rocks;bushes=snap.bushes;
+  seed=snap.seed;rand=snap.rand;totalGameMins=snap.totalGameMins;pathWear=snap.pathWear;rebuildWearGrid();trees=snap.trees;rocks=snap.rocks;bushes=snap.bushes;
   mines=snap.mines;flowers=snap.flowers;grass=snap.grass;patches=snap.patches;
   people=snap.people;animals=snap.animals;hut=snap.hut;extraHuts=snap.extraHuts;
   furnaces=snap.furnaces;blockedGrid=snap.blockedGrid;obstacleRev=snap.obstacleRev;obstacleBuckets=null;obstacleCheckedAt=-1;
@@ -3647,32 +3668,23 @@ function obstacleCollision(p){
   // A bucket miss is safe only when the actor is not already touching an
   // obstacle. Any initial overlap falls back to the original full ordered
   // scan, preserving collision chains and exact authoritative positions.
-  const candidates=obstacleBuckets[cy*GW+cx]||[];
+  const candidates=obstacleBuckets[cy*GW+cx];
   for(let ci=0;ci<candidates.length;ci++){
    const entry=obstacleBucketObjects[candidates[ci]],o=entry.o,dx=p.x-o.x,dy=p.y-o.y;
    // Same AABB fast-reject as blockedAt: outside the radius box the
    // exact hypot test cannot pass; inside it runs unchanged.
-   if(entry.type==='tree'){
-    const rad=16*o.s+6;
-    if(Math.abs(dx)>rad+0.000001||Math.abs(dy)>rad+0.000001)continue;
-    const d=Math.hypot(dx,dy);
-    if(d<rad&&d>0){overlap=true;break}
-   }else if(entry.type==='rock'){
-    if(o.depleted)continue;
-    const rad=o.s+6;
-    if(Math.abs(dx)>rad+0.000001||Math.abs(dy)>rad+0.000001)continue;
-    const d=Math.hypot(dx,dy);
-    if(d<rad&&d>0){overlap=true;break}
-   }else if(entry.type==='hut'){
+   if(entry.kind===0){
     const hh=o;
     if(p.insideHut===hh||(p.inside&&p.insideHut&&p.insideHut.x===hh.x&&p.insideHut.y===hh.y))continue;
     if(Math.abs(dx)>58.000001||Math.abs(p.y-(hh.y-10))>42.000001)continue;
     const ex=dx/58,ey=(p.y-(hh.y-10))/42,d=Math.hypot(ex,ey);
     if(d<1&&d>0&&!(Math.abs(dx)<20&&p.y>hh.y+5)){overlap=true;break}
-   }else if(entry.type==='furnace'){
-    if(Math.abs(dx)>34.000001||Math.abs(dy)>34.000001)continue;
+   }else{
+    if(entry.kind===3&&o.depleted)continue;
+    const rad=entry.kind===2?16*o.s+6:entry.kind===3?o.s+6:34;
+    if(Math.abs(dx)>rad+0.000001||Math.abs(dy)>rad+0.000001)continue;
     const d=Math.hypot(dx,dy);
-    if(d<34&&d>0){overlap=true;break}
+    if(d<rad&&d>0){overlap=true;break}
    }
   }
  }
@@ -8232,6 +8244,7 @@ function weatherTick(){
  for(const k in pathWear){const before=pathWear[k],after=before*decay;
   if(wearPathTier(before)!==wearPathTier(after))pathWearTierChanged=true;
   pathWear[k]=after;if(pathWear[k]<0.35)delete pathWear[k]}
+ rebuildWearGrid();
  if(pathWearTierChanged)pathWearRev++;
  const season=seasonOf(gameDay),r=simRandom('weather');
  const table={Spring:[['Clear',.4],['Cloudy',.25],['Rain',.25],['Thunderstorm',.1]],
@@ -8629,7 +8642,8 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  executedEvents.forEach(bumpSeq);
  if(s.pathWear&&typeof s.pathWear==='object'){pathWear={};
   for(const k in s.pathWear){const v=+s.pathWear[k];
-   if(isFinite(v)&&v>=0.35)pathWear[k]=Math.min(10,v)}}
+   if(isFinite(v)&&v>=0.35)pathWear[k]=Math.min(10,v)}
+  rebuildWearGrid()}
  // Preserve the path-cost revision with its matching pathWear map; cache entries are still rebuilt.
  pathWearRev=Number.isFinite(s.pathWearRev)?Math.max(0,Math.floor(s.pathWearRev)):0;pathCache.clear();pathCacheMeta.clear();
  for(const k of ['Copper ore','Tin ore','Iron ore','Coal','Copper','Tin','Bronze','Iron','Charcoal'])if(stockpile[k]===undefined)stockpile[k]=0;
@@ -8727,7 +8741,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=766
+const MY_BUILD=767
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');

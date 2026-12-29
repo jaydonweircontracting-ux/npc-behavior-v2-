@@ -35,7 +35,7 @@ const bucket = (type,o,ox,oy,rad) => {
     x1=Math.min(GW-1,Math.floor((ox+reach)/CELL)),
     y0=Math.max(0,Math.floor((oy-reach)/CELL)),
     y1=Math.min(GH-1,Math.floor((oy+reach)/CELL));
-  const entry=obstacleBucketObjects.length;obstacleBucketObjects.push({type,o});
+  const entry=obstacleBucketObjects.length;obstacleBucketObjects.push({type,o,kind:type==='hut'?0:type==='furnace'?1:type==='tree'?2:3});
   for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++)
     if(Math.hypot(cx*CELL+20-ox,cy*CELL+20-oy)<=reach)
       obstacleBuckets[cy*GW+cx].push(entry);
@@ -103,7 +103,7 @@ function refreshDynamicBuckets(){
    x1=Math.min(GW-1,Math.floor((t.x+reach)/CELL)),
    y0=Math.max(0,Math.floor((t.y-reach)/CELL)),
    y1=Math.min(GH-1,Math.floor((t.y+reach)/CELL));
-  const entry=dynamicEntries.length;dynamicEntries.push({type:'tree',o:t});
+  const entry=dynamicEntries.length;dynamicEntries.push({type:'tree',o:t,kind:2});
   for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++)
    if(Math.hypot(cx*CELL+20-t.x,cy*CELL+20-t.y)<=reach)
     dynamicBuckets[cy*GW+cx].push(entry);
