@@ -21,6 +21,7 @@ drawPond=__profileWrap('drawPond',drawPond);
 drawRivers=__profileWrap('drawRivers',drawRivers);
 drawActionEmote=__profileWrap('drawActionEmote',drawActionEmote);
 renderThoughts=__profileWrap('renderThoughts',renderThoughts);
+findPath=__profileWrap('findPath',findPath);
 processPendingPathJobs=__profileWrap('pathJobSlice',processPendingPathJobs);
 nearestObj=__profileWrap('nearestObj',nearestObj);
 socialTick=__profileWrap('socialTick',socialTick);
@@ -35,7 +36,7 @@ instrument("if(!window.__skippingNow&&!skipping)saveGame()","if(!window.__skippi
 const server=createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(source)});
 await new Promise(r=>server.listen(4175,'127.0.0.1',r));
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
-const report={test:'realtime-frame-profile-baseline',build:724,requestedSecondsPerSpeed:60,skipProfileRequested:'one-day skip',speeds:[],passed:true};
+const report={test:'realtime-frame-profile-baseline',build:726,requestedSecondsPerSpeed:60,skipProfileRequested:'one-day skip',speeds:[],passed:true};
 const quantile=(a,q)=>{if(!a.length)return 0;const b=[...a].sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor((b.length-1)*q))]};
 try{
  for(const speed of [1,2,4]){
@@ -72,7 +73,7 @@ try{
   }
   const byName={};
   for(const [name,value] of Object.entries(data.totals||{})){byName[name]={calls:value.calls,totalMs:+value.totalMs.toFixed(2),maxMs:+value.maxMs.toFixed(2),over16:value.over16}}
-  report.speeds.push({speed,durationSeconds:60,frames:d.length,frameMs:{mean:+(d.reduce((a,b)=>a+b,0)/Math.max(1,d.length)).toFixed(2),p50:+quantile(d,.50).toFixed(2),p95:+quantile(d,.95).toFixed(2),p99:+quantile(d,.99).toFixed(2),max:+Math.max(0,...d).toFixed(2)},counts:Object.fromEntries(thresholds.map(t=>['gt'+String(t).replace('.','_')+'ms',d.filter(x=>x>t).length])),correlatedSpikeFrames:correlations,eventCosts:byName,world:data.world,spikeExamples:top,browserErrors:errors});
+  report.speeds.push({speed,durationSeconds:60,fps:+(d.length/60).toFixed(1),frames:d.length,frameMs:{mean:+(d.reduce((a,b)=>a+b,0)/Math.max(1,d.length)).toFixed(2),p50:+quantile(d,.50).toFixed(2),p95:+quantile(d,.95).toFixed(2),p99:+quantile(d,.99).toFixed(2),max:+Math.max(0,...d).toFixed(2)},counts:Object.fromEntries(thresholds.map(t=>['gt'+String(t).replace('.','_')+'ms',d.filter(x=>x>t).length])),correlatedSpikeFrames:correlations,eventCosts:byName,world:data.world,spikeExamples:top,browserErrors:errors});
   await page.close();
  }
  const skipPage=await browser.newPage({viewport:{width:1280,height:800}});
@@ -82,7 +83,7 @@ try{
  await skipPage.locator('#menuContinue').click();
  await skipPage.waitForTimeout(3000);
  const skipStart=Date.now();
- await skipPage.locator('#timeSkips').evaluate(el=>{el.open=true});
+ await skipPage.locator('#worldClock').evaluate(el=>{el.open=true});
  await skipPage.locator('#timeSkips button[data-mins="1440"]').click();
  await skipPage.waitForFunction(()=>window.__skippingNow===false,{timeout:120000});
  const skipWallMs=Date.now()-skipStart;
