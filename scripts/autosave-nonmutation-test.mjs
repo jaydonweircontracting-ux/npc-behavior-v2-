@@ -13,7 +13,7 @@ const names = ['people','chronicle','SAVE_SCHEMA','seed','rngStates','gameMinute
  'serializeActiveConversations','serializeActiveGroup','weather','campfires','beds','stockpile',
  'hut','extraHuts','merchantShop','priceCache','governmentTreasury','settlements','crops','animals','furnaces',
  'minedOre','pathWearRev','pathWear','board','trees','rocks','mines','eventQueue','eventSeq',
- 'executedEvents','bushes','skipping','window','localStorage','pendingPathJobs','flushPendingPathJobs','SAVE_KEY'];
+ 'executedEvents','bushes','skipping','window','localStorage','pendingPathJobs','flushPendingPathJobs','SAVE_KEY','saveDeferDepth','savePending'];
 const state = {
  people:[{id:1,name:'Sentinel NPC',dead:false,path:null,pathTarget:null,
   memories:Array.from({length:135},(_,i)=>'memory-'+i),
@@ -32,7 +32,7 @@ const state = {
  pathWearRev:0,pathWear:{},board:{},trees:[],rocks:[],mines:[],eventQueue:[],
  eventSeq:0,executedEvents:[],bushes:[],skipping:false,window:{},
  localStorage:{value:null,getItem(){return this.value},setItem(_key,value){this.value=value}},
- pendingPathJobs:[],flushPendingPathJobs(){},SAVE_KEY:'sentinel-save'
+ pendingPathJobs:[],flushPendingPathJobs(){},SAVE_KEY:'sentinel-save',saveDeferDepth:0,savePending:false
 };
 const runtime = new Function(...names,functions+'\nreturn {buildSaveString,saveGame};')(
  ...names.map(name=>state[name]));
@@ -51,11 +51,19 @@ for(const level of [0,1,2]){
  const after=snapshot();
  if(hash(after)!==hash(before))throw new Error('buildSaveString('+level+') mutated live arrays: '+JSON.stringify({before,after}));
 }
+// A skip-deferred save must mark the pending flush without touching storage.
+state.saveDeferDepth=1;
+const deferred=runtime.saveGame();
+if(!deferred.deferred||!state.savePending||state.localStorage.value!==null)
+ throw new Error('saveGame did not defer safely during a simulation batch: '+JSON.stringify({deferred,pending:state.savePending,stored:state.localStorage.value!==null}));
+state.saveDeferDepth=0;
 const status=runtime.saveGame();
+if(!status.ok||state.savePending||!state.localStorage.value)
+ throw new Error('Deferred save did not flush when the batch ended: '+JSON.stringify({status,pending:state.savePending,stored:!!state.localStorage.value}));
 const afterSave=snapshot();
 if(!status.ok)throw new Error('saveGame failed: '+JSON.stringify(status));
 if(hash(afterSave)!==hash(before))throw new Error('saveGame mutated live arrays: '+JSON.stringify({before,afterSave}));
 const caps={memories:120,thoughts:60,conversations:10,relationshipUsedLines:40,relationshipFacts:20,relationshipHistory:0};
 for(const [key,value] of Object.entries(before))if(value.length<=caps[key])
  throw new Error('Fixture is not over-cap: '+key);
-console.log('AUTOSAVE NON-MUTATION PASS: buildSaveString levels 0/1/2 + saveGame; six live history arrays unchanged by length and SHA-256; over-cap fixtures verified.');
+console.log('AUTOSAVE NON-MUTATION PASS: buildSaveString levels 0/1/2 + deferred/flush saveGame; six live history arrays unchanged by length and SHA-256; over-cap fixtures verified.');
