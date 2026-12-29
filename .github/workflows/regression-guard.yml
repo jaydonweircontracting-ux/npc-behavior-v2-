@@ -9,6 +9,7 @@ on:
       - 'scripts/regression-guard.mjs'
       - 'scripts/movement-separation-test.mjs'
       - 'scripts/movement-pathfinding-test.mjs'
+      - 'scripts/blocked-at-differential-test.mjs'
       - 'scripts/river-nav-differential-test.mjs'
       - 'scripts/render-smoothness-test.mjs'
       - 'scripts/conversation-survival-continuity-test.mjs'
@@ -27,6 +28,7 @@ on:
       - 'scripts/regression-guard.mjs'
       - 'scripts/movement-separation-test.mjs'
       - 'scripts/movement-pathfinding-test.mjs'
+      - 'scripts/blocked-at-differential-test.mjs'
       - 'scripts/river-nav-differential-test.mjs'
       - 'scripts/conversation-survival-continuity-test.mjs'
       - 'scripts/generated-world-movement-test.mjs'
@@ -64,6 +66,8 @@ jobs:
         run: node scripts/movement-separation-test.mjs
       - name: Test blocked path endpoint handling and movement progress invariants
         run: node scripts/movement-pathfinding-test.mjs
+      - name: Test exact blockedAt uniform-clear fast path equivalence
+        run: node scripts/blocked-at-differential-test.mjs
       - name: Upload movement invariant diagnostic report
         if: always()
         uses: actions/upload-artifact@v4

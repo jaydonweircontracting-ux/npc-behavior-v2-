@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0751</div>
+<div id="buildNumber">BUILD #0752</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0751 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0752 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3084,6 +3084,9 @@ function blockedAt(x,y){
     x>=WORLD.w||y>=WORLD.h)return true;
  if(!blockedGrid||terrainGridSeed!==seed)refreshObstacleGrid();
  const cx=Math.floor(x/CELL),cy=Math.floor(y/CELL),cell=cy*GW+cx;
+ // The uniform-clear proof excludes terrain, every indexed obstacle and the pond.
+ // Keep the exact legacy tests for every cell that is not proven fully clear.
+ if(lineCellUniformlyClear(cx,cy))return false;
  // CELL=32 is exactly one biome tile, so the cached terrain grid answers
  // the old biomeAt(x,y) water/mountain recheck exactly (same tile floor),
  // with no string-key cache lookup per blockedAt query. Obstacle stamps in
@@ -8658,7 +8661,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=751
+const MY_BUILD=752
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
