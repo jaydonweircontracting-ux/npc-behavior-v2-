@@ -33,7 +33,7 @@ source=source.replace(anchor,hook+'\n'+anchor);
 const server=createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(source)});
 await new Promise(r=>server.listen(4175,'127.0.0.1',r));
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
-const report={test:'realtime-frame-profile-baseline',build:720,requestedSecondsPerSpeed:60,speeds:[],passed:true};
+const report={test:'realtime-frame-profile-baseline',build:721,requestedSecondsPerSpeed:60,speeds:[],passed:true};
 const quantile=(a,q)=>{if(!a.length)return 0;const b=[...a].sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor((b.length-1)*q))]};
 try{
  for(const speed of [1,2,4]){
