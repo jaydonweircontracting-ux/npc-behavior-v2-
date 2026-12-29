@@ -115,6 +115,8 @@ const optimizedEnd=source.indexOf('\nconst pathCache',optimizedStart);
 if(helperStart<0||helperEnd<0||optimizedStart<0||optimizedEnd<0)
   throw new Error('Could not extract optimized lineClear and conservative cell proof');
 const segmentFilterMarkers=[
+ 'else{cands=raw;pondCellNear=true}',
+ 'else pondCellNear=true',
  'const raw=buckets?buckets[cell]:null;',
  'const near=(px,py,r)=>',
  'near(o.x,o.y-10,58)',
