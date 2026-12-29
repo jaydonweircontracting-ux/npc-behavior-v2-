@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0743</div>
+<div id="buildNumber">BUILD #0744</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0743 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0744 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -394,9 +394,14 @@ function riverTiles(){
 function riverAt(x,y){
  if(!isFinite(x)||!isFinite(y))return 0;
  return riverTiles().get(Math.floor(x/32)+','+Math.floor(y/32))||0}
-let riverBankCandidates=null,riverBankSeed=null;
+let riverBankCandidates=null,riverBankSeed=null,riverBankHash=null;
+window.__riverNavStats={calls:0,candidatesVisited:0,validCandidates:0,pathAttempts:0,lineClearHits:0,ms:0};
+window.__riverNavStatsReset=()=>{window.__riverNavStats={calls:0,candidatesVisited:0,validCandidates:0,pathAttempts:0,lineClearHits:0,ms:0}};
 function nearestRiver(x,y){
- if(riverBankSeed!==seed){riverBankCandidates=null;riverBankSeed=seed}
+ const stats=window.__riverNavStats||(window.__riverNavStats={calls:0,candidatesVisited:0,validCandidates:0,pathAttempts:0,lineClearHits:0,ms:0});
+ const started=performance.now(),finish=result=>{stats.ms+=performance.now()-started;return result};
+ stats.calls++;
+ if(riverBankSeed!==seed){riverBankCandidates=null;riverBankHash=null;riverBankSeed=seed}
  if(!riverBankCandidates){
   const tiles=riverTiles(),points=[],seen=new Set();
   for(const[k,flow]of tiles){
@@ -409,30 +414,44 @@ function nearestRiver(x,y){
     const gx=Math.floor(wx/CELL),gy=Math.floor(wy/CELL);
     if(gx<0||gy<0||gx>=GW||gy>=GH)continue;
     const key=gx+','+gy;if(seen.has(key))continue;seen.add(key);
-    points.push({x:gx*CELL+CELL/2,y:gy*CELL+CELL/2,flow});
+    points.push({x:gx*CELL+CELL/2,y:gy*CELL+CELL/2,flow,order:points.length});
    }
   }
   riverBankCandidates=points;
+  riverBankHash=spatialHash(points,128);
  }
- const nearest=[];
- for(const c of riverBankCandidates){
-  if(blockedAt(c.x,c.y)||riverAt(c.x,c.y))continue;
-  const d=Math.hypot(c.x-x,c.y-y);
-  if(d>30&&Math.floor(c.x/CELL)===Math.floor(x/CELL)&&
-     Math.floor(c.y/CELL)===Math.floor(y/CELL))continue;
-  let i=0;while(i<nearest.length&&nearest[i].d<=d)i++;
-  if(i<32){nearest.splice(i,0,{...c,d});if(nearest.length>32)nearest.pop()}
+ if(!riverBankHash)riverBankHash=spatialHash(riverBankCandidates,128);
+ const nearest=[],seenCandidates=new Set(),maxRadius=Math.hypot(WORLD.w,WORLD.h)+CELL;
+ let radius=128;
+ while(true){
+  riverBankHash.eachNear(x,y,radius,(c,d)=>{
+   if(seenCandidates.has(c.order))return;
+   seenCandidates.add(c.order);stats.candidatesVisited++;
+   if(blockedAt(c.x,c.y)||riverAt(c.x,c.y))return;
+   if(d>30&&Math.floor(c.x/CELL)===Math.floor(x/CELL)&&
+      Math.floor(c.y/CELL)===Math.floor(y/CELL))return;
+   stats.validCandidates++;
+   let i=0;
+   while(i<nearest.length&&(nearest[i].d<d||
+     (nearest[i].d===d&&nearest[i].order<c.order)))i++;
+   if(i<32){nearest.splice(i,0,{...c,d});if(nearest.length>32)nearest.pop()}
+  });
+  if(nearest.length>=32&&nearest[31].d<=radius)break;
+  if(radius>=maxRadius)break;
+  radius=Math.min(maxRadius,radius*2);
  }
  for(const c of nearest){
-  if(lineClear(x,y,c.x,c.y))return {...c,pathLength:1};
+  if(lineClear(x,y,c.x,c.y)){stats.lineClearHits++;return finish({x:c.x,y:c.y,flow:c.flow,d:c.d,pathLength:1})}
+  stats.pathAttempts++;
   const path=findPath(x,y,c.x,c.y),last=path[path.length-1];
   if(path.length&&last&&Math.hypot(last.x-c.x,last.y-c.y)<=30&&
      (Math.hypot(last.x-x,last.y-y)>12||c.d<=30)&&
-     lineClear(last.x,last.y,c.x,c.y))return {...c,pathLength:path.length};
+     lineClear(last.x,last.y,c.x,c.y))return finish({x:c.x,y:c.y,flow:c.flow,d:c.d,pathLength:path.length});
  }
- return null
+ return finish(null)
 }
 window.__riverAt=riverAt;window.__nearestRiver=nearestRiver;
+window.__riverAudit=()=>({nearestRiver,riverBankCandidates:()=>riverBankCandidates||[],blockedAt,riverAt,lineClear,findPath,CELL,WORLD,resetStats:window.__riverNavStatsReset});
 window.__riverTileCount=()=>riverTiles().size;
 function oreAtTile(x,y){
  if(elevationAt(x,y)<SEA_LEVEL)return null;
@@ -8564,7 +8583,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=743
+const MY_BUILD=744
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');

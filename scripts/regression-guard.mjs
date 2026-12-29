@@ -138,7 +138,10 @@ const requiredMarkers = [
   // Path endpoints must never fall back to a blocked cell after bounded search.
   'if(!start||!goal)return fail();',
   'traversal.dynamicReplan&&traversal.stuckRecovery&&',
-  'if(riverBankSeed!==seed){riverBankCandidates=null;riverBankSeed=seed}',
+  'let riverBankCandidates=null,riverBankSeed=null,riverBankHash=null;',
+  'if(riverBankSeed!==seed){riverBankCandidates=null;riverBankHash=null;riverBankSeed=seed}',
+  'riverBankHash=spatialHash(points,128)',
+  'window.__riverNavStatsReset',
   'const river=nearestRiver(x,y);',
   'waterHome:nearestAnimalWaterAnchor(x,y)',
   'waterHome:nearestAnimalWaterAnchor(spawn.x,spawn.y)',

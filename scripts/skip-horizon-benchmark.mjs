@@ -37,7 +37,7 @@ try{
  await page.locator('#worldClock').evaluate(el=>{el.open=true});
  await page.evaluate(()=>{if(typeof window.__displaySettings==='function')window.__displaySettings().speed=0});
  await page.waitForTimeout(1000);
- await page.evaluate(()=>{window.__skipSimulationStepCount=0});
+ await page.evaluate(()=>{window.__skipSimulationStepCount=0;if(window.__riverNavStatsReset)window.__riverNavStatsReset();window.__animalNavStats={plans:0,reuses:0}});
  const snapshot=()=>page.evaluate((buttonMins)=>{
   const world=window.__npc(),people=world.people||[],alive=people.filter(p=>!p.dead);
   return{
@@ -56,10 +56,18 @@ try{
     warmth:+(p.brain&&p.brain.body&&p.brain.body.warmth||0).toFixed(2),
     action:p.action||'',thought:p.thought||'',job:p.job||'',
     memories:(p.memories||[]).slice(-5),lastMoments:(p.lastMoments||[]).slice(-5),
-    inventory:{...(p.inventory||{})},known:Object.keys(p.known||{})})),
+    inventory:{...(p.inventory||{})},known:Object.keys(p.known||{}),
+    inside:!!p.inside,insideHut:p.insideHut?{x:p.insideHut.x,y:p.insideHut.y,stage:p.insideHut.stage}:null,
+    sleeping:!!p.sleeping,carriedBy:p.carriedBy||null,stuck:p.stuck||0,
+    pathTarget:p.pathTarget?{x:p.pathTarget.x,y:p.pathTarget.y}:null,
+    goapFood:p.goapFood?{phase:p.goapFood.phase,source:p.goapFood.source,shop:!!p.goapFood.shop,
+     sellerId:p.goapFood.sellerId,shopTargetX:p.goapFood.shopTargetX,shopTargetY:p.goapFood.shopTargetY,
+     lastFailure:p.goapFood.lastFailure,avoidShopUntil:p.goapFood.avoidShopUntil}:null})),
    chronicleLength:world.chronicle.length,
    chronicle:world.chronicle.slice(-30).map(e=>typeof e==='string'?e:{year:e.year,text:e.text}),
    movement:window.__movementSnapshot(),resources:window.__resourceSnapshot(),
+   riverNavStats:{...(window.__riverNavStats||{})},animalNavStats:{...(window.__animalNavStats||{})},
+   atRiskInfants:alive.filter(p=>p.age<3&&(p.food<=5||p.water<=5||((p.brain&&p.brain.body&&p.brain.body.warmth)||0)<=4||((p.brain&&p.brain.body&&p.brain.body.energy)||0)<=2)).map(p=>({id:p.id,name:p.name,food:p.food,water:p.water,warmth:p.brain?.body?.warmth,energy:p.brain?.body?.energy})),
    huts:[world.hut,...(world.extraHuts||[])].filter(Boolean).map(h=>({x:h.x,y:h.y,stage:h.stage,by:h.by,progress:h.progress})),
    campfires:(world.campfires||[]).map(f=>({x:f.x,y:f.y,burning:f.burning,until:f.until,by:f.by})),
    progressText:document.querySelector('#timeSkips button[data-mins="'+buttonMins+'"]')?.textContent||''

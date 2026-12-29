@@ -9,6 +9,7 @@ on:
       - 'scripts/regression-guard.mjs'
       - 'scripts/movement-separation-test.mjs'
       - 'scripts/movement-pathfinding-test.mjs'
+      - 'scripts/river-nav-differential-test.mjs'
       - 'scripts/render-smoothness-test.mjs'
       - 'scripts/conversation-survival-continuity-test.mjs'
       - 'scripts/generated-world-movement-test.mjs'
@@ -26,6 +27,7 @@ on:
       - 'scripts/regression-guard.mjs'
       - 'scripts/movement-separation-test.mjs'
       - 'scripts/movement-pathfinding-test.mjs'
+      - 'scripts/river-nav-differential-test.mjs'
       - 'scripts/conversation-survival-continuity-test.mjs'
       - 'scripts/generated-world-movement-test.mjs'
       - 'scripts/task-continuity-test.mjs'
@@ -74,6 +76,8 @@ jobs:
         run: |
           npm install --no-save playwright@1.56.1
           npx playwright install --with-deps chromium
+      - name: Test exact river-bank nearest-target equivalence
+        run: node scripts/river-nav-differential-test.mjs
       - name: Test conversation restore integrity and urgent survival release
         run: node scripts/conversation-survival-continuity-test.mjs
       - name: Validate real NPC traversal in generated worlds

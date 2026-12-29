@@ -169,6 +169,8 @@ const telemetry = `
  };
  window.__runWorld=async(days,mode,chunk,viaUi=false)=>{
   if(typeof window.__profileReset==='function')window.__profileReset();
+  if(typeof window.__riverNavStatsReset==='function')window.__riverNavStatsReset();
+  window.__animalNavStats={plans:0,reuses:0};
   const nearestObjBefore=typeof window.__nearestObjStats==='function'?window.__nearestObjStats():null;
   const total=days*1440,daily=[sample(Math.floor(totalGameMins/1440))],deaths=[],trace=[];
   collisionProbeCalls=0;collisionProbeMismatches.length=0;
@@ -335,6 +337,7 @@ const telemetry = `
   const profile=typeof window.__profile==='function'?clone(window.__profile()):{};
   const nearestObjAfter=typeof window.__nearestObjStats==='function'?window.__nearestObjStats():null;
   const nearestObjStats=nearestObjBefore&&nearestObjAfter?{calls:nearestObjAfter.calls-nearestObjBefore.calls,considered:nearestObjAfter.considered-nearestObjBefore.considered,targetPoints:nearestObjAfter.targetPoints-nearestObjBefore.targetPoints}:nearestObjAfter;
+  const riverNavStats=clone(window.__riverNavStats||{}),animalNavStats=clone(window.__animalNavStats||{});
   const stateFieldHashes=days>=90?Object.fromEntries(Object.entries(state).map(([k,v])=>[k,hash(v)])):null;
   const peopleHashes=days>=90?state.people.map((p,i)=>({id:p.id||String(i),name:p.name,hash:hash(p)})):null;
   const animalHashes=days>=90?state.animals.map((a,i)=>({id:a.id||String(i),kind:a.kind,hash:hash(a)})):null;
@@ -355,7 +358,7 @@ const telemetry = `
    // page.evaluate promise resolves or Node performs any post-run processing.
    finalReport:{days,mode,chunk,viaUi,wallMs,daily,deaths,
     collisionProbe:{calls:collisionProbeCalls,mismatches:collisionProbeMismatches},
-    profile,nearestObjStats,stateFieldHashes,peopleHashes,animalHashes,stateHash,stateSize,end:finalEnd}};
+    profile,nearestObjStats,riverNavStats,animalNavStats,stateFieldHashes,peopleHashes,animalHashes,stateHash,stateSize,end:finalEnd}};
   persistProgress(progress);
   // Long-horizon runs have already durably written their complete evidence
   // to the local report server. Return only compact metadata to Playwright:
@@ -363,7 +366,7 @@ const telemetry = `
   // the browser context even though the simulation itself completed.
   if(days>=90)return {days,mode,chunk,viaUi,wallMs,daily,deaths,
    collisionProbe:{calls:collisionProbeCalls,mismatches:collisionProbeMismatches},
-   profile,nearestObjStats,stateFieldHashes,peopleHashes,animalHashes,stateHash,stateSize,end:finalEnd};
+   profile,nearestObjStats,riverNavStats,animalNavStats,stateFieldHashes,peopleHashes,animalHashes,stateHash,stateSize,end:finalEnd};
   return {days,mode,chunk,viaUi,wallMs,daily,deaths,trace,
    collisionProbe:{calls:collisionProbeCalls,mismatches:collisionProbeMismatches},
    profile,nearestObjStats,stateHash,stateSize,end:finalEnd,state};
@@ -459,7 +462,7 @@ if(selected('seed73421-90d')){
  const animal30=stats(ninety,30),animal90=stats(ninety,90);
  reports.push({kind:'wildlife-seed-73421',animal30,animal90,
   fullDaily:ninety.daily,deaths:ninety.deaths,hash:ninety.stateHash,
-  end:ninety.end,wallMs:ninety.wallMs,profile:ninety.profile,nearestObjStats:ninety.nearestObjStats});
+  end:ninety.end,wallMs:ninety.wallMs,profile:ninety.profile,nearestObjStats:ninety.nearestObjStats,riverNavStats:ninety.riverNavStats,animalNavStats:ninety.animalNavStats});
 
 }
 if(selected('seed42-30d')){
@@ -469,7 +472,7 @@ if(selected('seed42-30d')){
  if(second.errors.length)throw new Error('seed42 browser errors: '+second.errors.join('; '));
  reports.push({kind:'wildlife-seed-42',animal30:stats(seed42,30),
   fullDaily:seed42.daily,trace:seed42.trace,deaths:seed42.deaths,hash:seed42.stateHash,wallMs:seed42.wallMs,
-  profile:seed42.profile,nearestObjStats:seed42.nearestObjStats});
+  profile:seed42.profile,nearestObjStats:seed42.nearestObjStats,riverNavStats:seed42.riverNavStats,animalNavStats:seed42.animalNavStats});
 
 }
 if(selected('equivalence-30d')){
