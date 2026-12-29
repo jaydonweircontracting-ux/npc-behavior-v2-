@@ -222,7 +222,7 @@ try{
     afterOffline.mayor!==afterOffline.expectedMayor||afterOffline.mayorEventCount!==1||
     afterOffline.offlineMins<1440||afterOffline.offlineError||
     ['Wood','Berries','Bread','Wheat'].some(k=>afterOffline.inventory[k]!==2)||
-    Math.abs(afterOffline.woodLedger.otherWoodNet+afterOffline.woodLedger.craftingWoodConsumption+afterOffline.woodLedger.tradeWoodVolume)>0.001||
+    Math.abs(afterOffline.woodLedger.otherWoodNet+afterOffline.woodLedger.craftingWoodConsumption-afterOffline.woodLedger.tradeWoodVolume)>0.001||
     Object.values(afterOffline.storage).some(v=>!Number.isFinite(v)||v<0))
   fail('offline progression lost dead-owner cargo or durable settlement wood',{afterOffline,expected:{successorId:fixture.successorId,successorName:fixture.successorName,woodTotalAfterSkip:skipped.after.woodTotal}});
  // Continue the same ownership chain through spouse -> child -> grandchild.
