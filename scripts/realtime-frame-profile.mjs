@@ -89,6 +89,7 @@ try{
  await skipPage.waitForFunction(()=>typeof window.__perfProfileSnapshot==='function'&&typeof window.__npc==='function',null,{timeout:30000});
  await skipPage.locator('#menuContinue').click();
  await skipPage.waitForTimeout(3000);
+ await skipPage.evaluate(()=>window.__perfProfileSnapshot()); // reset startup draw totals; measure skip only
  const skipStart=Date.now();
  await skipPage.locator('#worldClock').evaluate(el=>{el.open=true});
  await skipPage.locator('#timeSkips button[data-mins="1440"]').click();
