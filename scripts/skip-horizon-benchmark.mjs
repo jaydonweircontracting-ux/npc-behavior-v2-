@@ -50,6 +50,12 @@ try{
    simRemainder:typeof window.__simRemainder==='function'?window.__simRemainder():null,
    day:Math.floor(world.totalGameMins/1440)+1,stateHash:window.__stateHash(),
    peopleCount:people.length,alive:alive.length,dead:people.length-alive.length,
+   actionCounts:alive.reduce((out,p)=>{const k=p.action||'Idle';out[k]=(out[k]||0)+1;return out},{}),
+   infantEnergy:alive.filter(p=>p.age<3).map(p=>({id:p.id,name:p.name,age:+(p.age||0).toFixed(2),
+    energy:+(p.brain&&p.brain.body&&p.brain.body.energy||0).toFixed(2),
+    warmth:+(p.brain&&p.brain.body&&p.brain.body.warmth||0).toFixed(2),
+    food:+(p.food||0).toFixed(2),water:+(p.water||0).toFixed(2),sleeping:!!p.sleeping,
+    carriedBy:p.carriedBy||null,action:p.action||'',inside:!!p.inside})),
    people:people.map(p=>({id:p.id,name:p.name,age:+(p.age||0).toFixed(2),dead:!!p.dead,
     hp:+(p.hp||0).toFixed(2),food:+(p.food||0).toFixed(2),water:+(p.water||0).toFixed(2),
     energy:+(p.brain&&p.brain.body&&p.brain.body.energy||0).toFixed(2),
@@ -126,6 +132,18 @@ try{
   current.skipQuantumCount===expectedQuanta&&current.simulationSteps===expectedSimulationSteps&&
   current.stateHash!==before.stateHash&&
   (minutes!==518400||(current.atRiskInfants||[]).every(p=>(p.warmth??0)>2&&(p.energy??0)>2));
+ const beforeById=new Map(before.people.map(p=>[String(p.id),p]));
+ const afterById=new Map(current.people.map(p=>[String(p.id),p]));
+ const newPeople=current.people.filter(p=>!beforeById.has(String(p.id)));
+ const newlyDead=current.people.filter(p=>beforeById.has(String(p.id))&&!beforeById.get(String(p.id)).dead&&p.dead);
+ report.populationDelta={peopleBefore:before.peopleCount,peopleAfter:current.peopleCount,
+  aliveBefore:before.alive,aliveAfter:current.alive,deadBefore:before.dead,deadAfter:current.dead,
+  birthsObserved:newPeople.length,birthIds:newPeople.map(p=>p.id),
+  deathsObserved:newlyDead.length,deathIds:newlyDead.map(p=>p.id)};
+ report.actionEvidence={before:before.actionCounts,after:current.actionCounts};
+ report.infantEnergyOutcome={infantsAtEnd:current.infantEnergy,
+  atRiskAtEnd:current.atRiskInfants,allInfantsAboveEnergyGate:(current.infantEnergy||[]).every(p=>p.energy>2),
+  allInfantsAboveWarmthGate:(current.infantEnergy||[]).every(p=>p.warmth>2)};
  report.historyDelta={chronicleEntries:current.chronicleLength-before.chronicleLength,
   recentEvents:current.chronicle};
  write();
