@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0767</div>
+<div id="buildNumber">BUILD #0768</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0767 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0768 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -427,9 +427,18 @@ function riverTiles(){
    if(x<0||y<0||x>=maxTx||y>=maxTy)continue;
    if(flow>(map.get(k)||0))map.set(k,flow)}}
  riverTileMap=map;riverTileSeed=seed;return map}
+let riverGrid=null,riverGridSeed=null;
+const RIVER_GW=Math.ceil(WORLD.w/32),RIVER_GH=Math.ceil(WORLD.h/32);
 function riverAt(x,y){
  if(!isFinite(x)||!isFinite(y))return 0;
- return riverTiles().get(Math.floor(x/32)+','+Math.floor(y/32))||0}
+ if(!riverGrid||riverGridSeed!==seed){
+  riverGrid=new Float64Array(RIVER_GW*RIVER_GH);riverGridSeed=seed;
+  for(const[k,flow]of riverTiles()){
+   const c=k.indexOf(','),tx=+k.slice(0,c),ty=+k.slice(c+1);
+   if(tx>=0&&ty>=0&&tx<RIVER_GW&&ty<RIVER_GH)riverGrid[ty*RIVER_GW+tx]=flow}}
+ const tx=Math.floor(x/32),ty=Math.floor(y/32);
+ if(tx<0||ty<0||tx>=RIVER_GW||ty>=RIVER_GH)return 0;
+ return riverGrid[ty*RIVER_GW+tx]}
 let riverBankCandidates=null,riverBankSeed=null,riverBankHash=null;
 let riverBankSeenStamp=new Uint32Array(0),riverBankSeenGeneration=0;
 window.__riverNavStats={calls:0,candidatesVisited:0,validCandidates:0,pathAttempts:0,lineClearHits:0,ms:0};
@@ -3183,13 +3192,17 @@ function blockedAt(x,y){
   // rock and furnace share the circle test with their live radius.
   if(entry.kind===0){
    if(Math.abs(dx)>58.000001||Math.abs(y-(o.y-10))>42.000001)continue;
-   const ex=dx/58,ey=(y-(o.y-10))/42,d=Math.hypot(ex,ey);
-   if(d<1&&d>0&&!(Math.abs(dx)<20&&y>o.y+5))return true;
+   const ex=dx/58,ey=(y-(o.y-10))/42,sq=ex*ex+ey*ey;
+   // Margin band: outside it the squared test decides exactly as hypot
+   // would; inside it (within ~1e-6 of the boundary) hypot still decides.
+   const inside=sq<0.999998||(sq<=1.000002&&Math.hypot(ex,ey)<1);
+   if(inside&&(ex!==0||ey!==0)&&!(Math.abs(dx)<20&&y>o.y+5))return true;
   }else{
    if(entry.kind===3&&o.depleted)continue;
    const rad=entry.kind===2?16*o.s+6:entry.kind===3?o.s+6:34;
    if(Math.abs(dx)>rad+0.000001||Math.abs(dy)>rad+0.000001)continue;
-   const d=Math.hypot(dx,dy);if(d<rad&&d>0)return true;
+   const sq=dx*dx+dy*dy,rr=rad*rad;
+   if((dx!==0||dy!==0)&&(sq<rr*0.999998||(sq<=rr*1.000002&&Math.hypot(dx,dy)<rad)))return true;
   }
  }
  return false}
@@ -3677,14 +3690,15 @@ function obstacleCollision(p){
     const hh=o;
     if(p.insideHut===hh||(p.inside&&p.insideHut&&p.insideHut.x===hh.x&&p.insideHut.y===hh.y))continue;
     if(Math.abs(dx)>58.000001||Math.abs(p.y-(hh.y-10))>42.000001)continue;
-    const ex=dx/58,ey=(p.y-(hh.y-10))/42,d=Math.hypot(ex,ey);
-    if(d<1&&d>0&&!(Math.abs(dx)<20&&p.y>hh.y+5)){overlap=true;break}
+    const ex=dx/58,ey=(p.y-(hh.y-10))/42,sq=ex*ex+ey*ey;
+    const inside=sq<0.999998||(sq<=1.000002&&Math.hypot(ex,ey)<1);
+    if(inside&&(ex!==0||ey!==0)&&!(Math.abs(dx)<20&&p.y>hh.y+5)){overlap=true;break}
    }else{
     if(entry.kind===3&&o.depleted)continue;
     const rad=entry.kind===2?16*o.s+6:entry.kind===3?o.s+6:34;
     if(Math.abs(dx)>rad+0.000001||Math.abs(dy)>rad+0.000001)continue;
-    const d=Math.hypot(dx,dy);
-    if(d<rad&&d>0){overlap=true;break}
+    const sq=dx*dx+dy*dy,rr=rad*rad;
+    if((dx!==0||dy!==0)&&(sq<rr*0.999998||(sq<=rr*1.000002&&Math.hypot(dx,dy)<rad))){overlap=true;break}
    }
   }
  }
@@ -3694,15 +3708,21 @@ function obstacleCollision(p){
  for(const hh of [hut,...extraHuts]){
   if(!hh||hh.stage<2)continue;
   if(p.insideHut===hh||(p.inside&&p.insideHut&&p.insideHut.x===hh.x&&p.insideHut.y===hh.y))continue;
+  if(Math.abs(p.x-hh.x)>=58||Math.abs(p.y-(hh.y-10))>=42)continue;
   const dx=(p.x-hh.x)/58,dy=(p.y-(hh.y-10))/42,d=Math.hypot(dx,dy);
   if(d<1&&d>0){if(Math.abs(p.x-hh.x)<20&&p.y>hh.y+5)continue;
    p.x=hh.x+dx/d*58;p.y=hh.y-10+dy/d*42}
  }
- for(const f of furnaces){const d=Math.hypot(p.x-f.x,p.y-f.y),r=34;
+ for(const f of furnaces){if(Math.abs(p.x-f.x)>=34||Math.abs(p.y-f.y)>=34)continue;
+  const d=Math.hypot(p.x-f.x,p.y-f.y),r=34;
   if(d<r&&d>0){p.x=f.x+(p.x-f.x)/d*r;p.y=f.y+(p.y-f.y)/d*r}}
- for(const t of trees){const d=Math.hypot(p.x-t.x,p.y-t.y),r=16*t.s+6;
+ for(const t of trees){const r=16*t.s+6;
+  if(Math.abs(p.x-t.x)>=r||Math.abs(p.y-t.y)>=r)continue;
+  const d=Math.hypot(p.x-t.x,p.y-t.y);
   if(d<r&&d>0){p.x=t.x+(p.x-t.x)/d*r;p.y=t.y+(p.y-t.y)/d*r}}
- for(const r0 of rocks){if(r0.depleted)continue;const d=Math.hypot(p.x-r0.x,p.y-r0.y),r=r0.s+6;
+ for(const r0 of rocks){if(r0.depleted)continue;const r=r0.s+6;
+  if(Math.abs(p.x-r0.x)>=r||Math.abs(p.y-r0.y)>=r)continue;
+  const d=Math.hypot(p.x-r0.x,p.y-r0.y);
   if(d<r&&d>0){p.x=r0.x+(p.x-r0.x)/d*r;p.y=r0.y+(p.y-r0.y)/d*r}}
 }
 function atApproach(p,tp,radius){
@@ -8741,7 +8761,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=767
+const MY_BUILD=768
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
