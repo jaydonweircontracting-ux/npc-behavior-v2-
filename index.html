@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0726</div>
+<div id="buildNumber">BUILD #0727</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0726 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0727 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3234,7 +3234,7 @@ window.__townWorldAudit=function(seedList){
  const snap={seed,rand,trees,rocks,bushes,mines,flowers,grass,patches,people,animals,
   hut,extraHuts,furnaces,blockedGrid,obstacleRev,blockedSig,riverTileMap,riverTileSeed,
   totalGameMins,pathWear:{...pathWear},
-  biome:new Map(biomeCache),rivers:new Map(riverCache),paths:new Map(pathCache)};
+  biome:new Map(biomeCache),rivers:new Map(riverCache),paths:new Map(pathCache),pathMeta:new Map(pathCacheMeta)};
  const reset=()=>{biomeCache.clear();riverCache.clear();riverTileMap=null;riverTileSeed=null;
   blockedGrid=null;obstacleRev=0;blockedSig='';pathCache.clear()};
  const fingerprint=spot=>JSON.stringify({
@@ -3374,7 +3374,7 @@ window.__townWorldAudit=function(seedList){
   blockedSig=snap.blockedSig;riverTileMap=snap.riverTileMap;riverTileSeed=snap.riverTileSeed;
   biomeCache.clear();for(const[k,v]of snap.biome)biomeCache.set(k,v);
   riverCache.clear();for(const[k,v]of snap.rivers)riverCache.set(k,v);
-  pathCache.clear();pathCacheMeta.clear();for(const[k,v]of snap.paths)pathCache.set(k,v);
+  pathCache.clear();pathCacheMeta.clear();for(const[k,v]of snap.paths)pathCache.set(k,v);for(const[k,v]of(snap.pathMeta||[]))pathCacheMeta.set(k,v);
  }
 };
 function obstacleCollision(p){
@@ -8374,7 +8374,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=726
+const MY_BUILD=727
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
