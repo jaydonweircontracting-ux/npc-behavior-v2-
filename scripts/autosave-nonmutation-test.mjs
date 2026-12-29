@@ -34,7 +34,7 @@ const state = {
  localStorage:{value:null,getItem(){return this.value},setItem(_key,value){this.value=value}},
  pendingPathJobs:[],flushPendingPathJobs(){},SAVE_KEY:'sentinel-save',saveDeferDepth:0,savePending:false
 };
-const runtime = new Function(...names,functions+'\nreturn {buildSaveString,saveGame};')(
+const runtime = new Function(...names,functions+'\nreturn {buildSaveString,saveGame,setSaveDeferDepth(v){saveDeferDepth=v},isSavePending(){return savePending}};')(
  ...names.map(name=>state[name]));
 const p=state.people[0];
 const historyArrays=()=>({
@@ -52,14 +52,14 @@ for(const level of [0,1,2]){
  if(hash(after)!==hash(before))throw new Error('buildSaveString('+level+') mutated live arrays: '+JSON.stringify({before,after}));
 }
 // A skip-deferred save must mark the pending flush without touching storage.
-state.saveDeferDepth=1;
+runtime.setSaveDeferDepth(1);
 const deferred=runtime.saveGame();
-if(!deferred.deferred||!state.savePending||state.localStorage.value!==null)
- throw new Error('saveGame did not defer safely during a simulation batch: '+JSON.stringify({deferred,pending:state.savePending,stored:state.localStorage.value!==null}));
-state.saveDeferDepth=0;
+if(!deferred.deferred||!runtime.isSavePending()||state.localStorage.value!==null)
+ throw new Error('saveGame did not defer safely during a simulation batch: '+JSON.stringify({deferred,pending:runtime.isSavePending(),stored:state.localStorage.value!==null}));
+runtime.setSaveDeferDepth(0);
 const status=runtime.saveGame();
-if(!status.ok||state.savePending||!state.localStorage.value)
- throw new Error('Deferred save did not flush when the batch ended: '+JSON.stringify({status,pending:state.savePending,stored:!!state.localStorage.value}));
+if(!status.ok||runtime.isSavePending()||!state.localStorage.value)
+ throw new Error('Deferred save did not flush when the batch ended: '+JSON.stringify({status,pending:runtime.isSavePending(),stored:!!state.localStorage.value}));
 const afterSave=snapshot();
 if(!status.ok)throw new Error('saveGame failed: '+JSON.stringify(status));
 if(hash(afterSave)!==hash(before))throw new Error('saveGame mutated live arrays: '+JSON.stringify({before,afterSave}));
