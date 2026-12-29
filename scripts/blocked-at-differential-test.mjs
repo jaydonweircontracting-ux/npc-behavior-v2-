@@ -81,7 +81,7 @@ function makeWorld(worldIndex){
  const helper=makeHelper(WORLD,CELL,GW,GH,blockedGrid,obstacleBuckets,pond,refreshObstacleGrid);
  const tracked=(cx,cy)=>{const clear=helper(cx,cy);if(clear)uniformClearSkips++;return clear};
  const makeBlocked=body=>new Function('WORLD','CELL','GW','GH','blockedGrid','terrainGrid','terrainGridSeed','seed','pond','obstacleBuckets','refreshObstacleGrid','lineCellUniformlyClear',
-  helperSource+'\n'+body+'\nreturn blockedAt;');
+  body+'\nreturn blockedAt;');
  const fast=makeBlocked(blockedSource)(WORLD,CELL,GW,GH,blockedGrid,terrainGrid,seed,seed,pond,obstacleBuckets,refreshObstacleGrid,tracked);
  const legacy=makeBlocked(legacySource)(WORLD,CELL,GW,GH,blockedGrid,terrainGrid,seed,seed,pond,obstacleBuckets,refreshObstacleGrid,tracked);
  return{fast,legacy,rand,obstacles,pond};
