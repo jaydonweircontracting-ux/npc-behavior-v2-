@@ -80,9 +80,9 @@ jobs:
         run: node scripts/conversation-survival-continuity-test.mjs
       - name: Validate real NPC traversal in generated worlds
         run: node scripts/generated-world-movement-test.mjs
-      - name: Measure per-frame NPC render smoothness at 1x, 2x and 4x
+      - name: Enforce per-frame NPC render smoothness at 1x, 2x and 4x
         if: always()
-        run: node scripts/render-smoothness-test.mjs
+        run: node scripts/render-smoothness-test.mjs --enforce
       - name: Upload render smoothness diagnostic
         if: always()
         uses: actions/upload-artifact@v4

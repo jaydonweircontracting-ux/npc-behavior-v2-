@@ -17,7 +17,7 @@ try{
   const errors=[];page.on('pageerror',e=>errors.push(String(e)));
   await page.goto('http://127.0.0.1:4174/',{waitUntil:'load',timeout:60000});
   await page.waitForFunction(()=>typeof window.__renderSmoothnessPrepare==='function'&&typeof window.__renderSmoothnessSnapshot==='function',null,{timeout:30000});
-  const count=await page.evaluate(()=>window.__renderSmoothnessPrepare());
+  const count=await page.evaluate(speed=>window.__renderSmoothnessPrepare(speed),speed);
   const sample=await page.evaluate(async({speed,durationMs,count})=>{
    const interval=1000*225/(67.5*speed);
    const timer=setInterval(()=>{for(const p of window.__npc().people){p.x+=225}},interval);
@@ -30,11 +30,11 @@ try{
       const before=new Map(previous.people.map(p=>[p.id,p]));
       for(const p of snap.people){const q=before.get(p.id);if(!q||!Number.isFinite(q.rx)||!Number.isFinite(p.rx))continue;
        const dx=p.rx-q.rx,dy=p.ry-q.ry,delta=Math.hypot(dx,dy),expected=67.5*speed*dt;
-       const prevSign=reversalsById[p.id]?.sign||0,sign=Math.abs(dx)>0.001?Math.sign(dx):0;
-       if(sign&&prevSign&&sign!==prevSign)reversalsById[p.id].count++;
-       if(!reversalsById[p.id])reversalsById[p.id]={sign,count:0};else if(sign)reversalsById[p.id].sign=sign;
-       const offset=Math.hypot(p.x-p.rx,p.y-p.ry);
-       frames.push({id:p.id,dt,delta,dx,dy,expected,offset,snap:delta>3*expected+0.25});
+       const prior=reversalsById[p.id];
+       if(prior&&delta>0.01&&prior.dx*dx+prior.dy*dy< -0.001)prior.count++;
+       reversalsById[p.id]={dx:delta>0.001?dx:prior?.dx||0,dy:delta>0.001?dy:prior?.dy||0,count:prior?.count||0};
+       const offset=Math.hypot(p.x-p.rx,p.y-p.ry),ratio=expected>0?delta/expected:0;
+       frames.push({id:p.id,dt,delta,dx,dy,expected,ratio,offset,snap:delta>expected*1.75+0.25});
        offsets.push(offset);
       }
       if(snap.follow&&Number.isFinite(snap.follow.rx))cameraOffsets.push(Math.hypot(snap.camera.x-snap.follow.rx,snap.camera.y-snap.follow.ry));
@@ -50,7 +50,7 @@ try{
     const fs=frames.filter(f=>f.id===id);return{id,frames:fs.length,maxDelta:Math.max(0,...fs.map(f=>f.delta)),meanDelta:mean(fs.map(f=>f.delta)),maxAuthoritativeDisplayOffset:Math.max(0,...fs.map(f=>f.offset)),meanAuthoritativeDisplayOffset:mean(fs.map(f=>f.offset)),snaps:fs.filter(f=>f.snap).length,reversals:reversalsById[id]?.count||0};
    });
    return{speed,durationSeconds:durationMs/1000,founderCount:count,frames:frames.length,
-    displayDeltaPx:{max:Math.max(0,...deltas),mean:mean(deltas)},snaps:snaps.length,
+    displayDeltaPx:{max:Math.max(0,...deltas),mean:mean(deltas),maxExpectedSpeedRatio:Math.max(0,...frames.map(f=>f.ratio))},snaps:snaps.length,
     directionReversals:Object.values(reversalsById).reduce((s,v)=>s+v.count,0),
     authoritativeDisplayOffsetPx:{max:Math.max(0,...offsets),mean:mean(offsets)},
     cameraToFollowDisplayOffsetPx:{max:Math.max(0,...cameraOffsets),mean:mean(cameraOffsets)},
@@ -60,7 +60,7 @@ try{
   if(errors.length)report.browserErrors=errors;
   await page.close();
  }
- report.passed=report.results.every(r=>r.snaps===0&&r.directionReversals===0);
+ report.passed=report.results.every(r=>r.snaps===0&&r.directionReversals===0&&r.displayDeltaPx.maxExpectedSpeedRatio<=1.75);
  mkdirSync('full-world-reports',{recursive:true});
  writeFileSync('full-world-reports/render-smoothness.json',JSON.stringify(report,null,2));
  console.log('RENDER SMOOTHNESS DIAGNOSTIC: '+JSON.stringify(report));
