@@ -54,7 +54,7 @@ instrument("if(!window.__skippingNow&&!skipping)saveGame()","if(!window.__skippi
 const server=createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(source)});
 await new Promise(r=>server.listen(4175,'127.0.0.1',r));
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
-const buildMatch=source.match(/const MY_BUILD\\s*=\\s*(\\d+)/);if(!buildMatch)throw new Error('cannot read runtime build identity');
+const buildMatch=source.match(/const MY_BUILD\s*=\s*(\d+)/);if(!buildMatch)throw new Error('cannot read runtime build identity');
 const report={test:'realtime-frame-profile-baseline',build:Number(buildMatch[1]),viewport:{width:390,height:844,deviceScaleFactor:1,isMobile:true,hasTouch:true},requestedSecondsPerSpeed:60,skipProfileRequested:'one-day skip',speeds:[],passed:true};
 const quantile=(a,q)=>{if(!a.length)return 0;const b=[...a].sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor((b.length-1)*q))]};
 try{

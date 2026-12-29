@@ -7,7 +7,7 @@ on:
       - 'scripts/realtime-frame-profile.mjs'
       - 'index.html'
 concurrency:
-  group: realtime-frame-profile-${{ github.ref }}
+  group: realtime-frame-profile-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: false
 permissions:
   contents: read

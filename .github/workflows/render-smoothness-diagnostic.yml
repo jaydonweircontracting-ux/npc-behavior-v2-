@@ -7,7 +7,7 @@ on:
       - 'scripts/render-smoothness-test.mjs'
       - 'index.html'
 concurrency:
-  group: npc-render-smoothness-${{ github.ref }}
+  group: npc-render-smoothness-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: false
 permissions:
   contents: read
