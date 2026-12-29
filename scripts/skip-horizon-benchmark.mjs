@@ -97,7 +97,7 @@ try{
  report.after=current;report.wallMs=skipWallMs;report.skipWallMs=skipWallMs;
  report.stage='complete';report.complete=true;report.completedAt=new Date().toISOString();
  report.passed=report.browserErrors.length===0&&current.totalGameMins===targetMins&&
-  current.storageSeed==='42'&&current.stateHash!==before.stateHash;
+  current.storageSeed==='42'&&current.alive>0&&current.stateHash!==before.stateHash;
  report.historyDelta={chronicleEntries:current.chronicleLength-before.chronicleLength,
   recentEvents:current.chronicle};
  write();
