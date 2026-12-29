@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0753</div>
+<div id="buildNumber">BUILD #0754</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0753 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0754 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -2979,22 +2979,34 @@ function nearestObj(p,k){
  // For food, choose the shortest reachable route among the nearest candidates.
  if(k==='berry bush'){
   let best=null,bestLength=Infinity;
-  // Prove candidates in rank order instead of computing all 16 approach
-  // points up front. expand(need) proves the first need target distances
-  // are final because every unvisited lower bound exceeds the Nth distance.
-  // This preserves the same nearest-first/path-length winner and tie order,
-  // while avoiding unused targetPoint probes when an early route is optimal.
-  for(let need=1;need<=16;need++){
-   const sorted=expand(need);
-   if(sorted.length<need)break;
-   const candidate=sorted[need-1];
-   if(atApproach(p,candidate.tp,30))
-    return{t:candidate.t,tp:candidate.tp,d:candidate.d,pathLength:0};
-   const path=findPath(p.x,p.y,candidate.tp.x,candidate.tp.y);
-   if(path.length&&path.length<bestLength){
-    best=candidate;bestLength=path.length}
-   // One waypoint is the minimum non-empty route; later candidates cannot improve it.
-   if(bestLength===1)break}
+  // findPath refreshes obstacle geometry. If this game-minute has not
+  // already refreshed it, retain the original eager ordering so every
+  // targetPoint observes the same pre-pathfinding collision grid.
+  const canLazyExpand=!!blockedGrid&&!!obstacleBuckets&&terrainGridSeed===seed&&
+   obstacleCheckedAt===totalGameMins;
+  if(canLazyExpand){
+   // With a current grid, findPath cannot change targetPoint results.
+   // Prove candidates in rank order and stop computing unused approaches
+   // as soon as a one-waypoint route (the minimum non-empty route) is found.
+   for(let need=1;need<=16;need++){
+    const sorted=expand(need);
+    if(sorted.length<need)break;
+    const candidate=sorted[need-1];
+    if(atApproach(p,candidate.tp,30))
+     return{t:candidate.t,tp:candidate.tp,d:candidate.d,pathLength:0};
+    const path=findPath(p.x,p.y,candidate.tp.x,candidate.tp.y);
+    if(path.length&&path.length<bestLength){
+     best=candidate;bestLength=path.length}
+    if(bestLength===1)break}
+  }else{
+   for(const candidate of expand(16).slice(0,16)){
+    if(atApproach(p,candidate.tp,30))
+     return{t:candidate.t,tp:candidate.tp,d:candidate.d,pathLength:0};
+    const path=findPath(p.x,p.y,candidate.tp.x,candidate.tp.y);
+    if(path.length&&path.length<bestLength){
+     best=candidate;bestLength=path.length}
+    if(bestLength===1)break}
+  }
   return best?{t:best.t,tp:best.tp,d:best.d,pathLength:bestLength}:null}
  // Rocks retain nearest-first reachability checks; an unreachable winner is
  // discarded and the bound expands to prove the next-nearest, exactly as
@@ -8669,7 +8681,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=753
+const MY_BUILD=754
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
