@@ -84,7 +84,7 @@ const requiredMarkers = [
   'const base=Math.atan2(tp.y-p.y,tp.x-p.x),move=Math.min(step,td+24)',
   'p.food>2&&p.water<=5&&p.water<=p.food',
   "const q=mode==='skip'&&window.__skipQuantum>0?window.__skipQuantum:5;",
-  "const stepSize=skipMins>=518400?60:5;",
+  "const stepSize=5;",
   "const budgeted=!!window.__realtimeFrame&&mode==='realtime';",
   'const deadline=budgeted?performance.now()+8:Infinity;',
   'if(budgeted&&performance.now()>=deadline)break',

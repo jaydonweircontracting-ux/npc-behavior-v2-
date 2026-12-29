@@ -74,9 +74,9 @@ try{
   };
  },minutes);
  const before=await snapshot(),startMins=before.totalGameMins,targetMins=startMins+minutes;
- const expectedQuantum=minutes>=518400?60:5;
+ const expectedQuantum=5;
  const expectedQuanta=Math.floor(((before.simRemainder||0)+minutes)/expectedQuantum);
- const expectedSimulationSteps=expectedQuantum===60?expectedQuanta*2:expectedQuanta;
+ const expectedSimulationSteps=expectedQuanta;
  report.startedAt=new Date().toISOString();report.startGameMinutes=startMins;
  report.before=before;report.stage='running';report.startedWallClockMs=Date.now();write();
  const button=page.locator('#timeSkips button[data-mins="'+minutes+'"]');
@@ -117,7 +117,7 @@ try{
  report.stage='complete';report.complete=true;report.completedAt=new Date().toISOString();
  report.outerBatchMinutes=current.lastSkipQuantum;report.outerBatchCalls=current.skipQuantumCount;
  report.expectedOuterBatchCalls=expectedQuanta;
- report.simulationStepMinutes=expectedQuantum===60?30:5;
+ report.simulationStepMinutes=5;
  report.simulationSteps=current.simulationSteps;report.expectedSimulationSteps=expectedSimulationSteps;
  report.quantumMinutes=report.outerBatchMinutes;report.quantumCalls=report.outerBatchCalls;
  report.expectedQuantumCalls=report.expectedOuterBatchCalls;

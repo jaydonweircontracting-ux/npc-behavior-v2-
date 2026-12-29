@@ -64,6 +64,35 @@ const telemetry = `
  // deterministic test is running. Rendering continues normally.
  updateClock=()=>{};
  const clone=x=>JSON.parse(JSON.stringify(x));
+ // Subprofile expensive helpers only while animalTick is active. Nested
+ // timings overlap; they identify the hot path and are not additive.
+ window.__animalNavStatsReset=()=>{window.__animalNavStats={
+  plans:0,reuses:0,tickCalls:0,tickMs:0,
+  findPathCalls:0,findPathMs:0,lineClearCalls:0,lineClearMs:0,
+  blockedAtCalls:0,blockedAtMs:0,targetPointCalls:0,targetPointMs:0,
+  nearestObjCalls:0,nearestObjMs:0
+ }};
+ window.__animalNavStatsReset();
+ let __animalTickProfileActive=false;
+ const __animalProfileWrap=(name,fn)=>function(...args){
+  if(!__animalTickProfileActive)return fn.apply(this,args);
+  const t=performance.now();
+  try{return fn.apply(this,args)}
+  finally{const st=window.__animalNavStats||(window.__animalNavStats={});
+   const k=name+'Calls',m=name+'Ms';st[k]=(st[k]||0)+1;st[m]=(st[m]||0)+performance.now()-t}
+ };
+ findPath=__animalProfileWrap('findPath',findPath);
+ lineClear=__animalProfileWrap('lineClear',lineClear);
+ blockedAt=__animalProfileWrap('blockedAt',blockedAt);
+ targetPoint=__animalProfileWrap('targetPoint',targetPoint);
+ nearestObj=__animalProfileWrap('nearestObj',nearestObj);
+ const __animalTickRaw=animalTick;
+ animalTick=function(mins){
+  __animalTickProfileActive=true;const t=performance.now();
+  try{return __animalTickRaw(mins)}
+  finally{__animalTickProfileActive=false;const st=window.__animalNavStats||(window.__animalNavStats={});
+   st.tickCalls=(st.tickCalls||0)+1;st.tickMs=(st.tickMs||0)+performance.now()-t}
+ };
  // In the 90-day optimized run, compare every broadphase collision result
  // with an isolated copy passed through the exact ordered legacy scan.
  const collisionProbeMismatches=[];
@@ -170,7 +199,7 @@ const telemetry = `
  window.__runWorld=async(days,mode,chunk,viaUi=false)=>{
   if(typeof window.__profileReset==='function')window.__profileReset();
   if(typeof window.__riverNavStatsReset==='function')window.__riverNavStatsReset();
-  window.__animalNavStats={plans:0,reuses:0};
+  if(typeof window.__animalNavStatsReset==='function')window.__animalNavStatsReset();else window.__animalNavStats={plans:0,reuses:0};
   const nearestObjBefore=typeof window.__nearestObjStats==='function'?window.__nearestObjStats():null;
   const total=days*1440,daily=[sample(Math.floor(totalGameMins/1440))],deaths=[],trace=[];
   collisionProbeCalls=0;collisionProbeMismatches.length=0;
