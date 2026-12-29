@@ -59,10 +59,10 @@ if (pathStart < 0 || pathEnd < 0) throw new Error('Could not isolate runtime fin
 const pathSource = source.slice(pathStart, pathEnd);
 function runPath(nearestFreeCell, lineClear = () => false, blockedAt = () => true) {
   return new Function('WORLD','refreshObstacleGrid','biomeAt','lineClear',
-    'nearestFreeCell','blockedAt','CELL','GW','GH','wearAt','riverAt','pathCache','blockedSig','pathWearRev',
+    'nearestFreeCell','blockedAt','CELL','GW','GH','wearAt','riverAt','pathCache','pathCacheMeta','blockedSig','pathWearRev',
     pathSource+'\nreturn findPath;')(
       {w:3200,h:3200},()=>{},()=>'grass',lineClear,
-      nearestFreeCell,blockedAt,CELL,GW,GH,()=>0,()=>false,new Map(),'fixture',0);
+      nearestFreeCell,blockedAt,CELL,GW,GH,()=>0,()=>false,new Map(),new Map(),'fixture',0);
 }
 
 diagnosticFixture='biome-aligned-fine-grid-fallback'; diagnosticPositions={start:{x:200,y:300},target:{x:600,y:300},opening:{xMin:384,xMax:416,yMin:380,yMax:402}};
