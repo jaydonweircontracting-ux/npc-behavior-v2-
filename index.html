@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0730</div>
+<div id="buildNumber">BUILD #0731</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0730 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0731 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3829,7 +3829,15 @@ function preoccupy(p,mins){
 window.__pastime=p=>p&&p.pastime;
 function separatePeople(list=people){
  const alive=list.filter(p=>!p.dead),order=new Map(alive.map((p,i)=>[p,i]));
+ const stats=window.__separationStats||(window.__separationStats={calls:0,passes:0});
+ stats.calls++;
  const relax=passes=>{for(let pass=0;pass<passes;pass++){
+  stats.passes++;
+  // Convergence exit: a pass that ends with every actor exactly where it
+  // started makes every later pass a deterministic no-op (same inputs,
+  // same result), so stopping here preserves positions bit-for-bit while
+  // skipping up to 31 grid rebuilds per quantum when nobody overlaps.
+  const startX=alive.map(p=>p.x),startY=alive.map(p=>p.y);
   // Rebuild the grid after each relaxation pass because positions move,
   // but visit buckets directly: no per-person neighbour arrays and no
   // duplicate distance calculation in spatialHash.near().
@@ -3854,9 +3862,14 @@ function separatePeople(list=people){
   }
   // Resolve terrain collision after each separation pass; otherwise pair pushes can leave actors inside obstacles.
   for(const p of alive)obstacleCollision(p);
+  let moved=false;
+  for(let i=0;i<alive.length;i++)
+   if(alive[i].x!==startX[i]||alive[i].y!==startY[i]){moved=true;break}
+  if(!moved)break;
  }};
- relax(24);
- relax(8);
+ // Was relax(24) then relax(8) back-to-back: one 32-pass loop is the
+ // identical operation sequence, now with the convergence exit above.
+ relax(32);
 }
 window.__separatePeople=separatePeople;
 window.__resourceSnapshot=()=>({gameMinutes:totalGameMins,trees:trees.length,matureTrees:trees.filter(t=>!t.sapling).length,seedlings:trees.filter(t=>t.sapling).length,finiteRocks:rocks.filter(r=>!r.infinite&&!r.depleted).length,depletedRocks:rocks.filter(r=>r.depleted).length,infiniteBoulders:rocks.filter(r=>r.infinite&&!r.depleted).length,mines:mines.map(m=>({key:m.key,kind:m.kind,level:m.level,extracted:m.extracted,upgrades:m.upgrades}))});
@@ -8385,7 +8398,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=730
+const MY_BUILD=731
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
