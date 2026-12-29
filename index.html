@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0772</div>
+<div id="buildNumber">BUILD #0773</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0772 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0773 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3277,13 +3277,15 @@ function lineClear(x1,y1,x2,y2){
      if(touches){
       const ax=x1+dx*t0,ay=y1+dy*t0,bx=x1+dx*t1,by=y1+dy*t1,sdx=bx-ax,sdy=by-ay,den=sdx*sdx+sdy*sdy;
       const near=(px,py,r)=>{const u=den?Math.max(0,Math.min(1,((px-ax)*sdx+(py-ay)*sdy)/den)):0;const ex=px-(ax+u*sdx),ey=py-(ay+u*sdy);return ex*ex+ey*ey<=(r+0.001)*(r+0.001)};
-      const kept=[];
-      for(let ci=0;ci<raw.length;ci++){const entry=objects[raw[ci]],o=entry.o;
-       if(entry.kind===0?near(o.x,o.y-10,58):entry.kind===3&&o.depleted?false:near(o.x,o.y,entry.kind===2?16*o.s+6:entry.kind===3?o.s+6:34))kept.push(raw[ci]);
+      if(raw&&raw.length){
+       const kept=[];
+       for(let ci=0;ci<raw.length;ci++){const entry=objects[raw[ci]],o=entry.o;
+        if(entry.kind===0?near(o.x,o.y-10,58):entry.kind===3&&o.depleted?false:near(o.x,o.y,entry.kind===2?16*o.s+6:entry.kind===3?o.s+6:34))kept.push(raw[ci]);
+       }
+       cands=kept.length?kept:null;
       }
-      cands=kept.length?kept:null;
-      // The pond is tested separately below; its enclosing circle is a safe
-      // broadphase for the exact ellipse predicate.
+      // The pond is separate from object buckets; always test its enclosing
+      // circle, even when this cell has no obstacle candidates.
       pondCellNear=near(pondX,pondY,Math.max(pondRx,pondRy)*1.08);
      }else pondCellNear=false;
     }else pondCellNear=false;
@@ -3291,7 +3293,7 @@ function lineClear(x1,y1,x2,y2){
   if(!lastClear){
    if(!(x>=0&&y>=0&&x<WORLD.w&&y<WORLD.h))return false;
    if(cellTerrain)return false;
-   if(Math.abs(x-pondX)<pondBoxX&&Math.abs(y-pondY)<pondBoxY&&
+   if(pondCellNear&&Math.abs(x-pondX)<pondBoxX&&Math.abs(y-pondY)<pondBoxY&&
       Math.hypot((x-pondX)/pondRx,(y-pondY)/pondRy)<1.08)return false;
    if(cands)for(let ci=0;ci<cands.length;ci++){
     const entry=objects[cands[ci]],o=entry.o,odx=x-o.x,ody=y-o.y;
@@ -8826,7 +8828,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=772
+const MY_BUILD=773
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
