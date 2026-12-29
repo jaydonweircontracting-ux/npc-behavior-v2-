@@ -2560,7 +2560,7 @@ function draw(){
    if(age>=2){ctx.fillStyle='#e8c14a';ctx.beginPath();
     ctx.ellipse(c.x+i*6,c.y+2-hgt,3,6,0,0,7);ctx.fill()}}}
  for(const a of animals){
-  const ar=npcRenderStates.get(a),ax=ar?ar.x:ax,ay=ar?ar.y:ay;
+  const ar=npcRenderStates.get(a),ax=ar?ar.x:a.x,ay=ar?ar.y:a.y;
   const sc=a.kind==='horse'?1.8:a.kind==='rabbit'?((a.age!==undefined&&a.age<1)?0.3:0.55):((a.age!==undefined&&a.age<1)?0.65:1.1);
   const col=a.kind==='horse'?'#7a4a2a':a.kind==='wolf'?'#5a5a66':a.kind==='fox'?'#d97a2c':'#cfc8bc';
   const dark=a.kind==='wolf'?'#3f3f49':a.kind==='fox'?'#a85a1c':'#a39a8c';
