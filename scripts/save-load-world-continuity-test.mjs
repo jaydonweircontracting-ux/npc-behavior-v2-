@@ -46,8 +46,8 @@ const chronicleEventAnchor='function chronicleEvent(text){const year=Math.floor(
 const chronicleEventReplacement='function chronicleEvent(text){window.__auditChronicleEmissions=window.__auditChronicleEmissions||[];window.__auditChronicleEmissions.push({minute:totalGameMins+gameMinutes,insertionOrder:window.__auditChronicleEmissions.length+1,text:String(text),beforeLength:chronicle.length});const year=Math.floor((gameDay-1)/360)+1;';
 const chronicleInstrumented=tracedHtml.replace(chronicleEventAnchor,chronicleEventReplacement);
 const autosaveAnchor='})();setInterval(saveGame,5000);';
-if(quantumTracedHtml.split(autosaveAnchor).length!==2)throw new Error('Expected one autosave interval anchor');
-const autosavePausedHtml=quantumTracedHtml.replace(autosaveAnchor,"})();setInterval(()=>{if(!window.__auditPauseAutosave)saveGame()},5000);");
+if(chronicleInstrumented.split(autosaveAnchor).length!==2)throw new Error('Expected one autosave interval anchor');
+const autosavePausedHtml=chronicleInstrumented.replace(autosaveAnchor,"})();setInterval(()=>{if(!window.__auditPauseAutosave)saveGame()},5000);");
 const instrumented=autosavePausedHtml.replace(anchor,'\n'+telemetry+anchor);
 const server=createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(instrumented)});
 await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve)});
