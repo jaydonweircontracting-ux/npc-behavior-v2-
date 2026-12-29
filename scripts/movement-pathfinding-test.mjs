@@ -214,11 +214,11 @@ function pathFixture(blockedCells) {
   };
   const nearest=run(blockedAt);
   const api=new Function('WORLD','refreshObstacleGrid','biomeAt','lineClear',
-    'nearestFreeCell','blockedAt','wearAt','riverAt','pathCache','blockedSig',
+    'nearestFreeCell','blockedAt','wearAt','riverAt','pathCache','pathCacheMeta','blockedSig',
     'CELL','GW','GH','let pathWearRev=0;\n'+pathSource+
     '\nreturn {find:findPath,setWearRevision(v){pathWearRev=v},pathCache};')(
       {w:800,h:800},()=>{},()=>'grass',lineClear,nearest,blockedAt,
-      ()=>0,()=>false,new Map(),'fixture',CELL,Math.ceil(800/CELL),Math.ceil(800/CELL));
+      ()=>0,()=>false,new Map(),new Map(),'fixture',CELL,Math.ceil(800/CELL),Math.ceil(800/CELL));
   return {...api,lineClear,blockedAt};
 }
 function assertClearRoute(label,fixture,path,sx,sy,tx,ty) {
