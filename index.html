@@ -2975,7 +2975,7 @@ function nearestFreeCell(cx,cy){
   if(nx<0||ny<0||nx>=GW||ny>=GH)continue;
   if(!blockedAt(nx*CELL+20,ny*CELL+20))return{cx:nx,cy:ny}}
  return null}
-function* fineGridPathGenerator(sx,sy,tx,ty,cacheKey){
+function fineGridPath(sx,sy,tx,ty,cacheKey){
  const C=32,FW=Math.ceil(WORLD.w/C),FH=Math.ceil(WORLD.h/C),N=FW*FH;
  const point=(cx,cy)=>({x:cx*C+C/2,y:cy*C+C/2});
  const inside=(cx,cy)=>cx>=0&&cy>=0&&cx<FW&&cy<FH;
@@ -3023,7 +3023,6 @@ function* fineGridPathGenerator(sx,sy,tx,ty,cacheKey){
    const ng=g[cur.id]+Math.hypot(dx,dy)*roadMul*(riverAt(next.x,next.y)?2.2:1),nid=ny*FW+nx;
    if(ng<g[nid]){g[nid]=ng;came[nid]=cur.id;push({id:nid,cx:nx,cy:ny,f:ng+heuristic(nx,ny)})}
   }
-  if((expanded%32)===0)yield null;
  }
  if(!found)return fail();
  const cells=[];for(let id=goalId;id!==-1;id=came[id])cells.push({cx:id%FW,cy:Math.floor(id/FW)});
@@ -3041,16 +3040,7 @@ function* fineGridPathGenerator(sx,sy,tx,ty,cacheKey){
  if(cacheKey){if(pathCache.size>400)pathCache.clear();pathCache.set(cacheKey,smooth.map(p=>({...p})))}
  return smooth;
 }
-function fineGridPath(sx,sy,tx,ty,cacheKey){
- const it=fineGridPathGenerator(sx,sy,tx,ty,cacheKey);
- let step=it.next();while(!step.done)step=it.next();return step.value;
-}
-function fineGridPathOrQueue(sx,sy,tx,ty,cacheKey,owner){
- if(owner&&window.__realtimeFrame)return{__pendingPathIterator:fineGridPathGenerator(sx,sy,tx,ty,cacheKey)};
- return fineGridPath(sx,sy,tx,ty,cacheKey);
-}
-
-function findPathUncached(sx,sy,tx,ty,owner){
+function findPathUncached(sx,sy,tx,ty){
  if(![sx,sy,tx,ty].every(Number.isFinite)||sx<0||sy<0||tx<0||ty<0||
     sx>=WORLD.w||tx>=WORLD.w||sy>=WORLD.h||ty>=WORLD.h)return[];
  refreshObstacleGrid();
@@ -3070,7 +3060,7 @@ function findPathUncached(sx,sy,tx,ty,owner){
  const goal=nearestFreeCell(
   Math.min(GW-1,Math.max(0,Math.floor(tx/CELL))),
   Math.min(GH-1,Math.max(0,Math.floor(ty/CELL))));
- if(!start||!goal)return fineGridPathOrQueue(sx,sy,tx,ty,null,owner); // retry at biome-aligned resolution before declaring no route
+ if(!start||!goal)return fineGridPath(sx,sy,tx,ty,null); // retry at biome-aligned resolution before declaring no route
  const cacheKey=start.cx+','+start.cy+'>'+goal.cx+','+goal.cy+'@'+blockedSig+'#'+pathWearRev;
  const cached=pathCache.get(cacheKey);
  if(cached!==undefined&&!cached.length)return[];
@@ -3123,7 +3113,7 @@ function findPathUncached(sx,sy,tx,ty,owner){
     (riverAt(nx*CELL+20,ny*CELL+20)?2.2:1),nk=key(nx,ny); // fording is slow, prefer dry/narrow
    if(ng<(gs.get(nk)??1e9)){gs.set(nk,ng);came.set(nk,cur);
     push({cx:nx,cy:ny,f:ng+h(nx,ny)})}}}
- if(!found)return fineGridPathOrQueue(sx,sy,tx,ty,cacheKey,owner); // retry with biome-aligned 32px cells; still validates every edge
+ if(!found)return fineGridPath(sx,sy,tx,ty,cacheKey); // retry with biome-aligned 32px cells; still validates every edge
  const cells=[];let c=found;
  while(c){cells.push(c);c=came.get(key(c.cx,c.cy))}
  cells.reverse();
@@ -3133,75 +3123,23 @@ function findPathUncached(sx,sy,tx,ty,owner){
   ?{x:tx,y:ty}:{x:goal.cx*CELL+20,y:goal.cy*CELL+20});
  const smooth=[];let from={x:sx,y:sy};
  for(let i=0;i<pts.length;i++){
-  if(!lineClear(from.x,from.y,pts[i].x,pts[i].y))return fineGridPathOrQueue(sx,sy,tx,ty,cacheKey,owner);
+  if(!lineClear(from.x,from.y,pts[i].x,pts[i].y))return fineGridPath(sx,sy,tx,ty,cacheKey);
   if(i===pts.length-1||!lineClear(from.x,from.y,pts[i+1].x,pts[i+1].y)){
    smooth.push(pts[i]);from=pts[i]}}
  if(pathCache.size>400)pathCache.clear();
  pathCache.set(cacheKey,smooth.map(p=>({x:p.x,y:p.y})));
  return smooth;
 }
-const exactPathCache=new Map(),pendingPathJobs=[];
-function findPath(sx,sy,tx,ty,owner){
+const exactPathCache=new Map();
+function findPath(sx,sy,tx,ty){
  if(![sx,sy,tx,ty].every(Number.isFinite))return[];
  const key=[sx,sy,tx,ty,blockedSig,pathWearRev].join('|');
  const hit=exactPathCache.get(key);
  if(hit!==undefined)return hit.map(p=>({x:p.x,y:p.y}));
- const result=findPathUncached(sx,sy,tx,ty,owner);
- if(result&&result.__pendingPathIterator){
-  if(!owner)return fineGridPath(sx,sy,tx,ty,null);
-  owner.pathPending=true;owner._pendingPathKey=key;owner.path=null;
-  pendingPathJobs.push({owner,iterator:result.__pendingPathIterator,key,target:{x:tx,y:ty},blockedSig});
-  return null;
- }
+ const result=findPathUncached(sx,sy,tx,ty);
  if(exactPathCache.size>=256)exactPathCache.clear();
  exactPathCache.set(key,result.map(p=>({x:p.x,y:p.y})));
  return result;
-}
-function completePendingPathJob(job,path){
- const actor=job.owner;if(!actor||actor.dead||actor._pendingPathKey!==job.key)return;
- const route=(path||[]).map(p=>({x:p.x,y:p.y}));
- if(exactPathCache.size>=256)exactPathCache.clear();
- exactPathCache.set(job.key,route.map(p=>({x:p.x,y:p.y})));
- actor.path=route.length?route:null;actor.pathPending=false;actor._pendingPathKey=null;
- actor.pathTarget={x:job.target.x,y:job.target.y};actor.pathAt=totalGameMins;
- if(!route.length){actor.pathBlockedUntil=totalGameMins+30;actor.action='Finding a clear way around';actor.thought='The way is blocked. I need another route.'}
- else actor.pathBlockedUntil=0;
-}
-function processPendingPathJobs(budgetMs=6){
- if(!pendingPathJobs.length)return;
- const deadline=performance.now()+Math.max(1,budgetMs);
- if(blockedGrid===null){refreshObstacleGrid();if(performance.now()>=deadline)return}
- while(pendingPathJobs.length&&performance.now()<deadline){
-  const job=pendingPathJobs[0],actor=job.owner;
-  if(!actor||actor.dead||actor._pendingPathKey!==job.key){pendingPathJobs.shift();continue}
-  if(job.blockedSig!==blockedSig){
-   pendingPathJobs.shift();actor.pathPending=false;actor._pendingPathKey=null;actor.path=null;
-   const was=window.__realtimeFrame;window.__realtimeFrame=true;
-   const route=findPath(actor.x,actor.y,job.target.x,job.target.y,actor);
-   window.__realtimeFrame=was;
-   if(route!==null){actor.path=route;actor.pathPending=false;actor.pathTarget=job.target;actor.pathAt=totalGameMins;
-    if(!route.length){actor.path=null;actor.pathBlockedUntil=totalGameMins+30;actor.action='Finding a clear way around';actor.thought='The way is blocked.'}}
-   continue;
-  }
-  const step=job.iterator.next();
-  if(step.done){pendingPathJobs.shift();completePendingPathJob(job,step.value)}
- }
-}
-function flushPendingPathJobs(){
- if(!pendingPathJobs.length)return;
- const was=window.__realtimeFrame;window.__realtimeFrame=false;
- while(pendingPathJobs.length){
-  const job=pendingPathJobs.shift(),actor=job.owner;
-  if(!actor||actor.dead||actor._pendingPathKey!==job.key)continue;
-  let route;
-  if(job.blockedSig!==blockedSig)route=findPath(actor.x,actor.y,job.target.x,job.target.y);
-  else{let step=job.iterator.next();while(!step.done)step=job.iterator.next();route=step.value||[]}
-  actor.pathPending=false;actor._pendingPathKey=null;
-  actor.path=route&&route.length?route:null;actor.pathTarget={x:job.target.x,y:job.target.y};actor.pathAt=totalGameMins;
-  if(!actor.path){actor.pathBlockedUntil=totalGameMins+30;actor.action='Finding a clear way around';actor.thought='The way is blocked.'}
-  else actor.pathBlockedUntil=0;
- }
- window.__realtimeFrame=was;
 }
 function worldReachabilityMap(origin){
  refreshObstacleGrid();
@@ -3437,23 +3375,19 @@ function walkTo(p,tp,mins){if(!p||p.dead||p.hp<=0)return false;
     tp.x<0||tp.y<0||tp.x>=WORLD.w||tp.y>=WORLD.h)return false;
  if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||
     p.x<0||p.y<0||p.x>=WORLD.w||p.y>=WORLD.h)return false;
- if(p.pathPending){
-  if(p.pathTarget&&Math.hypot(tp.x-p.pathTarget.x,tp.y-p.pathTarget.y)<=70)return false;
-  p.pathPending=false;p._pendingPathKey=null;p.path=null;
- }
  if(Array.isArray(p.path)&&p.path.length===0)p.path=null;
  const arrived=()=>atApproach(p,tp,30);
  if(arrived()){p.path=null;return true}
  const targetMoved=!p.pathTarget||Math.hypot(tp.x-p.pathTarget.x,tp.y-p.pathTarget.y)>70;
  if(!p.path||!p.path.length||(targetMoved&&totalGameMins-(p.pathAt||0)>20)){
   if(p.pathBlockedUntil&&totalGameMins<p.pathBlockedUntil&&!targetMoved)return false;
-  p.path=findPath(p.x,p.y,tp.x,tp.y,p);if(p.path===null&&p.pathPending){p.pathTarget={x:tp.x,y:tp.y};p.pathAt=totalGameMins;return false}p.pathTarget={x:tp.x,y:tp.y};p.pathAt=totalGameMins;
+  p.path=findPath(p.x,p.y,tp.x,tp.y);p.pathTarget={x:tp.x,y:tp.y};p.pathAt=totalGameMins;
   if(!p.path.length){p.path=null; // No route means stop safely and retry; never steer through obstacles.
    p.pathBlockedUntil=totalGameMins+30;p.action='Finding a clear way around';
    p.thought='The way is blocked. I need another route.';return false}}
  if(p.lastPos&&totalGameMins-(p.lastPosAt||0)>=60){
   if((p.pathProgressSinceCheck||0)<6){
-   p.path=findPath(p.x,p.y,tp.x,tp.y,p);if(p.path===null&&p.pathPending){p.pathTarget={x:tp.x,y:tp.y};p.pathAt=totalGameMins;return false}p.pathAt=totalGameMins;
+   p.path=findPath(p.x,p.y,tp.x,tp.y);p.pathAt=totalGameMins;
    if(!p.path.length){p.path=null;p.pathBlockedUntil=totalGameMins+30;return false}
   }
   p.pathProgressSinceCheck=0;
@@ -3497,14 +3431,14 @@ function walkTo(p,tp,mins){if(!p||p.dead||p.hp<=0)return false;
     if(best){p.x=best.x;p.y=best.y;depositWear(p)}
     else{p.x=sx;p.y=sy}
     p.face=Math.atan2(tp.y-p.y,tp.x-p.x);break}
-   p.path=findPath(p.x,p.y,tp.x,tp.y,p);if(p.path===null&&p.pathPending){p.pathTarget={x:tp.x,y:tp.y};p.pathAt=totalGameMins;return false}p.pathTarget={x:tp.x,y:tp.y};p.pathAt=totalGameMins;
+   p.path=findPath(p.x,p.y,tp.x,tp.y);p.pathTarget={x:tp.x,y:tp.y};p.pathAt=totalGameMins;
    if(!p.path.length){p.path=null;p.pathBlockedUntil=totalGameMins+30;
     p.action='Finding a clear way around';p.thought='The way is blocked. I need another route.';return false}
    p.pathBlockedUntil=0;wp=p.path[0];
    if(Math.hypot(wp.x-p.x,wp.y-p.y)<12)break;
   }
   if(!lineClear(p.x,p.y,wp.x,wp.y)){
-   p.path=findPath(p.x,p.y,tp.x,tp.y,p);if(p.path===null&&p.pathPending){p.pathTarget={x:tp.x,y:tp.y};p.pathAt=totalGameMins;return false}p.pathTarget={x:tp.x,y:tp.y};p.pathAt=totalGameMins;
+   p.path=findPath(p.x,p.y,tp.x,tp.y);p.pathTarget={x:tp.x,y:tp.y};p.pathAt=totalGameMins;
    if(!p.path.length){p.path=null;p.pathBlockedUntil=totalGameMins+30;
     p.action='Finding a clear way around';p.thought='The way is blocked. I need another route.';return false}
    wp=p.path[0];
@@ -7557,15 +7491,33 @@ function animalTick(mins){
   });
   const moveTo=(tx,ty,sp)=>{tx=Math.max(40,Math.min(WORLD.w-40,tx));
    ty=Math.max(40,Math.min(WORLD.h-40,ty));
-   let path=findPath(a.x,a.y,tx,ty),step=Math.max(0,mins*sp*(riverAt(a.x,a.y)?0.5:1)),guard=0,replans=0;
+   // Reuse the in-flight route like walkTo() does for people: a wolf
+   // chasing prey across the map or a thirsty animal walking to water
+   // only covers sp*mins px this quantum, so re-running full A* from a
+   // new start cell every 5 game-minutes dominated skip time. Replan
+   // when the route is exhausted, the target moved far, or it moved
+   // and the route is stale; waypoint line-clear/blocked checks below
+   // still force a replan if the world changed under the route.
+   const navStats=window.__animalNavStats||
+    (window.__animalNavStats={plans:0,reuses:0});
+   const targetMoved=a._navTarget?
+    Math.hypot(tx-a._navTarget.x,ty-a._navTarget.y):Infinity;
+   let path=a._navPath;
+   if(!Array.isArray(path)||!path.length||targetMoved>250||
+      (targetMoved>70&&totalGameMins-(a._navAt||0)>20)){
+    path=findPath(a.x,a.y,tx,ty);navStats.plans++;
+    a._navPath=path;a._navTarget={x:tx,y:ty};a._navAt=totalGameMins;
+   }else navStats.reuses++;
+   let step=Math.max(0,mins*sp*(riverAt(a.x,a.y)?0.5:1)),guard=0,replans=0;
    const replan=()=>{
     if(replans>=1)return false;
     replans++;
-    const next=findPath(a.x,a.y,tx,ty);
+    const next=findPath(a.x,a.y,tx,ty);navStats.plans++;
     if(!next.length)return false;
     const same=next.length===path.length&&next.every((q,i)=>Math.hypot(q.x-path[i].x,q.y-path[i].y)<1);
     if(same)return false;
-    path=next;return true;
+    path=next;a._navPath=path;a._navTarget={x:tx,y:ty};
+    a._navAt=totalGameMins;return true;
    };
    while(step>0&&path.length&&guard++<256){
     const wp=path[0],dx=wp.x-a.x,dy=wp.y-a.y,d=Math.hypot(dx,dy);
@@ -7580,6 +7532,21 @@ function animalTick(mins){
     if(d<=move+1)path.shift();
    }
    return Math.hypot(tx-a.x,ty-a.y)};
+  const fleeSteer=(ang,sp)=>{
+   let step=Math.max(0,mins*sp*(riverAt(a.x,a.y)?0.5:1));
+   a._navPath=null;a._navTarget=null;
+   while(step>0){
+    const inc=Math.min(8,step);let moved=false;
+    for(const off of[0,0.7,-0.7,1.4,-1.4]){
+     const nx=a.x+Math.cos(ang+off)*inc,ny=a.y+Math.sin(ang+off)*inc;
+     const nb=biomeAt(nx,ny);
+     if(nb==='water'||nb==='mountain')continue;
+     if(blockedAt(nx,ny)&&!blockedAt(a.x,a.y))continue;
+     a.x=Math.max(40,Math.min(WORLD.w-40,nx));
+     a.y=Math.max(40,Math.min(WORLD.h-40,ny));
+     moved=true;break}
+    if(!moved)break;
+    step-=inc}};
   if(a.water<=5.5){
    let tp=a.waterTarget;
    if(!tp||totalGameMins>=(a.waterRetryAt||0)){
@@ -7636,12 +7603,12 @@ function animalTick(mins){
     if(td<220){ // zigzag escape away from threat
      const ang=Math.atan2(a.y-threat.y,a.x-threat.x)+
       Math.sin(totalGameMins*2+a.x)*0.9;
-     moveTo(a.x+Math.cos(ang)*300,a.y+Math.sin(ang)*300,60);
+     fleeSteer(ang,60);
      a.alert=30}
     else if(td<340){a.alert=10} // freeze and watch
     else wander(a,mins,a.waterHome)}
    else if(prey&&Math.hypot(prey.x-a.x,prey.y-a.y)<120)
-    moveTo(a.x+(a.x-prey.x),a.y+(a.y-prey.y),16);
+    fleeSteer(Math.atan2(a.y-prey.y,a.x-prey.x),16);
    else wander(a,mins,a.waterHome)}
   const dd=Math.hypot((a.x-pond.x)/pond.rx,(a.y-pond.y)/pond.ry);
   if(dd<1.05&&dd>0){a.x=pond.x+(a.x-pond.x)/dd*pond.rx*1.08;
@@ -8101,10 +8068,11 @@ function buildSaveString(level){
  bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0,harvests:b.harvests||0,depleted:!!b.depleted}))},
  (k,v)=>{
   if(k==='relationships'||
-     k==='_shownMono'||k==='_monoAt')
+     k==='_shownMono'||k==='_monoAt'||
+     k==='_navPath'||k==='_navTarget'||k==='_navAt')
    return undefined;
   return v})}
-function saveGame(){if(pendingPathJobs.length)flushPendingPathJobs();
+function saveGame(){
  if(skipping||window.__importingSave)
   return window.__saveStatus||{ok:false,skipped:true,bytes:0,level:0};
  try{for(const p of people){
@@ -8225,6 +8193,8 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  if(s.chronicle)chronicle=s.chronicle;
  if(s.crops)crops=s.crops;
  if(s.animals)animals=s.animals;
+ if(Array.isArray(animals))for(const a of animals)
+  if(a&&typeof a==='object'){delete a._navPath;delete a._navTarget;delete a._navAt}
  if(s.furnaces)furnaces=s.furnaces;
  if(s.mines)mines=Array.isArray(s.mines)?s.mines:[];
  if(s.minedOre)minedOre=s.minedOre;
@@ -8338,7 +8308,6 @@ window.__renderSmoothnessPrepare=(speed=1)=>{skipping=false;window.__skippingNow
 window.__settlementAudit=()=>({haulTick,tradeTick});addEventListener('resize',resize);
 let fpsFrames=0,fpsAt=performance.now();window.__fps=0;
 function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally{window.__realtimeFrame=false}
- if(pendingPathJobs.length)processPendingPathJobs(6);
  fpsFrames++;if(now-fpsAt>1000){window.__fps=fpsFrames;
   fpsFrames=0;fpsAt=now}
  draw();if(hexView)drawHexView();requestAnimationFrame(clockLoop)}
