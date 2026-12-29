@@ -40,6 +40,9 @@ try{
    skipping:!!window.__skippingNow,totalGameMins:world.totalGameMins,
    storageSeed:localStorage.getItem('npcWorldSeed'),
    savedSeed:(()=>{try{return JSON.parse(localStorage.getItem('npc-behavior-v2-save')||'null')?.seed??null}catch(e){return null}})(),
+   lastSkipQuantum:window.__lastSkipQuantum||5,
+   skipQuantumCount:window.__skipQuantumCount||0,
+   simRemainder:typeof window.__simRemainder==='function'?window.__simRemainder():null,
    day:Math.floor(world.totalGameMins/1440)+1,stateHash:window.__stateHash(),
    peopleCount:people.length,alive:alive.length,dead:people.length-alive.length,
    people:people.map(p=>({id:p.id,name:p.name,age:+(p.age||0).toFixed(2),dead:!!p.dead,
@@ -58,6 +61,8 @@ try{
   };
  },minutes);
  const before=await snapshot(),startMins=before.totalGameMins,targetMins=startMins+minutes;
+ const expectedQuantum=minutes>=518400?60:5;
+ const expectedQuanta=Math.floor(((before.simRemainder||0)+minutes)/expectedQuantum);
  report.startedAt=new Date().toISOString();report.startGameMinutes=startMins;
  report.before=before;report.stage='running';report.startedWallClockMs=Date.now();write();
  const button=page.locator('#timeSkips button[data-mins="'+minutes+'"]');
@@ -96,8 +101,11 @@ try{
  current=await snapshot();report.current=current;
  report.after=current;report.wallMs=skipWallMs;report.skipWallMs=skipWallMs;
  report.stage='complete';report.complete=true;report.completedAt=new Date().toISOString();
+ report.quantumMinutes=current.lastSkipQuantum;report.quantumCalls=current.skipQuantumCount;
+ report.expectedQuantumCalls=expectedQuanta;
  report.passed=report.browserErrors.length===0&&current.totalGameMins===targetMins&&
-  current.storageSeed==='42'&&current.alive>0&&current.stateHash!==before.stateHash;
+  current.storageSeed==='42'&&current.alive>0&&current.lastSkipQuantum===expectedQuantum&&
+  current.skipQuantumCount===expectedQuanta&&current.stateHash!==before.stateHash;
  report.historyDelta={chronicleEntries:current.chronicleLength-before.chronicleLength,
   recentEvents:current.chronicle};
  write();

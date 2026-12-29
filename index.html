@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0742</div>
+<div id="buildNumber">BUILD #0743</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0742 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0743 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -113,12 +113,10 @@ let simRemainder=0;
 function advanceTime(mins,mode){
  if(!(mins>0))return 0;
  window.__simMode=mode||'realtime';
- // Fixed-step accumulator: every skip/offline duration uses the
- // same 30-minute simulation quantum, independent of UI chunk size.
- // Realtime remains 1-minute. Fractional remainder carries across calls
- // and saves, so 1-day, 30-day and 1-year skips cannot change AI cadence
- // merely because their outer batches differ.
- const q=5;
+ // Short horizons retain 5-minute ticks. Year-scale UI fast-forward uses
+ // 60-minute ticks, but still runs drainNeeds/npcTick and every world system.
+ const q=mode==='skip'&&window.__skipQuantum>0?window.__skipQuantum:5;
+ if(mode==='skip')window.__skipQuantumCount=(window.__skipQuantumCount||0)+Math.floor((simRemainder+mins)/q);
  simRemainder+=mins;
  let quanta=Math.floor(simRemainder/q);
  if(quanta>0){
@@ -146,7 +144,8 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
  button.addEventListener('click',()=>{
   const skipMins=Number(button.dataset.mins);
   if(window.__skippingNow)return;
-  if(skipMins<=60){advanceTime(skipMins,'skip');while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}
+  window.__skipQuantum=0;window.__skipQuantumCount=0;
+  if(skipMins<=60){window.__lastSkipQuantum=5;advanceTime(skipMins,'skip');while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}
    updateClock(lastClockTick);draw();return}
   // Time-budgeted async skip: never block a frame >~12ms, so the phone
   // browser stays responsive (progress paints, page never looks frozen).
@@ -154,7 +153,8 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
   // Keep each browser task short. Long skips still use 30-minute
   // simulation quanta (two per slice), but yield to rendering every ~12ms.
   // The former 240-minute batch could run eight NPC ticks before yielding.
-  const stepSize=5;
+  const stepSize=skipMins>=518400?60:5;
+  window.__skipQuantum=stepSize;window.__lastSkipQuantum=stepSize;
   const frameBudgetMs=12;
   const label=button.textContent;let done=0,lastDraw=performance.now();
   const audit0={people:people.length,dead:people.filter(p=>p.dead).length,
@@ -170,7 +170,7 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
    // Progress text is refreshed every slice; redraw the world at most every 2s.
    if(done>=skipMins||performance.now()-lastDraw>2000){lastDraw=performance.now();updateClock(lastClockTick);draw()}
    if(done<skipMins){requestAnimationFrame(slice);return}
-   window.__skippingNow=false;button.textContent=label;
+   window.__skippingNow=false;window.__skipQuantum=0;button.textContent=label;
    btns.forEach(b=>b.disabled=false);saveGame();
    const el=document.getElementById('liveMsg');
    el.textContent='Skip audit: population '+audit0.people+' \u2192 '+people.length+
@@ -8564,7 +8564,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=742
+const MY_BUILD=743
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
