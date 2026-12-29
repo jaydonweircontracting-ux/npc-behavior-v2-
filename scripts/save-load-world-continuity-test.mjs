@@ -45,7 +45,10 @@ const tracedHtml=loadTracedHtml.replace(wearAnchor,wearReplacement);
 const chronicleEventAnchor='function chronicleEvent(text){const year=Math.floor((gameDay-1)/360)+1;';
 const chronicleEventReplacement='function chronicleEvent(text){window.__auditChronicleEmissions=window.__auditChronicleEmissions||[];window.__auditChronicleEmissions.push({minute:totalGameMins+gameMinutes,insertionOrder:window.__auditChronicleEmissions.length+1,text:String(text),beforeLength:chronicle.length});const year=Math.floor((gameDay-1)/360)+1;';
 const chronicleInstrumented=tracedHtml.replace(chronicleEventAnchor,chronicleEventReplacement);
-const instrumented=chronicleInstrumented.replace(anchor,'\n'+telemetry+anchor);
+const autosaveAnchor='})();setInterval(saveGame,5000);';
+if(quantumTracedHtml.split(autosaveAnchor).length!==2)throw new Error('Expected one autosave interval anchor');
+const autosavePausedHtml=quantumTracedHtml.replace(autosaveAnchor,"})();setInterval(()=>{if(!window.__auditPauseAutosave)saveGame()},5000);");
+const instrumented=autosavePausedHtml.replace(anchor,'\n'+telemetry+anchor);
 const server=createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(instrumented)});
 await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve)});
 const serverAddress=server.address();
@@ -57,7 +60,7 @@ async function reloadStable(page){
  await page.waitForLoadState('load',{timeout:180000});
  await page.waitForFunction(()=>window.__saveLoadAudit&&window.__menuOpen!==undefined,null,{timeout:180000});
 }
-async function boot(){const context=await browser.newContext();await context.addInitScript(()=>{window.__auditPauseOffline=true;if(!sessionStorage.getItem('__saveLoadAuditInitialized')){localStorage.clear();localStorage.setItem('npcWorldSeed','73421');sessionStorage.setItem('__saveLoadAuditInitialized','1')}});const page=await context.newPage();page.setDefaultTimeout(180000);const errors=[];page.on('pageerror',e=>errors.push(String(e)));await page.goto(baseUrl,{waitUntil:'load'});await page.waitForFunction(()=>window.__saveLoadAudit&&window.__menuOpen!==undefined);if(await page.evaluate(()=>window.__menuOpen!==false))await page.locator('#menuContinue').click();await page.waitForFunction(()=>window.__menuOpen===false);return{context,page,errors}}
+async function boot(){const context=await browser.newContext();await context.addInitScript(()=>{window.__auditPauseOffline=true;window.__auditPauseAutosave=true;if(!sessionStorage.getItem('__saveLoadAuditInitialized')){localStorage.clear();localStorage.setItem('npcWorldSeed','73421');sessionStorage.setItem('__saveLoadAuditInitialized','1')}});const page=await context.newPage();page.setDefaultTimeout(180000);const errors=[];page.on('pageerror',e=>errors.push(String(e)));await page.goto(baseUrl,{waitUntil:'load'});await page.waitForFunction(()=>window.__saveLoadAudit&&window.__menuOpen!==undefined);if(await page.evaluate(()=>window.__menuOpen!==false))await page.locator('#menuContinue').click();await page.waitForFunction(()=>window.__menuOpen===false);return{context,page,errors}}
 const advanceMode=async(page,mins,mode)=>page.evaluate(async({mins,mode})=>{let done=0;await new Promise(resolve=>{const slice=()=>{const t=performance.now();while(done<mins&&performance.now()-t<8){const n=Math.min(5,mins-done);advanceTime(n,mode);done+=n}if(done<mins)requestAnimationFrame(slice);else resolve()};requestAnimationFrame(slice)});return done},{mins,mode});
 const checkpointReplay=async()=>{
   const firstAnimalTraceDivergence=(a,b)=>{for(let i=0;i<Math.min(a.length,b.length);i++){

@@ -200,7 +200,6 @@ lineClearDifferential={segments:differentialSegments,diffs:differentialDiffs,wor
  skippedSamples:referenceSamples-optimizedBlockedAtCalls,firstDiffs};
 if(differentialSegments<200000||differentialDiffs!==0)
  throw new Error('lineClear differential mismatch: '+JSON.stringify(lineClearDifferential));
-checks++;
 
 
 function pathFixture(blockedCells) {
@@ -376,7 +375,7 @@ console.log('MOVEMENT PATH ENDPOINT PASS: '+checks+' checks; blocked endpoints, 
 mkdirSync('full-world-reports',{recursive:true});
 writeFileSync(reportPath,JSON.stringify({
   test:'movement-pathfinding',seed:'deterministic-fixture-suite',
-  passed:true,checksCompleted:checks,fixture:'all',movementCrossings,lineClearDifferential,
+  passed:true,checksCompleted:checks,movementChecksCompleted:checks,movementChecksRequired:14,fixture:'all',movementCrossings,lineClearDifferential,
   positions:'Movement crossings and randomized generated-world segment inputs are recorded in this report.',
   assertions:{expected:'all movement/path invariants pass and optimized lineClear exactly matches reference sampler',actual:checks+' checks passed; '+(lineClearDifferential?.segments||0)+' differential segments; '+(lineClearDifferential?.diffs||0)+' differences'},
   failure:null
@@ -386,7 +385,7 @@ writeFileSync(reportPath,JSON.stringify({
   const message=String(error && error.message || error);
   const report={
     test:'movement-pathfinding',seed:'deterministic-fixture-suite',
-    passed:false,checksCompleted:checks,fixture:diagnosticFixture,
+    passed:false,checksCompleted:checks,movementChecksCompleted:checks,movementChecksRequired:14,fixture:diagnosticFixture,
     positions:diagnosticPositions,movementCrossings,lineClearDifferential,
     assertion:{name:message,expected:'the active movement/path invariant passes',actual:message},
     stack:String(error && error.stack || '')
