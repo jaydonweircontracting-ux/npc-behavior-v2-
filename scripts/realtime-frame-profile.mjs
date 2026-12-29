@@ -6,17 +6,13 @@ let source=readFileSync('index.html','utf8');
 const anchor="window.__npc=()=>({people,convo,convos,totalGameMins,hut,extraHuts,homeHutFor,weather,campfires,beds,stockpile,furnaces,chronicle,pathWear,trees";
 const hook=`
 window.__perfProfileEvents=[];
+window.__perfProfileRecord=(name,start)=>{const end=performance.now();if(window.__perfProfileEvents.length<30000)window.__perfProfileEvents.push({name,start,end,duration:end-start,gameMins:totalGameMins,people:people.length})};
 const __profileWrap=(name,fn)=>function(...args){
  const start=performance.now();
  try{return fn.apply(this,args)}finally{
   const end=performance.now();
   if(window.__perfProfileEvents.length<30000)window.__perfProfileEvents.push({name,start,end,duration:end-start,gameMins:totalGameMins,people:people.length});
  }};
-drainNeeds=__profileWrap('quantum',drainNeeds);
-npcTick=__profileWrap('npcTick',npcTick);
-findPath=__profileWrap('pathfinding',findPath);
-saveGame=__profileWrap('autosave',saveGame);
-draw=__profileWrap('draw',draw);
 refreshObstacleGrid=__profileWrap('refreshObstacleGrid',refreshObstacleGrid);
 lineClear=__profileWrap('lineClear',lineClear);
 fineGridPath=__profileWrap('fineGridPath',fineGridPath);
@@ -30,10 +26,16 @@ renderThoughts=__profileWrap('renderThoughts',renderThoughts);
 window.__perfProfileSnapshot=()=>({events:window.__perfProfileEvents.splice(0),gameMins:totalGameMins,people:people.length,alive:people.filter(p=>!p.dead).length,save:window.__saveStatus||null});
 `;
 source=source.replace(anchor,hook+'\n'+anchor);
+const instrument=(needle,replacement,all=false)=>{if(!source.includes(needle))throw new Error('profile callsite anchor missing: '+needle);source=all?source.replaceAll(needle,replacement):source.replace(needle,replacement)};
+instrument("if(typeof npcTick==='function')npcTick(step)","if(typeof npcTick==='function'){const __nt=performance.now();npcTick(step);window.__perfProfileRecord('npcTick',__nt)}");
+instrument("while(quanta>0){drainNeeds(q);simRemainder-=q;quanta--;","while(quanta>0){const __qt=performance.now();drainNeeds(q);window.__perfProfileRecord('quantum',__qt);simRemainder-=q;quanta--;");
+instrument("p.path=findPath(p.x,p.y,tp.x,tp.y);","{const __pt=performance.now();p.path=findPath(p.x,p.y,tp.x,tp.y);window.__perfProfileRecord('pathfinding',__pt)}",true);
+instrument("draw();if(hexView)drawHexView();requestAnimationFrame(clockLoop)}","const __dt=performance.now();draw();window.__perfProfileRecord('draw',__dt);if(hexView)drawHexView();requestAnimationFrame(clockLoop)}");
+instrument("if(!window.__skippingNow&&!skipping)saveGame()","if(!window.__skippingNow&&!skipping){const __st=performance.now();saveGame();window.__perfProfileRecord('autosave',__st)}");
 const server=createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(source)});
 await new Promise(r=>server.listen(4175,'127.0.0.1',r));
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
-const report={test:'realtime-frame-profile-baseline',build:721,requestedSecondsPerSpeed:60,speeds:[],passed:true};
+const report={test:'realtime-frame-profile-baseline',build:722,requestedSecondsPerSpeed:60,speeds:[],passed:true};
 const quantile=(a,q)=>{if(!a.length)return 0;const b=[...a].sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor((b.length-1)*q))]};
 try{
  for(const speed of [1,2,4]){
@@ -66,7 +68,7 @@ try{
    const names=[...new Set(hit.map(e=>e.name))];
    if(!hit.length)correlations.other++;
    else for(const n of names)correlations[correlations[n]!==undefined?n:'other']++;
-   if(top.length<40)top.push({frameMs:+f.dt.toFixed(2),events:hit.map(e=>({name:e.name,ms:+e.duration.toFixed(2)}))});
+   top.push({frameMs:+f.dt.toFixed(2),events:hit.map(e=>({name:e.name,ms:+e.duration.toFixed(2)}))});top.sort((a,b)=>b.frameMs-a.frameMs);if(top.length>20)top.length=20;
   }
   const byName={};
   for(const e of data.events.filter(e=>e.name!=='longtask')){const x=byName[e.name]||(byName[e.name]={calls:0,totalMs:0,maxMs:0,over16:0});x.calls++;x.totalMs+=e.duration;x.maxMs=Math.max(x.maxMs,e.duration);if(e.duration>16.7)x.over16++}
