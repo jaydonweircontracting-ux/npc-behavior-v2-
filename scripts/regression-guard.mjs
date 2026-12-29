@@ -107,7 +107,7 @@ const requiredMarkers = [
   'successionResolvedFromId','vacancyRecordedForId','familyAccessIds',
   'child.parentIds','teacher.hp<=0','speaker.hp<=0','speaker.dead||speaker.hp<=0',
   // NPC separation must re-resolve terrain collisions after every relaxation pass.
-  'for(const p of alive)obstacleCollision(p);\n }};\n relax(24);\n relax(8);',
+  'for(const p of alive)obstacleCollision(p);\n  let moved=false;\n  for(let i=0;i<alive.length;i++)\n   if(alive[i].x!==startX[i]||alive[i].y!==startY[i]){moved=true;break}\n  if(!moved)break;\n }};\n relax(32);',
   // A broadphase hit must retain the exact ordered full-scan collision fallback.
   'if(!overlap)return;\n // Exact legacy order is authoritative whenever a collision occurs. This',
   // Merchant role must yield to critical hunger, thirst, exhaustion and cold.
@@ -263,7 +263,7 @@ if (process.argv.includes('--self-test')) {
     console.error('SELF-TEST FAILED: unbounded fine-grid endpoint snap accepted'); process.exitCode = 1;
   } else console.log('SELF-TEST PASS: fine-grid endpoint recovery remains locally bounded');
 
-  const fineGridMarker = requiredMarkers.find(marker => marker.startsWith('if(!found)return fineGridPath('));
+  const fineGridMarker = requiredMarkers.find(marker => marker.startsWith('if(!found)return fineGridPathOrQueue('));
   const fineGridRegression = source.replace(fineGridMarker,'if(!found)return[];');
   if (!auditRuntime(fineGridRegression).some(x => x === 'missing sentinel: ' + fineGridMarker)) {
     console.error('SELF-TEST FAILED: fine-grid fallback removal accepted'); process.exitCode = 1;
