@@ -8,6 +8,9 @@ const label=String(process.argv[3]||minutes+' minutes');
 const allowed=[60,600,1440,518400,5184000,51840000];
 if(!allowed.includes(minutes))throw new Error('Unsupported skip horizon: '+minutes);
 const source=readFileSync('index.html','utf8');
+const instrumentedSource=source.replace("function npcTick(mins){",
+ "function npcTick(mins){window.__skipSimulationStepCount=(window.__skipSimulationStepCount||0)+1;");
+if(instrumentedSource===source)throw new Error('Could not instrument npcTick simulation-step counter');
 const buildMatch=source.match(/const MY_BUILD\s*=\s*(\d+)/);
 if(!buildMatch)throw new Error('Cannot read runtime build identity');
 const build=Number(buildMatch[1]);
@@ -17,7 +20,7 @@ mkdirSync('full-world-reports',{recursive:true});
 const report={test:'skip-horizon-benchmark',build,seed:42,label,horizonMinutes:minutes,pollIntervalMs:50,
  viewport,stage:'starting',complete:false,passed:false,checkpoints:[],browserErrors:[]};
 const write=()=>writeFileSync(reportPath,JSON.stringify(report,null,2));
-const server=createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(source)});
+const server=createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(instrumentedSource)});
 await new Promise(resolve=>server.listen(4175,'127.0.0.1',resolve));
 let browser=null;
 try{
@@ -34,6 +37,7 @@ try{
  await page.locator('#worldClock').evaluate(el=>{el.open=true});
  await page.evaluate(()=>{if(typeof window.__displaySettings==='function')window.__displaySettings().speed=0});
  await page.waitForTimeout(1000);
+ await page.evaluate(()=>{window.__skipSimulationStepCount=0});
  const snapshot=()=>page.evaluate((buttonMins)=>{
   const world=window.__npc(),people=world.people||[],alive=people.filter(p=>!p.dead);
   return{
@@ -42,6 +46,7 @@ try{
    savedSeed:(()=>{try{return JSON.parse(localStorage.getItem('npc-behavior-v2-save')||'null')?.seed??null}catch(e){return null}})(),
    lastSkipQuantum:window.__lastSkipQuantum||5,
    skipQuantumCount:window.__skipQuantumCount||0,
+   simulationSteps:window.__skipSimulationStepCount||0,
    simRemainder:typeof window.__simRemainder==='function'?window.__simRemainder():null,
    day:Math.floor(world.totalGameMins/1440)+1,stateHash:window.__stateHash(),
    peopleCount:people.length,alive:alive.length,dead:people.length-alive.length,
@@ -63,6 +68,7 @@ try{
  const before=await snapshot(),startMins=before.totalGameMins,targetMins=startMins+minutes;
  const expectedQuantum=minutes>=518400?60:5;
  const expectedQuanta=Math.floor(((before.simRemainder||0)+minutes)/expectedQuantum);
+ const expectedSimulationSteps=expectedQuantum===60?expectedQuanta*2:expectedQuanta;
  report.startedAt=new Date().toISOString();report.startGameMinutes=startMins;
  report.before=before;report.stage='running';report.startedWallClockMs=Date.now();write();
  const button=page.locator('#timeSkips button[data-mins="'+minutes+'"]');
@@ -101,11 +107,16 @@ try{
  current=await snapshot();report.current=current;
  report.after=current;report.wallMs=skipWallMs;report.skipWallMs=skipWallMs;
  report.stage='complete';report.complete=true;report.completedAt=new Date().toISOString();
- report.quantumMinutes=current.lastSkipQuantum;report.quantumCalls=current.skipQuantumCount;
- report.expectedQuantumCalls=expectedQuanta;
+ report.outerBatchMinutes=current.lastSkipQuantum;report.outerBatchCalls=current.skipQuantumCount;
+ report.expectedOuterBatchCalls=expectedQuanta;
+ report.simulationStepMinutes=expectedQuantum===60?30:5;
+ report.simulationSteps=current.simulationSteps;report.expectedSimulationSteps=expectedSimulationSteps;
+ report.quantumMinutes=report.outerBatchMinutes;report.quantumCalls=report.outerBatchCalls;
+ report.expectedQuantumCalls=report.expectedOuterBatchCalls;
  report.passed=report.browserErrors.length===0&&current.totalGameMins===targetMins&&
   current.storageSeed==='42'&&current.alive>0&&current.lastSkipQuantum===expectedQuantum&&
-  current.skipQuantumCount===expectedQuanta&&current.stateHash!==before.stateHash;
+  current.skipQuantumCount===expectedQuanta&&current.simulationSteps===expectedSimulationSteps&&
+  current.stateHash!==before.stateHash;
  report.historyDelta={chronicleEntries:current.chronicleLength-before.chronicleLength,
   recentEvents:current.chronicle};
  write();
