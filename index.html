@@ -4453,14 +4453,33 @@ function idleRoutine(p,mins){
   }
   const shared=Object.keys(p.known||{}).filter(k=>p.known[k]&&company.known&&company.known[k]);
   const used=Array.isArray(rel.idleTalkedTopics)?rel.idleTalkedTopics:(rel.idleTalkedTopics=[]);
-  const topic=shared.find(k=>!used.includes(k));
+  // If neither person has shared discoveries left to discuss, use the
+  // weather/season they can both directly observe rather than falling silent.
+  const ambient=['weather:'+weather.kind,'season:'+seasonOf(gameDay)];
+  const topic=shared.find(k=>!used.includes(k))||ambient.find(k=>!used.includes(k));
   if(topic&&totalGameMins-(rel.lastIdleTalkAt??-999999)>=90){
-   const line='Have you noticed the '+topic+'? I have been thinking about it.';
+   const ambientWeather=topic.startsWith('weather:');
+   const ambientSeason=topic.startsWith('season:');
+   const line=ambientWeather?
+    'The weather has turned to '+weather.kind.toLowerCase()+'. What do you make of it?':
+    ambientSeason?'The season is '+seasonOf(gameDay)+'. Do you like this time of year?':
+    'Have you noticed the '+topic+'? I have been thinking about it.';
+   const reverse=relOf(company,p),reverseUsed=Array.isArray(reverse.idleTalkedTopics)?
+    reverse.idleTalkedTopics:(reverse.idleTalkedTopics=[]);
+   const replies=['I have noticed that too. It is worth paying attention to.',
+    'I had not thought about it that way.','I have seen that as well.',
+    'What do you think it means?','That is interesting. I will keep an eye on it.'];
    p.speech=line;p.speechUntil=Date.now()+6500;
-   rel.idleTalkedTopics.push(topic);rel.lastIdleTalkAt=totalGameMins;
+   company.speech=pickLine(company,reverse,replies);
+   company.speechUntil=Date.now()+6500;
+   used.push(topic);reverseUsed.push(topic);
+   rel.lastIdleTalkAt=totalGameMins;reverse.lastIdleTalkAt=totalGameMins;
    p.action='Talking with '+company.name.split(' ')[0];
-   p.thought='Sharing what I know about the '+topic+'.';
-   (p.memories=p.memories||[]).push('Talked with '+company.name+' about the '+topic);
+   company.action='Talking with '+p.name.split(' ')[0];
+   p.thought='Sharing what I know about '+(ambientWeather?'the weather':ambientSeason?'the season':'the '+topic)+'.';
+   company.thought='Listening and replying to '+p.name.split(' ')[0]+'.';
+   (p.memories=p.memories||[]).push('Talked with '+company.name+' about '+topic);
+   (company.memories=company.memories||[]).push('Talked with '+p.name+' about '+topic);
   }else p.action='Spending time with '+company.name.split(' ')[0];
   return true;
  }
