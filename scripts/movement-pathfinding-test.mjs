@@ -118,8 +118,8 @@ const segmentFilterMarkers=[
  'else{cands=raw;pondCellNear=true}',
  'else pondCellNear=true',
  'const raw=buckets?buckets[cell]:null;',
- 'const near=(px,py,r)=>',
- 'near(o.x,o.y-10,58)',
+ 'const u=den?Math.max(0,Math.min(1,((px-ax)*sdx+(py-ay)*sdy)/den)):0;',
+ 'const r=entry.kind===0?58:',
  'Math.max(pondRx,pondRy)*1.08',
  'if(pondCellNear&&Math.abs(x-pondX)'
 ];

@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0775</div>
+<div id="buildNumber">BUILD #0776</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0775 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0776 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3270,24 +3270,36 @@ function lineClear(x1,y1,x2,y2){
     // this cell. Exact legacy sample tests below remain authoritative.
     cands=null;
     if(raw&&raw.length){
-     let t0=0,t1=1;
-     const clip=(p,q)=>{if(p===0)return q>=0;const r=q/p;if(p<0){if(r>t1)return false;if(r>t0)t0=r}else{if(r<t0)return false;if(r<t1)t1=r}return true};
+     // Liang-Barsky clip + segment-distance filter inlined: this ran per
+     // non-uniform cell entry (~2.4M per 7-day skip) and allocated two
+     // closures (clip, near) every time. Plane order, short-circuiting
+     // (later planes skipped once a plane rejects) and all arithmetic are
+     // identical to the closure version; only the allocation is gone.
+     let t0=0,t1=1,touches=true;
      const xlo=cx*CELL,xhi=(cx+1)*CELL,ylo=cy*CELL,yhi=(cy+1)*CELL;
-     const touches=clip(-dx,x1-xlo)&&clip(dx,xhi-x1)&&clip(-dy,y1-ylo)&&clip(dy,yhi-y1)&&t0<=t1;
-     if(touches){
+     {const p=-dx,q=x1-xlo;if(p===0){if(q<0)touches=false}else{const r=q/p;if(p<0){if(r>t1)touches=false;else if(r>t0)t0=r}else if(r<t0)touches=false;else if(r<t1)t1=r}}
+     if(touches){const p=dx,q=xhi-x1;if(p===0){if(q<0)touches=false}else{const r=q/p;if(p<0){if(r>t1)touches=false;else if(r>t0)t0=r}else if(r<t0)touches=false;else if(r<t1)t1=r}}
+     if(touches){const p=-dy,q=y1-ylo;if(p===0){if(q<0)touches=false}else{const r=q/p;if(p<0){if(r>t1)touches=false;else if(r>t0)t0=r}else if(r<t0)touches=false;else if(r<t1)t1=r}}
+     if(touches){const p=dy,q=yhi-y1;if(p===0){if(q<0)touches=false}else{const r=q/p;if(p<0){if(r>t1)touches=false;else if(r>t0)t0=r}else if(r<t0)touches=false;else if(r<t1)t1=r}}
+     if(touches&&t0<=t1){
       const ax=x1+dx*t0,ay=y1+dy*t0,bx=x1+dx*t1,by=y1+dy*t1,sdx=bx-ax,sdy=by-ay,den=sdx*sdx+sdy*sdy;
-      const near=(px,py,r)=>{const u=den?Math.max(0,Math.min(1,((px-ax)*sdx+(py-ay)*sdy)/den)):0;const ex=px-(ax+u*sdx),ey=py-(ay+u*sdy);return ex*ex+ey*ey<=(r+0.001)*(r+0.001)};
-      if(raw&&raw.length){
-       const kept=[];
-       for(let ci=0;ci<raw.length;ci++){const entry=objects[raw[ci]],o=entry.o;
-        if(entry.kind===0?near(o.x,o.y-10,58):entry.kind===3&&o.depleted?false:near(o.x,o.y,entry.kind===2?16*o.s+6:entry.kind===3?o.s+6:34))kept.push(raw[ci]);
-       }
-       cands=kept.length?kept:null;
+      const kept=[];
+      for(let ci=0;ci<raw.length;ci++){const entry=objects[raw[ci]],o=entry.o;
+       if(entry.kind===3&&o.depleted)continue;
+       const px=o.x,py=entry.kind===0?o.y-10:o.y;
+       const r=entry.kind===0?58:entry.kind===2?16*o.s+6:entry.kind===3?o.s+6:34;
+       const u=den?Math.max(0,Math.min(1,((px-ax)*sdx+(py-ay)*sdy)/den)):0;
+       const ex=px-(ax+u*sdx),ey=py-(ay+u*sdy);
+       if(ex*ex+ey*ey<=(r+0.001)*(r+0.001))kept.push(raw[ci]);
       }
+      cands=kept.length?kept:null;
       // The pond is independent of object buckets. Keep its test enabled
       // whenever clipping cannot prove the segment misses this cell; empty
       // buckets say nothing about pond occupancy.
-      pondCellNear=near(pondX,pondY,Math.max(pondRx,pondRy)*1.08);
+      {const px=pondX,py=pondY,r=Math.max(pondRx,pondRy)*1.08;
+       const u=den?Math.max(0,Math.min(1,((px-ax)*sdx+(py-ay)*sdy)/den)):0;
+       const ex=px-(ax+u*sdx),ey=py-(ay+u*sdy);
+       pondCellNear=ex*ex+ey*ey<=(r+0.001)*(r+0.001);}
      }else{cands=raw;pondCellNear=true}
     }else pondCellNear=true;
    }}
@@ -8829,7 +8841,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=774
+const MY_BUILD=776
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
