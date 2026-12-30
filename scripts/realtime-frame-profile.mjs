@@ -11,6 +11,8 @@ const __profileWrap=(name,fn)=>function(...args){
  const start=performance.now();
  try{return fn.apply(this,args)}finally{window.__perfProfileRecord(name,start)}};
 findPath=__profileWrap('pathfinding',findPath);
+findPathUncached=__profileWrap('findPathUncached',findPathUncached);
+nearestFreeCell=__profileWrap('nearestFreeCell',nearestFreeCell);
 draw=__profileWrap('draw',draw);
 buildSaveString=__profileWrap('buildSaveString',buildSaveString);
 Storage.prototype.setItem=__profileWrap('setItem',Storage.prototype.setItem);
