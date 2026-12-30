@@ -37,31 +37,43 @@ try{
  // every in-world day boundary. This is telemetry only: it never changes
  // needs, goals, sleep, carrying, births, deaths or simulation scheduling.
  await page.evaluate(()=>{
-  const body=window.bodyTick,npc=window.npcTick;
-  if(typeof body!=='function'||typeof npc!=='function')
+  const body=window.bodyTick,npc=window.npcTick,birth=window.birth;
+  if(typeof body!=='function'||typeof npc!=='function'||typeof birth!=='function')
    throw new Error('Cannot install full-horizon infant/population telemetry');
   const t=window.__horizonTelemetry={
-   bodySamples:0,infants:Object.create(null),daily:[],births:0,deaths:0,
+   bodySamples:0,birthSamples:0,infants:Object.create(null),daily:[],births:0,deaths:0,
    knownIds:null,deadIds:new Set(),lastDay:null,riskEvents:[]};
+  const recordInfant=(p,phase)=>{
+   if(!p||p.dead||!(p.age<3)||!p.brain?.body)return;
+   const id=String(p.id),energy=Number(p.brain.body.energy??0),
+    warmth=Number(p.brain.body.warmth??0),food=Number(p.food||0),water=Number(p.water||0);
+   let q=t.infants[id];
+   if(!q)q=t.infants[id]={id,name:p.name,firstAge:Number(p.age)||0,
+    birthMinute:phase==='birth'?window.__npc().totalGameMins:null,
+    samples:0,minEnergy:10,minWarmth:10,minFood:10,minWater:10,
+    energyAtMin:null,warmthAtMin:null};
+   q.samples++;
+   const minute=window.__npc().totalGameMins;
+   if(energy<q.minEnergy){q.minEnergy=energy;q.energyAtMin={age:p.age,gameMinute:minute,phase,action:p.action||''}}
+   if(warmth<q.minWarmth){q.minWarmth=warmth;q.warmthAtMin={age:p.age,gameMinute:minute,phase,action:p.action||''}}
+   q.minFood=Math.min(q.minFood,food);q.minWater=Math.min(q.minWater,water);
+   if((energy<=2||warmth<=2)&&t.riskEvents.length<100)
+    t.riskEvents.push({id,name:p.name,age:p.age,energy,warmth,food,water,
+     gameMinute:minute,phase,action:p.action||'',sleeping:!!p.sleeping,
+     carriedBy:p.carriedBy||null,inside:!!p.inside});
+  };
+  // Birth is sampled before the newborn can be skipped, carried or die.
+  window.birth=function(...args){
+   const child=birth.apply(this,args);
+   if(child){t.birthSamples++;recordInfant(child,'birth')}
+   return child;
+  };
+  // Capture both sides of every infant body update. A low value that recovers
+  // inside the same update must still fail the lifetime safety gate.
   window.bodyTick=function(p,mins){
+   if(p&&p.age<3){t.bodySamples++;recordInfant(p,'before-bodyTick')}
    const result=body.apply(this,arguments);
-   if(p&&!p.dead&&p.age<3){
-    const id=String(p.id),energy=Number(p.brain&&p.brain.body&&p.brain.body.energy||0),
-     warmth=Number(p.brain&&p.brain.body&&p.brain.body.warmth||0),
-     food=Number(p.food||0),water=Number(p.water||0);
-    let q=t.infants[id];
-    if(!q)q=t.infants[id]={id,name:p.name,firstAge:Number(p.age)||0,
-     samples:0,minEnergy:10,minWarmth:10,minFood:10,minWater:10,
-     energyAtMin:null,warmthAtMin:null};
-    q.samples++;t.bodySamples++;
-    if(energy<q.minEnergy){q.minEnergy=energy;q.energyAtMin={age:p.age,gameMinute:window.__npc().totalGameMins,action:p.action||''}}
-    if(warmth<q.minWarmth){q.minWarmth=warmth;q.warmthAtMin={age:p.age,gameMinute:window.__npc().totalGameMins,action:p.action||''}}
-    q.minFood=Math.min(q.minFood,food);q.minWater=Math.min(q.minWater,water);
-    if((energy<=2||warmth<=2)&&t.riskEvents.length<100)
-     t.riskEvents.push({id,name:p.name,age:p.age,energy,warmth,food,water,
-      gameMinute:window.__npc().totalGameMins,action:p.action||'',sleeping:!!p.sleeping,
-      carriedBy:p.carriedBy||null,inside:!!p.inside});
-   }
+   if(p&&p.age<3)recordInfant(p,'after-bodyTick');
    return result;
   };
   window.npcTick=function(mins){
