@@ -11,7 +11,7 @@ const OVERRIDE_PATH = 'development/INDEX_HTML_CHANGE_OVERRIDE.md';
 
 const requiredFunctions = [
   'advanceTime',   'drainNeeds',   'updateClock',   'walkTo',   'targetPoint',
-  'npcTick',   'goapFoodTick',   'brainTick',   'idleRoutine',   'bodyTick',   'mindTick',
+  'npcTick',   'goapFoodTick',   'brainTick',   'idleRoutine',   'recoverSleepRoute',   'bodyTick',   'mindTick',
   'civTick',   'socialTick',   'socialTickOne',   'familyTick',   'relationshipTick',
   'feelingTick',   'happinessTick',   'bathroomTick',   'clothingTick',   'weatherTick',
   'seasonOf',   'farmTick',   'animalTick',   'generate',   'riverSystem',
