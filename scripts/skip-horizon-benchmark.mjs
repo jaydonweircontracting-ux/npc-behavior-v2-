@@ -131,7 +131,7 @@ try{
   current.storageSeed==='42'&&current.alive>0&&current.lastSkipQuantum===expectedQuantum&&
   current.skipQuantumCount===expectedQuanta&&current.simulationSteps===expectedSimulationSteps&&
   current.stateHash!==before.stateHash&&
-  (minutes!==518400||(current.atRiskInfants||[]).every(p=>(p.warmth??0)>2&&(p.energy??0)>2));
+  (minutes<518400||(current.atRiskInfants||[]).every(p=>(p.warmth??0)>2&&(p.energy??0)>2));
  const beforeById=new Map(before.people.map(p=>[String(p.id),p]));
  const afterById=new Map(current.people.map(p=>[String(p.id),p]));
  const newPeople=current.people.filter(p=>!beforeById.has(String(p.id)));
@@ -141,7 +141,7 @@ try{
   birthsObserved:newPeople.length,birthIds:newPeople.map(p=>p.id),
   deathsObserved:newlyDead.length,deathIds:newlyDead.map(p=>p.id)};
  report.actionEvidence={before:before.actionCounts,after:current.actionCounts};
- report.infantEnergyOutcome={infantsAtEnd:current.infantEnergy,
+ report.infantEnergyOutcome={gateApplied:minutes>=518400,infantsAtEnd:current.infantEnergy,
   atRiskAtEnd:current.atRiskInfants,allInfantsAboveEnergyGate:(current.infantEnergy||[]).every(p=>p.energy>2),
   allInfantsAboveWarmthGate:(current.infantEnergy||[]).every(p=>p.warmth>2)};
  report.historyDelta={chronicleEntries:current.chronicleLength-before.chronicleLength,
