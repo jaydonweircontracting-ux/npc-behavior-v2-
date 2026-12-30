@@ -5186,7 +5186,7 @@ window.__conversationAnalysis=()=>{const topics={},lines={},speakers={};let tota
  for(const c of conversationLog){topics[c.topic]=(topics[c.topic]||0)+1;
   if(c.interrupted)interrupted++;
   const ls=Array.isArray(c.lines)?c.lines:[];
-  if(ls.length<2)flag('shortConversations',c,null);
+  if(ls.length<2&&!c.groupActivity)flag('shortConversations',c,null);
   if(c.firstMeeting){
    const firstTwo=ls.slice(0,2);
    if(firstTwo.length!==2||firstTwo[0].speaker!==c.a||
