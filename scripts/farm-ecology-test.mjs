@@ -66,8 +66,8 @@ window.__farmEcologyTest={
    bushes=[{x:100,y:100,berries:true,regrowAt:0,harvests:1,depleted:false,
     soilMoisture:0.4,fertility:0.5,biomass:0.9,health:0.9,seedBank:0.7}];
    const savedBush=JSON.parse(buildSaveString(0)).bushes[0];
-   for(const k of ['soilMoisture','fertility','biomass','health','seedBank'])
-    if(savedBush[k]!==bushes[0][k])throw new Error('Save payload omitted wild shrub field '+k);
+   for(const k of ['x','y','s','soilMoisture','fertility','biomass','health','seedBank'])
+    if(savedBush[k]!==bushes[0][k])throw new Error('Save payload omitted wild shrub geometry/ecology field '+k);
 
    bushes=[{x:100,y:100,berries:false,regrowAt:0,harvests:0,depleted:false}];
    wildPlantTick(30);
@@ -107,7 +107,7 @@ try{
  await page.waitForFunction(()=>!!window.__farmEcologyTest,{timeout:15000});
  const result=await page.evaluate(()=>window.__farmEcologyTest.run());
  if(errors.length)throw new Error('Browser errors: '+errors.join(' | '));
- if(result.schema!==11)throw new Error('Expected save schema 11, got '+result.schema);
+ if(result.schema!==12)throw new Error('Expected save schema 12, got '+result.schema);
  console.log(JSON.stringify({ok:true,...result},null,2));
 }finally{
  if(browser)await browser.close();
