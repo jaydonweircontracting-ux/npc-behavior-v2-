@@ -183,6 +183,7 @@ const telemetry = `
   };
  };
  // Object key order is not simulation state; array order is. Canonicalize
+ // BUILD #0791: object-key order is intentionally non-semantic in state hashes.
  // object keys before hashing so insertion-order changes cannot masquerade
  // as world divergence. Array order and every value remain significant.
  const canonical=x=>Array.isArray(x)?x.map(canonical):
