@@ -1,11 +1,12 @@
 name: Skip horizon benchmarks
 on:
+  # Long-horizon runs are deliberate validation jobs, not per-build smoke tests.
+  # Dispatch after a runtime milestone; only benchmark-harness changes auto-run them.
   push:
     branches: [main]
     paths:
-      - '.github/workflows/skip-horizon-benchmarks.yml'
       - 'scripts/skip-horizon-benchmark.mjs'
-      - 'index.html'
+  workflow_dispatch:
 concurrency:
   group: skip-horizon-benchmarks-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: false
