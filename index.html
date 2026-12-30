@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0781</div>
+<div id="buildNumber">BUILD #0785</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0781 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0785 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -5174,11 +5174,25 @@ window.__conversationRegression=()=>{
  });
  const passed=alternating&&firstMeeting&&route&&route.origin==='campfire'&&
   route.direction==='east'&&onePerTick&&emitted.length===turns.length&&
-  compassChecks.every(x=>x.pass);
+  compassChecks.every(x=>x.pass)&&
+  ['to find food','to rest','to get warm',null].every((expected,i)=>{
+   const p=[{food:4,water:9,brain:{body:{energy:5,warmth:8}}},
+    {food:9,water:9,brain:{body:{energy:2,warmth:8}}},
+    {food:9,water:9,brain:{body:{energy:5,warmth:2}}},
+    {food:9,water:9,brain:{body:{energy:5,warmth:8}}}][i];
+   return conversationUrgency(p)===expected;
+  });
  return{passed,checks:{alternatingTurns:alternating,firstMeetingOrder:firstMeeting,
    landmarkRoute:route,oneSpeakerPerTick:onePerTick,
    allTurnsDelivered:emitted.length===turns.length,
-   allEightCompassDirections:compassChecks.every(x=>x.pass)},
+   allEightCompassDirections:compassChecks.every(x=>x.pass),
+   survivalInterruptsFoodRestCold:['to find food','to rest','to get warm',null].every((expected,i)=>{
+    const p=[{food:4,water:9,brain:{body:{energy:5,warmth:8}}},
+     {food:9,water:9,brain:{body:{energy:2,warmth:8}}},
+     {food:9,water:9,brain:{body:{energy:5,warmth:2}}},
+     {food:9,water:9,brain:{body:{energy:5,warmth:8}}}][i];
+    return conversationUrgency(p)===expected;
+   })},
   compassChecks,fixtureTranscript:emitted};
 };
 function buildPlan(a,b){
@@ -5725,6 +5739,16 @@ function socialTick(mins){
   if(convo&&!convos.includes(convo)&&
    !busy.has(convo.a)&&!busy.has(convo.b))convos.push(convo);
   convo=convos[0]||null}}
+function conversationUrgency(p){
+ if(p.food<=5||p.water<=5){
+  const hungry=p.food<=5,thirsty=p.water<=5;
+  return hungry&&thirsty?(p.food<=p.water?'food and water':'water and food'):
+   hungry?'to find food':'water';
+ }
+ if((p.brain?.body?.energy??5)<=2)return 'to rest';
+ if(warmthOf(p)<=2)return 'to get warm';
+ return null;
+}
 function socialTickOne(mins,busyActors){
  if(typeof people==='undefined'||people.length<2)return;
  if(skipping&&!convo&&totalGameMins%1440>=mins)return; // skips: active convo advances, new ones start once/day
@@ -5732,7 +5756,8 @@ function socialTickOne(mins,busyActors){
  let a,b;
  if(convo){a=convo.a;b=convo.b}
  else{const adults=people.filter(p=>!p.dead&&p.age>=13&&
-   p.food>6&&p.water>6&&!(busyActors&&busyActors.has(p)));
+   p.food>6&&p.water>6&&(p.brain?.body?.energy??5)>3&&warmthOf(p)>3&&
+   !(busyActors&&busyActors.has(p)));
   // every pair eligible, scored by sociability, loneliness, unmet
   const pairs=[];
   if(adults.length>=64){
@@ -5768,15 +5793,12 @@ function socialTickOne(mins,busyActors){
    return}}
  if(convo){
   if(a.dead||b.dead){a.speech='';b.speech='';convo=null;return}
-  const urgent=[a,b].find(p=>!p.dead&&(p.food<=5||p.water<=5));
+  const urgent=[a,b].find(p=>!p.dead&&conversationUrgency(p));
   if(urgent&&!convo.interrupting){
    convo.interrupting=true;
    const other=urgent===a?b:a;
-   // Name the need that is actually urgent (most urgent first when
-   // both): food 4 / water 9 used to say "I need water".
-   const hungry=urgent.food<=5,thirsty=urgent.water<=5;
-   const need=hungry&&thirsty?(urgent.food<=urgent.water?'food and water':'water and food'):
-    hungry?'to find food':'water';
+   // Survival interrupts conversation before a need becomes lethal.
+   const need=conversationUrgency(urgent);
    const farewell='Sorry, I have to go — I need '+need+'.';
    convo.plan.lines=convo.plan.lines.slice(0,convo.idx);
    convo.plan.lines.push({who:urgent,text:farewell},{who:other,text:'Of course. Go, stay safe.'});
@@ -8865,7 +8887,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=781
+const MY_BUILD=785
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
