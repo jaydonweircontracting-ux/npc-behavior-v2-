@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// BUILD #0791 crop-soil runtime regression: exercises the shipped page in Chromium.
+// BUILD #0792 crop and wild-plant ecology regression: exercises the shipped page in Chromium.
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -10,7 +10,7 @@ if(html.split(anchor).length!==2)throw new Error('Runtime instrumentation anchor
 const telemetry=String.raw`
 window.__farmEcologyTest={
  run:()=>{
-  const saved={crops,weather,totalGameMins};
+  const saved={crops,bushes,weather,totalGameMins};
   try{
    totalGameMins=1000;
    weather={kind:'Clear',temp:20};
@@ -49,9 +49,36 @@ window.__farmEcologyTest={
       !Number.isFinite(migrated.organicMatter)||!Number.isFinite(migrated.growth))
     throw new Error('Legacy crop did not receive valid soil-state defaults');
 
+   bushes=[{x:100,y:100,berries:false,regrowAt:900,harvests:3,depleted:true,
+    soilMoisture:0.58,fertility:0.6,biomass:0.8,health:0.8,seedBank:0.5}];
+   totalGameMins=1000;weather={kind:'Rain',temp:18};
+   wildPlantTick(1440);
+   const rainyShrub={...bushes[0]};
+   if(!rainyShrub.berries||rainyShrub.depleted)throw new Error('Viable rainy shrub should recover and fruit after cooldown');
+
+   bushes=[{x:100,y:100,berries:false,regrowAt:900,harvests:3,depleted:true,
+    soilMoisture:0.001,fertility:0.6,biomass:0.71,health:0.8,seedBank:0.5}];
+   weather={kind:'Clear',temp:24};
+   wildPlantTick(1440);
+   const droughtShrub={...bushes[0]};
+   if(droughtShrub.berries||!droughtShrub.depleted)throw new Error('A drought-stressed shrub must not fruit merely because cooldown elapsed');
+
+   bushes=[{x:100,y:100,berries:true,regrowAt:0,harvests:1,depleted:false,
+    soilMoisture:0.4,fertility:0.5,biomass:0.9,health:0.9,seedBank:0.7}];
+   const savedBush=JSON.parse(buildSaveString(0)).bushes[0];
+   for(const k of ['soilMoisture','fertility','biomass','health','seedBank'])
+    if(savedBush[k]!==bushes[0][k])throw new Error('Save payload omitted wild shrub field '+k);
+
+   bushes=[{x:100,y:100,berries:false,regrowAt:0,harvests:0,depleted:false}];
+   wildPlantTick(30);
+   const migratedBush={...bushes[0]};
+   for(const k of ['soilMoisture','fertility','biomass','health','seedBank'])
+    if(!Number.isFinite(migratedBush[k]))throw new Error('Legacy shrub missing ecology default '+k);
+
    return{build:window.__AG_BUILD,normal,drought,exhausted,rain,savedCrop,migrated,
-    snapshot:window.__farmEcologySnapshot(),schema:SAVE_SCHEMA};
-  }finally{crops=saved.crops;weather=saved.weather;totalGameMins=saved.totalGameMins}
+    rainyShrub,droughtShrub,savedBush,migratedBush,
+    cropSnapshot:window.__farmEcologySnapshot(),wildPlantSnapshot:window.__wildPlantEcologySnapshot(),schema:SAVE_SCHEMA};
+  }finally{crops=saved.crops;bushes=saved.bushes;weather=saved.weather;totalGameMins=saved.totalGameMins}
  }
 };
 `;
@@ -67,7 +94,7 @@ try{
  await page.waitForFunction(()=>!!window.__farmEcologyTest,{timeout:15000});
  const result=await page.evaluate(()=>window.__farmEcologyTest.run());
  if(errors.length)throw new Error('Browser errors: '+errors.join(' | '));
- if(result.schema!==10)throw new Error('Expected save schema 10, got '+result.schema);
+ if(result.schema!==11)throw new Error('Expected save schema 11, got '+result.schema);
  console.log(JSON.stringify({ok:true,...result},null,2));
 }finally{
  if(browser)await browser.close();
