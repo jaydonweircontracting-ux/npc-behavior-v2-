@@ -397,6 +397,8 @@ const telemetry = `
    // Persist the complete final-day evidence from inside Chromium before the
    // page.evaluate promise resolves or Node performs any post-run processing.
    finalReport:{days,mode,chunk,viaUi,wallMs,daily,deaths,
+    conversations:clone(window.__conversationLog?window.__conversationLog():[]),
+    conversationAnalysis:clone(window.__conversationAnalysis?window.__conversationAnalysis():{}),
     collisionProbe:{calls:collisionProbeCalls,mismatches:collisionProbeMismatches},
     profile,nearestObjStats,riverNavStats,animalNavStats,stateFieldHashes,peopleHashes,peopleFieldHashes,animalHashes,stateHash,stateSize,end:finalEnd}};
   persistProgress(progress);
@@ -405,9 +407,13 @@ const telemetry = `
   // serializing the full 90-day state/memory trace after simulation can outlive
   // the browser context even though the simulation itself completed.
   if(days>=90)return {days,mode,chunk,viaUi,wallMs,daily,deaths,
+   conversations:clone(window.__conversationLog?window.__conversationLog():[]),
+   conversationAnalysis:clone(window.__conversationAnalysis?window.__conversationAnalysis():{}),
    collisionProbe:{calls:collisionProbeCalls,mismatches:collisionProbeMismatches},
    profile,nearestObjStats,riverNavStats,animalNavStats,stateFieldHashes,peopleHashes,peopleFieldHashes,animalHashes,stateHash,stateSize,end:finalEnd};
   return {days,mode,chunk,viaUi,wallMs,daily,deaths,trace,
+   conversations:clone(window.__conversationLog?window.__conversationLog():[]),
+   conversationAnalysis:clone(window.__conversationAnalysis?window.__conversationAnalysis():{}),
    collisionProbe:{calls:collisionProbeCalls,mismatches:collisionProbeMismatches},
    profile,nearestObjStats,stateHash,stateSize,end:finalEnd,state};
  };
@@ -493,6 +499,26 @@ function stats(report,days){
 }
 try{
  browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+if(selected('conversation-5d')){
+ const main=await boot(73421);
+ const five=await main.page.evaluate(()=>window.__runWorld(5,'skip',5,true));
+ if(main.errors.length)throw new Error('five-day conversation simulation browser errors: '+main.errors.join('; '));
+ const conversations=five.conversations||[];
+ const analysis=five.conversationAnalysis||{};
+ const checks=analysis.transcriptChecks||{};
+ const pass=conversations.length>0&&
+  !(checks.emptyLines||0)&&!(checks.sameSpeakerConsecutive||0)&&
+  !(checks.duplicateConsecutive||0)&&!(checks.nonParticipantLines||0)&&
+  !(checks.monologues||0)&&!(checks.shortConversations||0);
+ reports.push({kind:'conversation-five-day',days:5,seed:73421,
+  simulatedGameMinutes:five.end.clock.totalGameMins,
+  conversations,analysis,transcriptChecks:checks,
+  dailyConversationCounts:Array.from({length:5},(_,i)=>({
+   day:i+1,count:conversations.filter(c=>c.day===i+1).length,
+   topics:[...new Set(conversations.filter(c=>c.day===i+1).map(c=>c.topic))]
+  })),pass});
+ await main.context.close();
+}
 if(selected('seed73421-90d')){
  // Full 90-day skip in the real game UI. Its own 12ms frame-budgeted loop
  // yields to Chromium between slices; daily data also gives the first 30d.
@@ -635,6 +661,8 @@ if(selected('broadphase-90d')){
  const w42=reports.find(r=>r.kind==='wildlife-seed-42');
  const eq=reports.find(r=>r.kind==='equivalence-seed-73421-30day');
  const perf=reports.find(r=>r.kind==='performance-after-broadphase-90d');
+ const conv5=reports.find(r=>r.kind==='conversation-five-day');
+ if(conv5)checks.push({criterion:'conversation-5d',pass:conv5.pass,days:conv5.days,conversations:conv5.conversations.length,analysis:conv5.analysis});
  const caps={rabbit:28,fox:14,wolf:10,horse:12};
  if(w73421)checks.push({criterion:'seed73421-90d',pass:Object.entries(w73421.animal90.species).every(([k,v])=>v.min>0&&v.max<=caps[k])&&w73421.animal90.founders.alive===6,founders:w73421.animal90.founders,species:w73421.animal90.species});
  if(w42){const structures=w42.animal30.structures||{};const shelter=!!(structures.hut&&structures.hut.stage>=2)||(structures.extraHuts||[]).some(h=>h&&h.stage>=2);const needsOk=w42.animal30.needs.length===6&&w42.animal30.needs.every(p=>p.warmth>0);const pass=Object.entries(w42.animal30.species).every(([k,v])=>v.min>0&&v.max<=caps[k])&&w42.animal30.founders.alive===6&&w42.animal30.humans.alive===6&&needsOk&&(structures.campfires||[]).length>0&&shelter&&(w42.animal30.resources?.wood||0)>0;checks.push({criterion:'seed42-30d',pass,founders:w42.animal30.founders,humans:w42.animal30.humans,species:w42.animal30.species,needs:w42.animal30.needs,resources:w42.animal30.resources,structures});}
