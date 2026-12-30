@@ -39,7 +39,8 @@ try{
   window.advanceTime(5,'skip');
   const bedtime=window.__npc(),asleepAt20=p.sleeping,
    insideHome=p.inside&&bedtime.homeHutFor(p)===home,bedtimeMinute=bedtime.gameMinutes;
-  const toTwoAm=(120-window.__npc().gameMinutes+1440)%1440;\n  window.advanceTime(toTwoAm,'skip');
+  const toTwoAm=(120-window.__npc().gameMinutes+1440)%1440;
+  window.advanceTime(toTwoAm,'skip');
   const overnight=window.__npc(),stillAsleepAt2am=p.sleeping,
    atTwoAm=overnight.gameMinutes===120;
   // Isolate two adults and exercise the actual idle fallback directly.
