@@ -499,6 +499,7 @@ function stats(report,days){
 }
 try{
  browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+// Five simulated days: capture every completed transcript from the real NPC social system.
 if(selected('conversation-5d')){
  const main=await boot(73421);
  const five=await main.page.evaluate(()=>window.__runWorld(5,'skip',5,true));
