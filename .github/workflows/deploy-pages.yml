@@ -36,7 +36,7 @@ jobs:
           const html = fs.readFileSync('index.html', 'utf8');
           const header = html.match(/<div id="buildNumber">BUILD #(\d+)<\/div>/);
           const menu = html.match(/<div class="sub">BUILD #(\d+) · A living world<\/div>/);
-          const runtime = html.match(/const MY_BUILD=(\d+)\\b/);
+          const runtime = html.match(/const MY_BUILD=(\d+)/);
           if (!header || !menu || !runtime ||
               header[1] !== menu[1] || header[1] !== runtime[1]) {
             throw new Error('Build identity mismatch: ' +
