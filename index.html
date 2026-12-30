@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0779</div>
+<div id="buildNumber">BUILD #0780</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0779 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0780 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3228,6 +3228,10 @@ function lineCellUniformlyClear(cx,cy){
 }
 function lineClear(x1,y1,x2,y2){
  const dx=x2-x1,dy=y2-y1,d=Math.hypot(dx,dy),n=Math.max(1,Math.ceil(d));
+ // Reuse one per-call candidate buffer across cell transitions. The old
+ // allocation happened once for every non-uniform cell (millions per long
+ // skip); samples within a cell consume it before the next reset.
+ const candidateScratch=[];
  // Preserve the exact reference sample coordinates and order. Samples in
  // a cell proven uniformly clear above cannot be blocked, so jump straight
  // to the last sample that could still lie in that cell instead of stepping
@@ -3283,16 +3287,16 @@ function lineClear(x1,y1,x2,y2){
      if(touches){const p=dy,q=yhi-y1;if(p===0){if(q<0)touches=false}else{const r=q/p;if(p<0){if(r>t1)touches=false;else if(r>t0)t0=r}else if(r<t0)touches=false;else if(r<t1)t1=r}}
      if(touches&&t0<=t1){
       const ax=x1+dx*t0,ay=y1+dy*t0,bx=x1+dx*t1,by=y1+dy*t1,sdx=bx-ax,sdy=by-ay,den=sdx*sdx+sdy*sdy;
-      const kept=[];
+      candidateScratch.length=0;
       for(let ci=0;ci<raw.length;ci++){const entry=objects[raw[ci]],o=entry.o;
        if(entry.kind===3&&o.depleted)continue;
        const px=o.x,py=entry.kind===0?o.y-10:o.y;
        const r=entry.kind===0?58:entry.kind===2?16*o.s+6:entry.kind===3?o.s+6:34;
        const u=den?Math.max(0,Math.min(1,((px-ax)*sdx+(py-ay)*sdy)/den)):0;
        const ex=px-(ax+u*sdx),ey=py-(ay+u*sdy);
-       if(ex*ex+ey*ey<=(r+0.001)*(r+0.001))kept.push(raw[ci]);
+       if(ex*ex+ey*ey<=(r+0.001)*(r+0.001))candidateScratch.push(raw[ci]);
       }
-      cands=kept.length?kept:null;
+      cands=candidateScratch.length?candidateScratch:null;
       // The pond is independent of object buckets. Keep its test enabled
       // whenever clipping cannot prove the segment misses this cell; empty
       // buckets say nothing about pond occupancy.
@@ -8841,7 +8845,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=779
+const MY_BUILD=780
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
