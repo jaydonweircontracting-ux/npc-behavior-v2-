@@ -13,6 +13,7 @@ on:
       - 'scripts/river-nav-differential-test.mjs'
       - 'scripts/render-smoothness-test.mjs'
       - 'scripts/conversation-survival-continuity-test.mjs'
+      - 'scripts/npc-daily-routine-test.mjs'
       - 'scripts/generated-world-movement-test.mjs'
       - 'scripts/task-continuity-test.mjs'
       - 'scripts/construction-continuity-test.mjs'
@@ -85,6 +86,8 @@ jobs:
         run: node scripts/river-nav-differential-test.mjs
       - name: Test conversation restore integrity and urgent survival release
         run: node scripts/conversation-survival-continuity-test.mjs
+      - name: Test NPC bedtime, hourly replanning and purposeful idle behaviour
+        run: node scripts/npc-daily-routine-test.mjs
       - name: Validate real NPC traversal in generated worlds
         run: node scripts/generated-world-movement-test.mjs
       - name: Enforce per-frame NPC render smoothness at 1x, 2x and 4x
