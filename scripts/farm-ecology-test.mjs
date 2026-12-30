@@ -25,6 +25,11 @@ window.__farmEcologyTest={
    const drought={...crops[0]};
    if(drought.growth>0.01)throw new Error('Drought and exhausted nutrients must stall growth');
 
+   crops=[{x:100,y:100,plantedAt:1000,soil:0.62,fertility:0,organicMatter:0,growth:0,health:1}];
+   farmTick(1440);
+   const exhausted={...crops[0]};
+   if(exhausted.growth!==0)throw new Error('A fertile-watered plot with zero nutrients must not grow');
+
    crops=[{x:100,y:100,plantedAt:1000,soil:0.2,fertility:0.7,organicMatter:0.35,growth:0,health:1}];
    weather={kind:'Rain',temp:20};
    farmTick(1440);
@@ -44,7 +49,7 @@ window.__farmEcologyTest={
       !Number.isFinite(migrated.organicMatter)||!Number.isFinite(migrated.growth))
     throw new Error('Legacy crop did not receive valid soil-state defaults');
 
-   return{build:window.__AG_BUILD,normal,drought,rain,savedCrop,migrated,
+   return{build:window.__AG_BUILD,normal,drought,exhausted,rain,savedCrop,migrated,
     snapshot:window.__farmEcologySnapshot(),schema:SAVE_SCHEMA};
   }finally{crops=saved.crops;weather=saved.weather;totalGameMins=saved.totalGameMins}
  }
