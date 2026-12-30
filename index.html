@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0785</div>
+<div id="buildNumber">BUILD #0788</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0785 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0788 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -5164,6 +5164,15 @@ window.__conversationRegression=()=>{
   {speaker:b.name,text:'I am Morgan Vale. Nice to meet you, Avery.'}];
  const firstMeeting=intro.length===2&&intro[0].speaker===a.name&&
   intro[1].speaker===b.name&&intro[0].text.includes('Avery')&&intro[1].text.includes('Morgan');
+ const knowledgeOneSided=conversationKnowledgeShare({known:{fire:true}},{known:{}});
+ const knowledgeBoth=conversationKnowledgeShare({known:{fire:true}},{known:{fire:true}});
+ const knowledgeNeither=conversationKnowledgeShare({known:{}},{known:{}});
+ const knowledgeGated=knowledgeOneSided==='fire'&&knowledgeBoth===null&&knowledgeNeither===null;
+ const repeatSpeaker={name:'Riley Stone',_saidRecently:[]};
+ const repeatOptions=['I found something new.','I am still learning.'];
+ const firstLine=pickLine(repeatSpeaker,{recentLines:[],usedLines:[]},repeatOptions);
+ const secondLine=pickLine(repeatSpeaker,{recentLines:[],usedLines:[]},repeatOptions);
+ const noCrossPairRepeat=firstLine!==secondLine;
  const onePerTick=new Set(emitted.map(x=>x.tick)).size===emitted.length;
  const compass=['east','south-east','south','south-west','west','north-west','north','north-east'];
  const compassChecks=compass.map((expected,i)=>{
@@ -5172,8 +5181,9 @@ window.__conversationRegression=()=>{
   const actual=directionDescription({known:{pond:target}},{x:100,y:100},'pond');
   return{expected,actual:actual&&actual.direction,pass:!!actual&&actual.origin==='campfire'&&actual.direction===expected};
  });
- const passed=alternating&&firstMeeting&&route&&route.origin==='campfire'&&
-  route.direction==='east'&&onePerTick&&emitted.length===turns.length&&
+ const passed=alternating&&firstMeeting&&knowledgeGated&&noCrossPairRepeat&&
+  route&&route.origin==='campfire'&&route.direction==='east'&&
+  onePerTick&&emitted.length===turns.length&&
   compassChecks.every(x=>x.pass)&&
   ['to find food','to rest','to get warm',null].every((expected,i)=>{
    const p=[{food:4,water:9,brain:{body:{energy:5,warmth:8}}},
@@ -5183,6 +5193,8 @@ window.__conversationRegression=()=>{
    return conversationUrgency(p)===expected;
   });
  return{passed,checks:{alternatingTurns:alternating,firstMeetingOrder:firstMeeting,
+   knowledgeGated,knowledgeOneSided,knowledgeBoth,knowledgeNeither,
+   noCrossPairRepeat,firstLine,secondLine,
    landmarkRoute:route,oneSpeakerPerTick:onePerTick,
    allTurnsDelivered:emitted.length===turns.length,
    allEightCompassDirections:compassChecks.every(x=>x.pass),
@@ -5195,6 +5207,10 @@ window.__conversationRegression=()=>{
    })},
   compassChecks,fixtureTranscript:emitted};
 };
+function conversationKnowledgeShare(a,b){
+ const ak=a&&a.known||{},bk=b&&b.known||{};
+ return [...INSPECT_ORDER,'fire'].find(k=>!!ak[k]!==!!bk[k])||null;
+}
 function buildPlan(a,b){
  const ra=relOf(a,b),rb=relOf(b,a),lines=[],firstA=a.name.split(' ')[0],firstB=b.name.split(' ')[0];
  const firstMeeting=!ra.met;
@@ -5340,7 +5356,7 @@ function buildPlan(a,b){
    ' everything we know about this place.');
   outcome={friend:2,trust:2,tension:0};
  }
- const shareK=(!pregnant&&!youngest)?[...INSPECT_ORDER,'fire'].find(k=>(a.known[k]&&!b.known[k])||(b.known[k]&&!a.known[k])):null;
+ const shareK=(!pregnant&&!youngest)?conversationKnowledgeShare(a,b):null;
  const canTalk=(p,i)=>i==='building'||i==='making tools'?
    !!(p.known.tree&&p.known.rock):i==='animals'?false:true;
  const sharedInterest=a.interests.find(i=>b.interests.includes(i)&&canTalk(a,i)&&canTalk(b,i));
@@ -8887,7 +8903,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=785
+const MY_BUILD=788
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
