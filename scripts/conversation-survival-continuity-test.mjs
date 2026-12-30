@@ -38,18 +38,25 @@ try{
    for(let i=2;i<alive.length;i++){alive[i].food=5;alive[i].water=5}
    a.x=1000;a.y=1000;b.x=1200;b.y=1000;
    a.food=need==='hunger'?5:8;a.water=need==='thirst'?5:8;
+   a.brain=a.brain||{};a.brain.body=a.brain.body||{};
+   a.brain.body.energy=need==='rest'?2:8;
+   a.brain.body.warmth=need==='cold'?2:8;
    b.food=9;b.water=9;a.path=[{x:1100,y:1000}];b.path=[{x:1200,y:1000}];
    if(!api.restore([make(a,b,a)]))throw new Error('urgent conversation fixture failed to restore');
    api.tick(1);
    const log=api.log(),state={active:api.active(),interrupted:log?.interrupted,
     friend:log?.outcome?.friend,trust:log?.outcome?.trust,tension:log?.outcome?.tension,
-    speakers:log?.lines?.map(l=>l.speaker)};
+    speakers:log?.lines?.map(l=>l.speaker),texts:log?.lines?.map(l=>l.text)};
    if(state.active!==0||state.interrupted!==true||state.friend!==0||state.trust!==0||
       state.tension!==0||!state.speakers?.includes(a.name)||!state.speakers?.includes(b.name))
     throw new Error('urgent '+need+' did not immediately release both participants with zero rewards '+JSON.stringify(state));
+   const phrase={hunger:'food',thirst:'water',rest:'rest',cold:'warm'}[need];
+   if(!state.texts?.some(line=>String(line).toLowerCase().includes(phrase)))
+    throw new Error('urgent '+need+' farewell did not name the real survival need '+JSON.stringify(state));
    return state;
   };
-  const hunger=interrupt('hunger'),thirst=interrupt('thirst');
+  const hunger=interrupt('hunger'),thirst=interrupt('thirst'),
+   rest=interrupt('rest'),cold=interrupt('cold');
   const candidate=alive.find(p=>window.__nearestRiver(p.x,p.y));
   if(!candidate)throw new Error('no reachable river bank in generated-world fixture');
   const bank=window.__nearestRiver(candidate.x,candidate.y);
@@ -135,7 +142,7 @@ try{
     carriedBy:baby.carriedBy,inside:baby.inside,sleeping:baby.sleeping,
     food:baby.food,water:baby.water,energy:baby.brain.body.energy,warmth:baby.brain.body.warmth}));
   return{threeDisjointRestored:true,duplicateSelfInitiatorSpeakerRejected:true,
-   hunger,thirst,adultRiverPriority:true,childRiverTarget:childTarget.target,
+   hunger,thirst,rest,cold,adultRiverPriority:true,childRiverTarget:childTarget.target,
    marketApproach:{x:approach.x,y:approach.y,blockedDefault:true,pathLength:marketPath.length},
    marketCooldown:true,infantCare:{inside:baby.inside,sleeping:baby.sleeping,
     food:baby.food,water:baby.water,energy:baby.brain.body.energy,warmth:baby.brain.body.warmth}};
