@@ -68,7 +68,8 @@ try{
    if(child){t.birthSamples++;recordInfant(child,'birth')}
    return child;
   };
-  // BUILD #0792: lifetime minimums include birth and both sides of each update.
+  // BUILD #0792 — verified telemetry coverage before year/decade/century runs.
+ // BUILD #0792: lifetime minimums include birth and both sides of each update.
  // Capture both sides of every infant body update. A low value that recovers
   // inside the same update must still fail the lifetime safety gate.
   window.bodyTick=function(p,mins){
