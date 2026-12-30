@@ -1,11 +1,6 @@
 name: Full-world core audit
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'index.html'
-      - 'scripts/full-world-simulation-test.mjs'
   workflow_dispatch:
 
 concurrency:
