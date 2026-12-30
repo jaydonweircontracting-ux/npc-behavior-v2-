@@ -6134,7 +6134,7 @@ function startGroup(a,b,act){
   label='somewhere new'}
  else{target={x:(pond.x-pond.rx+((a.known['berry bush']&&a.known['berry bush'].x!==undefined)?a.known['berry bush'].x:a.x))/2,
   y:(pond.y+((a.known['berry bush']&&a.known['berry bush'].y!==undefined)?a.known['berry bush'].y:a.y))/2};label='resting spot'}
- group={a,b,act,target,label,phase:'travel',timer:0,talkTimer:15,speaker:a};
+ group={a,b,act,target,label,phase:'travel',timer:0,talkTimer:15,speaker:a,record:[]};
  for(const p of[a,b]){p.thought='Heading to the '+label+' with '+(p===a?b:a).name.split(' ')[0]+'.'}}
 function endGroup(doneText){
  if(!group)return;const{a,b,act,label}=group;
@@ -6150,6 +6150,13 @@ function endGroup(doneText){
   p.memories.push(doneText+' with '+other.name);
   p.thought='That was good, doing that with '+other.name.split(' ')[0]+'.';
   refreshTabs(p)}
+ if(group.record&&group.record.length){
+  conversationLog.push({day:gameDay,mins:Math.round(totalGameMins),a:a.name,b:b.name,
+   topic:'shared '+act,groupActivity:true,interrupted:false,
+   outcome:{friend:3,trust:2,tension:0},weather:weather?weather.kind+' '+weather.temp+'C':null,
+   relScore:relScore(relOf(a,b)),lines:group.record.slice()});
+  if(conversationLog.length>500)conversationLog=conversationLog.slice(-500);
+ }
  group=null;convoCooldownUntil=totalGameMins+360;saveGame()}
 function groupTick(mins){
  if(!group)return;const{a,b,act,target,label}=group;
@@ -6169,8 +6176,10 @@ function groupTick(mins){
    act==='pond'?(Math.hypot((a.x-pond.x)/pond.rx,(a.y-pond.y)/pond.ry)<1.4?['We are right here already.','Good spot, this.','Drink up.']:['I can almost hear the water.','We should head back before it gets dark.','The pond is the best find so far.']):
    act==='explore'?['Have you been over this way before?','Let us check it out.','I wonder what we will find.']:
    ['It is nice to just stop for a while.','We picked a good spot.','I feel better already.'];
-  a.speech=sp===a?lines[Math.floor(simRandom('groupTick')*lines.length)]:'';
-  b.speech=sp===b?lines[Math.floor(simRandom('groupTick')*lines.length)]:''}
+  const spoken=lines[Math.floor(simRandom('groupTick')*lines.length)];
+  a.speech=sp===a?spoken:'';b.speech=sp===b?spoken:'';
+  group.record=group.record||[];group.record.push({speaker:sp.name,text:spoken});
+ }
  if(group.phase==='travel'){
   const dLead=Math.hypot(target.x-a.x,target.y-a.y);
   const dFollow=Math.hypot(a.x-b.x,a.y-b.y);
