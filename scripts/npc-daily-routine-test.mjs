@@ -43,6 +43,16 @@ try{
   window.advanceTime(toTwoAm,'skip');
   const overnight=window.__npc(),stillAsleepAt2am=p.sleeping,
    atTwoAm=overnight.gameMinutes===120;
+  // Exercise route recovery with an impossible first shelter and a nearby
+  // alternate. The recovery must select a different path-valid destination.
+  p.sleeping=false;p.path=null;p.pathTarget=null;p.pathPending=false;
+  const recoveryFrom={x:p.x,y:p.y};
+  const recoveredSleepSpot=window.__npc().recoverSleepRoute(p,[
+   {x:-5000,y:-5000,s:1},{x:recoveryFrom.x+20,y:recoveryFrom.y,s:1}]);
+  const recoveredRoute=!!recoveredSleepSpot&&
+   Math.hypot(recoveredSleepSpot.x-recoveryFrom.x,recoveredSleepSpot.y-recoveryFrom.y)>30&&
+   (p.pathPending||(Array.isArray(p.path)&&p.path.length>0)||
+    Math.hypot(recoveredSleepSpot.x-p.x,recoveredSleepSpot.y-p.y)<=30);
   // Isolate two adults and exercise the actual idle fallback directly.
   const q=adults.find(x=>x!==p);
   p.sleeping=false;p.x=500;p.y=500;q.sleeping=false;q.x=580;q.y=500;
@@ -60,12 +70,14 @@ try{
   return{brainReplanned,beforeBrain,brainAfter,beforeTime,
    bedtime:{gameMinute:bedtimeMinute,asleep:asleepAt20,insideHome},
    overnight:{gameMinute:overnight.gameMinutes,atTwoAm,stillAsleepAt2am},
+   sleepRouteRecovery:{recovered:!!recoveredSleepSpot,recoveredRoute,from:recoveryFrom,to:recoveredSleepSpot||null,notSleepingInPlace:!!recoveredSleepSpot&&!p.sleeping},
    idle:{firstRoutine,firstSpeech,firstTopics,secondRoutine,
     topics:rel.idleTalkedTopics,secondTopicNotRepeated,action:p.action}};
  });
  if(!report.brainReplanned)fail('hourly brain replan was not observed',report);
  if(!report.bedtime.asleep||!report.bedtime.insideHome)fail('NPC did not reach home and sleep by 20:00',report);
  if(!report.overnight.atTwoAm||!report.overnight.stillAsleepAt2am)fail('NPC did not remain asleep through 02:00',report);
+ if(!report.sleepRouteRecovery.recovered||!report.sleepRouteRecovery.recoveredRoute||!report.sleepRouteRecovery.notSleepingInPlace)fail('blocked sleep route did not recover to a distinct reachable target',report);
  if(!report.idle.firstRoutine||!report.idle.firstSpeech||!report.idle.firstReply||!report.idle.secondRoutine||!report.idle.secondTopicNotRepeated)fail('idle social routine repeated or failed to speak',report);
  console.log(JSON.stringify({passed:true,...report},null,2));
 }finally{if(browser)await browser.close();server.close()}

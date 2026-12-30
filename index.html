@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0796</div>
+<div id="buildNumber">BUILD #0797</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0796 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0797 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -815,7 +815,7 @@ window.__farmEcologySnapshot=()=>({plots:crops.length,ripe:crops.filter(c=>(c.gr
  meanMoisture:crops.length?crops.reduce((n,c)=>n+(c.soil||0),0)/crops.length:0,
  meanFertility:crops.length?crops.reduce((n,c)=>n+(c.fertility||0),0)/crops.length:0,
  stalled:crops.filter(c=>(c.growth||0)<2&&(c.soil||0)<0.15).length});
-// BUILD #0796: wild shrubs reproduce through viable seeds and persistent geometry.
+// BUILD #0797: wild shrubs reproduce through viable seeds and persistent geometry.
 // BUILD #0793: wild berry shrubs are living plants, not resettable timers.
 // Each shrub carries saved moisture, fertility, biomass and dormancy state.
 // A harvest creates a cooldown; fruit returns only after the plant has
@@ -4565,12 +4565,19 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
       p.action=home2===hut?'Inside the hut, sleeping':'Inside our family hut, sleeping'}
      p.action='Sleeping';p.speech='';p.thought='Sleeping.'}
     else if(totalGameMins-p.sleepSpotStartedAt>=120){
-     // A blocked bed/family target must not keep an exhausted NPC awake forever.
-     // After two in-world hours of failed travel, rest safely at the current
-     // collision-resolved position and resume normal priorities after recovery.
-     p.sleepSpot={x:p.x,y:p.y};p.path=null;p.pathTarget=null;p.pathBlockedUntil=0;
-     p.sleeping=true;p.sleepStart=totalGameMins;delete p.sleepSpotStartedAt;
-     p.action='Sleeping';p.speech='';p.thought='I could not reach my bed, so I will rest here.'}
+     // Re-route to another reachable home/bed/family approach. If every
+     // shelter is blocked, search again later; do not sleep at the failed spot.
+     const alternateSleepSpot=recoverSleepRoute(p);
+     if(alternateSleepSpot){
+      p.action='Finding another way to sleep';
+      p.thought='The way is blocked. I found another route to somewhere safe.';
+     }else{
+      p.path=null;p.pathTarget=null;p.pathBlockedUntil=0;
+      p.sleepSpotStartedAt=totalGameMins;
+      p.action='Searching for a reachable sleeping place';
+      p.thought='That way is blocked. I need to find another safe place to rest.';
+     }
+    }
     continue}
    if(p.sleeping){
     p.action='Sleeping';p.speech='';
@@ -5786,7 +5793,7 @@ function buildPlan(a,b){
   // transcript audit cannot hide a missing landmark explanation.
   directionExchange:!!share}}
 
-// ===== BUILD #0796: lived-context conversation intelligence =====
+// ===== BUILD #0797: lived-context conversation intelligence =====
 // The legacy planner still supplies verified event effects (knowledge,
 // rumours, romance, shared activities and relationship outcomes). Its
 // stacked dialogue is replaced with short, responsive exchanges grounded
@@ -6934,6 +6941,38 @@ function needCurve(v){const x=Math.max(0,Math.min(1,(6-v)/6));
  return x*x*(3-2*x)*10}
 window.__needCurve=needCurve;
 
+// Recover blocked bedtime routes by trying alternate home/bed/family approaches,
+// then a nearby clear resting place. Never silently fall asleep at the failed
+// waypoint: every accepted fallback is a separately path-validated target.
+function recoverSleepRoute(p,anchors){
+ if(!p||p.dead||!Number.isFinite(p.x)||!Number.isFinite(p.y))return null;
+ const fam=people.find(q=>q!==p&&!q.dead&&(q.id===p.partnerId||(p.parentIds||[]).includes(q.id)));
+ const home=homeHutFor(p),bed=beds.find(bd=>bd.owner===p.name),fire=campfires.find(f=>f.burning);
+ const options=Array.isArray(anchors)?anchors:[home,bed,fire,fam,
+  {x:p.x+20,y:p.y,s:1},{x:p.x-20,y:p.y,s:1},
+  {x:p.x,y:p.y+20,s:1},{x:p.x,y:p.y-20,s:1},
+  {x:p.x+100,y:p.y+100,s:1},{x:p.x-100,y:p.y-100,s:1}];
+ const seen=new Set();
+ for(const anchor of options){
+  if(!anchor||!Number.isFinite(anchor.x)||!Number.isFinite(anchor.y))continue;
+  const target=targetPoint(p,anchor);
+  if(!target||!Number.isFinite(target.x)||!Number.isFinite(target.y))continue;
+  const key=Math.round(target.x)+','+Math.round(target.y);
+  if(seen.has(key))continue;seen.add(key);
+  if(atApproach(p,target,30)){
+   p.sleepSpot=target;p.sleepSpotStartedAt=totalGameMins;
+   p.path=null;p.pathTarget=null;p.pathBlockedUntil=0;return target}
+  const route=findPath(p.x,p.y,target.x,target.y,p);
+  if(route===null&&p.pathPending){
+   p.sleepSpot=target;p.sleepSpotStartedAt=totalGameMins;
+   p.pathTarget={x:target.x,y:target.y};p.pathAt=totalGameMins;return target}
+  if(route&&route.length){
+   p.sleepSpot=target;p.sleepSpotStartedAt=totalGameMins;
+   p.path=route;p.pathTarget={x:target.x,y:target.y};p.pathAt=totalGameMins;
+   p.pathBlockedUntil=0;return target}
+ }
+ return null;
+}
 function brainTick(p,mins){
  if(p.dead)return;
  if(p.migrateTo&&(!Number.isFinite(p.migrateTo.x)||!Number.isFinite(p.migrateTo.y))){
@@ -9369,7 +9408,7 @@ window.__regression=()=>{const t={};
  t.multiGeneration='NOT TESTED';
  t.pass=Object.entries(t).every(([k,v])=>v!==false&&v!=='NOT TESTED')?'PASS':'INCOMPLETE';
  return t};
-window.__npc=()=>({people,convo,convos,totalGameMins,gameMinutes,hut,extraHuts,homeHutFor,idleRoutine,weather,campfires,beds,stockpile,furnaces,chronicle,pathWear,trees,rocks,settlements});
+window.__npc=()=>({people,convo,convos,totalGameMins,gameMinutes,hut,extraHuts,homeHutFor,idleRoutine,recoverSleepRoute,weather,campfires,beds,stockpile,furnaces,chronicle,pathWear,trees,rocks,settlements});
 window.__renderSmoothnessSnapshot=()=>({skipping:!!skipping,skippingNow:!!window.__skippingNow,camera:{x:camera.x,y:camera.y},follow:followPerson?(()=>{const r=npcRenderStates.get(followPerson);return{id:followPerson.id,x:followPerson.x,y:followPerson.y,rx:r?.x??followPerson.x,ry:r?.y??followPerson.y}})():null,people:people.map(p=>{const r=npcRenderStates.get(p);return{id:p.id,x:p.x,y:p.y,rx:r?.x??p.x,ry:r?.y??p.y}})});
 window.__renderSmoothnessPrepare=(speed=1)=>{skipping=false;window.__skippingNow=false;displaySettings.speed=0;window.__renderSmoothnessSpeed=speed;for(const p of people){const r={x:p.x,y:p.y,targetX:p.x,targetY:p.y,startX:p.x,startY:p.y,startAt:performance.now(),durationMs:5000/(1.5*speed),prevX:p.x,prevY:p.y,stepDistance:0,walkDistance:0};npcRenderStates.set(p,r)}if(people[0]){selectedPerson=people[0];followPerson=people[0]}return people.length};
 window.__settlementAudit=()=>({haulTick,tradeTick});addEventListener('resize',resize);
@@ -9382,7 +9421,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=796
+const MY_BUILD=797
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
