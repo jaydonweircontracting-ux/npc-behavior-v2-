@@ -52,7 +52,7 @@ try{
   p.rels={};ensureSocial(p);const rel=relOf(p,q);rel.met=true;rel.idleTalkedTopics=[];
   p.action='Idle';p.speech='';
   const firstRoutine=window.__npc().idleRoutine(p,5),firstSpeech=p.speech,
-   firstTopics=[...rel.idleTalkedTopics];
+   firstReply=q.speech,firstTopics=[...rel.idleTalkedTopics];
   rel.lastIdleTalkAt=-999999;p.speech='';
   const secondRoutine=window.__npc().idleRoutine(p,5);
   const secondTopicNotRepeated=rel.idleTalkedTopics.length===2&&
@@ -66,6 +66,6 @@ try{
  if(!report.brainReplanned)fail('hourly brain replan was not observed',report);
  if(!report.bedtime.asleep||!report.bedtime.insideHome)fail('NPC did not reach home and sleep by 20:00',report);
  if(!report.overnight.atTwoAm||!report.overnight.stillAsleepAt2am)fail('NPC did not remain asleep through 02:00',report);
- if(!report.idle.firstRoutine||!report.idle.firstSpeech||!report.idle.secondRoutine||!report.idle.secondTopicNotRepeated)fail('idle social routine repeated or failed to speak',report);
+ if(!report.idle.firstRoutine||!report.idle.firstSpeech||!report.idle.firstReply||!report.idle.secondRoutine||!report.idle.secondTopicNotRepeated)fail('idle social routine repeated or failed to speak',report);
  console.log(JSON.stringify({passed:true,...report},null,2));
 }finally{if(browser)await browser.close();server.close()}
