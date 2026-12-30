@@ -39,13 +39,13 @@ try{
   window.advanceTime(5,'skip');
   const bedtime=window.__npc(),asleepAt20=p.sleeping,
    insideHome=p.inside&&bedtime.homeHutFor(p)===home,bedtimeMinute=bedtime.gameMinutes;
-  window.advanceTime(6*60,'skip');
+  const toTwoAm=(120-window.__npc().gameMinutes+1440)%1440;\n  window.advanceTime(toTwoAm,'skip');
   const overnight=window.__npc(),stillAsleepAt2am=p.sleeping,
    atTwoAm=overnight.gameMinutes===120;
   // Isolate two adults and exercise the actual idle fallback directly.
   const q=adults.find(x=>x!==p);
   p.sleeping=false;p.x=500;p.y=500;q.sleeping=false;q.x=580;q.y=500;
-  let far=0;for(const x of adults)if(x!==p&&x!==q){x.x=2200+far*100;x.y=2200;far++}
+  let far=0;for(const x of w.people)if(!x.dead&&x.age>=13&&x!==p&&x!==q){x.x=2200+far*100;x.y=2200;far++}
   p.known={tree:{x:1,y:1},pond:{x:2,y:2}};
   q.known={tree:{x:1,y:1},pond:{x:2,y:2}};
   p.rels={};ensureSocial(p);const rel=relOf(p,q);rel.met=true;rel.idleTalkedTopics=[];
