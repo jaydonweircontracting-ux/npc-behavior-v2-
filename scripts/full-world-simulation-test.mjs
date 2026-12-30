@@ -369,6 +369,7 @@ const telemetry = `
   const riverNavStats=clone(window.__riverNavStats||{}),animalNavStats=clone(window.__animalNavStats||{});
   const stateFieldHashes=days>=90?Object.fromEntries(Object.entries(state).map(([k,v])=>[k,hash(v)])):null;
   const peopleHashes=days>=90?state.people.map((p,i)=>({id:p.id||String(i),name:p.name,hash:hash(p)})):null;
+  const peopleFieldHashes=days>=90?state.people.map((p,i)=>({id:p.id||String(i),fields:Object.fromEntries(Object.entries(p).map(([k,v])=>[k,hash(v)]))})):null;
   const animalHashes=days>=90?state.animals.map((a,i)=>({id:a.id||String(i),kind:a.kind,hash:hash(a)})):null;
   const finalEnd={clock:state.clock,founders:{total:founderIds.length,alive:founderIds.filter(id=>people.some(p=>p.id===id&&!p.dead)).length,
    dead:founderIds.filter(id=>people.some(p=>p.id===id&&p.dead)).length,
@@ -387,7 +388,7 @@ const telemetry = `
    // page.evaluate promise resolves or Node performs any post-run processing.
    finalReport:{days,mode,chunk,viaUi,wallMs,daily,deaths,
     collisionProbe:{calls:collisionProbeCalls,mismatches:collisionProbeMismatches},
-    profile,nearestObjStats,riverNavStats,animalNavStats,stateFieldHashes,peopleHashes,animalHashes,stateHash,stateSize,end:finalEnd}};
+    profile,nearestObjStats,riverNavStats,animalNavStats,stateFieldHashes,peopleHashes,peopleFieldHashes,animalHashes,stateHash,stateSize,end:finalEnd}};
   persistProgress(progress);
   // Long-horizon runs have already durably written their complete evidence
   // to the local report server. Return only compact metadata to Playwright:
@@ -395,7 +396,7 @@ const telemetry = `
   // the browser context even though the simulation itself completed.
   if(days>=90)return {days,mode,chunk,viaUi,wallMs,daily,deaths,
    collisionProbe:{calls:collisionProbeCalls,mismatches:collisionProbeMismatches},
-   profile,nearestObjStats,riverNavStats,animalNavStats,stateFieldHashes,peopleHashes,animalHashes,stateHash,stateSize,end:finalEnd};
+   profile,nearestObjStats,riverNavStats,animalNavStats,stateFieldHashes,peopleHashes,peopleFieldHashes,animalHashes,stateHash,stateSize,end:finalEnd};
   return {days,mode,chunk,viaUi,wallMs,daily,deaths,trace,
    collisionProbe:{calls:collisionProbeCalls,mismatches:collisionProbeMismatches},
    profile,nearestObjStats,stateHash,stateSize,end:finalEnd,state};
@@ -575,12 +576,24 @@ if(selected('broadphase-90d')){
  const optimized90=await boot(73421);
  const new90=await optimized90.page.evaluate(()=>window.__runWorld(90,'skip',5,true));
  if(optimized90.errors.length)throw new Error('90-day optimized browser errors: '+optimized90.errors.join('; '));
+ // The earlier probe covered only 30 days. Repeat it over the full 90-day
+ // horizon so late-built huts/furnaces and evolved obstacle states are tested.
+ const probe90Boot=await boot(73421,'/?collisionProbe=1');
+ const probe90=await probe90Boot.page.evaluate(()=>window.__runWorld(90,'skip',5,true));
+ if(probe90Boot.errors.length)throw new Error('90-day collision probe browser errors: '+probe90Boot.errors.join('; '));
+ reports.push({kind:'collision-probe-90d',days:90,wallMs:probe90.wallMs,hash:probe90.stateHash,
+  identicalState:probe90.stateHash===new90.stateHash,collisionProbe:probe90.collisionProbe});
  const hashDiff=(a,b)=>[...new Set([...Object.keys(a||{}),...Object.keys(b||{})])].filter(k=>a?.[k]!==b?.[k]);
  const personMap=x=>Object.fromEntries((x||[]).map(p=>[p.id,p.hash]));
  const animalMap=x=>Object.fromEntries((x||[]).map(a=>[a.id,a.hash]));
  const fieldDiffs=hashDiff(old90.stateFieldHashes,new90.stateFieldHashes);
  const personDiffs=hashDiff(personMap(old90.peopleHashes),personMap(new90.peopleHashes));
  const animalDiffs=hashDiff(animalMap(old90.animalHashes),animalMap(new90.animalHashes));
+ const personFieldDiffs=personDiffs.map(id=>{
+  const a=old90.peopleFieldHashes.find(p=>p.id===id)?.fields||{};
+  const b=new90.peopleFieldHashes.find(p=>p.id===id)?.fields||{};
+  return{id,fields:hashDiff(a,b)};
+ });
  reports.push({kind:'performance-after-broadphase-90d',days:90,
   before:{wallMs:old90.wallMs,hash:old90.stateHash},
   after:{wallMs:new90.wallMs,hash:new90.stateHash},
@@ -588,7 +601,10 @@ if(selected('broadphase-90d')){
   identicalState:old90.stateHash===new90.stateHash,
   diffPaths:fieldDiffs,fieldDiffs,personDiffs,animalDiffs,
   probeStateIdentical:probe30.stateHash===newPerf.stateHash,
-  collisionProbe:probe30.collisionProbe,profile:new90.profile,nearestObjStats:new90.nearestObjStats});
+  probe30StateIdentical:probe30.stateHash===newPerf.stateHash,
+  probe90StateIdentical:probe90.stateHash===new90.stateHash,
+  personFieldDiffs,collisionProbe:probe30.collisionProbe,collisionProbe90:probe90.collisionProbe,
+  profile:new90.profile,nearestObjStats:new90.nearestObjStats});
 
 }
  console.log('FULL GENERATED-WORLD SIMULATION REPORT');
@@ -607,7 +623,7 @@ if(selected('broadphase-90d')){
  if(w73421)checks.push({criterion:'seed73421-90d',pass:Object.entries(w73421.animal90.species).every(([k,v])=>v.min>0&&v.max<=caps[k])&&w73421.animal90.founders.alive===6,founders:w73421.animal90.founders,species:w73421.animal90.species});
  if(w42){const structures=w42.animal30.structures||{};const shelter=!!(structures.hut&&structures.hut.stage>=2)||(structures.extraHuts||[]).some(h=>h&&h.stage>=2);const needsOk=w42.animal30.needs.length===6&&w42.animal30.needs.every(p=>p.warmth>0);const pass=Object.entries(w42.animal30.species).every(([k,v])=>v.min>0&&v.max<=caps[k])&&w42.animal30.founders.alive===6&&w42.animal30.humans.alive===6&&needsOk&&(structures.campfires||[]).length>0&&shelter&&(w42.animal30.resources?.wood||0)>0;checks.push({criterion:'seed42-30d',pass,founders:w42.animal30.founders,humans:w42.animal30.humans,species:w42.animal30.species,needs:w42.animal30.needs,resources:w42.animal30.resources,structures});}
  if(eq)checks.push({criterion:'equivalence-30d',pass:eq.exactFullStateIdentical,modes:eq.modes.map(x=>({mode:x.mode,hash:x.hash,diffPaths:x.diffPaths}))});
- if(perf)checks.push({criterion:'broadphase-90d',pass:perf.identicalState&&perf.probeStateIdentical&&perf.collisionProbe.calls>0&&perf.collisionProbe.mismatches.length===0,beforeMs:reports.find(r=>r.kind==='performance-before-broadphase-90d')?.wallMs,afterMs:perf.wallMs,speedup:perf.speedup,hash:perf.after?.hash,diffPaths:perf.diffPaths,personDiffs:perf.personDiffs,animalDiffs:perf.animalDiffs,probeStateIdentical:perf.probeStateIdentical,collisionProbe:perf.collisionProbe,profile:perf.profile,nearestObjStats:perf.nearestObjStats});
+ if(perf)checks.push({criterion:'broadphase-90d',pass:perf.identicalState&&perf.probe30StateIdentical&&perf.probe90StateIdentical&&perf.collisionProbe.calls>0&&perf.collisionProbe.mismatches.length===0&&perf.collisionProbe90.calls>0&&perf.collisionProbe90.mismatches.length===0,beforeMs:reports.find(r=>r.kind==='performance-before-broadphase-90d')?.wallMs,afterMs:perf.wallMs,speedup:perf.speedup,hash:perf.after?.hash,diffPaths:perf.diffPaths,personDiffs:perf.personDiffs,animalDiffs:perf.animalDiffs,probeStateIdentical:perf.probeStateIdentical,probe30StateIdentical:perf.probe30StateIdentical,probe90StateIdentical:perf.probe90StateIdentical,personFieldDiffs:perf.personFieldDiffs,collisionProbe:perf.collisionProbe,collisionProbe90:perf.collisionProbe90,profile:perf.profile,nearestObjStats:perf.nearestObjStats});
  persistReports();console.log('FULL WORLD CRITERION SUMMARY '+JSON.stringify(checks));if(checks.some(x=>!x.pass))process.exitCode=1;
 }finally{
  await closeAuditResources();
