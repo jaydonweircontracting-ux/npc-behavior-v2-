@@ -116,7 +116,7 @@ if(helperStart<0||helperEnd<0||optimizedStart<0||optimizedEnd<0)
   throw new Error('Could not extract optimized lineClear and conservative cell proof');
 const segmentFilterMarkers=[
  'else{cands=raw;pondCellNear=true}',
- 'else pondCellNear=true',
+ 'else pondCellNear=pondSegNear',
  'const raw=buckets?buckets[cell]:null;',
  'const u=den?Math.max(0,Math.min(1,((px-ax)*sdx+(py-ay)*sdy)/den)):0;',
  'const r=entry.kind===0?58:',

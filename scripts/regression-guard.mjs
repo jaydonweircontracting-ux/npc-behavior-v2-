@@ -103,7 +103,7 @@ const requiredMarkers = [
   'const raw=buckets?buckets[cell]:null;',
   'pondCellNear=ex*ex+ey*ey<=(r+0.001)*(r+0.001);',
   'else{cands=raw;pondCellNear=true}',
-  'else pondCellNear=true',
+  'else pondCellNear=pondSegNear',
   'const u=den?Math.max(0,Math.min(1,((px-ax)*sdx+(py-ay)*sdy)/den)):0;',
   'uniformClearStamp[cell]===generation',
   'obstacleBucketObjects.push({type,o,kind:',

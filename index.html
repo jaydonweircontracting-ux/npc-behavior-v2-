@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0780</div>
+<div id="buildNumber">BUILD #0781</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0780 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0781 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3226,12 +3226,14 @@ function lineCellUniformlyClear(cx,cy){
   if(x0<=px+rx&&x1>=px-rx&&y0<=py+ry&&y1>=py-ry)clear=false}
  uniformClearStamp[cell]=generation;uniformClearValue[cell]=clear?1:2;return clear;
 }
+const lineClearScratch=[];
 function lineClear(x1,y1,x2,y2){
  const dx=x2-x1,dy=y2-y1,d=Math.hypot(dx,dy),n=Math.max(1,Math.ceil(d));
- // Reuse one per-call candidate buffer across cell transitions. The old
- // allocation happened once for every non-uniform cell (millions per long
- // skip); samples within a cell consume it before the next reset.
- const candidateScratch=[];
+ // Reuse one candidate buffer across cells and calls (~953k calls per
+ // 7-day skip). lineClear never re-enters itself: its callees
+ // (lineCellUniformlyClear, refreshObstacleGrid) do not call it, and
+ // samples within a cell consume the buffer before the next reset.
+ const candidateScratch=lineClearScratch;
  // Preserve the exact reference sample coordinates and order. Samples in
  // a cell proven uniformly clear above cannot be blocked, so jump straight
  // to the last sample that could still lie in that cell instead of stepping
@@ -3252,7 +3254,7 @@ function lineClear(x1,y1,x2,y2){
  // bucket candidates in bucket order.
  let lastCx=null,lastCy=null,lastClear=false,hoisted=false;
  let buckets=null,objects=null,terrain=null,cands=null,cellTerrain=false;
- let pondX=0,pondY=0,pondRx=1,pondRy=1,pondBoxX=0,pondBoxY=0,pondCellNear=true;
+ let pondX=0,pondY=0,pondRx=1,pondRy=1,pondBoxX=0,pondBoxY=0,pondCellNear=true,pondSegNear=true,cellJumpable=false;
  for(let i=1;i<n;){
   const x=x1+dx*i/n,y=y1+dy*i/n;
   const cx=Math.floor(x/CELL),cy=Math.floor(y/CELL);
@@ -3265,6 +3267,10 @@ function lineClear(x1,y1,x2,y2){
      buckets=obstacleBuckets;objects=obstacleBucketObjects;terrain=terrainGrid;
      pondX=pond.x;pondY=pond.y;pondRx=pond.rx;pondRy=pond.ry;
      pondBoxX=pondRx*1.081;pondBoxY=pondRy*1.081;
+     {const r=Math.max(pondRx,pondRy)*1.08,den=dx*dx+dy*dy;
+      const u=den?Math.max(0,Math.min(1,((pondX-x1)*dx+(pondY-y1)*dy)/den)):0;
+      const ex=pondX-(x1+u*dx),ey=pondY-(y1+u*dy);
+      pondSegNear=ex*ex+ey*ey<=(r+0.001)*(r+0.001);}
     }
     const cell=cy*GW+cx;
     cellTerrain=!!(terrain&&terrain[cell]);
@@ -3305,8 +3311,22 @@ function lineClear(x1,y1,x2,y2){
        const ex=px-(ax+u*sdx),ey=py-(ay+u*sdy);
        pondCellNear=ex*ex+ey*ey<=(r+0.001)*(r+0.001);}
      }else{cands=raw;pondCellNear=true}
-    }else pondCellNear=true;
+    }else pondCellNear=pondSegNear;
+    // Proven-empty cell: no terrain, segment filter left no candidate
+    // that can touch the line in this cell, and the pond envelope misses
+    // the segment here. Every remaining sample in the cell is therefore
+    // clear, so jump to the cell exit (same conservative back-off as the
+    // uniform-clear jump) instead of stepping 1px through it. Partial
+    // edge cells stay sampled so out-of-world samples still fail.
+    cellJumpable=!cellTerrain&&!cands&&!pondCellNear&&cx>=0&&cy>=0&&cx<GW&&cy<GH&&(cx+1)*CELL<=WORLD.w&&(cy+1)*CELL<=WORLD.h;
    }}
+  if(!lastClear&&cellJumpable){
+   let tExit=Infinity;
+   if(dx>0)tExit=Math.min(tExit,((cx+1)*CELL-x1)/dx);
+   else if(dx<0)tExit=Math.min(tExit,(cx*CELL-x1)/dx);
+   if(dy>0)tExit=Math.min(tExit,((cy+1)*CELL-y1)/dy);
+   else if(dy<0)tExit=Math.min(tExit,(cy*CELL-y1)/dy);
+   i=Math.min(n,Math.max(i+1,Math.ceil(tExit*n)-1));continue}
   if(!lastClear){
    if(!(x>=0&&y>=0&&x<WORLD.w&&y<WORLD.h))return false;
    if(cellTerrain)return false;
@@ -8845,7 +8865,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=780
+const MY_BUILD=781
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
