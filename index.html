@@ -3441,9 +3441,20 @@ function fineGridPathOrQueue(sx,sy,tx,ty,cacheKey,owner){
  return fineGridPath(sx,sy,tx,ty,cacheKey);
 }
 
+// Reusable A* workspace. Generation stamps avoid clearing Maps/Sets and
+// allocating per-search node objects; one synchronous search owns this
+// workspace at a time, including during offline and accelerated simulation.
+const PATH_NEIGHBORS=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],
+ [1,1,Math.SQRT2],[1,-1,Math.SQRT2],[-1,1,Math.SQRT2],[-1,-1,Math.SQRT2]];
+const PATH_SEARCH_SIZE=GW*GH;
+const pathGScore=new Float64Array(PATH_SEARCH_SIZE);
+const pathGStamp=new Uint32Array(PATH_SEARCH_SIZE);
+const pathParent=new Int32Array(PATH_SEARCH_SIZE);
+const pathParentStamp=new Uint32Array(PATH_SEARCH_SIZE);
+const pathClosedStamp=new Uint32Array(PATH_SEARCH_SIZE);
+let pathSearchGeneration=0;
+const pathHeapNodes=[],pathHeapF=[];
 function findPathUncached(sx,sy,tx,ty,owner){
- const PATH_NEIGHBORS=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],
-  [1,1,Math.SQRT2],[1,-1,Math.SQRT2],[-1,1,Math.SQRT2],[-1,-1,Math.SQRT2]];
  if(![sx,sy,tx,ty].every(Number.isFinite)||sx<0||sy<0||tx<0||ty<0||
     sx>=WORLD.w||tx>=WORLD.w||sy>=WORLD.h||ty>=WORLD.h)return[];
  refreshObstacleGrid();
@@ -3473,51 +3484,78 @@ function findPathUncached(sx,sy,tx,ty,owner){
  if(cached&&cached.length&&exactEndpoints&&lineClear(sx,sy,cached[0].x,cached[0].y))
   return cached.map(p=>({x:p.x,y:p.y}));
  const key=(x,y)=>y*GW+x;
- const gs=new Map([[key(start.cx,start.cy),0]]),came=new Map(),closed=new Set();
- const h=(x,y)=>Math.hypot(x-goal.cx,y-goal.cy);
- // binary heap open list
- const heap=[{cx:start.cx,cy:start.cy,f:h(start.cx,start.cy)}];
- const push=n=>{heap.push(n);let i=heap.length-1;
-  while(i>0){const par=(i-1)>>1;if(heap[par].f<=heap[i].f)break;
-   [heap[par],heap[i]]=[heap[i],heap[par]];i=par}};
- const pop=()=>{const top=heap[0],last=heap.pop();
-  if(heap.length){heap[0]=last;let i=0;
+ pathSearchGeneration=(pathSearchGeneration+1)>>>0;
+ if(!pathSearchGeneration){
+  pathGStamp.fill(0);pathParentStamp.fill(0);pathClosedStamp.fill(0);
+  pathSearchGeneration=1;
+ }
+ const generation=pathSearchGeneration,startId=key(start.cx,start.cy),
+  goalId=key(goal.cx,goal.cy);
+ pathGStamp[startId]=generation;pathGScore[startId]=0;
+ let heapSize=0;
+ const push=(node,f)=>{
+  let i=heapSize++;pathHeapNodes[i]=node;pathHeapF[i]=f;
+  while(i>0){const parent=(i-1)>>1;if(pathHeapF[parent]<=pathHeapF[i])break;
+   let n=pathHeapNodes[parent],v=pathHeapF[parent];
+   pathHeapNodes[parent]=pathHeapNodes[i];pathHeapF[parent]=pathHeapF[i];
+   pathHeapNodes[i]=n;pathHeapF[i]=v;i=parent}
+ };
+ const pop=()=>{
+  const top=pathHeapNodes[0],last=--heapSize;
+  if(heapSize){
+   pathHeapNodes[0]=pathHeapNodes[last];pathHeapF[0]=pathHeapF[last];
+   let i=0;
    for(;;){let l=2*i+1,r=l+1,m=i;
-    if(l<heap.length&&heap[l].f<heap[m].f)m=l;
-    if(r<heap.length&&heap[r].f<heap[m].f)m=r;
-    if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m}}
-  return top};
+    if(l<heapSize&&pathHeapF[l]<pathHeapF[m])m=l;
+    if(r<heapSize&&pathHeapF[r]<pathHeapF[m])m=r;
+    if(m===i)break;
+    let n=pathHeapNodes[m],v=pathHeapF[m];
+    pathHeapNodes[m]=pathHeapNodes[i];pathHeapF[m]=pathHeapF[i];
+    pathHeapNodes[i]=n;pathHeapF[i]=v;i=m}
+  }
+  return top;
+ };
+ const h=(x,y)=>Math.hypot(x-goal.cx,y-goal.cy);
+ push(startId,h(start.cx,start.cy));
  let found=null,guard=0;
- while(heap.length&&guard++<20000){
-  const cur=pop(),ck=key(cur.cx,cur.cy);
-  if(closed.has(ck))continue;closed.add(ck);
-  if(cur.cx===goal.cx&&cur.cy===goal.cy){found=cur;break}
+ while(heapSize&&guard++<20000){
+  const curId=pop();
+  if(pathClosedStamp[curId]===generation)continue;
+  pathClosedStamp[curId]=generation;
+  const cx=curId%GW,cy=(curId/GW)|0;
+  if(curId===goalId){found=curId;break}
   for(let ni=0;ni<PATH_NEIGHBORS.length;ni++){
    const dx=PATH_NEIGHBORS[ni][0],dy=PATH_NEIGHBORS[ni][1],stepDistance=PATH_NEIGHBORS[ni][2];
-   const nx=cur.cx+dx,ny=cur.cy+dy;
+   const nx=cx+dx,ny=cy+dy;
    if(nx<0||ny<0||nx>=GW||ny>=GH)continue;
    const nextX=nx*CELL+20,nextY=ny*CELL+20;
    if(blockedAt(nextX,nextY))continue;
    // Check the real first edge from the actor's exact location. Later edges
    // connect grid-cell centres. This lets a walkable shoreline point leave a
    // conservatively blocked cell without allowing corner/water cutting.
-   const fromX=cur.cx===start.cx&&cur.cy===start.cy?sx:cur.cx*CELL+20;
-   const fromY=cur.cx===start.cx&&cur.cy===start.cy?sy:cur.cy*CELL+20;
+   const fromX=curId===startId?sx:cx*CELL+20;
+   const fromY=curId===startId?sy:cy*CELL+20;
    if(!lineClear(fromX,fromY,nextX,nextY))continue;
    // no corner cutting through blocked orthogonal neighbours
-   if(dx&&dy&&(blockedAt((cur.cx+dx)*CELL+20,cur.cy*CELL+20)||
-               blockedAt(cur.cx*CELL+20,(cur.cy+dy)*CELL+20)))continue;
+   if(dx&&dy&&(blockedAt((cx+dx)*CELL+20,cy*CELL+20)||
+               blockedAt(cx*CELL+20,(cy+dy)*CELL+20)))continue;
    const wear=wearAt(nextX,nextY);
-   const roadMul=wear>=6?0.55:wear>=3?0.75:wear>=1?0.9:1; // cobble/dirt/trail
-   const ng=gs.get(ck)+stepDistance*roadMul*
-    (riverAt(nx*CELL+20,ny*CELL+20)?2.2:1),nk=key(nx,ny); // fording is slow, prefer dry/narrow
-   if(ng<(gs.get(nk)??1e9)){gs.set(nk,ng);came.set(nk,cur);
-    push({cx:nx,cy:ny,f:ng+h(nx,ny)})}}}
+   const roadMul=wear>=6?0.55:wear>=3?0.75:wear>=1?0.9:1;
+   const ng=pathGScore[curId]+stepDistance*roadMul*
+    (riverAt(nx*CELL+20,ny*CELL+20)?2.2:1),nk=key(nx,ny);
+   const previous=pathGStamp[nk]===generation?pathGScore[nk]:1e9;
+   if(ng<previous){
+    pathGStamp[nk]=generation;pathGScore[nk]=ng;
+    pathParentStamp[nk]=generation;pathParent[nk]=curId;
+    push(nk,ng+h(nx,ny));
+   }
+  }
+ }
  if(!found)return fineGridPathOrQueue(sx,sy,tx,ty,cacheKey,owner); // retry with biome-aligned 32px cells; still validates every edge
  const cells=[];let c=found;
- while(c){cells.push(c);c=came.get(key(c.cx,c.cy))}
+ while(c>=0){cells.push(c);c=pathParentStamp[c]===generation?pathParent[c]:-1}
  cells.reverse();
- let pts=cells.slice(1).map(c=>({x:c.cx*CELL+20,y:c.cy*CELL+20}));
+ let pts=cells.slice(1).map(id=>({x:(id%GW)*CELL+20,y:((id/GW)|0)*CELL+20}));
  // final approach point: exact target if reachable, else goal cell centre
  pts.push(!terrainGoal&&lineClear(pts.length?pts[pts.length-1].x:sx,pts.length?pts[pts.length-1].y:sy,tx,ty)
   ?{x:tx,y:ty}:{x:goal.cx*CELL+20,y:goal.cy*CELL+20});
