@@ -1925,8 +1925,15 @@ function generate(){
  pruneUnreachableResources();
  ensureTownResources();
  // Keep the complete bush state shape stable before the first save.
- for(const b of bushes){b.regrowAt=Number.isFinite(b.regrowAt)?b.regrowAt:0;
-  b.harvests=Number.isFinite(b.harvests)?b.harvests:0;b.depleted=!!b.depleted}
+ for(const b of bushes){
+  b.regrowAt=Number.isFinite(b.regrowAt)?b.regrowAt:0;
+  b.harvests=Number.isFinite(b.harvests)?b.harvests:0;b.depleted=!!b.depleted;
+  if(!Number.isFinite(b.soilMoisture))b.soilMoisture=0.58;
+  if(!Number.isFinite(b.fertility))b.fertility=0.62;
+  if(!Number.isFinite(b.biomass))b.biomass=b.berries?1:0.45;
+  if(!Number.isFinite(b.health))b.health=1;
+  if(!Number.isFinite(b.seedBank))b.seedBank=b.berries?0.65:0.25;
+ }
 }
  // Guarantee the founding town has reachable food, timber and stone even
  // when seeded scatter leaves its local area sparse or on isolated land.
