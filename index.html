@@ -801,7 +801,7 @@ function farmTick(mins){
   c.fertility=Math.max(0,Math.min(1,c.fertility+c.organicMatter*0.0015*days));
   if(c.growth<2){
    const moistureFactor=Math.max(0,1-Math.abs(c.soil-0.62)/0.62);
-   const nutrientFactor=Math.max(0.08,Math.min(1,c.fertility/0.45));
+   const nutrientFactor=Math.max(0,Math.min(1,c.fertility/0.45));
    const thermalFactor=temp<0?0:temp<5?0.25:temp>38?0.35:1;
    const growthDays=days*moistureFactor*nutrientFactor*thermalFactor;
    c.growth=Math.min(2,c.growth+growthDays);
