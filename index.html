@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0792</div>
+<div id="buildNumber">BUILD #0793</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0792 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0793 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -783,7 +783,7 @@ function deepTimeTick(mins){
   for(const a of animals)a.speed=Math.max(4,(a.speed||10)*
    (0.98+simRandom('deepTimeTick')*0.04));
   chronicleEvent('Generations passed; the wild creatures changed a little')}}
-// BUILD #0792: crop plots carry their own soil state. Moisture, organic
+// BUILD #0793: crop plots carry their own soil state. Moisture, organic
 // matter and fertility are authoritative saved values, not render effects.
 // Growth accumulates only while the root zone can support it; dry or
 // exhausted plots stall instead of becoming harvestable on elapsed time alone.
@@ -815,7 +815,7 @@ window.__farmEcologySnapshot=()=>({plots:crops.length,ripe:crops.filter(c=>(c.gr
  meanMoisture:crops.length?crops.reduce((n,c)=>n+(c.soil||0),0)/crops.length:0,
  meanFertility:crops.length?crops.reduce((n,c)=>n+(c.fertility||0),0)/crops.length:0,
  stalled:crops.filter(c=>(c.growth||0)<2&&(c.soil||0)<0.15).length});
-// BUILD #0792: wild berry shrubs are living plants, not resettable timers.
+// BUILD #0793: wild berry shrubs are living plants, not resettable timers.
 // Each shrub carries saved moisture, fertility, biomass and dormancy state.
 // A harvest creates a cooldown; fruit returns only after the plant has
 // recovered under viable moisture, nutrients and temperature.
@@ -973,8 +973,32 @@ window.__constructionStep=constructionStep;
 function plantSapling(p){
  if(!p||!p.inventory||!(p.inventory.Sapling>0))return false;
  const offsets=[[70,0],[0,70],[-70,0],[0,-70],[95,45],[-95,45],[95,-45],[-95,-45],[130,0],[0,130],[-130,0],[0,-130]];
- for(const [dx,dy] of offsets){const x=p.x+dx,y=p.y+dy;if(x<55||y<55||x>WORLD.w-55||y>WORLD.h-55)continue;if(Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.3)continue;if(trees.some(t=>Math.hypot(t.x-x,t.y-y)<58))continue;if(rocks.some(r=>!r.depleted&&Math.hypot(r.x-x,r.y-y)<r.s+28))continue;if(bushes.some(b=>!b.depleted&&Math.hypot(b.x-x,b.y-y)<28))continue;if([hut,...extraHuts].some(h=>h&&Math.hypot(h.x-x,h.y-y)<105))continue;p.inventory.Sapling--;if(!p.inventory.Sapling)delete p.inventory.Sapling;trees.push({x,y,s:0.18,h:0.5,sapling:true,plantedAt:totalGameMins});blockedGrid=null;p.memories.push('Planted a sapling at '+placeName(x,y));return true}return false}
-function growSaplings(mins){for(const t of trees)if(t.sapling){t.s=Math.min(0.68,t.s+mins/(30*1440)*0.5);if(t.s>=0.68-1e-9){t.sapling=false;t.s=0.68;blockedGrid=null}}}
+ for(const [dx,dy] of offsets){const x=p.x+dx,y=p.y+dy;if(x<55||y<55||x>WORLD.w-55||y>WORLD.h-55)continue;if(Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.3)continue;if(trees.some(t=>Math.hypot(t.x-x,t.y-y)<58))continue;if(rocks.some(r=>!r.depleted&&Math.hypot(r.x-x,r.y-y)<r.s+28))continue;if(bushes.some(b=>!b.depleted&&Math.hypot(b.x-x,b.y-y)<28))continue;if([hut,...extraHuts].some(h=>h&&Math.hypot(h.x-x,h.y-y)<105))continue;p.inventory.Sapling--;if(!p.inventory.Sapling)delete p.inventory.Sapling;trees.push({x,y,s:0.18,h:0.5,sapling:true,plantedAt:totalGameMins,rootMoisture:0.56,rootFertility:0.58,health:0.9});blockedGrid=null;p.memories.push('Planted a sapling at '+placeName(x,y));return true}return false}
+// BUILD #0793: planted saplings need viable soil and climate to establish.
+function growSaplings(mins){
+ const days=Math.max(0,mins)/1440,rain=weather&&weather.kind==='Rain';
+ const temp=Number.isFinite(weather&&weather.temp)?weather.temp:15;
+ const dead=[];
+ for(const t of trees)if(t.sapling){
+  if(!Number.isFinite(t.rootMoisture))t.rootMoisture=0.56;
+  if(!Number.isFinite(t.rootFertility))t.rootFertility=0.58;
+  if(!Number.isFinite(t.health))t.health=0.9;
+  t.rootMoisture=Math.max(0,Math.min(1,t.rootMoisture+(rain?0.05:-0.01-Math.max(0,temp-25)*0.0004)*days));
+  const moisture=Math.max(0,1-Math.abs(t.rootMoisture-0.58)/0.58);
+  const nutrients=Math.max(0,Math.min(1,t.rootFertility/0.4));
+  const thermal=temp< -3?0:temp<4?0.12:temp>39?0.2:1;
+  const viable=moisture>0.08&&nutrients>0.05&&thermal>0;
+  const growthDays=days*moisture*nutrients*thermal;
+  t.health=Math.max(0,Math.min(1,t.health+(viable?0.004:-0.025)*days));
+  if(viable){
+   t.s=Math.min(0.68,(t.s||0.18)+growthDays/(30)*0.5);
+   t.rootFertility=Math.max(0,t.rootFertility-growthDays*0.006);
+  }
+  if(t.health<=0.02){dead.push(t);continue}
+  if(t.s>=0.68-1e-9){t.sapling=false;t.s=0.68;delete t.rootMoisture;delete t.rootFertility;delete t.health;blockedGrid=null}
+ }
+ if(dead.length){trees=trees.filter(t=>!dead.includes(t));blockedGrid=null}
+}
 window.__plantSapling=plantSapling;window.__growSaplings=growSaplings;
 function consumeBush(b){
  if(!b||b.depleted||!b.berries)return false;
@@ -9006,7 +9030,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=792
+const MY_BUILD=793
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
