@@ -1,11 +1,6 @@
 name: Realtime frame profile baseline
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/realtime-frame-profile.yml'
-      - 'scripts/realtime-frame-profile.mjs'
-      - 'index.html'
+  workflow_dispatch:
 concurrency:
   group: realtime-frame-profile-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: false
