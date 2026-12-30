@@ -24,6 +24,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - label: NPC conversations — five simulated days
+            criterion: conversation-5d
+            timeout: 120
           - label: Seed 42 — 30 days
             criterion: seed42-30d
             timeout: 120
