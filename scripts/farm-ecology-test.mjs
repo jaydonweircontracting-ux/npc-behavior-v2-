@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// BUILD #0792 crop and wild-plant ecology regression: exercises the shipped page in Chromium.
+// BUILD #0793 crop, wild-plant and sapling ecology regression: exercises the shipped page in Chromium.
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -10,7 +10,7 @@ if(html.split(anchor).length!==2)throw new Error('Runtime instrumentation anchor
 const telemetry=String.raw`
 window.__farmEcologyTest={
  run:()=>{
-  const saved={crops,bushes,weather,totalGameMins};
+  const saved={crops,bushes,trees,weather,totalGameMins};
   try{
    totalGameMins=1000;
    weather={kind:'Clear',temp:20};
@@ -75,10 +75,23 @@ window.__farmEcologyTest={
    for(const k of ['soilMoisture','fertility','biomass','health','seedBank'])
     if(!Number.isFinite(migratedBush[k]))throw new Error('Legacy shrub missing ecology default '+k);
 
+   trees=[{x:100,y:100,s:0.18,h:0.5,sapling:true,plantedAt:1000,rootMoisture:0.001,rootFertility:0.58,health:0.9}];
+   weather={kind:'Clear',temp:22};growSaplings(1440);
+   const drySapling={...trees[0]};
+   if(drySapling.s!==0.18||drySapling.health>=0.9)throw new Error('Dry soil must stall and stress a sapling');
+
+   trees=[{x:100,y:100,s:0.18,h:0.5,sapling:true,plantedAt:1000,rootMoisture:0.56,rootFertility:0.58,health:0.9}];
+   weather={kind:'Rain',temp:18};growSaplings(1440);
+   const rainySapling={...trees[0]};
+   if(!(rainySapling.s>0.18&&rainySapling.s<0.68))throw new Error('Rain and viable soil should advance sapling establishment without instant maturity');
+   const savedTree=JSON.parse(buildSaveString(0)).trees.find(t=>t.sapling);
+   if(!savedTree||savedTree.rootMoisture!==rainySapling.rootMoisture||savedTree.rootFertility!==rainySapling.rootFertility)
+    throw new Error('Save payload omitted sapling root state');
+
    return{build:window.__AG_BUILD,normal,drought,exhausted,rain,savedCrop,migrated,
-    rainyShrub,droughtShrub,savedBush,migratedBush,
+    rainyShrub,droughtShrub,savedBush,migratedBush,drySapling,rainySapling,savedTree,
     cropSnapshot:window.__farmEcologySnapshot(),wildPlantSnapshot:window.__wildPlantEcologySnapshot(),schema:SAVE_SCHEMA};
-  }finally{crops=saved.crops;bushes=saved.bushes;weather=saved.weather;totalGameMins=saved.totalGameMins}
+  }finally{crops=saved.crops;bushes=saved.bushes;trees=saved.trees;weather=saved.weather;totalGameMins=saved.totalGameMins}
  }
 };
 `;
