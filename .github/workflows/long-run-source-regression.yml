@@ -1,0 +1,46 @@
+name: Preserved Long Run source regression suite
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'vendor/long-run/src/**'
+      - 'vendor/long-run/test/**'
+      - 'vendor/long-run/INTEGRATION_CATALOGUE.md'
+      - '.github/workflows/long-run-source-regression.yml'
+  pull_request:
+    paths:
+      - 'vendor/long-run/src/**'
+      - 'vendor/long-run/test/**'
+      - '.github/workflows/long-run-source-regression.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: long-run-source-regression-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  preserved-source-tests:
+    name: Preserved Long Run source tests (not V2 runtime tests)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install isolated test bundler
+        run: npm install --no-save --no-package-lock esbuild
+      - name: Run preserved source regression tests
+        working-directory: vendor/long-run
+        shell: bash
+        run: |
+          set -euo pipefail
+          for test_file in test/*-test.mjs; do
+            echo "::group::${test_file}"
+            node "${test_file}"
+            echo "::endgroup::"
+          done
