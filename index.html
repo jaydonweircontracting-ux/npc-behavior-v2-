@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0794</div>
+<div id="buildNumber">BUILD #0796</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0794 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0796 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -815,7 +815,7 @@ window.__farmEcologySnapshot=()=>({plots:crops.length,ripe:crops.filter(c=>(c.gr
  meanMoisture:crops.length?crops.reduce((n,c)=>n+(c.soil||0),0)/crops.length:0,
  meanFertility:crops.length?crops.reduce((n,c)=>n+(c.fertility||0),0)/crops.length:0,
  stalled:crops.filter(c=>(c.growth||0)<2&&(c.soil||0)<0.15).length});
-// BUILD #0794: wild shrubs reproduce through viable seeds and persistent geometry.
+// BUILD #0796: wild shrubs reproduce through viable seeds and persistent geometry.
 // BUILD #0793: wild berry shrubs are living plants, not resettable timers.
 // Each shrub carries saved moisture, fertility, biomass and dormancy state.
 // A harvest creates a cooldown; fruit returns only after the plant has
@@ -5785,6 +5785,244 @@ function buildPlan(a,b){
   // Record every direction request, including a failed route, so the
   // transcript audit cannot hide a missing landmark explanation.
   directionExchange:!!share}}
+
+// ===== BUILD #0796: lived-context conversation intelligence =====
+// The legacy planner still supplies verified event effects (knowledge,
+// rumours, romance, shared activities and relationship outcomes). Its
+// stacked dialogue is replaced with short, responsive exchanges grounded
+// in each speaker's actual memories, needs, discoveries and relationship.
+const scriptedBuildPlan=buildPlan;
+function naturalConversationLine(p,rel,options){
+ const safe=(options||[]).filter(Boolean);
+ if(!safe.length)return '';
+ return pickLine(p,rel,safe);
+}
+function conversationMemoryHook(p,other){
+ const memories=Array.isArray(p.memories)?p.memories:[];
+ const recent=memories.slice(-24).reverse();
+ const match=recent.find(m=>{
+  const s=String(m||'');
+  return s.length>8&&s.length<150&&
+   !/^(Talked with|Conversation with|Met |I woke up here|Learned from)/i.test(s);
+ });
+ if(!match)return null;
+ const m=String(match);
+ const first=other.name.split(' ')[0];
+ if(/berry|berries|food|ate|picked/i.test(m))return {key:'food',text:'I keep thinking about how much of the day goes into finding something to eat.'};
+ if(/pond|water|drink|river/i.test(m))return {key:'water',text:'I went back to the water earlier. I am starting to know that part of the place by heart.'};
+ if(/fire|warm|cold|shelter|hut/i.test(m))return {key:'shelter',text:'I was dealing with the shelter earlier. It is strange how much safer a little warmth can make you feel.'};
+ if(/tree|wood|rock|stone|tool|build/i.test(m))return {key:'work',text:'I spent some time working with what we can gather here. I am slowly getting the hang of it.'};
+ if(/wolf|fox|deer|animal|bird/i.test(m))return {key:'wildlife',text:'I saw signs of an animal earlier. Makes me wonder what else is living out there.'};
+ if(/partner|child|baby|born|family/i.test(m))return {key:'family',text:'I have been thinking about the people we are becoming to one another. It changes how this place feels.'};
+ if(/died|death|lost|grief/i.test(m))return {key:'loss',text:'Some things that have happened here are harder to put out of my mind than others.'};
+ return {key:'memory',text:'Something from earlier has stayed with me. I did not think it would, but it has.'};
+}
+function naturalConversationPlan(a,b,legacy){
+ const ra=relOf(a,b),rb=relOf(b,a),lines=[];
+ const firstA=a.name.split(' ')[0],firstB=b.name.split(' ')[0];
+ const say=(who,text)=>{if(text)lines.push({who,text:String(text)})};
+ const choose=(p,r,items)=>naturalConversationLine(p,r,items);
+ const voice=(p,plain,warm,direct,quiet)=>{
+  const t=p.traits||{};
+  if((t.humour||0)>=8&&plain.joke)return plain.joke;
+  if((t.confidence||0)>=7)return direct;
+  if((t.kindness||0)>=7)return warm;
+  if((t.sensitivity||0)>=7)return quiet;
+  return plain.text;
+ };
+ const shared=(Array.isArray(a.memories)?a.memories:[]).filter(m=>
+  (Array.isArray(b.memories)?b.memories:[]).includes(m));
+ const memoryA=conversationMemoryHook(a,b),memoryB=conversationMemoryHook(b,a);
+ const hour=(typeof gameMinutes==='number'?gameMinutes:480)/60;
+ const weatherNow=typeof weather!=='undefined'&&weather?weather:null;
+ let topic='daily life',subject='the day';
+ // Preserve first meetings as genuinely introductory, but stop the old
+ // eight-line origin questionnaire from firing at every pair encounter.
+ if(!ra.met){
+  topic='first meeting';
+  say(a,choose(a,ra,[
+   'Hey. You alright? I am '+a.name+'.',
+   'Oh, hello. I am '+a.name+'. Have you been out here long?',
+   'Hi. '+a.name. 's the name. Strange place to meet someone, isn’t it?'.replace(a.name+'.',''+a.name+'.'),
+   'Hello. I am '+a.name+'. I was beginning to think I was on my own.'
+  ]));
+  say(b,choose(b,rb,[
+   'I am '+b.name+'. No, not long. Still trying to get my bearings.',
+   ' '+b.name+'. Nice to meet you. I am still working out where everything is.',
+   ' '+b.name+'. I have been here a little while, but I cannot say I understand it yet.',
+   'Good to meet you. I am '+b.name+'. Have you found somewhere safe to stay?'
+  ]));
+  say(a,choose(a,ra,[
+   'I am mostly trying to work out where the water and food are. The rest can wait.',
+   'I keep looking around for something familiar. Nothing yet.',
+   'I am not sure what happened before I got here. Have you got any idea?',
+   'At least there are other people here. That helps more than I expected.'
+  ]));
+  say(b,choose(b,rb,[
+   a.known&&a.known.pond?'There is water nearby. I can show you where I found it.':'I do not know much more than you. I have just been taking things one day at a time.',
+   'Not really. I remember very little before arriving here.',
+   'No answers yet. I am trying to learn what is safe and what is not.',
+   'I wish I knew. For now, finding food and somewhere to sleep seems sensible.'
+  ]));
+ }else{
+  // Choose one dominant reason to talk. A conversation is not a checklist:
+  // it does not append weather, personal goals, needs and an invitation
+  // after every topic.
+  const needsA=a.food<=4?'food':a.water<=4?'water':null;
+  const needsB=b.food<=4?'food':b.water<=4?'water':null;
+  const bothShared=shared.length>0?shared[shared.length-1]:null;
+  if(legacy.share&&legacy.share.k){
+   topic='sharing knowledge about '+legacy.share.k;subject=legacy.share.k;
+   const k=legacy.share.k,route=legacy.share.direction;
+   say(a,choose(a,ra,['I have been trying to find the '+k+'. Have you worked out where it is?',
+    'You seem to know this area better than I do. Where did you find the '+k+'?',
+    'I am still learning this place. Do you know a reliable way to reach the '+k+'?']));
+   say(b,route?'I found it by using the '+route.origin+' as a landmark. From there, head '+route.direction+'.':
+    'I know where it is, but I would rather walk you there than give you directions I am not sure about.');
+   say(a,route?'Right. '+route.origin+', then '+route.direction+'. I will try to remember that.':'That would be better. I would rather see it than guess.');
+   say(b,route?'If you lose your way, look for the '+route.origin+'.':'We can go together when we both have a little time.');
+  }else if(legacy.rumour){
+   topic='something heard';subject='a warning';
+   const rumourText=String(legacy.rumour.text||'something I heard');
+   say(a,choose(a,ra,['I heard something earlier that I think you should know. '+rumourText,
+    'Can I tell you something? I heard this and I am not sure what to make of it: '+rumourText]));
+   say(b,choose(b,rb,['Did someone actually see that, or is it being passed around?',
+    'Where did that come from? I do not want to believe it without a reason.',
+    'That is worth being careful about. I would like to know more before deciding.']));
+   say(a,choose(a,ra,['I cannot prove every part of it. I just did not want you caught off guard.',
+    'That is fair. I only know what reached me.']));
+  }else if(needsA||needsB){
+   const need=needsA||needsB,needy=needsA?a:b,other=needy===a?b:a;
+   topic='checking in about '+need;subject=need;
+   say(other,need==='food'?'You have been quieter than usual. Have you managed to eat today?':'You look worn out. Have you had anything to drink?');
+   say(needy,need==='food'?
+    (needy.inventory&&needy.inventory.Berries>0?'A little. I have some berries with me, but I keep putting off eating them.':'Not enough. I need to find something before I get any weaker.'):
+    (needy.known&&needy.known.pond?'Not enough. I know where the pond is; I should go there soon.':'Not enough. I still have not found a reliable source.'));
+   say(other,need==='food'?
+    (needy.inventory&&needy.inventory.Berries>0?'Then eat some now. There is no point carrying food until you are too tired to use it.':'I can come with you. It is easier to search when someone else is looking too.'):
+    (needy.known&&needy.known.pond?'Go before it gets later. I would come, but I need to finish what I am doing.':'Stay with me. We will work out where to get water.'));
+  }else if(weatherNow&&(weatherNow.kind==='Snow'||weatherNow.kind==='Rain'||weatherNow.temp<0)&&simRandom('naturalWeatherTalk')<0.55){
+   topic='the weather';subject=weatherNow.kind.toLowerCase();
+   say(a,choose(a,ra,['This '+weatherNow.kind.toLowerCase()+' has been hanging around all day. I am getting tired of it.',
+    'I thought the weather might clear by now. No such luck.',
+    'You can feel that cold getting through everything today.']));
+   say(b,choose(b,rb,campfires&&campfires.some(f=>f.burning)?
+    ['At least there is a fire to come back to. I would not want to be out in this all night.',
+     'The fire makes a difference. We should keep it going.']:
+    ['We should get somewhere sheltered before it gets dark.',
+     'I am more worried about tonight than the weather right now.']));
+   say(a,choose(a,ra,['I will sort that out before I settle down.',
+    'Yes. I do not fancy spending another night exposed to it.',
+    'I should have prepared earlier. I will not make that mistake again.']));
+  }else if(bothShared){
+   topic='a shared experience';subject='what happened earlier';
+   const hook=conversationMemoryHook(a,b)||conversationMemoryHook(b,a);
+   say(a,choose(a,ra,[hook?hook.text:'I was thinking about what we got up to earlier. It was a better day than I expected.',
+    'Funny how a small thing from earlier can stay on your mind.',
+    'I keep coming back to something that happened when we were together.']));
+   say(b,choose(b,rb,['I remember. I was thinking about that too, actually.',
+    'I remember it differently, but I know what you mean.',
+    'It was a good moment. There have not been enough of those lately.',
+    'I had not thought about it since. What brought it back to mind?']));
+   say(a,choose(a,ra,['I suppose it made me realise we are getting used to this place.',
+    'Maybe it matters because we did it together.',
+    'I am not sure. It just felt worth remembering.']));
+   say(b,choose(b,rb,['I would like there to be more days like that.',
+    'Next time, I think we should do it a little differently.',
+    'We will have other chances. There is still plenty we do not know.']));
+  }else if(memoryA||memoryB){
+   const hook=memoryA||memoryB,owner=memoryA?a:b,listener=owner===a?b:a;
+   topic='a recent experience';subject=hook.key;
+   say(owner,hook.text);
+   say(listener,choose(listener,listener===a?ra:rb,[
+    'What happened after that?',
+    'Was it how you expected it to go?',
+    'I have not had the same experience. Was it difficult?',
+    'I can see why that stayed with you.'
+   ]));
+   say(owner,choose(owner,owner===a?ra:rb,[
+    'Not exactly. I thought I had it figured out, then something changed.',
+    'It was not a big thing, but it made me look at it differently.',
+    'I am still making sense of it. I suppose that is part of living here.',
+    'I learned a little. I will know better next time.'
+   ]));
+   say(listener,choose(listener,listener===a?ra:rb,[
+    'I will keep that in mind. I might run into the same thing.',
+    'That is useful to know. I had not looked at it that way.',
+    'Tell me if you work out anything else. I would rather learn from you than repeat the mistake.'
+   ]));
+  }else if(a.traits&&b.traits&&Math.abs((a.opinions&&a.opinions.berries||0)-(b.opinions&&b.opinions.berries||0))>=4){
+   topic='different opinions';subject='berries';
+   say(a,choose(a,ra,['I actually like the berries around here. They are one of the few things that make this place feel generous.',
+    'I do not mind the berries. At least they are something we can rely on.']));
+   say(b,choose(b,rb,['I cannot say I agree. They are useful, but I get tired of living on them.',
+    'I would rather find something else. They are not as dependable as people think.']));
+   say(a,choose(a,ra,a.traits.curiosity>=7?
+    ['What would you rather look for? I have not found much else yet.','What makes you say that? Have you found something better?']:
+    ['Fair enough. I suppose we all get tired of the same thing.','We do not have to agree on everything.']));
+   say(b,choose(b,rb,['I will let you know if I find something worth trying.',
+    'There must be more out there. We just have not found it yet.']));
+  }else{
+   const interest=(a.interests||[]).find(x=>(b.interests||[]).includes(x));
+   topic=interest||'plans for the day';subject=interest||'the day';
+   const actionA=String(a.action||'').toLowerCase(),actionB=String(b.action||'').toLowerCase();
+   say(a,choose(a,ra,[
+    interest?'I have been spending more time thinking about '+interest+'. It is something I would like to get better at.':
+     actionA&&actionA!=='idle'?'I have been '+actionA+'. It takes longer than I thought.':'I have been trying to decide what is worth doing next.',
+    'I feel like I should be making better use of the day. There is always something that needs doing.',
+    'I was wondering what you have been spending your time on lately.'
+   ]));
+   say(b,choose(b,rb,[
+    actionB&&actionB!=='idle'?'Mostly '+actionB+'. I keep finding there is more to it than I expected.':
+     'A bit of this and that. I have not settled on one thing yet.',
+    interest?'I like that too, though I tend to approach it differently.':'I have been keeping to what I know. It is safer that way.',
+    'I have been trying not to plan too far ahead. Things change quickly here.'
+   ]));
+   say(a,choose(a,ra,['That makes sense. I suppose we will learn as we go.',
+    'Maybe I should try that instead of doing the same thing every day.',
+    'I would be interested to see how you go about it.']));
+   if((a.traits.curiosity||0)>=6||simRandom('naturalFollowup')<0.35)
+    say(b,choose(b,rb,['What are you hoping to do once you have a little more time?',
+     'Have you found anything here that you want to understand better?',
+     'Is there something you wish we had that would make life easier?']));
+  }
+  // A genuine follow-up can recall the last exchange, but only when the
+  // pair really spoke recently and both sides hold the matching record.
+  if(ra.lastExchange&&rb.lastExchange&&ra.lastExchange.at===rb.lastExchange.at&&
+     ra.lastExchange.at<totalGameMins&&totalGameMins-ra.lastExchange.at<2*1440&&
+     ra.lastExchange.topic===rb.lastExchange.topic&&ra.lastExchange.myLine===rb.lastExchange.otherLine){
+   if(simRandom('naturalRecall')<0.22){
+    say(a,'I did think about what you said last time. I am not sure I agree with all of it, but I have not forgotten.');
+    say(b,'That is fair. I would rather you tell me what you really think.');
+   }
+  }
+ }
+ // The legacy planner still determines whether an activity is possible.
+ // Only turn an invitation into an actual group trip occasionally; most
+ // conversations should simply end when their subject has run its course.
+ if(legacy.share&&legacy.share.k){
+  // Knowledge sharing is already a complete, factual exchange.
+ }else if(legacy.outcome&&legacy.outcome.group&&simRandom('naturalInvitation')<0.28){
+  const act=legacy.outcome.group;
+  const labels={gather:'look for berries',pond:'go down to the pond',explore:'see what is over that way',rest:'sit for a while'};
+  const label=labels[act]||'do something together';
+  say(a,choose(a,ra,['I was going to '+label+'. Want to come along?',
+   'I could use the company. Fancy '+label+'?']));
+  say(b,choose(b,rb,(b.traits&&b.traits.sociability>=6)?
+   ['Yes, I would. Let us go.','Alright. It is better than going alone.']:
+   ['Not this time. I want a little time to myself.','I will stay here for now, but thank you.']));
+  if(lines[lines.length-1].text.startsWith('Not this time')||lines[lines.length-1].text.startsWith('I will stay')){
+   legacy.outcome.group=null;
+  }else say(a,choose(a,ra,['Alright, come on then.','Good. Let us head out.']));
+ }else if(legacy.outcome)legacy.outcome.group=null;
+ const finalLines=alternateDialogueTurns(lines,a,b).slice(0,8);
+ return {...legacy,lines:finalLines,topic,firstMeeting:!ra.met&&legacy.firstMeeting};
+}
+buildPlan=function(a,b){
+ const legacy=scriptedBuildPlan(a,b);
+ return naturalConversationPlan(a,b,legacy);
+};
+
 function applyConversationRumour(plan,interrupted){
  if(interrupted||!plan.rumour)return false;
  const{listener,text}=plan.rumour,mind=ensureMind(listener);
@@ -9135,7 +9373,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=795
+const MY_BUILD=796
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
