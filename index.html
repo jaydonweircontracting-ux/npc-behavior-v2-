@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0791</div>
+<div id="buildNumber">BUILD #0792</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0791 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0792 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -783,7 +783,7 @@ function deepTimeTick(mins){
   for(const a of animals)a.speed=Math.max(4,(a.speed||10)*
    (0.98+simRandom('deepTimeTick')*0.04));
   chronicleEvent('Generations passed; the wild creatures changed a little')}}
-// BUILD #0791: crop plots carry their own soil state. Moisture, organic
+// BUILD #0792: crop plots carry their own soil state. Moisture, organic
 // matter and fertility are authoritative saved values, not render effects.
 // Growth accumulates only while the root zone can support it; dry or
 // exhausted plots stall instead of becoming harvestable on elapsed time alone.
@@ -815,6 +815,46 @@ window.__farmEcologySnapshot=()=>({plots:crops.length,ripe:crops.filter(c=>(c.gr
  meanMoisture:crops.length?crops.reduce((n,c)=>n+(c.soil||0),0)/crops.length:0,
  meanFertility:crops.length?crops.reduce((n,c)=>n+(c.fertility||0),0)/crops.length:0,
  stalled:crops.filter(c=>(c.growth||0)<2&&(c.soil||0)<0.15).length});
+// BUILD #0792: wild berry shrubs are living plants, not resettable timers.
+// Each shrub carries saved moisture, fertility, biomass and dormancy state.
+// A harvest creates a cooldown; fruit returns only after the plant has
+// recovered under viable moisture, nutrients and temperature.
+function wildPlantTick(mins){
+ const days=Math.max(0,mins)/1440;
+ const rain=weather&&weather.kind==='Rain';
+ const temp=Number.isFinite(weather&&weather.temp)?weather.temp:15;
+ for(const b of bushes){
+  if(!Number.isFinite(b.soilMoisture))b.soilMoisture=0.58;
+  if(!Number.isFinite(b.fertility))b.fertility=0.62;
+  if(!Number.isFinite(b.biomass))b.biomass=b.berries?1:0.45;
+  if(!Number.isFinite(b.health))b.health=1;
+  if(!Number.isFinite(b.seedBank))b.seedBank=b.berries?0.65:0.25;
+  b.soilMoisture=Math.max(0,Math.min(1,b.soilMoisture+(rain?0.055:-0.012-Math.max(0,temp-24)*0.0005)*days));
+  const moisture=Math.max(0,1-Math.abs(b.soilMoisture-0.58)/0.58);
+  const nutrient=Math.max(0,Math.min(1,b.fertility/0.4));
+  const thermal=temp< -2?0:temp<4?0.15:temp>40?0.2:1;
+  const growth=days*moisture*nutrient*thermal;
+  b.fertility=Math.max(0,Math.min(1,b.fertility+(0.0008*b.seedBank-0.0002)*days));
+  if(!b.berries&&!b.depleted){
+   b.biomass=Math.min(1,b.biomass+growth*0.12);
+   b.health=Math.max(0,Math.min(1,b.health+(moisture>0.25&&nutrient>0.2?0.004:-0.018)*days));
+  }
+  if(b.berries){
+   b.biomass=Math.min(1,b.biomass+growth*0.02);
+   b.health=Math.max(0,Math.min(1,b.health+(moisture>0.2?0.001:-0.012)*days));
+  }
+  if(b.regrowAt&&totalGameMins>=b.regrowAt&&b.biomass>=0.72&&b.health>=0.25&&
+     b.soilMoisture>=0.12&&b.fertility>=0.08){
+   b.depleted=false;b.harvests=0;b.berries=true;b.regrowAt=0;
+   b.seedBank=Math.max(0,Math.min(1,b.seedBank-0.08));
+  }
+  if(b.health<=0.02){b.berries=false;b.depleted=true;b.regrowAt=0}
+ }
+}
+window.__wildPlantEcologySnapshot=()=>({shrubs:bushes.length,fruiting:bushes.filter(b=>b.berries&&!b.depleted).length,
+ dormant:bushes.filter(b=>!b.berries&&!b.depleted).length,dead:bushes.filter(b=>b.depleted&&!b.regrowAt).length,
+ meanMoisture:bushes.length?bushes.reduce((n,b)=>n+(b.soilMoisture||0),0)/bushes.length:0,
+ meanBiomass:bushes.length?bushes.reduce((n,b)=>n+(b.biomass||0),0)/bushes.length:0});
 function affectionTick(mins){
  for(const p of people){
   if(p.dead||!p.partnerId)continue;
@@ -4346,9 +4386,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
  if(typeof people!=='undefined')people.forEach(p=>{ensurePerson(p);if(p.hp<=0&&!p.dead)(()=>{const nd=needsDeath(p);return killPerson(p,nd.cause,nd.context)})()});if(typeof people==='undefined'||typeof trees==='undefined')return;
  totalGameMins+=mins;governmentTick();prof('familyTick',()=>familyTick(mins));
  if(!skipping||convo||group||totalGameMins%1440<mins){prof('socialTick',()=>socialTick(mins));prof('groupTick',()=>groupTick(mins))}prof('waterCollision',()=>people.forEach(waterCollision));
- for(const b of bushes)if(b.regrowAt&&totalGameMins>=b.regrowAt){
-  if(b.depleted){b.depleted=false;b.harvests=0}
-  b.berries=true;b.regrowAt=0}
+ prof('wildPlantTick',()=>wildPlantTick(mins));
  for(const r of rocks)if(r.depleted&&r.regrowAt&&totalGameMins>=r.regrowAt){
   r.depleted=false;r.regrowAt=0;blockedGrid=null}
  for(const p of people){
@@ -8500,7 +8538,7 @@ function weatherTick(){
 }
 const SAVE_KEY='npc-behavior-v2-save';
 let skipping=false;
-const SAVE_SCHEMA=10; // v10 persists crop soil moisture, fertility, organic matter and growth
+const SAVE_SCHEMA=11; // v11 persists wild shrub ecology and crop soil state
 // Quota-safe save (BUILD #0601): the old order wrote the backup
 // BEFORE the main save inside one try/catch, so once backup+main
 // exceeded the localStorage quota (~5MB; a year-old world was
@@ -8711,7 +8749,7 @@ function buildSaveString(level){
   .filter(e=>e[1]>(level===0?0:1.5)).sort((a,b)=>b[1]-a[1])
   .slice(0,level===0?Object.keys(pathWear).length:500)),
  executedEvents:[...executedEvents].slice(level===0?-200:level===1?-100:-50),
- bushes:bushes.map(b=>({berries:b.berries,regrowAt:b.regrowAt||0,harvests:b.harvests||0,depleted:!!b.depleted}))},
+ bushes:bushes.map(b=>({berries:!!b.berries,regrowAt:b.regrowAt||0,harvests:b.harvests||0,depleted:!!b.depleted,soilMoisture:Number.isFinite(b.soilMoisture)?b.soilMoisture:0.58,fertility:Number.isFinite(b.fertility)?b.fertility:0.62,biomass:Number.isFinite(b.biomass)?b.biomass:(b.berries?1:0.45),health:Number.isFinite(b.health)?b.health:1,seedBank:Number.isFinite(b.seedBank)?b.seedBank:(b.berries?0.65:0.25)}))},
  (k,v)=>{
   if(k==='relationships'||k==='_shownMono'||k==='_monoAt')
    return undefined;
@@ -8879,7 +8917,7 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  if(hut){const d=drySpot(hut.x,hut.y);hut.x=d.x;hut.y=d.y}
  if(Array.isArray(s.trees))trees=s.trees;
  if(Array.isArray(s.rocks))rocks=s.rocks;
- if(s.bushes)s.bushes.forEach((sb,i)=>{if(bushes[i]){bushes[i].berries=!!sb.berries;bushes[i].regrowAt=sb.regrowAt||0;bushes[i].harvests=sb.harvests||0;bushes[i].depleted=!!sb.depleted}});
+ if(s.bushes)s.bushes.forEach((sb,i)=>{if(bushes[i]){Object.assign(bushes[i],{berries:!!sb.berries,regrowAt:sb.regrowAt||0,harvests:sb.harvests||0,depleted:!!sb.depleted,soilMoisture:Number.isFinite(sb.soilMoisture)?sb.soilMoisture:0.58,fertility:Number.isFinite(sb.fertility)?sb.fertility:0.62,biomass:Number.isFinite(sb.biomass)?sb.biomass:(sb.berries?1:0.45),health:Number.isFinite(sb.health)?sb.health:1,seedBank:Number.isFinite(sb.seedBank)?sb.seedBank:(sb.berries?0.65:0.25)})}});
  // Geometry arrays above replace the generated world. Discard its path
  // grid and collision buckets even when the saved clock is still at minute 0.
  blockedGrid=null;obstacleBuckets=null;obstacleCheckedAt=-1;
