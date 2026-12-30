@@ -31,7 +31,7 @@ drawPond=__profileWrap('drawPond',drawPond);
 drawRivers=__profileWrap('drawRivers',drawRivers);
 drawActionEmote=__profileWrap('drawActionEmote',drawActionEmote);
 renderThoughts=__profileWrap('renderThoughts',renderThoughts);
-findPath=__profileWrap('findPath',findPath);
+// findPath is already wrapped once as pathfinding above; avoid double-counting.
 processPendingPathJobs=__profileWrap('pathJobSlice',processPendingPathJobs);
 const __nearestObjOriginal=nearestObj;nearestObj=function(p,k){const start=performance.now();try{return __nearestObjOriginal.apply(this,arguments)}finally{window.__perfProfileRecord(k==='berry bush'?'nearestObjBerry':'nearestObjOther',start)}};
 socialTick=__profileWrap('socialTick',socialTick);
