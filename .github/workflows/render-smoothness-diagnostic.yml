@@ -1,11 +1,6 @@
 name: NPC render smoothness baseline
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/render-smoothness-diagnostic.yml'
-      - 'scripts/render-smoothness-test.mjs'
-      - 'index.html'
+  workflow_dispatch:
 concurrency:
   group: npc-render-smoothness-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: false
