@@ -815,6 +815,7 @@ window.__farmEcologySnapshot=()=>({plots:crops.length,ripe:crops.filter(c=>(c.gr
  meanMoisture:crops.length?crops.reduce((n,c)=>n+(c.soil||0),0)/crops.length:0,
  meanFertility:crops.length?crops.reduce((n,c)=>n+(c.fertility||0),0)/crops.length:0,
  stalled:crops.filter(c=>(c.growth||0)<2&&(c.soil||0)<0.15).length});
+// BUILD #0794: wild shrubs reproduce through viable seeds and persistent geometry.
 // BUILD #0793: wild berry shrubs are living plants, not resettable timers.
 // Each shrub carries saved moisture, fertility, biomass and dormancy state.
 // A harvest creates a cooldown; fruit returns only after the plant has
@@ -848,7 +849,24 @@ function wildPlantTick(mins){
    b.depleted=false;b.harvests=0;b.berries=true;b.regrowAt=0;
    b.seedBank=Math.max(0,Math.min(1,b.seedBank-0.08));
   }
+  if(!b.berries&&!b.depleted&&b.biomass>=0.82&&b.health>=0.45&&b.soilMoisture>=0.16&&b.fertility>=0.1){b.berries=true;b.seedBank=Math.max(b.seedBank,0.28)}
   if(b.health<=0.02){b.berries=false;b.depleted=true;b.regrowAt=0}
+ }
+ // Healthy fruiting shrubs disperse seeds locally. Seedlings are not food.
+ if(days>0&&bushes.length<420){
+  const parents=bushes.filter(b=>b.berries&&!b.depleted&&b.seedBank>=0.12&&b.health>=0.45&&b.soilMoisture>=0.18);
+  const attempts=Math.min(24,Math.floor(days*parents.length*0.012));
+  for(let n=0;n<attempts&&bushes.length<420;n++){
+   if(!parents.length)break;
+   const parent=parents[Math.floor(simRandom('wildPlantSeed')*parents.length)];
+   if(simRandom('wildPlantSeed')>Math.min(0.65,parent.seedBank*0.7))continue;
+   const angle=simRandom('wildPlantSeed')*Math.PI*2,distance=70+simRandom('wildPlantSeed')*190;
+   const x=parent.x+Math.cos(angle)*distance,y=parent.y+Math.sin(angle)*distance,size=9+simRandom('wildPlantSeed')*12;
+   if(!resourceSpotClear(x,y,size+8))continue;
+   if(!['forest','grassland','shrubland'].includes(biomeAt(x,y)))continue;
+   parent.seedBank=Math.max(0,parent.seedBank-0.12);
+   bushes.push({x,y,s:size,berries:false,regrowAt:0,harvests:0,depleted:false,soilMoisture:Math.max(0.2,Math.min(0.8,parent.soilMoisture*0.9)),fertility:Math.max(0.12,parent.fertility*0.72),biomass:0.18,health:0.72,seedBank:0.04});
+  }
  }
 }
 window.__wildPlantEcologySnapshot=()=>({shrubs:bushes.length,fruiting:bushes.filter(b=>b.berries&&!b.depleted).length,
@@ -8569,7 +8587,7 @@ function weatherTick(){
 }
 const SAVE_KEY='npc-behavior-v2-save';
 let skipping=false;
-const SAVE_SCHEMA=11; // v11 persists wild shrub ecology and crop soil state
+const SAVE_SCHEMA=12; // v12 persists full shrub geometry for natural seed establishment
 // Quota-safe save (BUILD #0601): the old order wrote the backup
 // BEFORE the main save inside one try/catch, so once backup+main
 // exceeded the localStorage quota (~5MB; a year-old world was
@@ -8780,7 +8798,7 @@ function buildSaveString(level){
   .filter(e=>e[1]>(level===0?0:1.5)).sort((a,b)=>b[1]-a[1])
   .slice(0,level===0?Object.keys(pathWear).length:500)),
  executedEvents:[...executedEvents].slice(level===0?-200:level===1?-100:-50),
- bushes:bushes.map(b=>({berries:!!b.berries,regrowAt:b.regrowAt||0,harvests:b.harvests||0,depleted:!!b.depleted,soilMoisture:Number.isFinite(b.soilMoisture)?b.soilMoisture:0.58,fertility:Number.isFinite(b.fertility)?b.fertility:0.62,biomass:Number.isFinite(b.biomass)?b.biomass:(b.berries?1:0.45),health:Number.isFinite(b.health)?b.health:1,seedBank:Number.isFinite(b.seedBank)?b.seedBank:(b.berries?0.65:0.25)}))},
+ bushes:bushes.map(b=>({...b,berries:!!b.berries,regrowAt:b.regrowAt||0,harvests:b.harvests||0,depleted:!!b.depleted,soilMoisture:Number.isFinite(b.soilMoisture)?b.soilMoisture:0.58,fertility:Number.isFinite(b.fertility)?b.fertility:0.62,biomass:Number.isFinite(b.biomass)?b.biomass:(b.berries?1:0.45),health:Number.isFinite(b.health)?b.health:1,seedBank:Number.isFinite(b.seedBank)?b.seedBank:(b.berries?0.65:0.25)))},
  (k,v)=>{
   if(k==='relationships'||k==='_shownMono'||k==='_monoAt')
    return undefined;
@@ -8948,7 +8966,11 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  if(hut){const d=drySpot(hut.x,hut.y);hut.x=d.x;hut.y=d.y}
  if(Array.isArray(s.trees))trees=s.trees;
  if(Array.isArray(s.rocks))rocks=s.rocks;
- if(s.bushes)s.bushes.forEach((sb,i)=>{if(bushes[i]){Object.assign(bushes[i],{berries:!!sb.berries,regrowAt:sb.regrowAt||0,harvests:sb.harvests||0,depleted:!!sb.depleted,soilMoisture:Number.isFinite(sb.soilMoisture)?sb.soilMoisture:0.58,fertility:Number.isFinite(sb.fertility)?sb.fertility:0.62,biomass:Number.isFinite(sb.biomass)?sb.biomass:(sb.berries?1:0.45),health:Number.isFinite(sb.health)?sb.health:1,seedBank:Number.isFinite(sb.seedBank)?sb.seedBank:(sb.berries?0.65:0.25)})}});
+ if(Array.isArray(s.bushes)){
+  const validGeometry=s.schema>=12&&s.bushes.every(b=>b&&Number.isFinite(b.x)&&Number.isFinite(b.y)&&Number.isFinite(b.s)&&b.x>=0&&b.y>=0&&b.x<WORLD.w&&b.y<WORLD.h&&b.s>0&&b.s<80);
+  if(validGeometry)bushes=s.bushes.map(sb=>({...sb,berries:!!sb.berries,regrowAt:Number.isFinite(sb.regrowAt)?sb.regrowAt:0,harvests:Number.isFinite(sb.harvests)?sb.harvests:0,depleted:!!sb.depleted,soilMoisture:Number.isFinite(sb.soilMoisture)?sb.soilMoisture:0.58,fertility:Number.isFinite(sb.fertility)?sb.fertility:0.62,biomass:Number.isFinite(sb.biomass)?sb.biomass:(sb.berries?1:0.45),health:Number.isFinite(sb.health)?sb.health:1,seedBank:Number.isFinite(sb.seedBank)?sb.seedBank:(sb.berries?0.65:0.25)}));
+  else s.bushes.forEach((sb,i)=>{if(bushes[i])Object.assign(bushes[i],{berries:!!sb.berries,regrowAt:sb.regrowAt||0,harvests:sb.harvests||0,depleted:!!sb.depleted,soilMoisture:Number.isFinite(sb.soilMoisture)?sb.soilMoisture:0.58,fertility:Number.isFinite(sb.fertility)?sb.fertility:0.62,biomass:Number.isFinite(sb.biomass)?sb.biomass:(sb.berries?1:0.45),health:Number.isFinite(sb.health)?sb.health:1,seedBank:Number.isFinite(sb.seedBank)?sb.seedBank:(sb.berries?0.65:0.25)})});
+ }
  // Geometry arrays above replace the generated world. Discard its path
  // grid and collision buckets even when the saved clock is still at minute 0.
  blockedGrid=null;obstacleBuckets=null;obstacleCheckedAt=-1;
@@ -9037,7 +9059,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=793
+const MY_BUILD=794
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
