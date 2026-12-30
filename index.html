@@ -4442,7 +4442,7 @@ function idleRoutine(p,mins){
   if(d>105){
    p.action='Going to spend time with '+company.name.split(' ')[0];
    p.thought='I have been on my own. I should see how '+company.name.split(' ')[0]+' is doing.';
-   walkTo(p,{x:company.x+(p.id%2?82:-82),y:company.y+28},mins);
+   walkTo(p,{x:company.x+(p.gender==='Female'?82:-82),y:company.y+28},mins);
    return true;
   }
   const rel=relOf(p,company);
@@ -4460,7 +4460,7 @@ function idleRoutine(p,mins){
    rel.idleTalkedTopics.push(topic);rel.lastIdleTalkAt=totalGameMins;
    p.action='Talking with '+company.name.split(' ')[0];
    p.thought='Sharing what I know about the '+topic+'.';
-   p.memories.push('Talked with '+company.name+' about the '+topic);
+   (p.memories=p.memories||[]).push('Talked with '+company.name+' about the '+topic);
   }else p.action='Spending time with '+company.name.split(' ')[0];
   return true;
  }
