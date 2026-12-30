@@ -4431,6 +4431,52 @@ window.__movementSnapshot=()=>{
    lastMoveAge:p.lastPosAt==null?null:totalGameMins-p.lastPosAt,
    lastMoveDistance:p.lastPos?+Math.hypot(p.x-p.lastPos.x,p.y-p.lastPos.y).toFixed(2):null}))};
 };
+function idleRoutine(p,mins){
+ if(!p||p.dead||p.sleeping||p.age<13)return false;
+ const company=people.filter(q=>q!==p&&!q.dead&&!q.sleeping&&q.age>=13&&
+  !convos.some(c=>c&&(c.a===q||c.b===q))&&
+  !(group&&(group.a===q||group.b===q)))
+  .sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+ if(company){
+  const d=Math.hypot(company.x-p.x,company.y-p.y);
+  if(d>105){
+   p.action='Going to spend time with '+company.name.split(' ')[0];
+   p.thought='I have been on my own. I should see how '+company.name.split(' ')[0]+' is doing.';
+   walkTo(p,{x:company.x+(p.id%2?82:-82),y:company.y+28},mins);
+   return true;
+  }
+  const rel=relOf(p,company);
+  if(!rel.met){
+   p.action='Meeting '+company.name.split(' ')[0];
+   p.thought='I should introduce myself properly.';
+   return true;
+  }
+  const shared=Object.keys(p.known||{}).filter(k=>p.known[k]&&company.known&&company.known[k]);
+  const used=Array.isArray(rel.idleTalkedTopics)?rel.idleTalkedTopics:(rel.idleTalkedTopics=[]);
+  const topic=shared.find(k=>!used.includes(k));
+  if(topic&&totalGameMins-(rel.lastIdleTalkAt??-999999)>=90){
+   const line='Have you noticed the '+topic+'? I have been thinking about it.';
+   p.speech=line;p.speechUntil=Date.now()+6500;
+   rel.idleTalkedTopics.push(topic);rel.lastIdleTalkAt=totalGameMins;
+   p.action='Talking with '+company.name.split(' ')[0];
+   p.thought='Sharing what I know about the '+topic+'.';
+   p.memories.push('Talked with '+company.name+' about the '+topic);
+  }else p.action='Spending time with '+company.name.split(' ')[0];
+  return true;
+ }
+ let target=p._idleRoamTarget;
+ if(!target||totalGameMins>=(p._idleRoamUntil||0)||
+    Math.hypot(p.x-target.x,p.y-target.y)<45){
+  const angle=simRandom('idleRoutine')*Math.PI*2,dist=120+simRandom('idleRoutine')*100;
+  target={x:Math.max(40,Math.min(WORLD.w-40,p.x+Math.cos(angle)*dist)),
+   y:Math.max(40,Math.min(WORLD.h-40,p.y+Math.sin(angle)*dist))};
+  p._idleRoamTarget=target;p._idleRoamUntil=totalGameMins+120;
+ }
+ p.action='Exploring nearby';
+ p.thought='I have a little time. I will look around and see what is nearby.';
+ if(walkTo(p,target,mins)){p._idleRoamTarget=null;p._idleRoamUntil=totalGameMins+30}
+ return true;
+}
 function npcTick(mins){prof('runEvents',()=>runEvents());
  if(typeof people!=='undefined')people.forEach(p=>{ensurePerson(p);if(p.hp<=0&&!p.dead)(()=>{const nd=needsDeath(p);return killPerson(p,nd.cause,nd.context)})()});if(typeof people==='undefined'||typeof trees==='undefined')return;
  totalGameMins+=mins;governmentTick();prof('familyTick',()=>familyTick(mins));
@@ -4468,10 +4514,14 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
   {const b=ensureMind(p),hour=(typeof gameMinutes!=='undefined'?gameMinutes:480)/60;
    const nightTime=hour>=20||hour<5;
    const tiredAt=p.age<13?5:p.age>=65?4:3;
-   const fireCurious=!p.known.fire&&p.known.tree&&(p.inventory.Wood||0)>=1&&
-    hour>=18&&hour<22&&p.traits&&p.traits.curiosity>=4;
+   const windDown=hour>=20;
+   const hardBedtime=hour>=22||hour<2;
+   // Curiosity never overrides the evening routine. NPCs start heading home
+   // at 20:00 and sleep as soon as they reach a bed/home; survival remains first.
+   const fireCurious=!windDown&&!p.known.fire&&p.known.tree&&(p.inventory.Wood||0)>=1&&
+    hour>=18&&hour<20&&p.traits&&p.traits.curiosity>=4;
    const wantsSleep=!fireCurious&&p.age>=3&&p.food>5&&p.water>5&&
-    (b.body.energy<=tiredAt||(nightTime&&b.body.energy<=9));
+    (b.body.energy<=tiredAt||windDown||hardBedtime);
    if(!p.sleeping&&wantsSleep&&!(convo&&(p===convo.a||p===convo.b))){
     if(!p.sleepSpot){
      const fam=people.find(q=>q!==p&&!q.dead&&(q.id===p.partnerId||(p.parentIds||[]).includes(q.id)));
@@ -4506,7 +4556,9 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
    if(p.sleeping){
     p.action='Sleeping';p.speech='';
     const morning=hour>=6&&hour<12;
-    if(b.body.energy>=9.5||(morning&&b.body.energy>=7)||p.food<=5||p.water<=5){
+    // Never wake merely because energy refilled at 20:00; sleep through
+    // the night until morning, unless food/water survival becomes urgent.
+    if((morning&&b.body.energy>=7)||p.food<=5||p.water<=5){
      p.sleeping=false;p.sleepSpot=null;delete p.sleepSpotStartedAt;if(p.inside){p.inside=false;const ih=p.insideHut||homeHutFor(p)||hut;p.x=ih?ih.x:p.x;p.y=ih?ih.y+55:p.y;p.insideHut=null;p.action='Coming out of the hut'}
      b.lastSleepHours=Math.round((totalGameMins-(Number.isFinite(p.sleepStart)?p.sleepStart:totalGameMins))/60*10)/10;
      dream(p)}
@@ -4946,6 +4998,7 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
       p.memories.push('Collected extra berries to store');refreshTabs(p)}
      continue}}
    if(preoccupy(p,mins))continue;
+   if(idleRoutine(p,mins))continue;
    p.action='Idle';continue}
   const n=nearestObj(p,next);
   if(!n)continue;
@@ -5908,6 +5961,8 @@ function socialTick(mins){
    !busy.has(convo.a)&&!busy.has(convo.b))convos.push(convo);
   convo=convos[0]||null}}
 function conversationUrgency(p){
+ const hour=(typeof gameMinutes!=='undefined'?gameMinutes:480)/60;
+ if(hour>=20||hour<2)return 'to head home and sleep';
  if(p.food<=5||p.water<=5){
   const hungry=p.food<=5,thirsty=p.water<=5;
   return hungry&&thirsty?(p.food<=p.water?'food and water':'water and food'):
@@ -5923,9 +5978,10 @@ function socialTickOne(mins,busyActors){
  people.forEach(ensureSocial);
  let a,b;
  if(convo){a=convo.a;b=convo.b}
- else{const adults=people.filter(p=>!p.dead&&p.age>=13&&
+ else{const socialHour=(typeof gameMinutes!=='undefined'?gameMinutes:480)/60;
+  const adults=socialHour>=6&&socialHour<20?people.filter(p=>!p.dead&&p.age>=13&&
    p.food>6&&p.water>6&&(p.brain?.body?.energy??5)>3&&warmthOf(p)>3&&
-   !(busyActors&&busyActors.has(p)));
+   !(busyActors&&busyActors.has(p))):[];
   // every pair eligible, scored by sociability, loneliness, unmet
   const pairs=[];
   if(adults.length>=64){
@@ -6647,7 +6703,8 @@ function brainTick(p,mins){
   if(simRandom('brainTick')<0.06)acquireCondition(p,
    ['vision','hearing','mobility'][Math.floor(simRandom('brainTick')*3)],
    'getting older')}
- if(b&&Number.isFinite(b.lastBrain)&&totalGameMins-b.lastBrain<360)return;
+ // Re-plan at least hourly; six-hour decision gaps left people following stale goals.
+ if(b&&Number.isFinite(b.lastBrain)&&totalGameMins-b.lastBrain<60)return;
  b=ensureMind(p);ensurePersonality(p);
  b.lastBrain=totalGameMins;
  {const uFood=needCurve(p.food)*1.2,uWater=needCurve(p.water)*1.3,
@@ -9046,7 +9103,7 @@ window.__regression=()=>{const t={};
  t.multiGeneration='NOT TESTED';
  t.pass=Object.entries(t).every(([k,v])=>v!==false&&v!=='NOT TESTED')?'PASS':'INCOMPLETE';
  return t};
-window.__npc=()=>({people,convo,convos,totalGameMins,hut,extraHuts,homeHutFor,weather,campfires,beds,stockpile,furnaces,chronicle,pathWear,trees,rocks,settlements});
+window.__npc=()=>({people,convo,convos,totalGameMins,gameMinutes,hut,extraHuts,homeHutFor,idleRoutine,weather,campfires,beds,stockpile,furnaces,chronicle,pathWear,trees,rocks,settlements});
 window.__renderSmoothnessSnapshot=()=>({skipping:!!skipping,skippingNow:!!window.__skippingNow,camera:{x:camera.x,y:camera.y},follow:followPerson?(()=>{const r=npcRenderStates.get(followPerson);return{id:followPerson.id,x:followPerson.x,y:followPerson.y,rx:r?.x??followPerson.x,ry:r?.y??followPerson.y}})():null,people:people.map(p=>{const r=npcRenderStates.get(p);return{id:p.id,x:p.x,y:p.y,rx:r?.x??p.x,ry:r?.y??p.y}})});
 window.__renderSmoothnessPrepare=(speed=1)=>{skipping=false;window.__skippingNow=false;displaySettings.speed=0;window.__renderSmoothnessSpeed=speed;for(const p of people){const r={x:p.x,y:p.y,targetX:p.x,targetY:p.y,startX:p.x,startY:p.y,startAt:performance.now(),durationMs:5000/(1.5*speed),prevX:p.x,prevY:p.y,stepDistance:0,walkDistance:0};npcRenderStates.set(p,r)}if(people[0]){selectedPerson=people[0];followPerson=people[0]}return people.length};
 window.__settlementAudit=()=>({haulTick,tradeTick});addEventListener('resize',resize);
@@ -9059,7 +9116,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=794
+const MY_BUILD=795
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
