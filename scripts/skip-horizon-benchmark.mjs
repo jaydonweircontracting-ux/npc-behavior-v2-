@@ -8,9 +8,77 @@ const label=String(process.argv[3]||minutes+' minutes');
 const allowed=[60,600,1440,518400,5184000,51840000];
 if(!allowed.includes(minutes))throw new Error('Unsupported skip horizon: '+minutes);
 const source=readFileSync('index.html','utf8');
-const instrumentedSource=source.replace("function npcTick(mins){",
+const telemetryInstall=`
+ // Full-horizon telemetry is installed INSIDE the runtime IIFE, where the
+ // authoritative bodyTick, birth and npcTick bindings actually live.
+ // These wrappers observe state only; they do not alter simulation decisions.
+ const __horizonTelemetry=window.__horizonTelemetry={
+  instrumented:true,bodySamples:0,birthSamples:0,infants:Object.create(null),
+  daily:[],births:0,deaths:0,knownIds:null,deadIds:new Set(),lastDay:null,riskEvents:[]};
+ const __recordHorizonInfant=(p,phase)=>{
+  if(!p||p.dead||!(p.age<3))return;
+  const id=String(p.id),body=p.brain&&p.brain.body;
+  let q=__horizonTelemetry.infants[id];
+  if(!q)q=__horizonTelemetry.infants[id]={id,name:p.name,firstAge:Number(p.age)||0,
+   birthMinute:phase==='birth'?totalGameMins:null,samples:0,hasBodySample:false,
+   minEnergy:10,minWarmth:10,minFood:10,minWater:10,energyAtMin:null,warmthAtMin:null};
+  if(!body)return;
+  const energy=Number(body.energy??0),warmth=Number(body.warmth??0),
+   food=Number(p.food||0),water=Number(p.water||0);
+  q.hasBodySample=true;q.samples++;
+  if(energy<q.minEnergy){q.minEnergy=energy;q.energyAtMin={age:p.age,gameMinute:totalGameMins,phase,action:p.action||''}}
+  if(warmth<q.minWarmth){q.minWarmth=warmth;q.warmthAtMin={age:p.age,gameMinute:totalGameMins,phase,action:p.action||''}}
+  q.minFood=Math.min(q.minFood,food);q.minWater=Math.min(q.minWater,water);
+  if((energy<=2||warmth<=2)&&__horizonTelemetry.riskEvents.length<100)
+   __horizonTelemetry.riskEvents.push({id,name:p.name,age:p.age,energy,warmth,food,water,
+    gameMinute:totalGameMins,phase,action:p.action||'',sleeping:!!p.sleeping,
+    carriedBy:p.carriedBy||null,inside:!!p.inside});
+ };
+ const __bodyTickOriginal=bodyTick;
+ bodyTick=function(p,mins){
+  if(p&&p.age<3){__horizonTelemetry.bodySamples++;__recordHorizonInfant(p,'before-bodyTick')}
+  const result=__bodyTickOriginal.apply(this,arguments);
+  if(p&&p.age<3)__recordHorizonInfant(p,'after-bodyTick');
+  return result;
+ };
+ const __birthOriginal=birth;
+ birth=function(...args){
+  const child=__birthOriginal.apply(this,args);
+  if(child){__horizonTelemetry.birthSamples++;__recordHorizonInfant(child,'birth')}
+  return child;
+ };
+ const __npcTickOriginal=npcTick;
+ npcTick=function(mins){
+  const result=__npcTickOriginal.apply(this,arguments);
+  const day=Math.floor(totalGameMins/1440);
+  if(__horizonTelemetry.lastDay===null){
+   __horizonTelemetry.lastDay=day;
+   __horizonTelemetry.knownIds=new Set(people.map(p=>String(p.id)));
+   for(const p of people)if(p.dead)__horizonTelemetry.deadIds.add(String(p.id));
+  }else if(day>__horizonTelemetry.lastDay){
+   const ids=new Set(people.map(p=>String(p.id)));
+   const born=people.filter(p=>!__horizonTelemetry.knownIds.has(String(p.id)));
+   const newlyDead=people.filter(p=>p.dead&&!__horizonTelemetry.deadIds.has(String(p.id)));
+   __horizonTelemetry.births+=born.length;__horizonTelemetry.deaths+=newlyDead.length;
+   for(const p of people)if(p.dead)__horizonTelemetry.deadIds.add(String(p.id));
+   __horizonTelemetry.knownIds=ids;__horizonTelemetry.lastDay=day;
+   const alive=people.filter(p=>!p.dead),infants=alive.filter(p=>p.age<3);
+   const energy=infants.map(p=>Number(p.brain?.body?.energy??0));
+   const warmth=infants.map(p=>Number(p.brain?.body?.warmth??0));
+   __horizonTelemetry.daily.push({day,gameMinute:totalGameMins,people:people.length,
+    alive:alive.length,dead:people.length-alive.length,births:born.length,deaths:newlyDead.length,
+    infants:infants.length,minInfantEnergy:energy.length?Math.min(...energy):null,
+    minInfantWarmth:warmth.length?Math.min(...warmth):null});
+  }
+  return result;
+ };
+`;
+const sourceWithStepCounter=source.replace("function npcTick(mins){",
  "function npcTick(mins){window.__skipSimulationStepCount=(window.__skipSimulationStepCount||0)+1;");
-if(instrumentedSource===source)throw new Error('Could not instrument npcTick simulation-step counter');
+const nl=String.fromCharCode(10),iifeAnchor=nl+"})();"+nl+nl+"const MY_BUILD=";
+if(sourceWithStepCounter===source||sourceWithStepCounter.split(iifeAnchor).length!==2)
+ throw new Error('Could not locate runtime IIFE telemetry insertion point');
+const instrumentedSource=sourceWithStepCounter.replace(iifeAnchor,nl+telemetryInstall+nl+"})();"+nl+nl+"const MY_BUILD=");
 const buildMatch=source.match(/const MY_BUILD\s*=\s*(\d+)/);
 if(!buildMatch)throw new Error('Cannot read runtime build identity');
 const build=Number(buildMatch[1]);
@@ -33,74 +101,8 @@ try{
  await page.waitForFunction(()=>typeof window.__stateHash==='function'&&
   typeof window.__npc==='function'&&typeof window.__movementSnapshot==='function'&&
   typeof window.__resourceSnapshot==='function',{timeout:30000});
- // Observe infant needs after every body update and population transitions at
- // every in-world day boundary. This is telemetry only: it never changes
- // needs, goals, sleep, carrying, births, deaths or simulation scheduling.
- await page.evaluate(()=>{
-  const body=window.bodyTick,npc=window.npcTick,birth=window.birth;
-  if(typeof body!=='function'||typeof npc!=='function'||typeof birth!=='function')
-   throw new Error('Cannot install full-horizon infant/population telemetry');
-  const t=window.__horizonTelemetry={
-   bodySamples:0,birthSamples:0,infants:Object.create(null),daily:[],births:0,deaths:0,
-   knownIds:null,deadIds:new Set(),lastDay:null,riskEvents:[]};
-  const recordInfant=(p,phase)=>{
-   if(!p||p.dead||!(p.age<3)||!p.brain?.body)return;
-   const id=String(p.id),energy=Number(p.brain.body.energy??0),
-    warmth=Number(p.brain.body.warmth??0),food=Number(p.food||0),water=Number(p.water||0);
-   let q=t.infants[id];
-   if(!q)q=t.infants[id]={id,name:p.name,firstAge:Number(p.age)||0,
-    birthMinute:phase==='birth'?window.__npc().totalGameMins:null,
-    samples:0,minEnergy:10,minWarmth:10,minFood:10,minWater:10,
-    energyAtMin:null,warmthAtMin:null};
-   q.samples++;
-   const minute=window.__npc().totalGameMins;
-   if(energy<q.minEnergy){q.minEnergy=energy;q.energyAtMin={age:p.age,gameMinute:minute,phase,action:p.action||''}}
-   if(warmth<q.minWarmth){q.minWarmth=warmth;q.warmthAtMin={age:p.age,gameMinute:minute,phase,action:p.action||''}}
-   q.minFood=Math.min(q.minFood,food);q.minWater=Math.min(q.minWater,water);
-   if((energy<=2||warmth<=2)&&t.riskEvents.length<100)
-    t.riskEvents.push({id,name:p.name,age:p.age,energy,warmth,food,water,
-     gameMinute:minute,phase,action:p.action||'',sleeping:!!p.sleeping,
-     carriedBy:p.carriedBy||null,inside:!!p.inside});
-  };
-  // Birth is sampled before the newborn can be skipped, carried or die.
-  window.birth=function(...args){
-   const child=birth.apply(this,args);
-   if(child){t.birthSamples++;recordInfant(child,'birth')}
-   return child;
-  };
-  // BUILD #0792 — verified telemetry coverage before year/decade/century runs.
- // BUILD #0792: lifetime minimums include birth and both sides of each update.
- // Capture both sides of every infant body update. A low value that recovers
-  // inside the same update must still fail the lifetime safety gate.
-  window.bodyTick=function(p,mins){
-   if(p&&p.age<3){t.bodySamples++;recordInfant(p,'before-bodyTick')}
-   const result=body.apply(this,arguments);
-   if(p&&p.age<3)recordInfant(p,'after-bodyTick');
-   return result;
-  };
-  window.npcTick=function(mins){
-   const result=npc.apply(this,arguments),w=window.__npc(),day=Math.floor(w.totalGameMins/1440);
-   if(t.lastDay===null){
-    t.lastDay=day;t.knownIds=new Set(w.people.map(p=>String(p.id)));
-    for(const p of w.people)if(p.dead)t.deadIds.add(String(p.id));
-   }else if(day>t.lastDay){
-    const people=w.people,ids=new Set(people.map(p=>String(p.id)));
-    const born=people.filter(p=>!t.knownIds.has(String(p.id)));
-    const newlyDead=people.filter(p=>p.dead&&!t.deadIds.has(String(p.id)));
-    t.births+=born.length;t.deaths+=newlyDead.length;
-    for(const p of people)if(p.dead)t.deadIds.add(String(p.id));
-    t.knownIds=ids;t.lastDay=day;
-    const alive=people.filter(p=>!p.dead),infants=alive.filter(p=>p.age<3);
-    const energy=infants.map(p=>Number(p.brain&&p.brain.body&&p.brain.body.energy||0));
-    const warmth=infants.map(p=>Number(p.brain&&p.brain.body&&p.brain.body.warmth||0));
-    t.daily.push({day,gameMinute:w.totalGameMins,people:people.length,alive:alive.length,
-     dead:people.length-alive.length,births:born.length,deaths:newlyDead.length,
-     infants:infants.length,minInfantEnergy:energy.length?Math.min(...energy):null,
-     minInfantWarmth:warmth.length?Math.min(...warmth):null});
-   }
-   return result;
-  };
- });
+ await page.waitForFunction(()=>window.__horizonTelemetry?.instrumented===true,
+  null,{timeout:10000});
  await page.locator('#menuContinue').click();
  await page.locator('#worldClock').evaluate(el=>{el.open=true});
  await page.evaluate(()=>{if(typeof window.__displaySettings==='function')window.__displaySettings().speed=0});
@@ -120,7 +122,8 @@ try{
    peopleCount:people.length,alive:alive.length,dead:people.length-alive.length,
    actionCounts:alive.reduce((out,p)=>{const k=p.action||'Idle';out[k]=(out[k]||0)+1;return out},{}),
    horizonTelemetry:(()=>{const t=window.__horizonTelemetry;if(!t)return null;
-    return{bodySamples:t.bodySamples,infants:Object.values(t.infants).map(q=>({...q})),
+    return{instrumented:t.instrumented,bodySamples:t.bodySamples,birthSamples:t.birthSamples,
+     infants:Object.values(t.infants).map(q=>({...q})),
      daily:t.daily.slice(),births:t.births,deaths:t.deaths,riskEvents:t.riskEvents.slice()}})(),
    infantEnergy:alive.filter(p=>p.age<3).map(p=>({id:p.id,name:p.name,age:+(p.age||0).toFixed(2),
     energy:+(p.brain&&p.brain.body&&p.brain.body.energy||0).toFixed(2),
@@ -203,8 +206,8 @@ try{
   current.skipQuantumCount===expectedQuanta&&current.simulationSteps===expectedSimulationSteps&&
   current.stateHash!==before.stateHash&&
   (minutes<518400||(()=>{const t=current.horizonTelemetry;
-   return !!t&&t.bodySamples>0&&t.infants.length>0&&
-    t.infants.every(p=>p.minEnergy>2&&p.minWarmth>2)})());
+   return !!t&&t.instrumented===true&&t.bodySamples>0&&t.infants.length>0&&
+    t.infants.every(p=>p.hasBodySample&&p.minEnergy>2&&p.minWarmth>2)})());
  const beforeById=new Map(before.people.map(p=>[String(p.id),p]));
  const afterById=new Map(current.people.map(p=>[String(p.id),p]));
  const newPeople=current.people.filter(p=>!beforeById.has(String(p.id)));
@@ -219,6 +222,7 @@ try{
  report.actionEvidence={before:before.actionCounts,after:current.actionCounts};
  report.infantEnergyOutcome={gateApplied:minutes>=518400,infantsAtEnd:current.infantEnergy,
   atRiskAtEnd:current.atRiskInfants,bodySamples:current.horizonTelemetry?.bodySamples??0,
+  birthSamples:current.horizonTelemetry?.birthSamples??0,
   infantsObservedAcrossHorizon:current.horizonTelemetry?.infants??[],
   riskEventsAcrossHorizon:current.horizonTelemetry?.riskEvents??[],
   allInfantsAboveEnergyGate:(current.horizonTelemetry?.infants||[]).length>0&&
