@@ -182,9 +182,18 @@ const telemetry = `
   group:group?{a:group.a?.id,b:group.b?.id,act:group.act}:null
   };
  };
- const hash=x=>{const s=JSON.stringify(x);let h=2166136261;
+ // Object key order is not simulation state; array order is. Canonicalize
+ // object keys before hashing so insertion-order changes cannot masquerade
+ // as world divergence. Array order and every value remain significant.
+ const canonical=x=>Array.isArray(x)?x.map(canonical):
+  x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+ const hash=x=>{const s=JSON.stringify(canonical(x));let h=2166136261;
   for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}
   return (h>>>0).toString(16)};
+ const canonicalHashSelfTest=
+  hash({b:2,a:{z:1,y:0}})===hash({a:{y:0,z:1},b:2})&&
+  hash([1,2])!==hash([2,1]);
+ if(!canonicalHashSelfTest)throw new Error('Canonical hash must ignore object key order and preserve array order');
  const diffPaths=(a,b,limit=12)=>{
   const out=[];
   const visit=(x,y,path)=>{
@@ -619,7 +628,8 @@ if(selected('broadphase-90d')){
    avgWater:+x.avgwater.toFixed(3),avgHP:+x.avghp.toFixed(3),avgEnergy:+x.avgenergy.toFixed(3),
    avgWarmth:+x.avgwarmth.toFixed(3),resources:x.resources}))}:r),null,2));
 
- const checks=[];
+ const checks=[{criterion:'canonical-hash-semantics',pass:canonicalHashSelfTest,
+  objectKeyOrderIgnored:true,arrayOrderPreserved:true}];
  const w73421=reports.find(r=>r.kind==='wildlife-seed-73421');
  const w42=reports.find(r=>r.kind==='wildlife-seed-42');
  const eq=reports.find(r=>r.kind==='equivalence-seed-73421-30day');
