@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0992</div>
+<div id="buildNumber">BUILD #0993</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0992 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0993 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -146,7 +146,7 @@ function drainNeeds(mins,forceStep){
      // survival arbitration is independently spaced to fifteen minutes.
      const child=p.age<13,brainElapsed=now-(Number(p._lodBrainLastAt)||now);
      const body=p.brain&&p.brain.body;
-     const safeForLongBrain=!child&&p.food>=6&&p.water>=6&&p.hp>=6&&(!body||body.energy>=6);
+     const safeForLongBrain=!child&&p.food>=8&&p.water>=8&&p.hp>=8&&(!body||body.energy>=8);
      // Children decide every 30 minutes; adults decide every 45 minutes,
      // with high-reserve adults deferring to 90 minutes.
      const brainInterval=child?90:(safeForLongBrain?180:90)
@@ -4389,7 +4389,23 @@ function walkTo(p,tp,mins){if(!p||p.dead||p.hp<=0)return false;
  const arrived=()=>atApproach(p,tp,30);
  if(arrived()){p.path=null;return true}
  const targetMoved=!p.pathTarget||(tp.x-p.pathTarget.x)**2+(tp.y-p.pathTarget.y)**2>4900;
- const needsRoute=!p.path||!p.path.length||(targetMoved&&totalGameMins-(p.pathAt||0)>20);
+ // Year-skip LOD: retain an existing route for an unchanged task target.
+ // Obstacle-generation matches preserve its original path proof; after a
+ // world change, validate every remaining edge before trusting the route.
+ let yearLodRouteReuse=false;
+ if((window.__simMode==='yearfast'||window.__simMode==='loddayprobe')&&
+    p.path&&!targetMoved&&!p.pathPending){
+  if(p._pathObstacleGeneration===obstacleGridGeneration)yearLodRouteReuse=true;
+  else{
+   let clear=!!p.path.length&&pathLineClear(p,p.path[0].x,p.path[0].y);
+   for(let i=1;clear&&i<p.path.length;i++)
+    clear=lineClear(p.path[i-1].x,p.path[i-1].y,p.path[i].x,p.path[i].y);
+   const last=p.path[p.path.length-1];
+   if(clear&&last)clear=lineClear(last.x,last.y,tp.x,tp.y);
+   if(clear){p._pathObstacleGeneration=obstacleGridGeneration;yearLodRouteReuse=true}
+  }
+ }
+ const needsRoute=!yearLodRouteReuse&&(!p.path||!p.path.length||(targetMoved&&totalGameMins-(p.pathAt||0)>20));
  if(needsRoute){
   if(p.pathBlockedUntil&&totalGameMins<p.pathBlockedUntil&&!targetMoved)return false;
   // Reuse an actor's existing route across nearby task targets (within 140px).
@@ -10498,7 +10514,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=992
+const MY_BUILD=993
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
