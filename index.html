@@ -4045,14 +4045,14 @@ function findPath(sx,sy,tx,ty,owner){
   pendingPathJobs.push({owner,iterator:result.__pendingPathIterator,key,target:{x:tx,y:ty},blockedSig});
   return null;
  }
- if(exactPathCache.size>=256)exactPathCache.clear();
+ if(exactPathCache.size>=1024)exactPathCache.clear();
  exactPathCache.set(key,result.map(p=>({x:p.x,y:p.y})));
  return result;
 }
 function completePendingPathJob(job,path){
  const actor=job.owner;if(!actor||actor.dead||actor._pendingPathKey!==job.key)return;
  const route=(path||[]).map(p=>({x:p.x,y:p.y}));
- if(exactPathCache.size>=256)exactPathCache.clear();
+ if(exactPathCache.size>=1024)exactPathCache.clear();
  exactPathCache.set(job.key,route.map(p=>({x:p.x,y:p.y})));
  actor.path=route.length?route:null;actor.pathPending=false;actor._pendingPathKey=null;
  actor.pathTarget={x:job.target.x,y:job.target.y};actor.pathAt=totalGameMins;
@@ -9175,11 +9175,16 @@ function spawnAnimals(){
 }
 function animalTick(mins){
  spawnAnimals();
- const livingPeople=people.filter(p=>!p.dead);
+ const livingPeople=[];
+ const rabbitList=[],foxList=[],wolfList=[];
+ for(const o of animals){
+  if(o.hp<=0)continue;
+  if(o.kind==='rabbit')rabbitList.push(o);
+  else if(o.kind==='fox')foxList.push(o);
+  else if(o.kind==='wolf')wolfList.push(o);
+ }
+ for(const p of people)if(!p.dead)livingPeople.push(p);
  const peopleHash=spatialHash(livingPeople,300);
- const rabbitList=animals.filter(o=>o.kind==='rabbit'&&o.hp>0);
- const foxList=animals.filter(o=>o.kind==='fox'&&o.hp>0);
- const wolfList=animals.filter(o=>o.kind==='wolf'&&o.hp>0);
  const preyList=[...rabbitList,...foxList],threatList=[...livingPeople,...foxList,...wolfList];
  let wolfCount=wolfList.length;
  const nearest=(list,x,y,skipDead=false)=>{
