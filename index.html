@@ -8018,6 +8018,20 @@ function bodyTick(p,mins,cadenceMins){
  audit.lastByPerson.set(p.id,totalGameMins);
  const b=ensureMind(p),e=b.emotions,hour=(typeof gameMinutes!=='undefined'?gameMinutes:480)/60;
  const night=hour>=20||hour<5;
+ const vision=night?90:220,hearing=b.senses.hearing,seen=[],heard=[];
+ let partnerNear=false,family=null;
+ for(const q of people){
+  if(q===p||q.dead)continue;
+  const distance=Math.hypot(q.x-p.x,q.y-p.y);
+  if(p.partnerId&&q.id===p.partnerId&&distance<200)partnerNear=true;
+  if(!family&&distance<250&&(q.id===p.partnerId||(p.childIds||[]).includes(q.id)))family=q;
+  if(distance<vision){
+   const angle=Math.atan2(Math.sin(Math.atan2(q.y-p.y,q.x-p.x)-p.face),
+    Math.cos(Math.atan2(q.y-p.y,q.x-p.x)-p.face));
+   if(Math.abs(angle)<0.9)seen.push(q.name);
+  }
+  if(q.speech&&distance<hearing)heard.push(q.name+' talking');
+ }
  // bodily signals
  const act=p.action||'';
  const cost=p.sleeping?0.45:/Walking|Heading|Exploring|Collecting|Going|Seeking/.test(act)?-0.32:
@@ -8025,9 +8039,7 @@ function bodyTick(p,mins,cadenceMins){
  b.body.energy=Math.max(0,Math.min(10,b.body.energy+cost*12*(p.age<13||p.age>=65?1.25:1)*rateScale));
  b.body.pain=Math.max(0,10-p.hp);
  {const h=b.hormones;
-  const partnerNear=p.partnerId&&people.some(q=>q.id===p.partnerId&&!q.dead&&
-   Math.hypot(q.x-p.x,q.y-p.y)<200);
-  h.oxytocin=Math.max(0,Math.min(10,h.oxytocin+(partnerNear?1.2:-0.3)*rateScale));
+    h.oxytocin=Math.max(0,Math.min(10,h.oxytocin+(partnerNear?1.2:-0.3)*rateScale));
   h.dopamine=Math.max(0,Math.min(10,h.dopamine+(b.emotions.joy>=6?0.9:-0.3)*rateScale));
   h.stressHormone=Math.max(0,Math.min(10,b.body.stress));
   h.libido=Math.max(0,Math.min(10,h.libido+(((h.libidoBase||5)-h.libido)*0.2+(simRandom('bodyTick')-0.5)*0.4-
@@ -8038,7 +8050,7 @@ function bodyTick(p,mins,cadenceMins){
   b.body.light=Math.max(0,Math.min(10,b.body.light+
    (!dark?4.8:nearFire?4.2:-2.7)*rateScale));
   if(dark&&b.body.light<=2)b.emotions.fear=Math.min(10,b.emotions.fear+0.6*rateScale);
-  const nearFire2=campfires.some(f=>f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<260);
+  const nearFire2=nearFire;
   b.body.temperature=Math.max(0,Math.min(10,5+weather.temp/4+(nearFire2?3:0)));
   if(weather.temp<0&&!nearFire2){b.body.energy=Math.max(0,b.body.energy-0.9*rateScale);
    b.body.comfort=Math.max(0,b.body.comfort-0.3*rateScale)}
@@ -8061,16 +8073,8 @@ function bodyTick(p,mins,cadenceMins){
  b.body.temperature=night?3:6;
  if(b.body.energy<=3){e.anger=Math.min(10,e.anger+0.3*rateScale);e.curiosity=Math.max(0,e.curiosity-0.3*rateScale)}
  // senses: limited vision (cone + range, worse at night) and hearing
- b.senses.vision=night?90:220;
- b.senses.seen=people.filter(q=>q!==p&&!q.dead&&
-  Math.hypot(q.x-p.x,q.y-p.y)<b.senses.vision&&
-  Math.abs(Math.atan2(Math.sin(Math.atan2(q.y-p.y,q.x-p.x)-p.face),
-   Math.cos(Math.atan2(q.y-p.y,q.x-p.x)-p.face)))<0.9).map(q=>q.name);
- b.senses.heard=people.filter(q=>q!==p&&!q.dead&&q.speech&&
-  Math.hypot(q.x-p.x,q.y-p.y)<b.senses.hearing).map(q=>q.name+' talking');
+ b.senses.vision=vision;b.senses.seen=seen;b.senses.heard=heard;
  // attention: most salient thing wins
- const family=people.find(q=>q!==p&&!q.dead&&(q.id===p.partnerId||(p.childIds||[]).includes(q.id))&&
-  Math.hypot(q.x-p.x,q.y-p.y)<250);
  b.attention=p.food<=3?'finding food':p.water<=3?'finding water':
   b.body.energy<=3?'resting':family?family.name:
   b.senses.seen.length?b.senses.seen[0]:b.senses.heard.length?b.senses.heard[0]:
