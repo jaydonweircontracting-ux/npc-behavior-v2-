@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1037</div>
+<div id="buildNumber">BUILD #1038</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1037 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1038 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -5675,7 +5675,7 @@ function npcTick(mins,onlyPerson,skipWorld){
     }
     continue
    }
-   if(p.age>=18&&p.inventory['Stone axe']&&hut&&hut.stage>=3&&
+   if(p.age>=18&&hut&&hut.stage>=3&&
     people.filter(q=>!q.dead).length>=2&&
     !housingHasCompletedHome(p)&&
     extraHuts.length<Math.max(12,people.filter(q=>!q.dead&&q.age>=18).length)){
@@ -9651,11 +9651,12 @@ function animalTick(mins){
      if(!lineClear(a.x,a.y,wp.x,wp.y)){
       if(!replan())break;continue}
      a._navObstacleGeneration=obstacleGridGeneration}
-    const move=Math.min(step,d);let rem=move,blocked=false;
-    while(rem>0){const inc=Math.min(8,rem),nx=a.x+dx/d*inc,ny=a.y+dy/d*inc;
-     if(blockedAt(nx,ny)&&!blockedAt(a.x,a.y)){blocked=true;break}
-     a.x=nx;a.y=ny;rem-=inc;step-=inc}
-    if(blocked){if(!replan())break;continue}
+    // The active waypoint comes from findPath and is certified against
+    // obstacleGridGeneration. When that generation changes, lineClear above
+    // revalidates the whole segment before movement. Avoid redundant 8px
+    // blockedAt samples along an already-certified segment.
+    const move=Math.min(step,d);
+    a.x+=dx/d*move;a.y+=dy/d*move;step-=move;
     if(d<=move+1)path.shift();
    }
    return Math.hypot(tx-a.x,ty-a.y)};
@@ -9757,8 +9758,8 @@ function animalTick(mins){
   a.x=Math.max(40,Math.min(WORLD.w-40,a.x));
   a.y=Math.max(40,Math.min(WORLD.h-40,a.y))}
  animals=animals.filter(a=>a.hp>0);
- // BUILD #1037: preserve species roster order while avoiding repeated full-array scans.
- // BUILD #1037: update roster counts in-place as births/recovery add animals.
+ // BUILD #1038: preserve species roster order while avoiding repeated full-array scans.
+ // BUILD #1038: update roster counts in-place as births/recovery add animals.
  const kindLists={rabbit:[],fox:[],wolf:[],horse:[]};
  for(const a of animals)if(kindLists[a.kind])kindLists[a.kind].push(a);
  // reproduction: fed adults of same kind nearby, capped
@@ -10851,7 +10852,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1037
+const MY_BUILD=1038
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
