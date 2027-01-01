@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>NPC World — Green World</title>
 <style>
 :root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#244f31;color:#f4f7ef}
-canvas{display:block;width:100%;height:100%;touch-action:none}
+*{box-sizing:border-box}html,body{position:fixed;inset:0;margin:0;width:100%;height:100%;min-height:100%;overflow:hidden;background:#244f31;color:#f4f7ef}
+canvas{position:fixed;left:0;top:0;display:block;width:100vw;height:100vh;height:100dvh;touch-action:none}
 
 #buildNumber{position:fixed;top:14px;right:14px;z-index:5;padding:8px 11px;border:1px solid #e7f2df35;border-radius:10px;background:#183b2bd9;box-shadow:0 5px 20px #10271955;backdrop-filter:blur(10px);font:650 11px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.08em;color:#e6f2df;pointer-events:none}
 #worldClock{width:max-content;max-width:calc(100vw - 82px);position:fixed;top:14px;left:14px;z-index:5;padding:8px 11px;border:1px solid #e7f2df35;border-radius:12px;background:#183b2bd9;box-shadow:0 5px 20px #10271955;backdrop-filter:blur(10px);font-size:13px;line-height:1.35;color:#f5f8ec}#worldClock summary{display:flex;align-items:center;gap:12px;justify-content:space-between;cursor:pointer;list-style:none}#worldClock summary::-webkit-details-marker{display:none}#worldClock .expandLabel{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#b9d6ad;white-space:nowrap}#worldClock[open] .expandLabel:after{content:" −"}#worldClock:not([open]) .expandLabel:after{content:" +"}
@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1047</div>
+<div id="buildNumber">BUILD #1048</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1047 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1048 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -2252,7 +2252,7 @@ function generate(){
   if(!has(trees))addNearTown('tree');
   if(!has(rocks))addNearTown('rock');
 }
-function resize(){if(gestureActive)finishWorldGesture();dpr=Math.min(devicePixelRatio||1,1.0);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
+function resize(){if(gestureActive)finishWorldGesture();const vv=window.visualViewport;const left=vv?vv.offsetLeft:0,top=vv?vv.offsetTop:0;W=Math.max(1,vv?vv.width:(document.documentElement.clientWidth||innerWidth));H=Math.max(1,vv?vv.height:(document.documentElement.clientHeight||innerHeight));canvas.style.left=left+'px';canvas.style.top=top+'px';canvas.style.width=W+'px';canvas.style.height=H+'px';dpr=Math.min(devicePixelRatio||1,1.0);canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
 function drawTree(t){
  const x=t.x,y=t.y,s=t.s,season=seasonOf(gameDay);
  ellipse(x+4*s,y+10*s,21*s,7*s,'#1f4a2a99');
@@ -9773,8 +9773,8 @@ function animalTick(mins){
   a.x=Math.max(40,Math.min(WORLD.w-40,a.x));
   a.y=Math.max(40,Math.min(WORLD.h-40,a.y))}
  animals=animals.filter(a=>a.hp>0);
- // BUILD #1047: preserve species roster order while avoiding repeated full-array scans.
- // BUILD #1047: update roster counts in-place as births/recovery add animals.
+ // BUILD #1048: preserve species roster order while avoiding repeated full-array scans.
+ // BUILD #1048: update roster counts in-place as births/recovery add animals.
  const kindLists={rabbit:[],fox:[],wolf:[],horse:[]};
  for(const a of animals)if(kindLists[a.kind])kindLists[a.kind].push(a);
  // reproduction: fed adults of same kind nearby, capped
@@ -10483,7 +10483,7 @@ window.__regression=()=>{const t={};
 window.__npc=()=>({people,convo,convos,totalGameMins,gameMinutes,hut,extraHuts,homeHutFor,idleRoutine,recoverSleepRoute,weather,campfires,beds,stockpile,furnaces,chronicle,pathWear,trees,rocks,settlements});
 window.__renderSmoothnessSnapshot=()=>({skipping:!!skipping,skippingNow:!!window.__skippingNow,camera:{x:camera.x,y:camera.y},follow:followPerson?(()=>{const r=npcRenderStates.get(followPerson);return{id:followPerson.id,x:followPerson.x,y:followPerson.y,rx:r?.x??followPerson.x,ry:r?.y??followPerson.y}})():null,people:people.map(p=>{const r=npcRenderStates.get(p);return{id:p.id,x:p.x,y:p.y,rx:r?.x??p.x,ry:r?.y??p.y}})});
 window.__renderSmoothnessPrepare=(speed=1)=>{skipping=false;window.__skippingNow=false;displaySettings.speed=0;window.__renderSmoothnessSpeed=speed;for(const p of people){const r={x:p.x,y:p.y,targetX:p.x,targetY:p.y,startX:p.x,startY:p.y,startAt:performance.now(),durationMs:5000/(1.5*speed),prevX:p.x,prevY:p.y,stepDistance:0,walkDistance:0};npcRenderStates.set(p,r)}if(people[0]){selectedPerson=people[0];followPerson=people[0]}return people.length};
-window.__settlementAudit=()=>({haulTick,tradeTick});addEventListener('resize',resize);
+window.__settlementAudit=()=>({haulTick,tradeTick});addEventListener('resize',resize,{passive:true});if(window.visualViewport){visualViewport.addEventListener('resize',resize,{passive:true});visualViewport.addEventListener('scroll',resize,{passive:true})}
 let fpsFrames=0,fpsAt=performance.now();window.__fps=0;
 function clockLoop(now){
   if(!gestureActive){window.__realtimeFrame=true;try{updateClock(now)}finally{window.__realtimeFrame=false}
@@ -10867,7 +10867,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1047
+const MY_BUILD=1048
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
