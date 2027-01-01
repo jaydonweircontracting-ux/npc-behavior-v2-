@@ -1,8 +1,8 @@
 {
-  "build": 1137,
-  "baseCommit": "2ea9d6c7cce0c0b3df1f51d0224feb43f161f758",
-  "indexBlob": "f692196088695609261ad77dd19c28b31605f7ab",
-  "factoryBlob": "bcc617750eaf5df63a5ffb9cd5d680840e91024c",
+  "build": 1138,
+  "baseCommit": "3c64605ee7728db7b5a9d4ed194e7978fae2e686",
+  "indexBlob": "c5a854f78727fb0d35df04a15dab18aa86b384f4",
+  "factoryBlob": "28cd7e06715f669caab9cca232ab2c71de3881a2",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
@@ -39,9 +39,16 @@
     "Exact lineClear cache capped at 16384 entries, cleared on obstacle generation changes and exposes hit/miss/eviction diagnostics; underlying lineClear/blockedAt collision tests authoritative on misses",
     "Keep exact actor/target/revision berry route memoization; candidate ordering, route selection, fallback and path semantics unchanged",
     "Preserve #1135 served target alive9/deaths0/hutless0/exact518400/save OK; target reserve baseline, +1 hash49ca143b and +10 hash659aef71 determinism ×2 required",
-    "Performance target wall <2000ms, intervals <600 and materially fewer pathValidate calls; runtime proof required before accepting"
+    "Performance target wall <2000ms, intervals <600 and materially fewer pathValidate calls; runtime proof required before accepting",
+    "P0 berry source search builds a deterministic frontier ordered by actual target-point distance; validates nearest four first and returns immediately on first reachable candidate",
+    "If nearest four are unreachable, bounded fallback validates remaining indexed candidates in nearest-first order; only if all indexed base approaches fail are alternate standing rings checked, stopping at first reachable route",
+    "Surplus berry gathering reuses actor's validated target while bush remains fruiting and obstacle generation unchanged; invalidates on harvest, depletion, or obstacle-generation change",
+    "Remove #1137 exact segment cache after served no-hit evidence (26789 calls unchanged, 1680ms to 1722ms); restore direct exact lineClear implementation",
+    "Survival/service ordering, child handling, water, berry geometry/ring order, scheduler cadence unchanged; route-selection outcome must be checked against #1137 served hash65c7332d",
+    "Acceptance: +1 alive9/deaths0/hutless0/exact518400/save OK/reserve595/hash65c7332d; pathValidate <4000 calls, candidateSearch <400ms, wall <2000ms, intervals <600; +10 and determinism ×2 required",
+    "Phoneview bounded proof must complete within 30 seconds with timeout/fallback; independent undefined-variable and TDZ scan must run"
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
-  "rollback": "If +1 survival, reserve, food service, hash or determinism regresses, restore index.html to #1136 blob 31ed2796473f95337e71ce17c92b4646c77aa037; retain factory/manifest only if independently verified.",
+  "rollback": "If survival, reserve, hash, determinism, or phone harness regresses, restore index.html to #1137 blob f692196088695609261ad77dd19c28b31605f7ab; retain verifier/manifest only if independently verified.",
   "schedulerCadenceChanged": false
 }
