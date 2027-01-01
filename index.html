@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1095</div>
+<div id="buildNumber">BUILD #1096</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1095 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1096 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -267,13 +267,15 @@ function yearfastPostLatchBodyFinalize(p,mins){
  const exposed=!start.inside&&!nearHut&&!nearFire&&p.age>=3;
  const zeroAt=warmRatePerMinute<0?startWarmth/(-warmRatePerMinute):Infinity;
  const coldDamage=exposed&&body.warmth<=0?Math.max(0,elapsed-zeroAt)*0.04:0;
- const hpAtCohort=Number.isFinite(p._yearfastDailyHpAtCohort)?p._yearfastDailyHpAtCohort:p.hp;
- delete p._yearfastDailyHpAtCohort;p.hp=Math.max(0,hpAtCohort-coldDamage);
+ p.hp=Math.max(0,p.hp-coldDamage);
  const awakeCost=/Walking|Heading|Exploring|Collecting|Going|Seeking/.test(start.action)?-0.32:
   /Picking|Gathering|Inspecting/.test(start.action)?-0.25:/Talking/.test(start.action)?-0.15:-0.12;
  const sleepHours=start.inside&&home?8:(nearFire?6:0),awakeHours=24-sleepHours,ageScale=p.age<13||p.age>=65?1.25:1;
  body.energy=Math.max(0,Math.min(10,start.energy+(0.45*12*sleepHours+awakeCost*12*awakeHours)*ageScale));
- if(sleepHours>0){p.lastSleepHours=sleepHours;p.sleepStart=totalGameMins-sleepHours*60;p.sleeping=false;p.sleepSpot=null;delete p.sleepSpotStartedAt;
+ if(sleepHours>0){
+  const calendar=window.__yearfastEventCalendarStats||(window.__yearfastEventCalendarStats={});
+  const counts=calendar.dailyServiceCounts||(calendar.dailyServiceCounts={actors:0,foodUnits:0,waterUnits:0,pondServed:0,riverServed:0,reserveHarvestUnits:0,firewoodUnits:0,sleepHours:0});counts.sleepHours+=sleepHours;
+  p.lastSleepHours=sleepHours;p.sleepStart=totalGameMins-sleepHours*60;p.sleeping=false;p.sleepSpot=null;delete p.sleepSpotStartedAt;
   p.memories=p.memories||[];p.memories.push('Slept safely for '+sleepHours+' hours')}
 }
 function yearfastPostLatchFireStep(p,mins){
@@ -303,10 +305,9 @@ function yearfastPostLatchFireStep(p,mins){
 function yearfastPostLatchSupplyStep(p,mins){
  if(!p||p.dead)return;
  const inv=p.inventory||(p.inventory={}),elapsed=Math.max(1,Number(mins)||1440);
- if(p.food<=7||p.water<=5){
-  profSampled('postLatchNeedService',()=>personNeedInterrupt(p,totalGameMins,elapsed));
-  if(!p.dead&&p.food<=7)profSampled('postLatchFoodPlan',()=>goapFoodTick(p,elapsed,true));
- }
+ const calendar=window.__yearfastEventCalendarStats||(window.__yearfastEventCalendarStats={});
+ const counts=calendar.dailyServiceCounts||(calendar.dailyServiceCounts={actors:0,foodUnits:0,waterUnits:0,pondServed:0,riverServed:0,reserveHarvestUnits:0,firewoodUnits:0,sleepHours:0});
+ counts.actors++;
  if(p.dead)return;
  if((Number(inv.Water)||0)<4){
   const pond=nearestObj(p,'pond');
@@ -318,16 +319,19 @@ function yearfastPostLatchSupplyStep(p,mins){
    if(river&&river.d<=64){const add=Math.min(4-(Number(inv.Water)||0),4);if(add>0){inv.Water=(Number(inv.Water)||0)+add;p.action='Filling carried water at the river'}}
   }
  }
- if(p.age>=13&&yearfastStockpileReserveUnits()<120&&p.food>5&&warmthOf(p)>5)
+ if(p.age>=13&&yearfastStockpileReserveUnits()<120&&p.food>5&&warmthOf(p)>5){
+  const before=yearfastStockpileReserveUnits();
   profSampled('postLatchReserveHarvest',()=>yearfastSurplusBerryStep(p,elapsed));
- if(p.age>=13)profSampled('postLatchFireMaintenance',()=>yearfastPostLatchFireStep(p,elapsed));
+  counts.reserveHarvestUnits+=Math.max(0,yearfastStockpileReserveUnits()-before);
+ }
+ if(p.age>=13){const woodBefore=Number(inv.Wood)||0;profSampled('postLatchFireMaintenance',()=>yearfastPostLatchFireStep(p,elapsed));counts.firewoodUnits+=Math.max(0,woodBefore-(Number(inv.Wood)||0));}
  if(warmthOf(p)<=3)profSampled('postLatchWarmthService',()=>personWarmthInterrupt(p,elapsed));
 }
 function yearfastBulkSurvivalNeeds(p,mins,postLatchDaily){
- if(!p||p.dead||(!postLatchDaily&&!yearfastBulkSurvivalReady())||warmthOf(p)<=3||p.hp<4)return false;
+ if(!p||p.dead||(!postLatchDaily&&(!yearfastBulkSurvivalReady()||warmthOf(p)<=3||p.hp<4)))return false;
  const inv=p.inventory||(p.inventory={});
  const carriedFoodUnits=['Berries','Bread','Meat'].reduce((n,k)=>n+Math.max(0,Number(inv[k])||0),0);
- if((p.water<=5&&!(inv.Water>0))||(p.food<=3&&yearfastStockpileReserveUnits()<=0&&carriedFoodUnits<=0))return false;
+ if(!postLatchDaily&&((p.water<=5&&!(inv.Water>0))||(p.food<=3&&yearfastStockpileReserveUnits()<=0&&carriedFoodUnits<=0)))return false;
  const factor=p.age<3?0.15:p.age<13?0.4:1,rate=10/1440*factor;
  let left=Math.max(0,Number(mins)||0),food=p.food,water=p.water;
  let eaten=0,eatenPoints=0,drank=0,foodAtZero=0,waterAtZero=0;
@@ -362,15 +366,25 @@ function yearfastBulkSurvivalNeeds(p,mins,postLatchDaily){
  if(left>0.0001){const d=drain(food,left);food=d.value;foodAtZero+=d.zero}
  // Closed-form carried-water use (+5 water per real unit, capped at 10).
  const elapsed=Math.max(0,Number(mins)||0),availableWater=Math.max(0,Math.floor(Number(inv.Water)||0));
+ let waterElapsed=elapsed;
+ if(postLatchDaily&&availableWater<=0&&water>5&&water-rate*elapsed<=5){
+  const thresholdAt=Math.max(0,(water-5)/rate);
+  water=Math.max(0,water-rate*thresholdAt);waterElapsed=Math.max(0,elapsed-thresholdAt);
+  // Service thirst at its actual threshold, before any post-threshold drain.
+  profSampled('postLatchWaterThresholdService',()=>personNeedInterrupt(p,totalGameMins+thresholdAt,waterElapsed));
+  water=p.water;
+ }
+ const availableAfterService=Math.max(0,Math.floor(Number(inv.Water)||0));
  const firstDrink=Math.max(0,(water-5)/rate),drinkPeriod=5/rate;
- if(availableWater>0&&firstDrink<=elapsed+0.0001){
-  drank=Math.min(availableWater,1+Math.floor(Math.max(0,elapsed-firstDrink)/drinkPeriod+1e-9));
+ if(availableAfterService>0&&firstDrink<=waterElapsed+0.0001){
+  drank=Math.min(availableAfterService,1+Math.floor(Math.max(0,waterElapsed-firstDrink)/drinkPeriod+1e-9));
   const lastDrinkAt=firstDrink+(drank-1)*drinkPeriod;
   water=10;inv.Water-=drank;if(!inv.Water)delete inv.Water;
-  const d=drain(water,Math.max(0,elapsed-lastDrinkAt));water=d.value;waterAtZero+=d.zero;
- }else{const d=drain(water,elapsed);water=d.value;waterAtZero+=d.zero}
+  const d=drain(water,Math.max(0,waterElapsed-lastDrinkAt));water=d.value;waterAtZero+=d.zero;
+ }else{const d=drain(water,waterElapsed);water=d.value;waterAtZero+=d.zero}
  p.food=food;p.water=water;
  p.hp=Math.max(0,p.hp-(foodAtZero+waterAtZero)/120*10);
+ if(postLatchDaily){const calendar=window.__yearfastEventCalendarStats||(window.__yearfastEventCalendarStats={});const counts=calendar.dailyServiceCounts||(calendar.dailyServiceCounts={actors:0,foodUnits:0,waterUnits:0,pondServed:0,riverServed:0,reserveHarvestUnits:0,firewoodUnits:0,sleepHours:0});counts.foodUnits+=eaten;counts.waterUnits+=drank;}
  if(p.food>3&&p.water>3&&p.hp>0)p.hp=Math.min(10,p.hp+elapsed/360);
  if(eaten){
   const fs=window.__foodEconomyStats||(window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0,gatheredUnits:0});
@@ -543,10 +557,11 @@ function drainNeeds(mins,forceStep){
     const readiness=yearfastDailyReadiness();
     window.__yearfastDailyReadiness=readiness;
     calendarStats.dailyReadiness=readiness;
-    calendarStats.dailyMode=!!calendarStats.dailyMode||readiness.ready;
+    const latchEligible=readiness.ready&&now>=19440;
+    calendarStats.dailyMode=!!calendarStats.dailyMode||latchEligible;
     if(calendarStats.dailyMode){
      calendarStats.dailyIntervals=(calendarStats.dailyIntervals||0)+1;
-     if(!calendarStats.dailyModeLatchedAt)calendarStats.dailyModeLatchedAt=now;
+     if(!calendarStats.dailyModeLatchedAt){calendarStats.dailyModeLatchedAt=now;calendarStats.latchMinute=now;}
     }
     calendarStats.dailyReadiness=Object.assign({},readiness,{dailyMode:!!calendarStats.dailyMode,
      latchedAt:calendarStats.dailyModeLatchedAt||null,splitReasons:Object.assign({},calendarStats.splitReasons||{}),lastSplit:calendarStats.lastSplit||null});
@@ -570,7 +585,6 @@ function drainNeeds(mins,forceStep){
     }).sort((a,b)=>a.urgency-b.urgency);
     for(const entry of cohortOrder){
      const p=entry.p;if(p.dead)continue;
-     if(postLatchDaily)p._yearfastDailyHpAtCohort=p.hp;
      const hour=(typeof gameMinutes!=='undefined'?gameMinutes:480)/60;
      const sleepDue=p.age>=3&&!p.sleeping&&(hour>=20||hour<2);
      if(runThreat){
@@ -11754,7 +11768,7 @@ window.__yearfastStockpileReserveUnits=yearfastStockpileReserveUnits;
 window.__readYearfastDailyReadiness=yearfastDailyReadiness;
 })();
 
-const MY_BUILD=1095
+const MY_BUILD=1096
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
