@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0831</div>
+<div id="buildNumber">BUILD #0832</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0831 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0832 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -9572,10 +9572,16 @@ window.__lodNextDayStepMinutes=function(){
    else if(Number.isFinite(v)&&v>0)take(v/rate);
   }
   const energy=Number(p.brain&&p.brain.body&&p.brain.body.energy);
-  if(Number.isFinite(energy)&&energy>2.5){
-   const act=p.action||'',cost=p.sleeping?0.45:/Walking|Heading|Exploring|Collecting|Going|Seeking/.test(act)?-0.32:/Picking|Gathering|Inspecting/.test(act)?-0.25:/Talking/.test(act)?-0.15:-0.12;
-   const drain=Math.abs(Math.min(0,cost))*12*(p.age<13||p.age>=65?1.25:1)/(p.age<13?5:60);
-   if(drain>0)take((energy-2.5)/drain);
+  if(Number.isFinite(energy)){
+   const ageFactor=p.age<13||p.age>=65?1.25:1;
+   if(p.sleeping&&energy<8){
+    const recovery=0.45*12*ageFactor/(p.age<13?5:60);
+    if(recovery>0)take((8-energy)/recovery);
+   }else if(!p.sleeping&&energy>2.5){
+    const act=p.action||'',cost=/Walking|Heading|Exploring|Collecting|Going|Seeking/.test(act)?-0.32:/Picking|Gathering|Inspecting/.test(act)?-0.25:/Talking/.test(act)?-0.15:-0.12;
+    const drain=Math.abs(cost)*12*ageFactor/(p.age<13?5:60);
+    if(drain>0)take((energy-2.5)/drain);
+   }
   }
   if(Number.isFinite(p.pregnantUntil)&&p.pregnantUntil>now)take(p.pregnantUntil-now);
   const life=(Number(p.lifespan)||80)-Number(p.age||0);
@@ -9678,6 +9684,47 @@ window.__runLodComparison=async function(daysList){
 };
 
 
+window.__runStarvationProbe=async function(days){
+ days=Math.max(2,Math.min(7,Number(days)||3));
+ const originalProbe=window.__lodProbeRunning,originalSkip=window.__skippingNow,originalQuantum=window.__skipQuantum;
+ const baseline=buildSaveString(0),start=performance.now();
+ window.__lodProbeRunning=true;
+ try{
+  localStorage.setItem(SAVE_KEY,baseline);loadGame();simRemainder=0;
+  window.__skippingNow=true;window.__skipQuantum=5;window.__lodStepMins=5;
+  // Controlled famine: remove every existing food route without altering
+  // the production starvation/death code or the water supply.
+  const foodKeys=['Berries','Bread','Meat','Cooked Meat','Food','Grain'];
+  for(const key of foodKeys)if(Object.prototype.hasOwnProperty.call(stockpile,key))stockpile[key]=0;
+  if(typeof merchantShop!=='undefined'&&merchantShop&&merchantShop.stock)
+   for(const key of foodKeys)merchantShop.stock[key]=0;
+  for(const st of settlements||[])if(st.storage)
+   for(const key of foodKeys)st.storage[key]=0;
+  for(const p of people){
+   if(p.inventory)for(const key of foodKeys)delete p.inventory[key];
+   if(!p.dead){p.food=10;p.water=10;p.hp=10;p.goapFood=null}
+  }
+  for(const b of bushes){b.berries=false;b.depleted=true;b.regrowAt=0}
+  const target=days*1440;let done=0,quanta=0,lastYield=performance.now();
+  while(done<target){
+   advanceTime(5,'skip');done+=5;quanta++;
+   if(performance.now()-lastYield>=10){await new Promise(resolve=>requestAnimationFrame(resolve));lastYield=performance.now()}
+  }
+  const dead=people.filter(p=>p.dead),alive=people.filter(p=>!p.dead),deathsByCause={};
+  dead.forEach(p=>{const c=p.deathRecord?.cause||'Unknown';deathsByCause[c]=(deathsByCause[c]||0)+1});
+  return {mode:'controlled-food-extinction-stepped-reference',days,minutesAdvanced:done,quanta,
+   wallMs:+(performance.now()-start).toFixed(2),alive:alive.length,deaths:dead.length,deathsByCause,
+   births:chronicle.filter(x=>/born|birth/i.test(typeof x==='string'?x:x.text||'')).length,
+   survivors:alive.map(p=>({id:p.id,food:p.food,water:p.water,hp:p.hp,action:p.action})),
+   noFoodSourcesRemaining:!bushes.some(b=>b.berries&&!b.depleted)&&
+    !people.some(p=>!p.dead&&['Berries','Bread','Meat','Cooked Meat'].some(k=>(p.inventory||{})[k]>0))};
+ }finally{
+  localStorage.setItem(SAVE_KEY,baseline);loadGame();simRemainder=0;
+  window.__skippingNow=originalSkip;window.__skipQuantum=originalQuantum||0;
+  window.__lodStepMins=0;window.__lodQuantumOverride=0;
+  window.__lodProbeRunning=originalProbe||false;draw();
+ }
+};
 window.__runLodYear=async function(candidateMode){
  const daily=candidateMode==='daily';
  const oldProbe=window.__lodProbeRunning;window.__lodProbeRunning=true;
@@ -9733,7 +9780,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=831
+const MY_BUILD=832
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
@@ -9986,6 +10033,14 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
    if(typeof window.__runLodYear!=='function')throw new Error('LOD year probe missing');
    render('PROBE-ONLY LOD +1 YEAR STARTING',{simulation:'event-scheduled max 60-minute quanta',saveIncluded:true,realYearButtonUnchanged:true});
    render('PROBE-ONLY LOD +1 YEAR COMPLETE',await window.__runLodYear());
+  }catch(e){fail(e)}
+ },0);
+ if(mode==='starvation')setTimeout(async()=>{
+  try{
+   const enter=document.getElementById('menuContinue');if(enter)enter.click();
+   if(typeof window.__runStarvationProbe!=='function')throw new Error('Starvation probe missing');
+   render('CONTROLLED FOOD-EXTINCTION PROBE STARTING',{days:3,mode:'stepped 5-minute reference',waterSupply:'retained',foodSources:'removed',originalWorldRestored:true});
+   render('CONTROLLED FOOD-EXTINCTION PROBE COMPLETE',await window.__runStarvationProbe(3));
   }catch(e){fail(e)}
  },0);
  if(mode==='lodyear-daily')setTimeout(async()=>{
