@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0878</div>
+<div id="buildNumber">BUILD #0879</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0878 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0879 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -97,7 +97,7 @@ function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp
 function drainNeeds(mins,forceStep){
  if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;
  const wasSkipping=skipping;
- if(mins>=60||forceStep)skipping=true;
+ if((mins>=60||forceStep)&&window.__simMode!=='yearfast'&&window.__simMode!=='loddayprobe')skipping=true;
  // Long-skip scheduler: exact need decay between timestamped actor events;
  // one global world cycle at each midnight, never once per actor event.
  if((window.__simMode==='yearfast'||window.__simMode==='loddayprobe')&&totalGameMins>=60){
@@ -137,10 +137,16 @@ function drainNeeds(mins,forceStep){
     // when several founders share the same event timestamp; passing that global
     // dt starved later heap entries of movement and servicing time.
     const e=pop(),actorMins=Math.max(0.01,now-(e.lastAt??(now-dt)));if(!e.p.dead){
-     // Keep the normal hourly brain/routine alive in event mode. The dedicated
-     // survival arbiter owns urgent food/water events to avoid double service.
-     if(e.p.food>7&&e.p.water>5)npcTick(Math.min(60,actorMins),e.p,true);
-     if(!e.p.dead)personSurvivalEvent(e.p,e.type,now,actorMins);
+     // Preserve wolf avoidance, then let the ordinary NPC brain own adult
+     // survival and daily routines at every event. The previous threshold
+     // gate stopped adult brainTick as soon as either need became urgent.
+     if(e.p.age>=13){
+      personSurvivalEvent(e.p,e.type,now,actorMins,true);
+      if(!e.p.dead)npcTick(Math.min(60,actorMins),e.p,true);
+     }else{
+      personSurvivalEvent(e.p,e.type,now,actorMins);
+      if(!e.p.dead)npcTick(Math.min(60,actorMins),e.p,true);
+     }
     }
     if(!e.p.dead)push(nextActorEvent(e.p,now));
    }
@@ -4691,7 +4697,7 @@ function worldTick(mins){
  for(const r of rocks)if(r.depleted&&r.regrowAt&&totalGameMins>=r.regrowAt){r.depleted=false;r.regrowAt=0;blockedGrid=null}
 }
 function recordSurvivalAttempt(p,kind,target,walkResult,extra){if(!p)return;const a=p._survivalAudit||(p._survivalAudit={attempts:0,trace:[]});a.attempts++;const d=target?Math.hypot(target.x-p.x,target.y-p.y):null;a.trace.push({minute:Math.round(totalGameMins),kind,food:+Number(p.food||0).toFixed(2),water:+Number(p.water||0).toFixed(2),hp:+Number(p.hp||0).toFixed(2),x:Math.round(p.x),y:Math.round(p.y),target:target?{x:Math.round(target.x),y:Math.round(target.y)}:null,distance:d===null?null:Math.round(d),walkResult:walkResult===undefined?null:!!walkResult,pathLength:Array.isArray(p.path)?p.path.length:null,pathPending:!!p.pathPending,pathBlockedUntil:p.pathBlockedUntil||0,action:p.action||'',inventory:{...(p.inventory||{})},...(extra||{})});if(a.trace.length>24)a.trace.shift()}
-function personSurvivalEvent(p,eventType,atMinute,dtMinutes){
+function personSurvivalEvent(p,eventType,atMinute,dtMinutes,threatOnly){
  if(!p||p.dead)return;
  const mins=Math.max(1,Math.min(60,Number(dtMinutes)||30));
  const survivalFactor=p.age<3?0.15:p.age<13?0.4:1;
@@ -4726,6 +4732,7 @@ function personSurvivalEvent(p,eventType,atMinute,dtMinutes){
   }
   return;
  }
+ if(threatOnly)return;
  // Run the same adult food planner used by stepped npcTick before water routing.
  // This preserves carried-food consumption, GOAP source selection, trade and
  // berry travel/gather phases instead of the old aggregate-only forage path.
@@ -10109,7 +10116,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=878
+const MY_BUILD=879
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
