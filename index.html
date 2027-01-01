@@ -4696,7 +4696,7 @@ function personSurvivalEvent(p,eventType,atMinute,dtMinutes){
    const pondReachable=!!pondTarget&&(atApproach(p,pondTarget.tp,30)||(Array.isArray(pondPath)&&pondPath.length>0));
    const river=nearestRiver(p.x,p.y),pd=pondReachable?Math.hypot(pondTarget.tp.x-p.x,pondTarget.tp.y-p.y):Infinity;
    const useRiver=!!river&&river.d<pd,target=useRiver?{x:river.x,y:river.y}:pondReachable?pondTarget.tp:null;
-   w=cache.water={at:atMinute,px:p.x,py:p.y,target,kind:useRiver?'river':'pond',ref:pondTarget&&pondTarget.t};
+   w=cache.water={at:atMinute,px:p.x,py:p.y,target,kind:useRiver?'river':'pond',ref:pondTarget&&pondTarget.t,pondAvailable:!!pondTarget,riverAvailable:!!river};
   }
   if(w.target){
    p.action='Going to drink';p.thought='I need water. I am heading to the closest reachable source.';
@@ -4705,7 +4705,7 @@ function personSurvivalEvent(p,eventType,atMinute,dtMinutes){
    else recordSurvivalAttempt(p,'travel-water-'+w.kind,w.target,moved,{result:'not-yet-at-source'});
    return;
   }
-  recordSurvivalAttempt(p,'no-water-target',null,false,{pondAvailable:!!pondTarget,riverAvailable:!!river});delete cache.water;
+  recordSurvivalAttempt(p,'no-water-target',null,false,{pondAvailable:!!w.pondAvailable,riverAvailable:!!w.riverAvailable});delete cache.water;
  }
  if(p.food<=7){
   const inv=p.inventory||(p.inventory={}),item=['Berries','Bread','Meat'].find(k=>(inv[k]||0)>0);
