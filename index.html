@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0867</div>
+<div id="buildNumber">BUILD #0868</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0867 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0868 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -107,8 +107,8 @@ function drainNeeds(mins,forceStep){
   const pop=()=>{const root=heap[0],last=heap.pop();if(heap.length){let i=0;while(true){let l=i*2+1,r=l+1;if(l>=heap.length)break;let c=r<heap.length&&heap[r].at<heap[l].at?r:l;if(heap[c].at>=last.at)break;heap[i]=heap[c];i=c}heap[i]=last}return root};
   let now=totalGameMins;
   const nextActorEvent=(p,at)=>{const factor=p.age<3?0.15:p.age<13?0.4:1,rate=10/1440*factor;let dt=60;
-   // Needs are 0..10, so 40% is 4.0 (not 40, which forced 30-minute polling forever).
-   for(const k of ['food','water']){const floor=k==='food'?7:4;if(p[k]>floor)dt=Math.min(dt,(p[k]-floor)/rate);else dt=Math.min(dt,60)}
+   // Trigger recovery before needs enter the danger zone; the event cadence remains capped at one hour.
+   for(const k of ['food','water']){const floor=k==='food'?8.5:6.5;if(p[k]>floor)dt=Math.min(dt,(p[k]-floor)/rate);else dt=Math.min(dt,60)}
    return{at:at+Math.max(0.01,Math.min(60,dt)),p,type:'survival'}};
   for(const p of people)if(!p.dead)push(nextActorEvent(p,now));
   let nextMidnight=1440-(now%1440);
@@ -4712,7 +4712,7 @@ function personSurvivalEvent(p,eventType,atMinute,dtMinutes){
   return;
  }
  // Reuse a reachable water target for twelve game-hours; validate pond routing.
- if(p.water<=4&&p.food>3){
+ if(p.water<=6.5&&p.food>3){
   // When food is critically low, do not let a blocked water route monopolize
   // every survival event. Food gets the event until it is replenished; thirst
   // resumes immediately on the next actor event.
@@ -4730,13 +4730,13 @@ function personSurvivalEvent(p,eventType,atMinute,dtMinutes){
   if(w.target){
    p.action='Going to drink';p.thought='I need water. I am heading to the closest reachable source.';
    const moved=walkTo(p,w.target,mins);
-   if(Math.hypot(p.x-w.target.x,p.y-w.target.y)<=48){p.water=10;inv.Water=Math.min(4,(inv.Water||0)+4);p.action='Drinking and filling water reserve';p.memories=p.memories||[];p.memories.push(w.kind==='river'?'Drank from the river and recovered thirst':'Drank from the pond and recovered thirst');recordSurvivalAttempt(p,'drink-'+w.kind,w.target,true,{result:'drank'});delete cache.water}
+   if(Math.hypot(p.x-w.target.x,p.y-w.target.y)<=64){p.water=10;inv.Water=Math.min(4,(inv.Water||0)+4);p.action='Drinking and filling water reserve';p.memories=p.memories||[];p.memories.push(w.kind==='river'?'Drank from the river and recovered thirst':'Drank from the pond and recovered thirst');recordSurvivalAttempt(p,'drink-'+w.kind,w.target,true,{result:'drank'});delete cache.water}
    else recordSurvivalAttempt(p,'travel-water-'+w.kind,w.target,moved,{result:'not-yet-at-source'});
    return;
   }
   recordSurvivalAttempt(p,'no-water-target',null,false,{pondAvailable:!!w.pondAvailable,riverAvailable:!!w.riverAvailable});delete cache.water;
  }
- if(p.food<=7){
+ if(p.food<=8.5){
   const inv=p.inventory||(p.inventory={}),item=['Berries','Bread','Meat'].find(k=>(inv[k]||0)>0);
   if(item){const before=p.food,fs=window.__foodEconomyStats||(window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0,gatheredUnits:0});fs.eatenUnits++;fs.eatenFoodPoints+=(item==='Berries'?5:6);inv[item]--;if(!inv[item])delete inv[item];p.food=Math.min(10,p.food+(item==='Berries'?5:6));p.action='Eating '+item.toLowerCase();p.memories=p.memories||[];p.memories.push('Ate '+item.toLowerCase()+' and recovered food');recordSurvivalAttempt(p,'eat-'+item,null,true,{foodBefore:+before.toFixed(2),result:'ate'});return}
   let f=cache.food;
@@ -4747,7 +4747,7 @@ function personSurvivalEvent(p,eventType,atMinute,dtMinutes){
   if(f){
    p.action='Foraging for berries';p.thought='I need food. I am heading to a berry bush.';
    const moved=walkTo(p,f.target,mins);
-   if(atApproach(p,f.target,35)&&f.bush&&consumeBush(f.bush)){
+   if(atApproach(p,f.target,48)&&f.bush&&consumeBush(f.bush)){
     const fs=window.__foodEconomyStats||(window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0,gatheredUnits:0});
     // One shrub supplies two carried berry portions (10 food points); eat only when needed.
     fs.gatheredFoodPoints+=5;fs.gatheredUnits=(fs.gatheredUnits||0)+2;
@@ -7749,7 +7749,10 @@ function happinessTick(mins){
  const foodReserve=(stockpile.Berries||0)+(stockpile.Bread||0)+(stockpile.Meat||0);
  const foodSupported=alive>0&&foodReserve>=alive*REPRODUCTION_FOOD_PER_PERSON;
  const huts=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
- const immigrationAllowed=alive<capacity&&foodSupported&&healthy;
+ const founders=people.slice(0,6).filter(p=>!p.dead);
+ const founderNeedsSafe=founders.length===6&&founders.every(p=>p.food>=8&&p.water>=8&&p.hp>=6);
+ const reserveSafe=foodReserve>=Math.max(12,alive*REPRODUCTION_FOOD_PER_PERSON);
+ const immigrationAllowed=alive<capacity&&foodSupported&&healthy&&founderNeedsSafe&&reserveSafe;
  const immigrationStats=window.__immigrationStats||(window.__immigrationStats={attempts:0,blocked:0,successes:0});
  if(n&&window.__avgHappiness>0.55&&huts>=1){
   if(!immigrationAllowed){immigrationStats.blocked++;return}
@@ -10058,7 +10061,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=867
+const MY_BUILD=868
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
