@@ -99,7 +99,7 @@ function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp
 // unsafe, child, exposed, or wolf-threatened actors retain 360-minute service.
 function yearfastStockpileReserveUnits(){
  return ['Berries','Bread','Meat'].reduce((n,k)=>n+Math.max(0,Number(stockpile[k])||0),0);
-
+}
 function yearfastChildReserveFoodStep(p,mins){
  if(!p||p.dead||p.age>=12||p.food>7)return false;
  const home=homeHutFor(p);
@@ -114,7 +114,6 @@ function yearfastChildReserveFoodStep(p,mins){
  const audit=window.__yearfastChildFoodAudit||(window.__yearfastChildFoodAudit={meals:0,units:0,trace:[]});
  audit.meals++;audit.units++;audit.trace.push({day:gameDay,age:+p.age.toFixed(3),item,foodBefore:+before.toFixed(3),foodAfter:+p.food.toFixed(3),reserveBefore,inside:!!p.inside,sleeping:false});
  if(audit.trace.length>5)audit.trace.shift();return true;
-}
 }
 function yearfastFireMaintenanceStep(p,mins){
  if(!p||p.dead||p.age<13)return false;
@@ -946,6 +945,10 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
     if(pendingYearMinutes>0.000001)drainNeeds(pendingYearMinutes,true);
     const endpointGap=window.__yearFastTarget-totalGameMins;
     if(endpointGap>0.0001)drainNeeds(endpointGap,true);
+if(window.__yearfastFamilyTickAccum>0.0001){
+ const familyElapsed=window.__yearfastFamilyTickAccum;window.__yearfastFamilyTickAccum=0;
+ familyTick(familyElapsed,true);
+}
     const finalGap=window.__yearFastTarget-totalGameMins;
     if(Math.abs(finalGap)<=0.001){
      totalGameMins=window.__yearFastTarget;
@@ -11793,6 +11796,7 @@ window.__runGodMode=async function(){
   }
   const pending=simRemainder;simRemainder=0;window.__simMode='yearfast';if(pending>1e-6)drainNeeds(pending,true);
   const gap=target-totalGameMins;if(gap>.0001)drainNeeds(gap,true);
+  if(window.__yearfastFamilyTickAccum>0.0001){const familyElapsed=window.__yearfastFamilyTickAccum;window.__yearfastFamilyTickAccum=0;familyTick(familyElapsed,true)}
   totalGameMins=target;gameDay=Math.floor(totalGameMins/1440)+1;gameMinutes=totalGameMins%1440;
   window.__simMode='realtime';window.__skippingNow=false;window.__yearFastRunActive=false;window.__yearFastBatchEnabled=false;
   const ts=performance.now(),save=saveGame(),saveMs=performance.now()-ts,snap=window.__deviceProbeApi.snapshot(),dead=people.filter(p=>p.dead),out=window.__hashYearOutcome(),cal=window.__yearfastEventCalendarStats||{};
