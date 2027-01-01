@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1041</div>
+<div id="buildNumber">BUILD #1042</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1041 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1042 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -5679,7 +5679,7 @@ function npcTick(mins,onlyPerson,skipWorld){
     !housingHasCompletedHome(p)&&
     extraHuts.length<Math.max(12,people.filter(q=>!q.dead&&q.age>=18).length)){
     let nh=extraHuts.find(h=>h.stage<3);
-    if(!nh&&extraHuts.filter(h=>h.stage<3).length<2){
+    if(!nh&&extraHuts.filter(h=>h.stage<3).length<3){
      const spot=settlementBuildSpot(hut.x,hut.y,[hut,...extraHuts],390,campfires[0]||hut);
      if(!spot)continue;
      nh={x:spot.x,y:spot.y,stage:0,by:p.name,ownerId:p.id,ownerName:p.name,progress:0,deliveredWood:0,entrance:{...spot.entrance}};
@@ -9756,8 +9756,8 @@ function animalTick(mins){
   a.x=Math.max(40,Math.min(WORLD.w-40,a.x));
   a.y=Math.max(40,Math.min(WORLD.h-40,a.y))}
  animals=animals.filter(a=>a.hp>0);
- // BUILD #1041: preserve species roster order while avoiding repeated full-array scans.
- // BUILD #1041: update roster counts in-place as births/recovery add animals.
+ // BUILD #1042: preserve species roster order while avoiding repeated full-array scans.
+ // BUILD #1042: update roster counts in-place as births/recovery add animals.
  const kindLists={rabbit:[],fox:[],wolf:[],horse:[]};
  for(const a of animals)if(kindLists[a.kind])kindLists[a.kind].push(a);
  // reproduction: fed adults of same kind nearby, capped
@@ -10850,7 +10850,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1041
+const MY_BUILD=1042
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
