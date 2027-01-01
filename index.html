@@ -8301,7 +8301,7 @@ function yearfastBerryCandidates(p,fruiting,maxDistance,limit){
    else{for(let x=-ring;x<=ring;x++){add(cx+x,cy-ring);add(cx+x,cy+ring)}
     for(let y=-ring+1;y<ring;y++){add(cx-ring,cy+y);add(cx+ring,cy+y)}}
    found.sort((a,b)=>a.d-b.d||a.index-b.index);if(found.length>limit)found.length=limit;
-   const outsideLowerBound=Math.max(0,(ring+1)*cell-Math.max(Math.abs(ox),Math.abs(oy)));
+   const outsideLowerBound=Math.max(0,(ring+0.5)*cell-Math.max(Math.abs(ox),Math.abs(oy)));
    if(found.length>=limit&&outsideLowerBound>found[found.length-1].d)break;
    if((ring+1)*cell>maxDistance+cell)break;
   }
