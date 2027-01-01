@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0852</div>
+<div id="buildNumber">BUILD #0853</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0852 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0853 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -106,7 +106,10 @@ function drainNeeds(mins,forceStep){
   const push=e=>{heap.push(e);let i=heap.length-1;while(i>0){let p=(i-1)>>1;if(heap[p].at<=e.at)break;heap[i]=heap[p];i=p}heap[i]=e};
   const pop=()=>{const root=heap[0],last=heap.pop();if(heap.length){let i=0;while(true){let l=i*2+1,r=l+1;if(l>=heap.length)break;let c=r<heap.length&&heap[r].at<heap[l].at?r:l;if(heap[c].at>=last.at)break;heap[i]=heap[c];i=c}heap[i]=last}return root};
   let now=totalGameMins;
-  for(const p of people)if(!p.dead)push({at:now+60,p,type:'survival'});
+  const nextActorEvent=(p,at)=>{const factor=p.age<3?0.15:p.age<13?0.4:1,rate=10/1440*factor;let dt=60;
+   for(const k of ['food','water'])if(p[k]>5)dt=Math.min(dt,(p[k]-5)/rate);else dt=Math.min(dt,30);
+   return{at:at+Math.max(0.01,Math.min(60,dt)),p,type:'survival'}};
+  for(const p of people)if(!p.dead)push(nextActorEvent(p,now));
   let nextMidnight=1440-(now%1440);
   while(rem>0.0001&&guard++<300000){
    const ev=heap.length?heap[0]:null;
@@ -126,7 +129,7 @@ function drainNeeds(mins,forceStep){
    }
    while(heap.length&&heap[0].at<=now+0.0001){
     const e=pop();if(!e.p.dead)personSurvivalEvent(e.p,e.type,now,dt);
-    if(!e.p.dead)push({at:now+60,p:e.p,type:'survival'});
+    if(!e.p.dead)push(nextActorEvent(e.p,now));
    }
   }
   if(guard>=300000)throw new Error('survival event scheduler guard');
@@ -210,7 +213,7 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
   window.__skipQuantum=0;window.__skipQuantumCount=0;
   if(skipMins<=60){window.__lastSkipQuantum=5;advanceTime(skipMins,'skip');while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}
    updateClock(lastClockTick);draw();return}
-  if(skipMins===518400){
+  if(skipMins>=518400){
    window.__skippingNow=true;const label=button.textContent;let done=0,lastDraw=performance.now();
    const btns=[...document.querySelectorAll('#timeSkips button[data-mins]')];btns.forEach(b=>b.disabled=true);
    const slice=()=>{const t0=performance.now();while(done<skipMins&&performance.now()-t0<12){const part=Math.min(skipMins-done,Math.max(0.0001,window.__lodNextDayStepMinutes?window.__lodNextDayStepMinutes():1440));advanceTime(part,'yearfast');done+=part}
@@ -4643,11 +4646,44 @@ function worldTick(mins){
  prof('wildPlantTick',()=>wildPlantTick(mins));
  for(const r of rocks)if(r.depleted&&r.regrowAt&&totalGameMins>=r.regrowAt){r.depleted=false;r.regrowAt=0;blockedGrid=null}
 }
-function personSurvivalEvent(person,eventType,atMinute,dtMinutes){
- if(!person||person.dead)return;
- // A single actor receives the existing survival/foraging decision chain.
- // No world systems or other actors are advanced by this call.
- npcTick(dtMinutes||0,person,true);
+function personSurvivalEvent(p,eventType,atMinute,dtMinutes){
+ if(!p||p.dead)return;
+ const mins=Math.max(1,Math.min(60,Number(dtMinutes)||30));
+ // Threat response is actor-local: break line and move away from the nearest
+ // live wolf before attempting a resource trip.
+ let wolf=null,wd=Infinity;
+ for(const a of animals){if(a.kind!=='wolf'||a.hp<=0)continue;const d=Math.hypot(a.x-p.x,a.y-p.y);if(d<wd){wd=d;wolf=a}}
+ if(wolf&&wd<230){
+  const dx=p.x-wolf.x,dy=p.y-wolf.y,len=Math.max(1,Math.hypot(dx,dy));
+  const escape={x:Math.max(40,Math.min(WORLD.w-40,p.x+dx/len*180)),y:Math.max(40,Math.min(WORLD.h-40,p.y+dy/len*180))};
+  p.action='Avoiding a wolf pack';p.thought='The wolves are too close. I need to get away.';
+  walkTo(p,escape,mins);return;
+ }
+ // Thirst is handled before hunger. Search actual world sources even when
+ // the actor has not yet learned their names; reachable water is actionable.
+ if(p.water<=5){
+  const pondTarget=nearestObj(p,'pond'),river=nearestRiver(p.x,p.y);
+  const pd=pondTarget?Math.hypot(pondTarget.tp.x-p.x,pondTarget.tp.y-p.y):Infinity;
+  const useRiver=!!river&&river.d<pd;
+  const target=useRiver?{x:river.x,y:river.y}:pondTarget&&pondTarget.tp;
+  p.action='Going to drink';p.thought='I need water. I am heading to the closest source.';
+  if(target)walkTo(p,target,mins);
+  const reached=target&&Math.hypot(p.x-target.x,p.y-target.y)<=48;
+  if(reached){p.water=10;p.action='Drinking';p.memories.push(useRiver?'Drank from the river and recovered thirst':'Drank from the pond and recovered thirst');}
+  return;
+ }
+ if(p.food<=5){
+  const inv=p.inventory||(p.inventory={}),item=['Berries','Bread','Meat'].find(k=>(inv[k]||0)>0);
+  if(item){inv[item]--;if(!inv[item])delete inv[item];p.food=Math.min(10,p.food+(item==='Berries'?5:6));p.action='Eating '+item.toLowerCase();p.memories.push('Ate '+item.toLowerCase()+' and recovered food');return}
+  const bush=nearestObj(p,'berry bush');
+  if(bush){p.action='Foraging for berries';p.thought='I need food. I am heading to a berry bush.';if(walkTo(p,bush.tp,mins)&&atApproach(p,bush.tp,35)&&bush.t.o&&consumeBush(bush.t.o)){p.food=Math.min(10,p.food+5);p.memories.push('Picked and ate berries from a bush');p.action='Eating berries';}return}
+ }
+ // Sleep is a local body event; world and other people are untouched.
+ const body=ensureMind(p).body;
+ if(body&&body.energy<2.5&&(gameMinutes>=20*60||gameMinutes<6*60)){
+  body.energy=Math.min(10,body.energy+mins/90);p.sleeping=true;p.action='Sleeping';return;
+ }
+ p.sleeping=false;
 }
 function npcTick(mins,onlyPerson,skipWorld){
  if(!skipWorld)worldTick(mins);
@@ -9864,7 +9900,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=852
+const MY_BUILD=853
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
