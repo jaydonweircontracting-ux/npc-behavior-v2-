@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0973</div>
+<div id="buildNumber">BUILD #0974</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0973 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0974 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -130,7 +130,7 @@ function drainNeeds(mins,forceStep){
    }
    if(actorAccum>=14.9999){
     actorAccum=0;
-    const runThreat=survivalAccum>=14.9999;
+    const runThreat=survivalAccum>=9.9999;
     if(runThreat)survivalAccum=0;
     for(const p of people){
      if(p.dead)continue;
@@ -138,7 +138,7 @@ function drainNeeds(mins,forceStep){
      const sleepDue=p.age>=3&&!p.sleeping&&(hour>=20||hour<2);
      if(runThreat){
       profSampled('actorThreatCheck',()=>personSurvivalEvent(p,'threat',now,15,true));
-      if(!p.dead&&(p.food<=10||p.water<=8))
+      if(!p.dead&&(p.food<=(p.age<13?5.2:7)||p.water<=5))
        profSampled('actorNeedInterrupt',()=>personNeedInterrupt(p,now,15));
      }
      if(p.dead)continue;
@@ -10416,7 +10416,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=973
+const MY_BUILD=974
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
