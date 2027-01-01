@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1036</div>
+<div id="buildNumber">BUILD #1037</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1036 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1037 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -100,12 +100,12 @@ function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp
 // attached to the exact existing midnight boundary. No random roll is moved.
 function nextYearfastActorEventDelta(rem,actorAccum,now){
  let delta=rem;
- const cohort=15-actorAccum;
+ const cohort=60-actorAccum;
  const consider=(until)=>{
   if(!Number.isFinite(until))return;
   // Stop at the actual threshold/brain timestamp rather than rounding every
   // actor event to another fifteen-minute boundary.
-  const eventDelta=cohort+Math.max(0,Math.ceil((until-cohort-0.0001)/15)*15);
+  const eventDelta=Math.max(0.0001,until);
   if(eventDelta>0.0001)delta=Math.min(delta,eventDelta);
  };
  if(hasLivingWolvesForSurvival())consider(cohort);
@@ -186,9 +186,9 @@ function drainNeeds(mins,forceStep){
     nextMidnight=1440;
     for(const r of rocks)if(r.depleted&&r.regrowAt&&totalGameMins>=r.regrowAt){r.depleted=false;r.regrowAt=0;blockedGrid=null}
    }
-   if(actorAccum>=14.9999){
+   if(actorAccum>=59.9999||actorEvent<=dt+0.0001){
     calendarStats.actorCohorts++;
-    const cohortMins=Math.min(60,Math.max(15,actorAccum));
+    const cohortMins=Math.min(60,Math.max(0.0001,actorAccum));
     actorAccum=0;
     const runThreat=hasLivingWolvesForSurvival();
     if(runThreat)survivalAccum=0;
@@ -212,7 +212,7 @@ function drainNeeds(mins,forceStep){
      // with high-reserve adults deferring to 90 minutes.
      const brainInterval=child?90:(safeForLongBrain?180:90)
      if(brainElapsed>=brainInterval||sleepDue){
-      const brainMins=Math.min(60,Math.max(15,brainElapsed));
+      const brainMins=Math.min(60,Math.max(0.0001,brainElapsed));
       if(brainElapsed>=brainInterval)p._lodBrainLastAt=now;
       profSampled('actorNpcTick',()=>npcTick(brainMins,p,true));
      }
@@ -1185,25 +1185,29 @@ window.__constructionHouseStep=constructionHouseStep;
 // huts while allowing a new household to build after an older owner dies.
 function housingHasCompletedHome(p){
  if(!p||p.dead)return false;
- const adults=new Map(people.filter(q=>!q.dead&&q.age>=18).map(q=>[String(q.id),q]));
- const ownerIds=new Set([String(p.id)]);
- if(p.partnerId!=null)ownerIds.add(String(p.partnerId));
- for(const parentId of (p.parentIds||[])){
-  const parent=adults.get(String(parentId));
-  if(parent){
-   ownerIds.add(String(parent.id));
-   if(parent.partnerId!=null)ownerIds.add(String(parent.partnerId));
+ const pid=String(p.id),partner=p.partnerId==null?null:String(p.partnerId);
+ const parents=p.parentIds||[];
+ for(const h of [hut,...extraHuts]){
+  if(!h||h.stage<3)continue;
+  const owner=h.ownerId==null?null:String(h.ownerId);
+  if(owner===pid||owner===partner||h.ownerName===p.name||h.by===p.name||h.builtBy===p.name)return true;
+  for(const parentId of parents){
+   const parentKey=String(parentId);
+   if(owner===parentKey)return true;
+   for(const parent of people){
+    if(String(parent.id)===parentKey){
+     if(owner!=null&&parent.partnerId!=null&&owner===String(parent.partnerId))return true;
+     if(h.ownerName===parent.name||h.by===parent.name||h.builtBy===parent.name)return true;
+     if(parent.partnerId!=null){
+      for(const mate of people)if(String(mate.id)===String(parent.partnerId)&&
+       (h.ownerName===mate.name||h.by===mate.name||h.builtBy===mate.name))return true;
+     }
+     break;
+    }
+   }
   }
  }
- const names=new Set([p.name]);
- if(p.partnerId!=null){const mate=people.find(q=>String(q.id)===String(p.partnerId));if(mate)names.add(mate.name)}
- for(const parentId of (p.parentIds||[])){
-  const parent=adults.get(String(parentId));if(parent){names.add(parent.name);
-   if(parent.partnerId!=null){const mate=people.find(q=>String(q.id)===String(parent.partnerId));if(mate)names.add(mate.name)}}
- }
- return [hut,...extraHuts].some(h=>h&&h.stage>=3&&
-  ((h.ownerId!=null&&ownerIds.has(String(h.ownerId)))||
-   names.has(h.ownerName||h.by||h.builtBy)));
+ return false;
 }
 // Berry bushes provide three harvests per growth cycle. The third
 // harvest removes the shrub for three in-game days before it regrows.
@@ -9753,8 +9757,8 @@ function animalTick(mins){
   a.x=Math.max(40,Math.min(WORLD.w-40,a.x));
   a.y=Math.max(40,Math.min(WORLD.h-40,a.y))}
  animals=animals.filter(a=>a.hp>0);
- // BUILD #1036: preserve species roster order while avoiding repeated full-array scans.
- // BUILD #1036: update roster counts in-place as births/recovery add animals.
+ // BUILD #1037: preserve species roster order while avoiding repeated full-array scans.
+ // BUILD #1037: update roster counts in-place as births/recovery add animals.
  const kindLists={rabbit:[],fox:[],wolf:[],horse:[]};
  for(const a of animals)if(kindLists[a.kind])kindLists[a.kind].push(a);
  // reproduction: fed adults of same kind nearby, capped
@@ -10847,7 +10851,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1036
+const MY_BUILD=1037
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
