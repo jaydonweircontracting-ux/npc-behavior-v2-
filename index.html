@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1139</div>
+<div id="buildNumber">BUILD #1141</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1139 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1141 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -225,7 +225,12 @@ function yearfastSurplusBerryStep(p,mins){
   if(audit.trace.length>24)audit.trace.shift();
   p.action='Depositing surplus berries in the communal reserve';return true;
  }
- const target=nearestObj(p,'berry bush');
+ const beforeSurplusValidations=(window.__berryLazyValidationStats&&window.__berryLazyValidationStats.byPurpose.surplus.validations)||0;
+ const target=nearestObj(p,'berry bush','surplus');
+ const indexAudit=window.__yearfastFoodPlannerSkipStats||(window.__yearfastFoodPlannerSkipStats={goapCallsSkipped:0,needFoodSearchesSkipped:0,surplusIndexCalls:0,surplusCandidates:0,surplusNoTarget:0});
+ indexAudit.surplusIndexCalls=(indexAudit.surplusIndexCalls||0)+1;
+ const afterSurplusValidations=(window.__berryLazyValidationStats&&window.__berryLazyValidationStats.byPurpose.surplus.validations)||beforeSurplusValidations;
+ indexAudit.surplusCandidates=(indexAudit.surplusCandidates||0)+(afterSurplusValidations-beforeSurplusValidations);
  if(!target||!target.t||!target.t.o||!target.t.o.berries||target.t.o.depleted){
   audit.trace.push({day:gameDay,id:p.id,action:'no-fruiting-target',reserve});if(audit.trace.length>24)audit.trace.shift();
   return false;
@@ -4179,59 +4184,34 @@ window.__nearestObjStats=()=>({...nearestObjStats});
 // Cache it by object identity so repeated NPC target searches do not repeatedly
 // sample the same biome or recompute the static pond exclusion.
 const nearestObjEligibilityCache=new WeakMap();
-function nearestObjUncached(p,k){
+function nearestObjUncached(p,k,purposeArg){
  nearestObjStats.calls++;
  const entries=[],objs=k==='berry bush'?[]:objsOf(k);
  if(k==='berry bush')return measureYearfastExclusive('goap.candidateSearch',()=>{
-  // Preserve the original source score and deterministic tie-break exactly:
-  // shrub-centre distance, then stable source index (already sorted by indexer).
-  const candidates=yearfastBerryCandidates(p,true,2200,12),ranked=[];
-  for(const candidate of candidates){
-   const shrub=candidate.b,wrapped={k:'berry bush',x:shrub.x,y:shrub.y,o:shrub};
-   const base=targetPoint(p,wrapped);
-   if(base)ranked.push({candidate,wrapped,base,d:candidate.d});
-  }
-  const direct=item=>measureYearfastExclusive('goap.pathValidate',()=>atApproach(p,item.base,30));
-  // Fast bounded pass: prove the first four in original rank order. A direct
-  // clear approach to an earlier-ranked shrub always wins, never a farther
-  // target-point re-sort.
-  const firstPass=Math.min(4,ranked.length);
-  for(let i=0;i<firstPass;i++){
-   const item=ranked[i];
-   if(direct(item))return{t:item.wrapped,tp:item.base,d:item.d,pathLength:0};
-  }
-  // Only if none of the first four is directly reachable, continue in the
-  // exact same original source order. Stop on the first clear approach.
-  for(let i=firstPass;i<ranked.length;i++){
-   const item=ranked[i];
-   if(direct(item))return{t:item.wrapped,tp:item.base,d:item.d,pathLength:0};
-  }
-  // No direct base approach exists. Preserve the original route fallback:
-  // shortest non-empty route wins, direct alternate-ring access wins
-  // immediately, with the original ring radii and angular tie-break order.
-  let best=null,bestLength=Infinity;
-  for(const item of ranked){
-   const shrub=item.candidate.b,base=item.base;
+  const candidates=yearfastBerryCandidates(p,true,2200,12);
+  const stats=window.__berryLazyValidationStats||(window.__berryLazyValidationStats={
+   searches:0,totalValidations:0,maxValidations:0,firstClearRanks:[],histogram:{},
+   byPurpose:{food:{searches:0,validations:0},surplus:{searches:0,validations:0},other:{searches:0,validations:0}}
+  });
+  const purpose=purposeArg==='surplus'?'surplus':purposeArg==='food'?'food':'other';
+  const group=stats.byPurpose[purpose];stats.searches++;group.searches++;
+  let validations=0;
+  const finish=rank=>{
+   stats.totalValidations+=validations;group.validations+=validations;
+   stats.maxValidations=Math.max(stats.maxValidations,validations);
+   const bin=String(validations);stats.histogram[bin]=(stats.histogram[bin]||0)+1;
+   stats.firstClearRanks.push(rank);
+   if(stats.firstClearRanks.length>4096)stats.firstClearRanks.shift();
+  };
+  for(let i=0;i<candidates.length;i++){
+   const candidate=candidates[i],shrub=candidate.b;
+   const wrapped={k:'berry bush',x:shrub.x,y:shrub.y,o:shrub};
+   const base=targetPoint(p,wrapped);if(!base)continue;
+   validations++;
    const route=yearfastCachedBerryRoute(p,base);
-   if(route){
-    if(!route.length)return{t:item.wrapped,tp:base,d:item.d,pathLength:0};
-    if(route.length<bestLength){best={t:item.wrapped,tp:base,d:item.d,pathLength:route.length};bestLength=route.length}
-    continue;
-   }
-   const radius=targetRadius(item.wrapped);
-   for(const extra of[16,36,56,80])for(let n=0;n<16;n++){
-    const a=n*Math.PI/8,pt={x:shrub.x+Math.cos(a)*(radius+extra),y:shrub.y+Math.sin(a)*(radius+extra)};
-    if(pt.x<0||pt.y<0||pt.x>=WORLD.w||pt.y>=WORLD.h||
-       ['water','mountain'].includes(biomeAt(pt.x,pt.y))||blockedAt(pt.x,pt.y))continue;
-    const alt=yearfastCachedBerryRoute(p,pt);
-    if(alt){
-     if(!alt.length)return{t:item.wrapped,tp:pt,d:item.d,pathLength:0};
-     if(alt.length<bestLength){best={t:item.wrapped,tp:pt,d:item.d,pathLength:alt.length};bestLength=alt.length}
-    }
-   }
-   if(bestLength===1)break;
+   if(route){finish(i+1);return{t:wrapped,tp:base,d:candidate.d,pathLength:route.length}}
   }
-  return best;
+  finish(0);return null;
  });
  // The pond collection is a singleton in this world; retain targetPoint semantics without generic sorting.
  if(k==='pond'&&objs.length===1){const t=objs[0],tp=targetPoint(p,t);return tp?{t,tp,d:Math.hypot(tp.x-p.x,tp.y-p.y)}:null}
@@ -4366,7 +4346,7 @@ function nearestObjUncached(p,k){
    candidates.splice(candidates.indexOf(candidate),1);continue}
   return{t:candidate.t,tp:candidate.tp,d:candidate.d}}}
 // Public local wrapper retained for all brain/survival callers.
-function nearestObj(p,k){return nearestObjUncached(p,k)}
+function nearestObj(p,k,purposeArg){return nearestObjUncached(p,k,purposeArg)}
 function waterCollision(p){
  const dx=(p.x-pond.x)/pond.rx,dy=(p.y-pond.y)/pond.ry,d=Math.hypot(dx,dy);
  if(d<1.03){if(d===0){p.x=pond.x-pond.rx*1.03;p.y=pond.y}else{p.x=pond.x+dx/d*pond.rx*1.03;p.y=pond.y+dy/d*pond.ry*1.03}}}
@@ -12326,7 +12306,7 @@ window.__yearfastStockpileReserveUnits=yearfastStockpileReserveUnits;
 window.__readYearfastDailyReadiness=yearfastDailyReadiness;
 })();
 
-const MY_BUILD=1139
+const MY_BUILD=1141
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');

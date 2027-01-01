@@ -1,8 +1,8 @@
 {
-  "build": 1139,
-  "baseCommit": "f82adfc3864da3f413d448e79de582f3c43cab3f",
-  "indexBlob": "272af472c65226252dad2d9ca9d2d8352f9b9629",
-  "factoryBlob": "7effcbe3739ac655beef1b612b484592d85e73a8",
+  "build": 1141,
+  "baseCommit": "e42fb1ebd5b31e4dd7788439f48a2e0289242c99",
+  "indexBlob": "3be3f54ad1090ed615c4a35462a9b0879b03a2df",
+  "factoryBlob": "525c15fb48c368cb6760011cec37d544da0f82f1",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
@@ -53,9 +53,16 @@
     "Revert #1138 surplus bush target memoization entirely; restore #1137 nearestObj lookup each surplus step because outcome equivalence was not proven",
     "Preserve service-before-drain, child/water service, reserve gate, obstacle logic and scheduler cadence",
     "Acceptance +1: alive9/deaths0/hutless0/exact518400/save OK/reserve595/meals4108/hash65c7332d; pathValidate calls <4000, candidateSearch <400ms, wall <2000ms, intervals <600",
+    "Acceptance +10 alive11/deaths0/hash659aef71, determinism ×2, phoneview watchdog/fallback completes; independent undefined-variable/TDZ scan must pass",
+    "P0 berry source validation hard-capped to exactly the original 12 indexed ripe candidates (2200 range), ordered by shrub-centre distance then stable bush index",
+    "Each candidate uses only targetPoint's original approach. Validate sequentially in original order and return immediately on first reachable route; no candidate expansion, alternate rings or secondary candidate pass",
+    "Add __berryLazyValidationStats with per-purpose search counts, total/max validations, per-search validation histogram, first-clear rank (0 means none), and food/surplus/other cohorts",
+    "Surplus berry gather calls nearestObj with purpose='surplus'; increment surplusIndexCalls and surplusCandidates by actual per-call validation delta",
+    "No scheduler, service order, reserve threshold, child handling, water handling or survival drain changes",
+    "Acceptance +1 alive9/deaths0/hutless0/exact518400/save OK/reserve595/meals4108/hash65c7332d; pathValidate <8000, candidateSearch <600ms, surplus <200ms, wall <2000ms, intervals <600",
     "Acceptance +10 alive11/deaths0/hash659aef71, determinism ×2, phoneview watchdog/fallback completes; independent undefined-variable/TDZ scan must pass"
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
-  "rollback": "If behavior regresses, restore index.html to #1138 blob c5a854f78727fb0d35df04a15dab18aa86b384f4 only for exact source comparison; preferred safe rollback is #1137 blob f692196088695609261ad77dd19c28b31605f7ab if #1139 behavior fails survival/hash gates.",
+  "rollback": "If behavior/hash regresses, restore #1139 index blob 272af472c65226252dad2d9ca9d2d8352f9b9629; safe survival baseline #1137 index blob f692196088695609261ad77dd19c28b31605f7ab.",
   "schedulerCadenceChanged": false
 }
