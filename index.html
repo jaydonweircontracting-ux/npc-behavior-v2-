@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0805</div>
+<div id="buildNumber">BUILD #0806</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0805 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0806 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -9447,7 +9447,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
  if(!window.__skippingNow){draw();if(hexView)drawHexView()}requestAnimationFrame(clockLoop)}
 requestAnimationFrame(clockLoop);
 window.__deviceProbeApi={
- get camera(){return camera},get weather(){return weather},get canvas(){return canvas},
+ get camera(){return camera},get weather(){return weather},get canvas(){return canvas},get visual(){return weatherVisualIntensity},
  draw:()=>draw(),zoomAt:(x,y,f)=>zoomAt(x,y,f),
  setSnow:(on)=>{weather.kind=on?'Snow':'Clear';weather.snow=on?8:0;weather.temp=on?-3:16;weatherVisualIntensity=on?1:0;draw()},
  restore:(v)=>{camera.zoom=v.zoom;camera.x=v.x;camera.y=v.y;weather.kind=v.kind;weather.snow=v.snow;weather.temp=v.temp;weatherVisualIntensity=v.visual;draw()}
@@ -9466,7 +9466,7 @@ window.__deviceProbeApi={
 };
 })();
 
-const MY_BUILD=805
+const MY_BUILD=806
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
@@ -9681,7 +9681,7 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
  const api=window.__deviceProbeApi;
  if(!api){fail(new Error('Game probe bridge missing; game script did not finish initialization'));return}
  if(mode==='snowzoom'){
-  const old={zoom:api.camera.zoom,x:api.camera.x,y:api.camera.y,kind:api.weather.kind,snow:api.weather.snow,temp:api.weather.temp,visual:window.__deviceProbeApi.weatherVisualIntensity||0};
+  const old={zoom:api.camera.zoom,x:api.camera.x,y:api.camera.y,kind:api.weather.kind,snow:api.weather.snow,temp:api.weather.temp,visual:api.visual};
   const minZoom=.12,maxZoom=2.5,framesPerPass=360,results=[];
   const pct=(a,p)=>{const v=a.slice().sort((x,y)=>x-y);return +(v[Math.floor((v.length-1)*p)]||0).toFixed(2)};
   let pass=0,frame=0,samples=[],zooms=[],last=performance.now(),running=true;
@@ -9692,7 +9692,6 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
     const phase=frame/(framesPerPass-1),tri=phase<=.5?phase*2:(1-phase)*2;
     const target=minZoom+(maxZoom-minZoom)*tri,rect=api.canvas.getBoundingClientRect();
     api.zoomAt(rect.width/2,rect.height/2,target/api.camera.zoom);
-    api.draw();
     const now=performance.now();samples.push(now-last);last=now;zooms.push(api.camera.zoom);frame++;
     if(frame%10===0||frame===1)render('SNOW / ZOOM RUNNING',{condition:pass?'SNOW ON':'SNOW OFF',frame,total:framesPerPass,zoom:+api.camera.zoom.toFixed(3),zoomRange:{min:+Math.min(...zooms).toFixed(3),max:+Math.max(...zooms).toFixed(3)},frameMs:{p50:pct(samples,.5),p95:pct(samples,.95),max:+Math.max(...samples).toFixed(2)}});
     if(frame>=framesPerPass){
