@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0810</div>
+<div id="buildNumber">BUILD #0811</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0810 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0811 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -7208,7 +7208,14 @@ function dream(p){
  p.thought=b.emotions.fear>=6?'I woke up unsettled. I do not know why.':
   'I feel rested.';
  return dreamText}
+const __bodyTickAuditState={calls:0,byBand:{child:0,adult:0,elder:0},byArgument:{},intervals:{count:0,min:Infinity,max:0,sum:0},lastByPerson:new Map()};
+window.__bodyTickAudit=()=>({calls:__bodyTickAuditState.calls,byBand:{...__bodyTickAuditState.byBand},byArgument:{...__bodyTickAuditState.byArgument},intervals:{count:__bodyTickAuditState.intervals.count,min:__bodyTickAuditState.intervals.min===Infinity?null:__bodyTickAuditState.intervals.min,max:__bodyTickAuditState.intervals.max,mean:__bodyTickAuditState.intervals.count?__bodyTickAuditState.intervals.sum/__bodyTickAuditState.intervals.count:null}});
 function bodyTick(p,mins){
+ const audit=__bodyTickAuditState,band=p.age<13?'child':p.age>=65?'elder':'adult',arg=String(mins??'default');
+ audit.calls++;audit.byBand[band]++;audit.byArgument[arg]=(audit.byArgument[arg]||0)+1;
+ const prev=audit.lastByPerson.get(p.id);
+ if(Number.isFinite(prev)){const delta=totalGameMins-prev;if(delta>=0){const z=audit.intervals;audit.intervals.count++;z.sum+=delta;z.min=Math.min(z.min,delta);z.max=Math.max(z.max,delta)}}
+ audit.lastByPerson.set(p.id,totalGameMins);
  const b=ensureMind(p),e=b.emotions,hour=(typeof gameMinutes!=='undefined'?gameMinutes:480)/60;
  const night=hour>=20||hour<5;
  // bodily signals
@@ -9517,12 +9524,14 @@ window.__deviceProbeApi={
   buildings:(hut?1:0)+extraHuts.filter(h=>h.stage>=3).length,
   stockpiles:{...stockpile},
   needs:people.filter(p=>!p.dead).map(p=>({id:p.id,food:+(p.food||0).toFixed(3),water:+(p.water||0).toFixed(3),energy:+(p.brain?.body?.energy??0).toFixed(3),warmth:+(p.brain?.body?.warmth??0).toFixed(3)})),
-  ages:people.filter(p=>!p.dead).map(p=>({id:p.id,age:p.age}))
+  ages:people.filter(p=>!p.dead).map(p=>({id:p.id,age:p.age})),
+  bodyTickCadence:window.__bodyTickAudit?window.__bodyTickAudit():null,
+  skipModel:{mode:'stepped-5m',lodEnabled:false,minutesPerYear:518400,quantaPerYear:103680}
  })
 };
 })();
 
-const MY_BUILD=810
+const MY_BUILD=811
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
