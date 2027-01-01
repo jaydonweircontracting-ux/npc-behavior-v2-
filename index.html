@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1056</div>
+<div id="buildNumber">BUILD #1057</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1056 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1057 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -127,13 +127,14 @@ function nextYearfastActorEventDelta(rem,actorAccum,now){
  }
  return Math.max(0.0001,delta);
 }
-function nextYearfastEventDelta(rem,nextMidnight,actorAccum,nextRockEvent,actorEvent){
+function nextYearfastEventDelta(rem,nextMidnight,actorAccum,nextRockEvent,actorEvent,nextBushEvent){
  let delta=rem;
  const consider=(until)=>{if(Number.isFinite(until)&&until>0.0001)delta=Math.min(delta,until)};
  // Exact actor need/brain/sleep boundaries; midnight world cadence and rock
  // regrowth remain unchanged. Safe actor-only intervals are coalesced.
  consider(actorEvent);
  consider(nextRockEvent);
+ consider(nextBushEvent);
  if(eventQueue.length&&Number.isFinite(eventQueue[0].at)&&eventQueue[0].at>totalGameMins)consider(eventQueue[0].at-totalGameMins);
  consider(nextMidnight);
  return delta;
@@ -148,6 +149,12 @@ function processYearfastRockRegrowth(now){
  if(typeof rocks==='undefined'||!Array.isArray(rocks))return;
  for(const r of rocks)if(r.depleted&&r.regrowAt&&now>=r.regrowAt){r.depleted=false;r.regrowAt=0;blockedGrid=null}
 }
+function nextYearfastBushRegrowthAt(){
+ let at=Infinity;
+ if(typeof bushes!=='undefined'&&Array.isArray(bushes))for(const b of bushes)
+  if(b.depleted&&Number.isFinite(b.regrowAt)&&b.regrowAt>0)at=Math.min(at,b.regrowAt);
+ return at;
+}
 function drainNeeds(mins,forceStep){
  if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;
  const wasSkipping=skipping;
@@ -156,14 +163,14 @@ function drainNeeds(mins,forceStep){
  // one global world cycle at each midnight, never once per actor event.
  if((window.__simMode==='yearfast'||window.__simMode==='loddayprobe')&&totalGameMins>=60){
   let rem=mins,guard=0,actorAccum=0,survivalAccum=0;
-  let now=totalGameMins,worldAccum=0,animalAccum=0;
+  let now=totalGameMins,worldAccum=0,animalAccum=0,plantAccum=0;
   const calendarStats=window.__yearfastEventCalendarStats||(window.__yearfastEventCalendarStats={intervals:0,actorCohorts:0,worldPasses:0,worldMinutesCoalesced:0,rockRegrowthEvents:0,maxIntervalMinutes:0});
   for(const p of people)if(!p.dead&&p._lodBrainLastAt===undefined)p._lodBrainLastAt=now-(p.age<13?0:5);
-  let nextMidnight=1440-(now%1440),nextRockAt=nextYearfastRockRegrowthAt();
+  let nextMidnight=1440-(now%1440),nextRockAt=nextYearfastRockRegrowthAt(),nextBushAt=nextYearfastBushRegrowthAt();
   while(rem>0.0001&&guard++<300000){
    // Actor work is coalesced to a 60-minute survival cohort; exact brain/need thresholds still split earlier.
    const actorEvent=nextYearfastActorEventDelta(rem,actorAccum,now);
-   const dt=nextYearfastEventDelta(rem,nextMidnight,actorAccum,Number.isFinite(nextRockAt)?nextRockAt-now:Infinity,actorEvent);
+   const dt=nextYearfastEventDelta(rem,nextMidnight,actorAccum,Number.isFinite(nextRockAt)?nextRockAt-now:Infinity,actorEvent,Number.isFinite(nextBushAt)?nextBushAt-now:Infinity);
    calendarStats.intervals++;calendarStats.maxIntervalMinutes=Math.max(calendarStats.maxIntervalMinutes,dt);
    const d0=dt/1440*10;
    const fs=window.__foodEconomyStats||(window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0,gatheredUnits:0});
@@ -175,16 +182,22 @@ function drainNeeds(mins,forceStep){
    }
    now+=dt;totalGameMins=now;gameMinutes+=dt;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}
    if(Number.isFinite(nextRockAt)&&now>=nextRockAt-0.0001){processYearfastRockRegrowth(now);calendarStats.rockRegrowthEvents++;nextRockAt=nextYearfastRockRegrowthAt()}
+   const bushRegrowthDue=Number.isFinite(nextBushAt)&&now>=nextBushAt-0.0001;
    if(eventQueue.length&&eventQueue[0].at<=now+0.0001)prof('runEvents',()=>runEvents());
    rem-=dt;nextMidnight-=dt;actorAccum+=dt;survivalAccum+=dt;
    // Family, pregnancy and birth checks remain on daily event boundaries.
    // Shared world and animal work coalesce to seven-day intervals; queued
    // timestamped events split the calendar interval before it is crossed.
    prof('familyTick',()=>familyTick(dt,true));
+   plantAccum+=dt;
+   if(bushRegrowthDue||nextMidnight<=dt+0.0001||rem<=dt+0.0001){
+    prof('wildPlantTick',()=>wildPlantTick(plantAccum));plantAccum=0;
+    nextBushAt=nextYearfastBushRegrowthAt();
+   }
    worldAccum+=dt;animalAccum+=dt;
    calendarStats.worldMinutesCoalesced+=dt;
    if(worldAccum>=10080-0.0001||rem<=dt+0.0001){
-    measureYearfastWork('worldTick',()=>worldTick(worldAccum,true,true));calendarStats.worldPasses++;worldAccum=0;
+    measureYearfastWork('worldTick',()=>worldTick(worldAccum,true,true,true));calendarStats.worldPasses++;worldAccum=0;
    }
    if(animalAccum>=10080-0.0001||rem<=dt+0.0001){
     measureYearfastWork('animalTick',()=>animalTick(animalAccum));
@@ -323,8 +336,10 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
     button.textContent='Simulating '+Math.round(done/skipMins*100)+'%';
     if(done>=skipMins||performance.now()-lastDraw>2000){lastDraw=performance.now();updateClock(lastClockTick);draw()}
     if(done<skipMins-0.000001){requestAnimationFrame(slice);return}
+    const pendingYearMinutes=simRemainder;simRemainder=0;
+    if(pendingYearMinutes>0.000001)drainNeeds(pendingYearMinutes,true);
     const endpointGap=window.__yearFastTarget-totalGameMins;
-    if(endpointGap>0.000001)advanceTime(endpointGap,'yearfast');
+    if(endpointGap>0.000001)drainNeeds(endpointGap,true);
     window.__yearFastEndpointAudit={requested:skipMins,advanced:+(totalGameMins-window.__yearFastRunStart).toFixed(6),target:skipMins,exact:Math.abs(totalGameMins-window.__yearFastTarget)<0.001};
     window.__skippingNow=false;window.__simMode='realtime';window.__yearFastRunActive=false;window.__yearFastBatchEnabled=false;button.textContent=label;btns.forEach(b=>b.disabled=false);
     window.__saveDeferStats.yearFastFlushes=(window.__saveDeferStats.yearFastFlushes||0)+1;savePending=false;
@@ -5161,14 +5176,14 @@ function measureYearfastWork(name,fn){
   entry.lastMs=performance.now()-start;entry.totalMs+=entry.lastMs;
  }
 }
-function worldTick(mins,skipAnimal,skipFamily){
+function worldTick(mins,skipAnimal,skipFamily,skipWildPlants){
  if(typeof people==='undefined'||typeof trees==='undefined')return;
  prof('runEvents',()=>runEvents());
  people.forEach(p=>{ensurePerson(p);if(p.hp<=0&&!p.dead)(()=>{const nd=needsDeath(p);return killPerson(p,nd.cause,nd.context)})()});
  governmentTick();if(!skipFamily)prof('familyTick',()=>familyTick(mins,skipAnimal));
  if(!skipping||convo||group||totalGameMins%1440<mins){prof('socialTick',()=>socialTick(mins));prof('groupTick',()=>groupTick(mins))}
  prof('waterCollision',()=>people.forEach(waterCollision));
- prof('wildPlantTick',()=>wildPlantTick(mins));
+ if(!skipWildPlants)prof('wildPlantTick',()=>wildPlantTick(mins));
  // In yearfast mode the timestamped rock deadline is processed before
  // this daily pass by processYearfastRockRegrowth(); scanning again here
  // is provably redundant. Keep the legacy scan for every other mode.
@@ -5891,20 +5906,16 @@ function stageSpeed(p){let v={Baby:0,Toddler:.45,Child:.7,Teenager:.9,Adult:1,'M
 function relScore(r){if(!r||!r.met)return 0;
  return Math.max(0,Math.min(10,Math.round(((r.friendship/25)*5+(r.trust/20)*3+
  Math.min(20,r.familiarity)/20*2-r.tension/5)*10)/10))}
-function personById(id){return people.find(p=>p.id===id)}
+function personById(id){return people.find(p=>p&&String(p.id)===String(id))}
 function homeHutFor(p){ // own family hut first, then partner/parents, else communal main hut
  const done=extraHuts.filter(h=>h.stage>=3);
- let h=done.find(q=>q.ownerId!=null?
-  (q.ownerId===p.id||(q.familyAccessIds||[]).includes(p.id)):
-  q.by===p.name);if(h)return h;
+ const hasId=(a,b)=>a!=null&&b!=null&&String(a)===String(b);
+ const hasAccess=(q,id)=>hasId(q.ownerId,id)||(q.familyAccessIds||[]).some(x=>hasId(x,id));
+ let h=done.find(q=>q.ownerId!=null?hasAccess(q,p.id):q.by===p.name);if(h)return h;
  const partner=p.partnerId?personById(p.partnerId):null;
- if(partner&&!partner.dead){h=done.find(q=>q.ownerId!=null?
-  (q.ownerId===partner.id||(q.familyAccessIds||[]).includes(partner.id)):
-  q.by===partner.name);if(h)return h}
+ if(partner&&!partner.dead){h=done.find(q=>q.ownerId!=null?hasAccess(q,partner.id):q.by===partner.name);if(h)return h}
  for(const pid of (p.parentIds||[])){const par=personById(pid);
-  if(par&&!par.dead){h=done.find(q=>q.ownerId!=null?
-   (q.ownerId===par.id||(q.familyAccessIds||[]).includes(par.id)):
-   q.by===par.name);if(h)return h}}
+  if(par&&!par.dead){h=done.find(q=>q.ownerId!=null?hasAccess(q,par.id):q.by===par.name);if(h)return h}}
  return (hut&&hut.stage>=3)?hut:null}
 // ---------- social system ----------
 const INTERESTS=['nature','food','exploring','building','stories','the weather','animals','making tools'];
@@ -9811,8 +9822,8 @@ function animalTick(mins){
   a.y=Math.max(40,Math.min(WORLD.h-40,a.y))}
  if(!peopleHash)proximityStats.skippedAnimalTicks++;
  animals=animals.filter(a=>a.hp>0);
- // BUILD #1056: preserve species roster order while avoiding repeated full-array scans.
- // BUILD #1056: update roster counts in-place as births/recovery add animals.
+ // BUILD #1057: preserve species roster order while avoiding repeated full-array scans.
+ // BUILD #1057: update roster counts in-place as births/recovery add animals.
  const kindLists={rabbit:[],fox:[],wolf:[],horse:[]};
  for(const a of animals)if(kindLists[a.kind])kindLists[a.kind].push(a);
  // reproduction: fed adults of same kind nearby, capped
@@ -10917,7 +10928,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1056
+const MY_BUILD=1057
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
