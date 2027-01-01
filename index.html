@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1063</div>
+<div id="buildNumber">BUILD #1064</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1063 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1064 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -100,7 +100,7 @@ function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp
 // attached to the exact existing midnight boundary. No random roll is moved.
 function nextYearfastActorEventDelta(rem,actorAccum,now){
  let delta=rem;
- const cohort=actorAccum>=180?180:180-actorAccum;
+ const cohort=actorAccum>=360?360:360-actorAccum;
  const consider=(until)=>{
   if(!Number.isFinite(until))return;
   // Stop at the actual threshold/brain timestamp rather than rounding every
@@ -1287,7 +1287,7 @@ window.__plantSapling=plantSapling;window.__growSaplings=growSaplings;
 function consumeBush(b){
  if(!b||b.depleted||!b.berries)return false;
  const fs=window.__foodEconomyStats||(window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0});
- fs.harvests++;fs.gatheredFoodPoints+=5;
+ fs.harvests++;fs.gatheredFoodPoints+=5;fs.gatheredUnits=(fs.gatheredUnits||0)+2;
  b.berries=false;b.harvests=(b.harvests||0)+1;
  b.regrowAt=totalGameMins+(b.harvests>=3?3*1440:12*60);
  if(b.harvests>=3)b.depleted=true;
@@ -7703,6 +7703,8 @@ function goapFoodTick(p,mins,forceHunger){
   if(!item)return false;
   inv[item]--;if(!inv[item])delete inv[item];
   const gain=item==='Berries'?5:6;
+  const fs=window.__foodEconomyStats||(window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0,gatheredUnits:0});
+  fs.eatenUnits=(fs.eatenUnits||0)+1;fs.eatenFoodPoints=(fs.eatenFoodPoints||0)+gain;
   p.food=Math.min(10,p.food+gain);
   p.action='Eating '+item.toLowerCase();
   p.thought='I found food and ate it. That helps.';
@@ -7813,13 +7815,37 @@ function goapFoodTick(p,mins,forceHunger){
   if(eatCarried())return true;
   return fail('food missing before consumption')
  }
- if(plan&&plan.phase==='replan'&&totalGameMins<(plan.retryAt||0)){
+ if(plan&&plan.phase==='replan'&&totalGameMins<(plan.retryAt||0)&&!bushes.some(b=>!b.depleted&&b.berries)){
   p.action='Looking for another food source';
   return true}
  const failures=plan&&plan.failures||0,replans=plan&&plan.replans||0;
  const goapSteps=goapPlan(p)||[];
  const preferBuy=goapSteps[0]==='buy food';
- const bush=nearestObj(p,'berry bush');
+ let bush=nearestObj(p,'berry bush');
+ // If the indexed nearest-object search cannot prove a route, explicitly
+ // inspect productive shrubs and validate reachable approach rings. A ripe
+ // bush in the world must not be invisible to the survival planner.
+ if(!bush){
+  let best=null,bestPath=Infinity;
+  for(const shrub of bushes){
+   if(shrub.depleted||!shrub.berries)continue;
+   const wrapped={k:'berry bush',x:shrub.x,y:shrub.y,o:shrub};
+   const base=targetPoint(p,wrapped),approaches=[];
+   if(base)approaches.push(base);
+   const radius=targetRadius(wrapped);
+   for(const extra of[16,36,56,80])for(let n=0;n<16;n++){
+    const a=n*Math.PI/8,pt={x:shrub.x+Math.cos(a)*(radius+extra),y:shrub.y+Math.sin(a)*(radius+extra)};
+    if(pt.x<0||pt.y<0||pt.x>=WORLD.w||pt.y>=WORLD.h||['water','mountain'].includes(biomeAt(pt.x,pt.y))||blockedAt(pt.x,pt.y))continue;
+    approaches.push(pt);
+   }
+   for(const pt of approaches){
+    const route=atApproach(p,pt,30)?[]:findPath(p.x,p.y,pt.x,pt.y,p);
+    if(route&&route.length<bestPath){best={t:wrapped,tp:pt,d:Math.hypot(pt.x-p.x,pt.y-p.y),pathLength:route.length};bestPath=route.length}
+   }
+   if(bestPath===0)break;
+  }
+  bush=best;
+ }
  const avoidShop=!!(plan&&totalGameMins<(plan.avoidShopUntil||0));
  const avoidSellerId=plan&&totalGameMins<(plan.avoidSellerUntil||0)?plan.avoidSellerId:null;
  const shopOwnerCandidate=!avoidShop&&shopFood()?shopOwner():null;
@@ -7858,7 +7884,7 @@ function goapFoodTick(p,mins,forceHunger){
    lastX:p.x,lastY:p.y,lastProgressAt:totalGameMins};
   p.goapFood=plan;return goapFoodTick(p,mins)}
  if(bush&&bush.t&&bush.t.o&&bush.t.o.berries){
-  recordSurvivalAttempt(p,'gather-food-target',{x:bush.tp.x,y:bush.tp.y},true,{result:'selected-berry-bush'});
+  recordSurvivalAttempt(p,'gather-food-target',{x:bush.tp.x,y:bush.tp.y},true,{result:'selected-berry-bush',source:'gather',phase:'travel',shrubTarget:true,shrubX:Math.round(bush.t.o.x),shrubY:Math.round(bush.t.o.y),pathLength:bush.pathLength});
   plan={phase:'travel',source:'gather',bushX:bush.t.o.x,bushY:bush.t.o.y,
    targetX:bush.tp.x,targetY:bush.tp.y,
    failures,replans:replans+1,started:totalGameMins,
@@ -11058,7 +11084,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1063
+const MY_BUILD=1064
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
