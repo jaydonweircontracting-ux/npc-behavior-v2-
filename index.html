@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0873</div>
+<div id="buildNumber">BUILD #0874</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0873 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0874 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -9920,17 +9920,17 @@ window.__runLodComparison=async function(daysList){
  };
  const run=async(days,mode)=>{
   clone();window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0};window.__populationPeak=people.filter(p=>!p.dead).length;window.__skippingNow=true;window.__skipQuantum=0;window.__yearFastBatchEnabled=false;window.__lodStepMins=mode==='daily'?1440:mode==='lod'?60:30;
-  window.__resetLodCostProfile();const total=days*1440,started=performance.now();let done=0,lastYield=started,quanta=0,quantumMin=Infinity,quantumMax=0;
+  window.__resetLodCostProfile();const total=days*1440,started=performance.now();let done=0,lastYield=started,quanta=0,quantumMin=Infinity,quantumMax=0,nextCheckpoint=60;const checkpoints=[];
   try{while(done<total){
-   const part=mode==='stepped'?5:Math.min(mode==='daily'?window.__lodNextDayStepMinutes():window.__lodNextStepMinutes(),total-done);
+   let part=mode==='stepped'?5:Math.min(mode==='daily'?window.__lodNextDayStepMinutes():window.__lodNextStepMinutes(),total-done);part=Math.min(part,nextCheckpoint-done);
    if(mode!=='stepped')window.__lodQuantumOverride=part;
-   advanceTime(part,mode==='stepped'?'skip':mode==='daily'?'loddayprobe':'yearfast');window.__lodQuantumOverride=0;done+=part;quanta++;quantumMin=Math.min(quantumMin,part);quantumMax=Math.max(quantumMax,part);
+   advanceTime(part,mode==='stepped'?'skip':mode==='daily'?'loddayprobe':'yearfast');window.__lodQuantumOverride=0;done+=part;quanta++;quantumMin=Math.min(quantumMin,part);quantumMax=Math.max(quantumMax,part);if(done+1e-7>=nextCheckpoint){const actors=people.map(p=>({id:p.id,dead:!!p.dead,age:+Number(p.age||0).toFixed(6),food:+Number(p.food||0).toFixed(4),water:+Number(p.water||0).toFixed(4),hp:+Number(p.hp||0).toFixed(4),x:+Number(p.x||0).toFixed(3),y:+Number(p.y||0).toFixed(3),action:String(p.action||''),sleeping:!!p.sleeping,inventory:Object.fromEntries(Object.entries(p.inventory||{}).sort(([a],[b])=>a.localeCompare(b))),foodPhase:p.goapFood&&p.goapFood.phase||null})).sort((a,b)=>String(a.id).localeCompare(String(b.id)));checkpoints.push({minute:Math.round(done),actors,stockpile:Object.fromEntries(Object.entries(stockpile||{}).sort(([a],[b])=>a.localeCompare(b))),foodEconomy:{...(window.__foodEconomyStats||{})},animals:animals.map(a=>({id:a.id,kind:a.kind,hp:+Number(a.hp||0).toFixed(3),food:+Number(a.food||0).toFixed(3),water:+Number(a.water||0).toFixed(3),x:+Number(a.x||0).toFixed(2),y:+Number(a.y||0).toFixed(2)})).sort((a,b)=>String(a.id).localeCompare(String(b.id)))});nextCheckpoint+=60;}
    if(performance.now()-lastYield>=10){await new Promise(resolve=>requestAnimationFrame(resolve));lastYield=performance.now()}
   }}finally{window.__skippingNow=false;window.__lodStepMins=0}
   const simMs=performance.now()-started,saveStarted=performance.now(),save=saveGame(),saveMs=performance.now()-saveStarted;
-  return {mode,days,quantumStats:{count:quanta,minMinutes:+quantumMin.toFixed(4),maxMinutes:+quantumMax.toFixed(4),meanMinutes:+(total/quanta).toFixed(4)},simWallMs:+simMs.toFixed(2),saveWallMs:+saveMs.toFixed(2),wallMs:+(simMs+saveMs).toFixed(2),saveStatus:save||window.__saveStatus||null,costProfile:window.__readLodCostProfile(),outcome:outcome()};
+  return {mode,days,checkpoints,quantumStats:{count:quanta,minMinutes:+quantumMin.toFixed(4),maxMinutes:+quantumMax.toFixed(4),meanMinutes:+(total/quanta).toFixed(4)},simWallMs:+simMs.toFixed(2),saveWallMs:+saveMs.toFixed(2),wallMs:+(simMs+saveMs).toFixed(2),saveStatus:save||window.__saveStatus||null,costProfile:window.__readLodCostProfile(),outcome:outcome()};
  };
- const compare=(a,b)=>{
+ const compare=(a,b,checkpointsA=[],checkpointsB=[])=>{
   const sortObject=o=>Object.fromEntries(Object.entries(o).sort(([x],[y])=>x.localeCompare(y)));
   const exact={populationCap:a.populationCap===b.populationCap,populationCapRespected:a.peakPopulation<=a.populationCap&&b.peakPopulation<=b.populationCap,actorIds:JSON.stringify(a.ages.map(x=>x.id).sort())===JSON.stringify(b.ages.map(x=>x.id).sort()),needsRoster:a.needs.length===b.needs.length,alive:a.alive===b.alive,deathsByCause:JSON.stringify(sortObject(a.deathsByCause))===JSON.stringify(sortObject(b.deathsByCause)),births:a.births===b.births,discoveries:a.discoveries===b.discoveries,buildings:JSON.stringify(a.buildings)===JSON.stringify(b.buildings),animals:JSON.stringify(sortObject(a.animalsByKind))===JSON.stringify(sortObject(b.animalsByKind)),weather:JSON.stringify(a.weather)===JSON.stringify(b.weather),crops:JSON.stringify(a.crops)===JSON.stringify(b.crops),settlements:JSON.stringify(a.settlements)===JSON.stringify(b.settlements),chronicle:JSON.stringify(a.chronicle)===JSON.stringify(b.chronicle),memoryLog:JSON.stringify(a.memoryLog)===JSON.stringify(b.memoryLog),memoryCaps:a.caps.memoryMax<=200&&b.caps.memoryMax<=200&&a.caps.thoughtMax<=100&&b.caps.thoughtMax<=100&&a.caps.chronicle<=300&&b.caps.chronicle<=300};
   const keys=new Set([...Object.keys(a.stockpiles),...Object.keys(b.stockpiles)]),stockDiff=[];
@@ -9939,7 +9939,8 @@ window.__runLodComparison=async function(daysList){
   for(const n of a.needs){const q=bm.get(n.id);if(!q){needDiff.push({id:n.id,missing:true});continue}
    for(const k of ['food','water','energy','warmth','hp']){const d=Math.abs(n[k]-q[k]);maxNeedDelta=Math.max(maxNeedDelta,d);if(d>0.5)needDiff.push({id:n.id,field:k,delta:+d.toFixed(4)})}}
   const ageMap=new Map(b.ages.map(x=>[x.id,x])),ageDiff=a.ages.filter(x=>{const q=ageMap.get(x.id);return !q||x.dead!==q.dead||Math.abs(x.age-q.age)>1e-6}).length;
-  return {pass:Object.values(exact).every(Boolean)&&!stockDiff.length&&!needDiff.length&&!ageDiff,
+  let firstDivergence=null;const checkpointCount=Math.min(checkpointsA.length,checkpointsB.length);for(let i=0;i<checkpointCount;i++){const ca=checkpointsA[i],cb=checkpointsB[i];if(ca.minute!==cb.minute||JSON.stringify(ca)!==JSON.stringify(cb)){firstDivergence={minute:ca.minute,reference:ca,candidate:cb};break}}if(!firstDivergence&&checkpointsA.length!==checkpointsB.length)firstDivergence={minute:null,referenceCheckpointCount:checkpointsA.length,candidateCheckpointCount:checkpointsB.length};
+  return {pass:Object.values(exact).every(Boolean)&&!stockDiff.length&&!needDiff.length&&!ageDiff,firstDivergence,
    tolerance:{counts:'exact',stockpileAbsoluteDelta:1,perNpcNeedsAbsoluteDelta:0.5,ageDelta:0.000001},exact,
    stockpileDifferences:stockDiff,needsDifferences:needDiff.slice(0,40),needsDifferenceCount:needDiff.length,maxNeedsDelta:+maxNeedDelta.toFixed(4),ageDifferences:ageDiff};
  };
@@ -9948,7 +9949,7 @@ window.__runLodComparison=async function(daysList){
   clone();const stepped=await run(days,'stepped');
   clone();const lod=await run(days,'lod');
   clone();const daily=await run(days,'daily');
-  results.push({days,stepped,lod,daily,quantumReduction:{event:+(stepped.quantumStats.count/Math.max(1,lod.quantumStats.count)).toFixed(3),daily:+(stepped.quantumStats.count/Math.max(1,daily.quantumStats.count)).toFixed(3)},comparison:{event:compare(stepped.outcome,lod.outcome),daily:compare(stepped.outcome,daily.outcome)}});
+  results.push({days,stepped,lod,daily,quantumReduction:{event:+(stepped.quantumStats.count/Math.max(1,lod.quantumStats.count)).toFixed(3),daily:+(stepped.quantumStats.count/Math.max(1,daily.quantumStats.count)).toFixed(3)},comparison:{event:compare(stepped.outcome,lod.outcome,stepped.checkpoints,lod.checkpoints),daily:compare(stepped.outcome,daily.outcome,stepped.checkpoints,daily.checkpoints)}});
  }
  return {seed:seed,baselineMinutes:JSON.parse(baseline).totalGameMins||0,results,restoredOriginalWorld:true};
  }finally{localStorage.setItem(SAVE_KEY,baseline);loadGame();window.__skippingNow=originalSkip;window.__lodStepMins=originalLod||0;window.__skipQuantum=originalQuantum||0;window.__lodFarmAccum=originalFarm||0;window.__lodQuantumOverride=0;window.__lodProbeRunning=originalProbe||false;window.__yearFastBatchEnabled=originalYearBatch||false;draw()}
@@ -10082,7 +10083,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=873
+const MY_BUILD=874
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
