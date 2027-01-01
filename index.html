@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1078</div>
+<div id="buildNumber">BUILD #1079</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1078 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1079 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -1200,7 +1200,7 @@ function constructionStep(p,site,mins,label,workThreshold,workRate){
  if(!p||!site||site.stage>=3)return'done';
  // Shelter work is interruptible: once hunger reaches the survival threshold,
  // leave the site untouched and let the food planner take the next cohort.
- if(p.food<=5)return'yield_food';
+ if(p.food<=7)return'yield_food';
  const costs=[6,8,8],names=['foundation','walls','roof'],stage=site.stage||0;
  const cost=costs[stage],inv=p.inventory||(p.inventory={});
  site.deliveredWood=Math.max(0,Math.floor(site.deliveredWood||0));
@@ -1237,6 +1237,7 @@ function constructionStep(p,site,mins,label,workThreshold,workRate){
 window.__constructionStep=constructionStep;
 function constructionHouseStep(p,site,mins){
  if(!p||!site||site.stage<3)return'done';
+ if(p.food<=7)return'yield_food';
  site.houseStage=Math.max(0,Math.min(3,Math.floor(site.houseStage||0)));
  if(site.houseStage>=3)return'done';
  const costs=[10,12,14],names=['house foundation','house walls','house roof'];
@@ -5278,6 +5279,19 @@ function personNeedInterrupt(p,atMinute,mins){
    return true;
   }
  }
+ // A real communal reserve is food-in-hand for survival purposes; eat it
+ // before thirst can divert a critically hungry actor.
+ if(p.food<=7){
+  const stored=['Berries','Bread','Meat'].find(k=>(stockpile[k]||0)>0);
+  if(stored){stockpile[stored]--;if(!stockpile[stored])delete stockpile[stored];
+   const gain=stored==='Berries'?5:6,before=p.food;p.food=Math.min(10,p.food+gain);
+   const fs=window.__foodEconomyStats||(window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0,gatheredUnits:0});
+   fs.eatenUnits=(fs.eatenUnits||0)+1;fs.eatenFoodPoints=(fs.eatenFoodPoints||0)+gain;
+   p.action='Eating stored '+stored.toLowerCase();p.memories=p.memories||[];
+   p.memories.push('Collected '+stored.toLowerCase()+' from the stockpile and ate it');
+   recordSurvivalAttempt(p,'eat-stockpile-before-thirst-'+stored.toLowerCase(),null,true,{result:'ate-stockpile-before-thirst',foodBefore:+before.toFixed(2),foodGain:gain});return true;
+  }
+ }
  // Thirst is serviced before hunger planning: carried water is consumed
  // immediately, otherwise route toward the nearest reachable pond or river.
  if(p.water<=5){
@@ -7876,7 +7890,7 @@ function goapFoodTick(p,mins,forceHunger){
      p.path=[exit];p.pathTarget={x:exit.x,y:exit.y};p.pathAt=totalGameMins;
      p.pathPending=false;p._pendingPathKey=null;
      refreshObstacleGrid();p._pathObstacleGeneration=obstacleGridGeneration;
-     walkTo(p,exit,Math.min(mins||5,30));
+     walkTo(p,exit,mins||5);
      return true;
     }
     p.insideHut=null;p.inside=false;p.path=null;p.pathTarget=null;
@@ -7884,7 +7898,7 @@ function goapFoodTick(p,mins,forceHunger){
    if(!atApproach(p,target,30)&&!withinGatherRange){
     p.action='Travelling to gather berries';
     p.thought='I remember a berry bush. I will go there and gather food.';
-    walkTo(p,target,Math.min(mins||5,30));
+    walkTo(p,target,mins||5);
    }
    // The selected approach point is already path-validated. Permit the
    // interaction radius to absorb small collision/separation offsets at
@@ -7902,9 +7916,16 @@ function goapFoodTick(p,mins,forceHunger){
      const fs=window.__foodEconomyStats||(window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0,gatheredUnits:0});
      fs.eatenUnits=(fs.eatenUnits||0)+1;fs.eatenFoodPoints=(fs.eatenFoodPoints||0)+gain;
      p.action='Eating gathered berries';p.memories.push('Gathered and immediately ate berries; food '+beforeFood.toFixed(2)+' → '+p.food.toFixed(2));
+     // Keep one extra real berry in the communal reserve when the meal has
+     // restored the actor above the hunger threshold.
+     if(p.food>7&&(inv.Berries||0)>0){stockpile.Berries=(stockpile.Berries||0)+inv.Berries;delete inv.Berries;
+      recordSurvivalAttempt(p,'reserve-extra-berries',target,true,{result:'stored-extra-berries',units:stockpile.Berries});}
      recordSurvivalAttempt(p,'gather-eat-atomic-berries',target,true,{result:'gathered-and-ate-same-cohort',foodBefore:+beforeFood.toFixed(2),foodAfter:+p.food.toFixed(2),remainingBerries:inv.Berries||0});
      delete p.goapFood;refreshTabs(p);return true;
     }
+    if(p.food>7&&(inv.Berries||0)>0){stockpile.Berries=(stockpile.Berries||0)+inv.Berries;delete inv.Berries;
+     recordSurvivalAttempt(p,'reserve-extra-berries',target,true,{result:'stored-extra-berries',units:stockpile.Berries});
+     delete p.goapFood;p.action='Stored extra berries';refreshTabs(p);return true;}
     p.goapFood.phase='consume';p.goapFood.item='Berries';
     p.action='Gathered berries';
     p.thought='I picked real berries from the bush.';
@@ -7956,14 +7977,18 @@ function goapFoodTick(p,mins,forceHunger){
   }
   p.insideHut=null;p.inside=false;p.path=null;p.pathTarget=null;
  }
+ const MAX_FOOD_BUSH_DISTANCE=2200;
  let bush=nearestObj(p,'berry bush');
+ if(bush&&bush.d>MAX_FOOD_BUSH_DISTANCE)bush=null;
  // If the indexed nearest-object search cannot prove a route, explicitly
  // inspect productive shrubs and validate reachable approach rings. A ripe
  // bush in the world must not be invisible to the survival planner.
  if(!bush){
-  let best=null,bestPath=Infinity;
+  let best=null,bestDistance=Infinity;
   for(const shrub of bushes){
    if(shrub.depleted||!shrub.berries)continue;
+   const shrubDistance=Math.hypot(shrub.x-p.x,shrub.y-p.y);
+   if(shrubDistance>MAX_FOOD_BUSH_DISTANCE||shrubDistance>=bestDistance)continue;
    const wrapped={k:'berry bush',x:shrub.x,y:shrub.y,o:shrub};
    const base=targetPoint(p,wrapped),approaches=[];
    if(base)approaches.push(base);
@@ -7975,9 +8000,8 @@ function goapFoodTick(p,mins,forceHunger){
    }
    for(const pt of approaches){
     const route=atApproach(p,pt,30)?[]:findPath(p.x,p.y,pt.x,pt.y);
-    if(route&&route.length<bestPath){best={t:wrapped,tp:pt,d:Math.hypot(pt.x-p.x,pt.y-p.y),pathLength:route.length};bestPath=route.length}
+    if(route&&(!best||shrubDistance<bestDistance)){best={t:wrapped,tp:pt,d:shrubDistance,pathLength:route.length};bestDistance=shrubDistance}
    }
-   if(bestPath===0)break;
   }
   bush=best;
  }
@@ -8309,6 +8333,9 @@ function personWarmthInterrupt(p,mins){
  if(!p||p.dead||p.age<3)return false;
  const warmth=warmthOf(p),cold=weather&&weather.temp<=-2;
  const critical=warmth<=1||p.hp<2;
+ // A food journey is an uninterrupted survival task. Shelter may interrupt
+ // only after food is restored, or when health is below the explicit redline.
+ if(p.food<=7&&p.hp>=2)return false;
  const nearFire=campfires.find(f=>f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<190);
  const nearbyHut=[hut,...extraHuts].find(h=>h&&h.stage>=3&&Math.hypot(h.x-p.x,h.y-p.y)<160);
  if(!critical&&(p.inside||nearbyHut||nearFire)&&warmth>0)return false;
@@ -11327,7 +11354,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1078
+const MY_BUILD=1079
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
