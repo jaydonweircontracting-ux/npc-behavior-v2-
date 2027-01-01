@@ -1,8 +1,8 @@
 {
-  "build": 1129,
-  "baseCommit": "eaec472b9e8b28b39baf546c9083d545806f9c28",
-  "indexBlob": "1e374dce7e0996ee78e634fd1098d898119cf605",
-  "factoryBlob": "80bfa1eb59bfd4c195738ea6efe02fc50909675e",
+  "build": 1130,
+  "baseCommit": "e1db11614e0761a5a127b41244ec5dc28a5e9d07",
+  "indexBlob": "600c366453b860f9b289f36a6982a1f4113ab2ae",
+  "factoryBlob": "a74fdf67b6f73b6aa5c75180583317cad2be1e55",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
@@ -10,11 +10,12 @@
     "ESLint no-undef + no-use-before-define/TDZ",
     "served Pages raw=served",
     "runtime service-before-drain assertion",
-    "wall reconciliation: advanceTime, yield, loop overhead, pending drain, target gap, family flush, save, snapshot, hash, profiler, result assembly",
     "synchronous yearfast slices: per-slice work/gap/max, zero timer yields, render suppressed",
-    "wall reconciliation: exclusive + measured other + explicit residual gap; outcome fingerprint and probe setup separately timed"
+    "year-skip result includes flat and nested wall reconciliation: exclusive, slice work, unprofiled slice, inter-slice gaps, loop overhead, setup, drains, family flush, save, snapshot, fingerprint, profiler, result assembly and residual",
+    "yearfast work profile top 10 inclusive buckets to identify unprofiled slice cost",
+    "phoneview: phase checkpoints, 1x backing-store probe DPR, 120-frame gesture per viewport, restoration, 30-second watchdog"
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
-  "rollback": "Restore #1128 index behaviour if #1129 fails survival/determinism; verifier and diagnostics retained.",
+  "rollback": "Restore #1129 index behaviour if #1130 changes survival or deterministic output; preserve factory diagnostics and verifier.",
   "schedulerCadenceChanged": false
 }
