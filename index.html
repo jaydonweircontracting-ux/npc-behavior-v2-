@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1002</div>
+<div id="buildNumber">BUILD #1003</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1002 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1003 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -1315,6 +1315,9 @@ function clothingTick(mins){
    unequipItem(p,'body')}}
 // Deterministic per-system RNG streams. Persist each stream's internal
 // Mulberry32 state so save/reload continues the exact random sequence.
+function speechDeadline(ms){
+ return window.__simMode==='yearfast'||window.__simMode==='loddayprobe'||window.__simMode==='lodprobe'?0:Date.now()+ms;
+}
 function simRandom(stream){
  let a=Object.prototype.hasOwnProperty.call(rngStates,stream)?
   rngStates[stream]|0:(seed^[...stream].reduce((n,c)=>n*31+c.charCodeAt(0),7))|0;
@@ -4933,9 +4936,9 @@ function idleRoutine(p,mins){
    const replies=['I have noticed that too. It is worth paying attention to.',
     'I had not thought about it that way.','I have seen that as well.',
     'What do you think it means?','That is interesting. I will keep an eye on it.'];
-   p.speech=line;p.speechUntil=Date.now()+6500;
+   p.speech=line;p.speechUntil=speechDeadline(6500);
    company.speech=pickLine(company,reverse,replies);
-   company.speechUntil=Date.now()+6500;
+   company.speechUntil=speechDeadline(6500);
    used.push(topic);reverseUsed.push(topic);
    rel.lastIdleTalkAt=totalGameMins;reverse.lastIdleTalkAt=totalGameMins;
    p.action='Talking with '+company.name.split(' ')[0];
@@ -5704,7 +5707,10 @@ function ensureSocial(p){
   p.background=(p.parentIds&&p.parentIds.length)?
    'I was born here. My parents raised me in this place':
    'I do not remember anything before waking up here';
-  p.interests=[...INTERESTS].sort(()=>simRandom('ensureSocial')-.5).slice(0,2);
+  const interests=[...INTERESTS];
+  for(let i=interests.length-1;i>0;i--){const j=Math.floor(simRandom('ensureSocial')*(i+1));
+   [interests[i],interests[j]]=[interests[j],interests[i]]}
+  p.interests=interests.slice(0,2);
   p.opinions={berries:Math.floor(simRandom('ensureSocial')*11)-5,pond:Math.floor(simRandom('ensureSocial')*11)-5,
    trees:Math.floor(simRandom('ensureSocial')*11)-5,exploring:Math.floor(simRandom('ensureSocial')*11)-5};
   p.mood=0;p.conversations=[];p.speech=''}
@@ -6928,7 +6934,7 @@ function socialTickOne(mins,busyActors){
    endConvo(true);
    // endConvo clears speech: show the farewell bubble the transcript
    // already claims was said (visible ~6.5s like any speech).
-   urgent.speech=farewell;urgent.speechUntil=Date.now()+6000;
+   urgent.speech=farewell;urgent.speechUntil=speechDeadline(6000);
    return;
   }
   const d=Math.hypot(b.x-a.x,b.y-a.y);
@@ -6969,7 +6975,7 @@ function socialTickOne(mins,busyActors){
     a.action='Talking with '+knownAs(a,b);b.action='Talking with '+knownAs(b,a)}
    a.speech='';b.speech='';
    line.who.speech=line.text;
-   line.who.speechUntil=Date.now()+6000;
+   line.who.speechUntil=speechDeadline(6000);
    line.who.thought='Talking with '+knownAs(line.who,line.who===a?b:a)+' about '+convo.plan.topic+'.';
    convo.record.push({speaker:line.who.name,text:line.text});
   }
@@ -10425,7 +10431,8 @@ window.__runStarvationProbe=async function(days){
 // BUILD #0850: full serialized-world fingerprint for repeat-run validation.
 function hashYearOutcome(){
  const state=JSON.parse(buildSaveString(0));delete state.savedAt;
- const source=JSON.stringify(state);let h=2166136261;
+ const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])])):value;
+ const source=JSON.stringify(canonical(state));let h=2166136261;
  for(let i=0;i<source.length;i++){h^=source.charCodeAt(i);h=Math.imul(h,16777619)}
  return{algorithm:'fnv1a32-over-complete-level0-save-excluding-savedAt',hash:(h>>>0).toString(16).padStart(8,'0'),serializedBytes:source.length};
 }
@@ -10535,7 +10542,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1002
+const MY_BUILD=1003
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
