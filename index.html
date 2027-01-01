@@ -7767,6 +7767,18 @@ function goapFoodTick(p,mins,forceHunger){
  if(!forceHunger&&p.food>2&&p.water<=5&&p.water<=p.food&&
     (pondReachable||riverReachable)){if(p.goapFood)delete p.goapFood;return false}
  let plan=p.goapFood;
+ if(plan&&plan.phase==='wait-regrowth'){
+  if(bushes.some(b=>!b.depleted&&b.berries)){delete p.goapFood;plan=null}
+  else{
+   const waitTarget=Number.isFinite(plan.targetX)&&Number.isFinite(plan.targetY)?{x:plan.targetX,y:plan.targetY}:null;
+   if(waitTarget&&Math.hypot(p.x-waitTarget.x,p.y-waitTarget.y)>48){
+    p.action='Waiting near a berry shrub as it regrows';
+    walkTo(p,waitTarget,Math.min(mins||5,30));
+   }else p.action='Waiting for nearby berries to regrow';
+   if(totalGameMins>=(plan.retryAt||0))plan.retryAt=totalGameMins+360;
+   return true;
+  }
+ }
  const fail=(why)=>{
   const failures=Math.min(3,(plan&&plan.failures||0)+1);
   const routeFailure=/travel stalled|seller unavailable|shop owner is not an adult|seller or stock unavailable|shop ownership changed|seller position invalid|market approach unavailable|trade rejected/.test(why);
@@ -7975,6 +7987,34 @@ function goapFoodTick(p,mins,forceHunger){
    lastX:p.x,lastY:p.y,lastProgressAt:totalGameMins};
   p.goapFood=plan;return goapFoodTick(p,mins)}
  if(p.known&&p.known['berry bush']){
+  if(replans>=3){
+   let fallback=null,fallbackScore=Infinity;
+   for(const shrub of bushes){
+    if(shrub.berries&&!shrub.depleted)continue;
+    const wrapped={k:'berry bush',x:shrub.x,y:shrub.y,o:shrub};
+    const points=[],base=targetPoint(p,wrapped);if(base)points.push(base);
+    const radius=targetRadius(wrapped);
+    for(const extra of[16,36,56,80])for(let n=0;n<16;n++){
+     const a=n*Math.PI/8,pt={x:shrub.x+Math.cos(a)*(radius+extra),y:shrub.y+Math.sin(a)*(radius+extra)};
+     if(pt.x<0||pt.y<0||pt.x>=WORLD.w||pt.y>=WORLD.h||['water','mountain'].includes(biomeAt(pt.x,pt.y))||blockedAt(pt.x,pt.y))continue;
+     points.push(pt);
+    }
+    for(const pt of points){
+     const route=atApproach(p,pt,30)?[]:findPath(p.x,p.y,pt.x,pt.y);
+     if(!atApproach(p,pt,30)&&(!route||!route.length))continue;
+     const score=(route.length*100000)+Math.hypot(pt.x-p.x,pt.y-p.y);
+     if(score<fallbackScore){fallback={shrub,target:pt};fallbackScore=score}
+    }
+   }
+   if(fallback){
+    p.goapFood={phase:'wait-regrowth',source:'gather',bushX:fallback.shrub.x,bushY:fallback.shrub.y,
+     targetX:fallback.target.x,targetY:fallback.target.y,retryAt:Math.max(totalGameMins+360,fallback.shrub.regrowAt||0),
+     failures:3,replans:3,lastFailure:'no ripe bush; waiting at nearest reachable regrowth shrub'};
+    p.action='Waiting near a berry shrub as it regrows';
+    walkTo(p,fallback.target,Math.min(mins||5,30));
+    return true;
+   }
+  }
   p.goapFood={phase:'replan',failures:Math.min(3,failures),replans:Math.min(3,replans+1),
    retryAt:totalGameMins+180,lastFailure:'no ripe bush or available seller',
    avoidShopUntil:plan&&plan.avoidShopUntil||0,
