@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0906</div>
+<div id="buildNumber">BUILD #0907</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0906 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0907 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3326,7 +3326,7 @@ window.__nearestObjStats=()=>({...nearestObjStats});
 // Cache it by object identity so repeated NPC target searches do not repeatedly
 // sample the same biome or recompute the static pond exclusion.
 const nearestObjEligibilityCache=new WeakMap();
-function nearestObj(p,k){
+function nearestObjUncached(p,k){
  nearestObjStats.calls++;
  const entries=[],objs=objsOf(k);
  for(let idx=0;idx<objs.length;idx++){const t=objs[idx];
@@ -3458,6 +3458,30 @@ function nearestObj(p,k){
      !findPath(p.x,p.y,candidate.tp.x,candidate.tp.y).length){
    candidates.splice(candidates.indexOf(candidate),1);continue}
   return{t:candidate.t,tp:candidate.tp,d:candidate.d}}}
+ // Reuse a recently proven resource approach for the same actor while it is
+ // still nearby. The old search repeatedly rebuilt candidate lists, tested
+ // approach rings and ran A* again even when the actor had barely moved.
+ // Resource identity, depletion, obstacle revision and a short TTL guard reuse.
+ const nearestObjReuseCache=new WeakMap();
+ function nearestObj(p,k){
+  if(!p||!['berry bush','rock','tree'].includes(k))return nearestObjUncached(p,k);
+  let byKind=nearestObjReuseCache.get(p);
+  if(!byKind){byKind=new Map();nearestObjReuseCache.set(p,byKind)}
+  const cached=byKind.get(k),result=cached&&cached.result,t=result&&result.t;
+  const object=t&&(t.o||t),validObject=!!object&&
+   (k==='berry bush'?(!object.depleted&&(object.berries||0)>0):
+    k==='rock'?(!object.depleted&&(object.amount===undefined||object.amount>0)):
+    !object.sapling);
+  if(cached&&validObject&&cached.sig===blockedSig&&
+     totalGameMins-cached.at<=60&&
+     Math.hypot(p.x-cached.x,p.y-cached.y)<=90){
+   return{...result,d:Math.hypot(result.tp.x-p.x,result.tp.y-p.y)};
+  }
+  const fresh=nearestObjUncached(p,k);
+  if(fresh)byKind.set(k,{result:fresh,x:p.x,y:p.y,at:totalGameMins,sig:blockedSig});
+  else byKind.delete(k);
+  return fresh;
+ }
 function waterCollision(p){
  const dx=(p.x-pond.x)/pond.rx,dy=(p.y-pond.y)/pond.ry,d=Math.hypot(dx,dy);
  if(d<1.03){if(d===0){p.x=pond.x-pond.rx*1.03;p.y=pond.y}else{p.x=pond.x+dx/d*pond.rx*1.03;p.y=pond.y+dy/d*pond.ry*1.03}}}
@@ -10295,7 +10319,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=906
+const MY_BUILD=907
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
