@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0850</div>
+<div id="buildNumber">BUILD #0851</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0850 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0851 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -6854,19 +6854,10 @@ function foodShopApproach(p){
 function goapFoodTick(p,mins){
  if(!p||p.dead||p.age<13)return false;
  if(p.food>7){if(p.goapFood)delete p.goapFood;return false}
- // When thirst is at least as urgent as hunger, let the survival branch
- // handle water before this food plan; otherwise food work can starve a thirsty NPC.
- // Defer eating for water only if drinking is actually possible (pond
- // known) and hunger is not critical. Otherwise NPCs who had not found
- // water yet picked berries forever and starved holding 20+ of them.
- const pondTarget=p.known&&p.known['pond']?targetPoint(p,{pond:true}):null;
- const pondReachable=!!pondTarget&&(atApproach(p,pondTarget,30)||
-  findPath(p.x,p.y,pondTarget.x,pondTarget.y).length>0);
- const riverTarget=p.water<=5?nearestRiver(p.x,p.y):null;
- const riverReachable=!!riverTarget&&riverTarget.d<420;
- if(p.food>2&&p.water<=5&&p.water<=p.food&&
-    (pondReachable||riverReachable)){if(p.goapFood)delete p.goapFood;return false}
  const inv=p.inventory||(p.inventory={});
+ // Consume food already carried before considering a water detour. Previously
+ // the water-priority return ran first, so an NPC could keep berries/bread/meat
+ // in inventory while hunger continued to fall during a failed water journey.
  const eatCarried=()=>{
   const item=['Berries','Bread','Meat'].find(k=>(inv[k]||0)>0);
   if(!item)return false;
@@ -6878,6 +6869,15 @@ function goapFoodTick(p,mins){
   p.memories.push('Ate '+item.toLowerCase()+' and recovered food');
   delete p.goapFood;refreshTabs(p);return true};
  if(eatCarried())return true;
+ // Water may take priority over gathering food, but never over food already
+ // in hand. This keeps the next survival decision available to the NPC.
+ const pondTarget=p.known&&p.known['pond']?targetPoint(p,{pond:true}):null;
+ const pondReachable=!!pondTarget&&(atApproach(p,pondTarget,30)||
+  findPath(p.x,p.y,pondTarget.x,pondTarget.y).length>0);
+ const riverTarget=p.water<=5?nearestRiver(p.x,p.y):null;
+ const riverReachable=!!riverTarget&&riverTarget.d<420;
+ if(p.food>2&&p.water<=5&&p.water<=p.food&&
+    (pondReachable||riverReachable)){if(p.goapFood)delete p.goapFood;return false}
  let plan=p.goapFood;
  const fail=(why)=>{
   const failures=(plan&&plan.failures||0)+1;
@@ -9848,7 +9848,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=850
+const MY_BUILD=851
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
