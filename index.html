@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0913</div>
+<div id="buildNumber">BUILD #0914</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0913 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0914 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3843,9 +3843,9 @@ const pathParentStamp=new Uint32Array(PATH_SEARCH_SIZE);
 const pathClosedStamp=new Uint32Array(PATH_SEARCH_SIZE);
 let pathSearchGeneration=0;
 const pathHeapNodes=[],pathHeapF=[];
-// Cache exact grid-centre edge validity for the current simulation minute.
-// Geometry is recomputed each minute because obstacle radii can grow live.
-const pathEdgeStamp=new Uint32Array(PATH_SEARCH_SIZE),pathEdgeObstacleStamp=new Uint32Array(PATH_SEARCH_SIZE),pathEdgeMask=new Uint8Array(PATH_SEARCH_SIZE);
+// Cache exact grid-centre edge validity for the current obstacle-grid generation.
+// findPath refreshes the grid before A*, so one stamp tracks obstacle changes and minute changes.
+const pathEdgeStamp=new Uint32Array(PATH_SEARCH_SIZE),pathEdgeMask=new Uint8Array(PATH_SEARCH_SIZE);
 function findPathUncached(sx,sy,tx,ty,owner){
  if(![sx,sy,tx,ty].every(Number.isFinite)||sx<0||sy<0||tx<0||ty<0||
     sx>=WORLD.w||tx>=WORLD.w||sy>=WORLD.h||ty>=WORLD.h)return[];
@@ -3920,8 +3920,8 @@ function findPathUncached(sx,sy,tx,ty,owner){
   // The first edge remains actor-position-specific and is checked directly.
   let edgeMask=0;
   if(curId!==startId){
-   const edgeEpoch=(totalGameMins+1)>>>0,obstacleEpoch=obstacleGridGeneration;
-   if(pathEdgeStamp[curId]!==edgeEpoch||pathEdgeObstacleStamp[curId]!==obstacleEpoch){
+   const edgeEpoch=obstacleGridGeneration;
+   if(pathEdgeStamp[curId]!==edgeEpoch){
     let mask=0;
     for(let ei=0;ei<PATH_NEIGHBORS.length;ei++){
      const ex=PATH_NEIGHBORS[ei][0],ey=PATH_NEIGHBORS[ei][1],nx=cx+ex,ny=cy+ey;
@@ -3932,7 +3932,7 @@ function findPathUncached(sx,sy,tx,ty,owner){
                   blockedAt(cx*CELL+20,(cy+ey)*CELL+20)))continue;
      mask|=1<<ei;
     }
-    pathEdgeMask[curId]=mask;pathEdgeStamp[curId]=edgeEpoch;pathEdgeObstacleStamp[curId]=obstacleEpoch;
+    pathEdgeMask[curId]=mask;pathEdgeStamp[curId]=edgeEpoch;
    }
    edgeMask=pathEdgeMask[curId];
   }
@@ -10311,7 +10311,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=913
+const MY_BUILD=914
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
