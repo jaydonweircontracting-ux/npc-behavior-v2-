@@ -328,8 +328,8 @@ function nextYearfastActorEventDelta(rem,actorAccum,now){
   if(warmth<=3||p.hp<4)consider(urgentWake);
   else if(warmth>3)consider((warmth-3)/0.004);
   const fireWake=campfires.filter(f=>f&&f.burning).reduce((best,f)=>Math.min(best,Math.max(0,f.until-totalGameMins-1080)),Infinity);
-  if(!campfires.some(f=>f&&f.burning))consider(urgentWake);
-  if(Number.isFinite(fireWake))consider(fireWake<=0?urgentWake:fireWake);
+  if(!campfires.some(f=>f&&f.burning))consider(cohort);
+  if(Number.isFinite(fireWake))consider(fireWake<=0?Math.max(0.0001,360-(actorAccum%360)):fireWake);
   if(p.age>=3&&!p.sleeping){
    if(hour>=20||hour<2)consider(cohort);
    else if(hour<20)consider(1200-hour*60);
