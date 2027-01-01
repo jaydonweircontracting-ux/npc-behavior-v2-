@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0820</div>
+<div id="buildNumber">BUILD #0821</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0820 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0821 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -7756,7 +7756,6 @@ function familyTick(mins){prof('diseaseTick',()=>diseaseTick(mins));
  campfires=campfires.filter(f=>{if(f.burning&&totalGameMins>f.until)f.burning=false;
   return totalGameMins<f.until+7*1440});
  if(campfires.length>1)campfires=[campfires[0]];
- if(!lodMode)growSaplings(mins)
  for(const p of[...people]){
   if(p.dead)continue;
   ensureSocial(p);
@@ -9549,7 +9548,7 @@ window.__deviceProbeApi={
    {system:'low warmth mood',oldDelta:'-0.3',cadenceMinutes:'60 adult / 5 child',perMinute:'-0.3 / cadenceMinutes'},
    {system:'rumour check',oldProbability:0.0006,cadenceMinutes:'60 adult / 5 child',elapsedProbability:'1-(1-0.0006)^(elapsed/cadence)'}
   ]},
-  skipModel:{mode:'stepped-5m',lodEnabled:false,candidateMode:'probe-only-event-scheduled-max-60m',candidateQuantumMinutes:{max:60,eventBoundaries:['hourly brain','food/water thresholds','pregnancy due','lifespan','queued events','animal hunger/thirst/cooldowns','midnight']},minutesPerYear:518400,quantaPerYear:103680,stageA:'bodyTick fixed deltas rate-normalized',stageB:'not enabled',stageC:'not enabled'}
+  skipModel:{mode:'stepped-5m',lodEnabled:false,candidateMode:'probe-only-event-scheduled-max-60m',candidateQuantumMinutes:{max:60,eventBoundaries:['hourly brain and wake/work checks','food/water thresholds','energy thresholds','pregnancy due/reproduction','lifespan/death','queued chronicle/memory events','animal hunger/thirst/hunt/reproduction cooldowns','midnight']},minutesPerYear:518400,quantaPerYear:103680,stageA:'bodyTick fixed deltas rate-normalized',stageB:'probe-only event scheduler; daily weather/government/social/technology/farming/settlement with hourly-or-earlier NPC/animal events; real year button remains stepped',stageC:'30/90-day differential and candidate-year probes available; acceptance pending relay measurements'}
  })
 };
 
@@ -9674,7 +9673,7 @@ window.__runLodYear=async function(){
 
 })();
 
-const MY_BUILD=820
+const MY_BUILD=821
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
