@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0968</div>
+<div id="buildNumber">BUILD #0969</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0968 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0969 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -588,7 +588,7 @@ function nearestRiver(x,y,includePath=false){
  for(const c of nearest){
   if(lineClear(x,y,c.x,c.y)){stats.lineClearHits++;return finish({x:c.x,y:c.y,flow:c.flow,d:c.d,pathLength:1,...(includePath?{path:[{x:c.x,y:c.y}]}:{})})}
   stats.pathAttempts++;
-  const path=lineClear(x,y,c.x,c.y)?[{x:c.x,y:c.y}]:findPath(x,y,c.x,c.y),last=path[path.length-1];
+  const path=findPath(x,y,c.x,c.y),last=path[path.length-1];
   if(path.length&&last&&Math.hypot(last.x-c.x,last.y-c.y)<=30&&
      (Math.hypot(last.x-x,last.y-y)>12||c.d<=30)&&
      lineClear(last.x,last.y,c.x,c.y))return finish({x:c.x,y:c.y,flow:c.flow,d:c.d,pathLength:path.length,...(includePath?{path}:{})});
@@ -4963,7 +4963,7 @@ function personSurvivalEvent(p,eventType,atMinute,dtMinutes,threatOnly){
   let w=cache.water;
   if(!w||atMinute-w.at>=720||!w.target||
      (w.kind==='pond'&&w.ref&&w.ref.o&&w.ref.o.depleted)){
-   const pondTarget=nearestObj(p,'pond'),pondPath=pondTarget?(lineClear(p.x,p.y,pondTarget.tp.x,pondTarget.tp.y)?[{x:pondTarget.tp.x,y:pondTarget.tp.y}]:findPath(p.x,p.y,pondTarget.tp.x,pondTarget.tp.y,p)):null;
+   const pondTarget=nearestObj(p,'pond'),pondPath=pondTarget?findPath(p.x,p.y,pondTarget.tp.x,pondTarget.tp.y,p):null;
    const pondReachable=!!pondTarget&&(atApproach(p,pondTarget.tp,30)||(Array.isArray(pondPath)&&pondPath.length>0));
    const river=nearestRiver(p.x,p.y),pd=pondReachable?Math.hypot(pondTarget.tp.x-p.x,pondTarget.tp.y-p.y):Infinity;
    const useRiver=!!river&&river.d<pd,target=useRiver?{x:river.x,y:river.y}:pondReachable?pondTarget.tp:null;
@@ -9224,7 +9224,7 @@ function animalTick(mins){
     if(missingPath)navStats.emptyPathReplans=(navStats.emptyPathReplans||0)+1;
     if(targetMovedFar)navStats.largeTargetReplans=(navStats.largeTargetReplans||0)+1;
     if(targetMovedStale)navStats.staleTargetReplans=(navStats.staleTargetReplans||0)+1;
-    path=lineClear(a.x,a.y,tx,ty)?[{x:tx,y:ty}]:findPath(a.x,a.y,tx,ty);navStats.plans++;
+    path=findPath(a.x,a.y,tx,ty);navStats.plans++;
     if(!path.length)navStats.emptyPathResults=(navStats.emptyPathResults||0)+1;
     else if(path.length===1)navStats.oneWaypointResults=(navStats.oneWaypointResults||0)+1;
     else navStats.multiWaypointResults=(navStats.multiWaypointResults||0)+1;
@@ -9234,7 +9234,7 @@ function animalTick(mins){
    const replan=()=>{
     if(replans>=1)return false;
     replans++;
-    const next=lineClear(a.x,a.y,tx,ty)?[{x:tx,y:ty}]:findPath(a.x,a.y,tx,ty);navStats.plans++;
+    const next=findPath(a.x,a.y,tx,ty);navStats.plans++;
     navStats.blockedReplans=(navStats.blockedReplans||0)+1;
     if(!next.length){navStats.blockedReplanEmpty=(navStats.blockedReplanEmpty||0)+1;return false}
     const same=next.length===path.length&&next.every((q,i)=>Math.hypot(q.x-path[i].x,q.y-path[i].y)<1);
@@ -10400,7 +10400,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=968
+const MY_BUILD=969
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
