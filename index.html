@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0823</div>
+<div id="buildNumber">BUILD #0824</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0823 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0824 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -126,7 +126,7 @@ function advanceTime(mins,mode){
  window.__simMode=mode||'realtime';
  // Every UI skip retains the exact 5-minute simulation quantum. Long skips
  // yield to rendering between slices; no AI or world-system ticks are omitted.
- const q=mode==='lodprobe'?Math.max(1,Math.min(60,window.__lodNextStepMinutes?window.__lodNextStepMinutes():60)):mode==='skip'&&window.__skipQuantum>0?window.__skipQuantum:5;
+ const q=mode==='lodprobe'?Math.max(0.0001,Math.min(60,Number(window.__lodQuantumOverride)||(window.__lodNextStepMinutes?window.__lodNextStepMinutes():60))):mode==='skip'&&window.__skipQuantum>0?window.__skipQuantum:5;
  if(mode==='skip')window.__skipQuantumCount=(window.__skipQuantumCount||0)+Math.floor((simRemainder+mins)/q);
  const deferSave=!!mode&&mode!=='realtime'&&mins>=60;
  if(deferSave)saveDeferDepth++;
@@ -9594,7 +9594,7 @@ window.__runLodComparison=async function(daysList){
  daysList=Array.isArray(daysList)?daysList:[30,90];
  const originalProbe=window.__lodProbeRunning;window.__lodProbeRunning=true;
  const baseline=buildSaveString(0),originalSkip=window.__skippingNow,originalLod=window.__lodStepMins,originalQuantum=window.__skipQuantum,originalFarm=window.__lodFarmAccum;
- const clone=()=>{window.__skipQuantum=0;window.__lodStepMins=0;window.__lodFarmAccum=0;localStorage.setItem(SAVE_KEY,baseline);loadGame()};
+ const clone=()=>{window.__skipQuantum=0;window.__lodStepMins=0;window.__lodFarmAccum=0;window.__lodQuantumOverride=0;simRemainder=0;localStorage.setItem(SAVE_KEY,baseline);loadGame();simRemainder=0};
  const outcome=()=>{
   const dead=people.filter(p=>p.dead),alive=people.filter(p=>!p.dead),deathsByCause={};
   dead.forEach(p=>{const c=p.deathRecord?.cause||'Unknown';deathsByCause[c]=(deathsByCause[c]||0)+1});
@@ -9617,7 +9617,8 @@ window.__runLodComparison=async function(daysList){
   const total=days*1440,started=performance.now();let done=0,lastYield=started,quanta=0,quantumMin=Infinity,quantumMax=0;
   try{while(done<total){
    const part=mode==='stepped'?5:Math.min(window.__lodNextStepMinutes(),total-done);
-   advanceTime(part,mode==='stepped'?'skip':'lodprobe');done+=part;quanta++;quantumMin=Math.min(quantumMin,part);quantumMax=Math.max(quantumMax,part);
+   if(mode==='lod')window.__lodQuantumOverride=part;
+   advanceTime(part,mode==='stepped'?'skip':'lodprobe');window.__lodQuantumOverride=0;done+=part;quanta++;quantumMin=Math.min(quantumMin,part);quantumMax=Math.max(quantumMax,part);
    if(performance.now()-lastYield>=10){await new Promise(resolve=>requestAnimationFrame(resolve));lastYield=performance.now()}
   }}finally{window.__skippingNow=false;window.__lodStepMins=0}
   const simMs=performance.now()-started,saveStarted=performance.now(),save=saveGame(),saveMs=performance.now()-saveStarted;
@@ -9643,7 +9644,7 @@ window.__runLodComparison=async function(daysList){
   results.push({days,stepped,lod,quantumReduction:+(stepped.quantumStats.count/Math.max(1,lod.quantumStats.count)).toFixed(3),comparison:compare(stepped.outcome,lod.outcome)});
  }
  return {seed:seed,baselineMinutes:JSON.parse(baseline).totalGameMins||0,results,restoredOriginalWorld:true};
- }finally{localStorage.setItem(SAVE_KEY,baseline);loadGame();window.__skippingNow=originalSkip;window.__lodStepMins=originalLod||0;window.__skipQuantum=originalQuantum||0;window.__lodFarmAccum=originalFarm||0;window.__lodProbeRunning=originalProbe||false;draw()}
+ }finally{localStorage.setItem(SAVE_KEY,baseline);loadGame();window.__skippingNow=originalSkip;window.__lodStepMins=originalLod||0;window.__skipQuantum=originalQuantum||0;window.__lodFarmAccum=originalFarm||0;window.__lodQuantumOverride=0;window.__lodProbeRunning=originalProbe||false;draw()}
 };
 
 
@@ -9651,11 +9652,11 @@ window.__runLodYear=async function(){
  const oldProbe=window.__lodProbeRunning;window.__lodProbeRunning=true;
  const baseline=buildSaveString(0),oldSkip=window.__skippingNow,oldLod=window.__lodStepMins,oldQuantum=window.__skipQuantum;
  try{
-  localStorage.setItem(SAVE_KEY,baseline);loadGame();window.__skippingNow=true;window.__skipQuantum=0;window.__lodStepMins=60;
+  localStorage.setItem(SAVE_KEY,baseline);loadGame();simRemainder=0;window.__skippingNow=true;window.__skipQuantum=0;window.__lodStepMins=60;window.__lodQuantumOverride=0;
   const before=people.map(p=>({id:p.id,age:p.age,dead:!!p.dead})),started=performance.now(),target=518400;let done=0,quanta=0,lastYield=started;window.__lodFarmAccum=0;
   while(done<target){
    const part=Math.min(window.__lodNextStepMinutes(),target-done);
-   advanceTime(part,'lodprobe');done+=part;quanta++;
+   window.__lodQuantumOverride=part;advanceTime(part,'lodprobe');window.__lodQuantumOverride=0;done+=part;quanta++;
    if(performance.now()-lastYield>=10){await new Promise(resolve=>requestAnimationFrame(resolve));lastYield=performance.now()}
   }
   window.__skippingNow=false;window.__lodStepMins=0;
@@ -9670,13 +9671,13 @@ window.__runLodYear=async function(){
    stockpiles:{...stockpile},allSurvivorsExactlyOneYearOlder:survivors.every(x=>x.delta===1),survivors:survivors.length,ageDeltas,
    caps:{memoryMax:Math.max(0,...people.map(p=>(p.memories||[]).length)),thoughtMax:Math.max(0,...people.map(p=>(p.thoughts||[]).length)),chronicle:chronicle.length}};
  }finally{
-  localStorage.setItem(SAVE_KEY,baseline);loadGame();window.__skippingNow=oldSkip;window.__lodStepMins=oldLod||0;window.__skipQuantum=oldQuantum||0;window.__lodFarmAccum=0;window.__lodProbeRunning=oldProbe||false;draw();
+  localStorage.setItem(SAVE_KEY,baseline);loadGame();window.__skippingNow=oldSkip;window.__lodStepMins=oldLod||0;window.__skipQuantum=oldQuantum||0;window.__lodFarmAccum=0;window.__lodQuantumOverride=0;window.__lodProbeRunning=oldProbe||false;draw();
  }
 };
 
 })();
 
-const MY_BUILD=823
+const MY_BUILD=824
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
