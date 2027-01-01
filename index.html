@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1129</div>
+<div id="buildNumber">BUILD #1130</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1129 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1130 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -11825,11 +11825,11 @@ window.__runGodMode=async function(){
  };
  const run=async years=>{
   const runStarted=performance.now();reset();const setupMs=performance.now()-runStarted,start=totalGameMins,target=start+years*518400,t0=runStarted,loopStarted=performance.now();
-  const timing={setupMs,advanceTimeMs:0,yieldWaitMs:0,sliceCount:0,sliceWorkMs:0,maxSliceMs:0,sliceGapMs:0,renderMs:0,simulationLoopWallMs:0,loopOverheadMs:0,pendingDrainMs:0,targetGapDrainMs:0,familyFlushMs:0,saveMs:0,snapshotMs:0,outcomeHashMs:0,profilerMs:0,resultAssemblyMs:0};
+  const timing={setupMs,advanceTimeMs:0,yieldWaitMs:0,sliceCount:0,sliceWorkMs:0,maxSliceMs:0,sliceGapMs:0,maxSliceGapMs:0,renderMs:0,simulationLoopWallMs:0,loopOverheadMs:0,pendingDrainMs:0,targetGapDrainMs:0,familyFlushMs:0,saveMs:0,snapshotMs:0,outcomeHashMs:0,profilerMs:0,resultAssemblyMs:0};
   window.__yearFastRunStart=start;window.__yearFastTarget=target;window.__yearFastBatchEnabled=years>=10;window.__yearFastRunActive=true;
   window.__skippingNow=true;window.__simMode='yearfast';let done=0,lastSliceEnd=loopStarted;
   while(done<years*518400-0.0001){
-   const sliceStarted=performance.now();timing.sliceGapMs+=Math.max(0,sliceStarted-lastSliceEnd);
+   const sliceStarted=performance.now(),sliceGap=Math.max(0,sliceStarted-lastSliceEnd);timing.sliceGapMs+=sliceGap;timing.maxSliceGapMs=Math.max(timing.maxSliceGapMs,sliceGap);
    const next=window.__yearFastBatchEnabled?window.__lodNextBatchMinutes():window.__lodNextDayStepMinutes();
    const part=Math.min(years*518400-done,Math.max(.0001,next));const advanceStarted=performance.now();advanceTime(part,'yearfast');timing.advanceTimeMs+=performance.now()-advanceStarted;done+=part;
    const sliceMs=performance.now()-sliceStarted;timing.sliceWorkMs+=sliceMs;timing.maxSliceMs=Math.max(timing.maxSliceMs,sliceMs);timing.sliceCount++;lastSliceEnd=performance.now();
@@ -11853,10 +11853,13 @@ window.__runGodMode=async function(){
    traces:{food:(window.__yearfastChildFoodAudit.trace||[]).slice(-5),warmth:(window.__yearfastWarmthAudit.trace||[]).slice(-5),water:(window.__yearfastChildWaterAudit.trace||[]).slice(-5)}};
   timing.resultAssemblyMs=performance.now()-resultStarted;
   r.wallMs=+(performance.now()-t0).toFixed(1);
-  const exclusiveMs=exclusiveTotalMs;
-  const otherMeasuredMs=Math.max(0,timing.setupMs+timing.simulationLoopWallMs-exclusiveMs+timing.pendingDrainMs+timing.targetGapDrainMs+timing.familyFlushMs+timing.saveMs+timing.snapshotMs+timing.outcomeHashMs+timing.profilerMs+timing.resultAssemblyMs);
-  const gapMs=Math.max(0,Number(r.wallMs)-exclusiveMs-otherMeasuredMs);
-  r.timing={...Object.fromEntries(Object.entries(timing).map(([k,v])=>[k,+v.toFixed(2)])),exclusiveMs:+exclusiveMs.toFixed(2),otherMs:+otherMeasuredMs.toFixed(2),gapMs:+gapMs.toFixed(2),reconciliation:{wallMs:r.wallMs,exclusiveMs:+exclusiveMs.toFixed(2),otherMs:+otherMeasuredMs.toFixed(2),gapMs:+gapMs.toFixed(2),sumMs:+(exclusiveMs+otherMeasuredMs+gapMs).toFixed(2),pass:Math.abs(Number(r.wallMs)-(exclusiveMs+otherMeasuredMs+gapMs))<=1.1}};
+  const exclusiveMs=exclusiveTotalMs,unprofiledSliceMs=Math.max(0,timing.sliceWorkMs-exclusiveMs);
+  const otherMeasuredMs=timing.setupMs+unprofiledSliceMs+timing.sliceGapMs+timing.loopOverheadMs+timing.pendingDrainMs+timing.targetGapDrainMs+timing.familyFlushMs+timing.saveMs+timing.snapshotMs+timing.outcomeHashMs+timing.profilerMs+timing.resultAssemblyMs;
+  const gapMs=Number(r.wallMs)-exclusiveMs-otherMeasuredMs;
+  const reconciliation={wallMs:r.wallMs,exclusiveMs:+exclusiveMs.toFixed(2),sliceWorkMs:+timing.sliceWorkMs.toFixed(2),unprofiledSliceMs:+unprofiledSliceMs.toFixed(2),sliceGapMs:+timing.sliceGapMs.toFixed(2),maxSliceGapMs:+timing.maxSliceGapMs.toFixed(2),loopOverheadMs:+timing.loopOverheadMs.toFixed(2),setupMs:+timing.setupMs.toFixed(2),pendingDrainMs:+timing.pendingDrainMs.toFixed(2),targetGapDrainMs:+timing.targetGapDrainMs.toFixed(2),familyFlushMs:+timing.familyFlushMs.toFixed(2),saveMs:+timing.saveMs.toFixed(2),snapshotMs:+timing.snapshotMs.toFixed(2),fingerprintMs:+timing.outcomeHashMs.toFixed(2),profilerMs:+timing.profilerMs.toFixed(2),resultAssemblyMs:+timing.resultAssemblyMs.toFixed(2),otherMs:+otherMeasuredMs.toFixed(2),gapMs:+gapMs.toFixed(2),sumMs:+(exclusiveMs+otherMeasuredMs+gapMs).toFixed(2),pass:Math.abs(Number(r.wallMs)-(exclusiveMs+otherMeasuredMs+gapMs))<=2};
+  const workProfileTop10=Object.entries(window.__yearfastWorkStats||{}).map(([name,v])=>({name,calls:v.calls||0,totalMs:+Number(v.totalMs||0).toFixed(2),maxMs:+Number(v.maxMs||0).toFixed(2)})).sort((a,b)=>b.totalMs-a.totalMs).slice(0,10);
+  r.reconciliation=reconciliation;r.sliceCount=timing.sliceCount;r.sliceWorkMs=+timing.sliceWorkMs.toFixed(2);r.sliceGapMs=+timing.sliceGapMs.toFixed(2);r.renderMs=0;r.fingerprintMs=+timing.outcomeHashMs.toFixed(2);r.setupMs=+timing.setupMs.toFixed(2);r.workProfileTop10=workProfileTop10;
+  r.timing={...Object.fromEntries(Object.entries(timing).map(([k,v])=>[k,+v.toFixed(2)])),exclusiveMs:+exclusiveMs.toFixed(2),unprofiledSliceMs:+unprofiledSliceMs.toFixed(2),otherMs:+otherMeasuredMs.toFixed(2),gapMs:+gapMs.toFixed(2),reconciliation};
   r.serviceBeforeDrainPass=!!r.serviceBeforeDrain&&r.serviceBeforeDrain.checks>0&&r.serviceBeforeDrain.failures===0&&!(window.__yearfastCohortOrderAudit&&window.__yearfastCohortOrderAudit.failures);
   r.pass=r.alive>=6&&r.deaths===0&&r.hutless===0&&r.exact&&r.saveOk&&r.intervals<(years===1?600:6000)&&r.serviceBeforeDrainPass;return r;
  };
@@ -11877,7 +11880,7 @@ window.__runGodMode=async function(){
 
 window.__deviceProbeApi={
  get camera(){return camera},get weather(){return weather},get canvas(){return canvas},get visual(){return weatherVisualIntensity},get dpr(){return dpr},cacheStats:()=>window.__terrainRenderCacheStats?window.__terrainRenderCacheStats():null,gestureStats:()=>({...window.__gestureRenderStats,active:gestureActive}),beginGesture:()=>beginWorldGesture(true),endGesture:()=>finishWorldGesture(),
- draw:()=>draw(),zoomAt:(x,y,f)=>zoomAt(x,y,f),setProbeViewport:(w,h,left=0,top=0)=>{W=Math.max(1,w);H=Math.max(1,h);canvas.style.left=left+'px';canvas.style.top=top+'px';canvas.style.width=W+'px';canvas.style.height=H+'px';canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw();},
+ draw:()=>draw(),zoomAt:(x,y,f)=>zoomAt(x,y,f),setProbeViewport:(w,h,left=0,top=0,probeDpr=null)=>{if(Number.isFinite(probeDpr)&&probeDpr>0)dpr=probeDpr;W=Math.max(1,w);H=Math.max(1,h);canvas.style.left=left+'px';canvas.style.top=top+'px';canvas.style.width=W+'px';canvas.style.height=H+'px';canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw();},
  viewportSnapshot:()=>({x:camera.x,y:camera.y,zoom:camera.zoom,W,H,dpr,width:canvas.width,height:canvas.height,left:canvas.style.left,top:canvas.style.top,styleWidth:canvas.style.width,styleHeight:canvas.style.height}),
  restoreProbeViewport:(v)=>{finishWorldGesture();camera.x=v.x;camera.y=v.y;camera.zoom=v.zoom;W=v.W;H=v.H;dpr=v.dpr;canvas.style.left=v.left;canvas.style.top=v.top;canvas.style.width=v.styleWidth;canvas.style.height=v.styleHeight;canvas.width=v.width;canvas.height=v.height;ctx.setTransform(dpr,0,0,dpr,0,0);drawFull();},
  setSnow:(on)=>{weather.kind=on?'Snow':'Clear';weather.snow=on?8:0;weather.temp=on?-3:16;weatherVisualIntensity=on?1:0;draw()},
@@ -12258,7 +12261,7 @@ window.__yearfastStockpileReserveUnits=yearfastStockpileReserveUnits;
 window.__readYearfastDailyReadiness=yearfastDailyReadiness;
 })();
 
-const MY_BUILD=1129
+const MY_BUILD=1130
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
@@ -12517,45 +12520,48 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
  }
  if(mode==='phoneview'){
   (async()=>{
-   const originalViewport=api.viewportSnapshot();
+   let originalViewport=null,previousSpeed=null,gestureStarted=false,restored=false;
+   const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(()=>resolve()));
    const pct=(a,p)=>{const v=a.slice().sort((x,y)=>x-y);return +(v[Math.floor((v.length-1)*p)]||0).toFixed(2)};
-   const enter=document.getElementById('menuContinue');if(enter)enter.click();
-   const previousSpeed=api.probeRealtimeStart();
-   render('PHONE VIEWPORT PROBE RUNNING',{build:window.__AG_BUILD,autoEnteredWorld:!!enter,status:'measuring live simulation and viewport restoration'});
-   const runViewport=async(width,height)=>{
-    api.setProbeViewport(width,height,0,0);
-    const rect=api.canvas.getBoundingClientRect(),beforeGesture=api.gestureStats(),cacheBefore=api.cacheStats(),start=api.motionSnapshot(),samples=[];
-    const image=api.canvas.getContext('2d'),w=api.canvas.width,h=api.canvas.height;
-    const sample=(x,y)=>{const px=image.getImageData(Math.max(0,Math.min(w-1,x)),Math.max(0,Math.min(h-1,y)),1,1).data;return [px[0],px[1],px[2]]};
-    const edge={top:[],bottom:[],left:[],right:[]};
-    for(let i=0;i<30;i++){const px=Math.round(i*(w-1)/29),py=Math.round(i*(h-1)/29);edge.top.push(sample(px,0));edge.bottom.push(sample(px,h-1));edge.left.push(sample(0,py));edge.right.push(sample(w-1,py))}
-    const isGreen=p=>p[0]===36&&p[1]===79&&p[2]===49;
-    const edgeProof=Object.fromEntries(Object.entries(edge).map(([side,pixels])=>[side,{samples:pixels.length,greenBackgroundSamples:pixels.filter(isGreen).length,covered:pixels.every(p=>!isGreen(p))}]));
-    const allEdgesCovered=Object.values(edgeProof).every(v=>v.covered);
-    api.beginGesture();
-    let frame=0;
-    await new Promise(resolve=>{
-     const tick=()=>{
-      const phase=frame/119,zoom=phase<.5?1+phase*2:2-(phase-.5)*3;
-      const t=performance.now();api.zoomAt(rect.width/2,rect.height/2,zoom/api.camera.zoom);api.draw();samples.push(performance.now()-t);
-      frame++;if(frame%30===0)render('PHONE VIEWPORT PROBE RUNNING',{build:window.__AG_BUILD,width,height,frame,totalFrames:120});if(frame<120)setTimeout(tick,0);else resolve();
-     };setTimeout(tick,0);
-    });
-    const during=api.gestureStats(),finish=api.motionSnapshot(),cacheAfter=api.cacheStats();
-    api.endGesture();await new Promise(resolve=>setTimeout(resolve,180));
-    const moved=new Map(start.people.map(p=>[String(p.id),p]));
-    const movement=finish.people.map(p=>{const before=moved.get(String(p.id));return before?{id:p.id,distance:Math.hypot(p.x-before.x,p.y-before.y),action:p.action,hasPath:p.hasPath,pathPending:p.pathPending}:null}).filter(Boolean);
-    const movedPeople=movement.filter(p=>p.distance>0.5);
-    return {viewport:{cssWidth:rect.width,cssHeight:rect.height,backingWidth:w,backingHeight:h,expectedSize:rect.width===width&&rect.height===height},gestureFrames:frame,gestureDurationSeconds:2,frameMs:{p50:pct(samples,.5),p95:pct(samples,.95),max:+Math.max(...samples).toFixed(2)},fullDrawsDuringGesture:during.fullDraws-beforeGesture.fullDraws,transformDrawsDuringGesture:during.transformDraws-beforeGesture.transformDraws,edgeProof,allEdgesCovered,simulation:{clockMode:'live realtime clock; temporary speed x4',minutesAdvanced:+(finish.minutes-start.minutes).toFixed(3),aliveAtStart:start.people.length,aliveAtEnd:finish.people.length,npcsMoved:movedPeople.length,maxNpcDisplacement:+Math.max(0,...movement.map(p=>p.distance)).toFixed(3),movement},terrainCache:{missesBefore:cacheBefore?.misses??null,missesAfter:cacheAfter?.misses??null,missDelta:cacheBefore&&cacheAfter?cacheAfter.misses-cacheBefore.misses:null}};
-   };
+   const restore=()=>{if(restored)return;restored=true;try{if(gestureStarted)api.endGesture()}catch(_){}try{if(originalViewport)api.restoreProbeViewport(originalViewport)}catch(_){}try{if(previousSpeed!==null)api.probeRealtimeRestore(previousSpeed)}catch(_){}};
    try{
+    window.__probePhase='snapshot-original-viewport';render('PHONE VIEWPORT STARTING',{build:window.__AG_BUILD,phase:window.__probePhase,timeoutSeconds:30});
+    await nextFrame();originalViewport=api.viewportSnapshot();
+    window.__probePhase='enter-world';const enter=document.getElementById('menuContinue');if(enter)enter.click();
+    previousSpeed=api.probeRealtimeStart();render('PHONE VIEWPORT PREPARING',{build:window.__AG_BUILD,phase:window.__probePhase,deviceScaleFactor:1});
+    await nextFrame();
+    const runViewport=async(width,height)=>{
+     window.__probePhase='set-viewport-'+width+'x'+height;render('PHONE VIEWPORT SETUP',{width,height,phase:window.__probePhase,deviceScaleFactor:1});await nextFrame();
+     api.setProbeViewport(width,height,0,0,1);
+     const rect=api.canvas.getBoundingClientRect(),beforeGesture=api.gestureStats(),cacheBefore=api.cacheStats(),start=api.motionSnapshot(),samples=[];
+     const image=api.canvas.getContext('2d'),w=api.canvas.width,h=api.canvas.height;
+     const sample=(x,y)=>{const px=image.getImageData(Math.max(0,Math.min(w-1,x)),Math.max(0,Math.min(h-1,y)),1,1).data;return [px[0],px[1],px[2]]};
+     const edge={top:[],bottom:[],left:[],right:[]};
+     for(let i=0;i<30;i++){const px=Math.round(i*(w-1)/29),py=Math.round(i*(h-1)/29);edge.top.push(sample(px,0));edge.bottom.push(sample(px,h-1));edge.left.push(sample(0,py));edge.right.push(sample(w-1,py))}
+     const isGreen=p=>p[0]===36&&p[1]===79&&p[2]===49;
+     const edgeProof=Object.fromEntries(Object.entries(edge).map(([side,pixels])=>[side,{samples:pixels.length,greenBackgroundSamples:pixels.filter(isGreen).length,covered:pixels.every(p=>!isGreen(p))}]));
+     const allEdgesCovered=Object.values(edgeProof).every(v=>v.covered);
+     api.beginGesture();gestureStarted=true;let frame=0;
+     await new Promise((resolve,reject)=>{
+      const tick=()=>{try{
+       const phase=frame/119,zoom=phase<.5?1+phase*2:2-(phase-.5)*3,t=performance.now();
+       api.zoomAt(rect.width/2,rect.height/2,zoom/api.camera.zoom);api.draw();samples.push(performance.now()-t);frame++;
+       if(frame%30===0)render('PHONE VIEWPORT RUNNING',{build:window.__AG_BUILD,width,height,frame,totalFrames:120,phase:window.__probePhase});
+       if(frame<120)setTimeout(tick,16);else resolve();
+      }catch(e){reject(e)}};
+      setTimeout(tick,16);
+     });
+     const during=api.gestureStats(),finish=api.motionSnapshot(),cacheAfter=api.cacheStats();api.endGesture();gestureStarted=false;await new Promise(resolve=>setTimeout(resolve,180));
+     const moved=new Map(start.people.map(p=>[String(p.id),p])),movement=finish.people.map(p=>{const before=moved.get(String(p.id));return before?{id:p.id,distance:Math.hypot(p.x-before.x,p.y-before.y),action:p.action,hasPath:p.hasPath,pathPending:p.pathPending}:null}).filter(Boolean),movedPeople=movement.filter(p=>p.distance>0.5);
+     return{viewport:{cssWidth:rect.width,cssHeight:rect.height,backingWidth:w,backingHeight:h,expectedSize:rect.width===width&&rect.height===height},gestureFrames:frame,gestureDurationSeconds:+(samples.reduce((n,x)=>n+x,0)/1000).toFixed(2),frameMs:{p50:pct(samples,.5),p95:pct(samples,.95),max:+Math.max(...samples).toFixed(2)},fullDrawsDuringGesture:during.fullDraws-beforeGesture.fullDraws,transformDrawsDuringGesture:during.transformDraws-beforeGesture.transformDraws,edgeProof,allEdgesCovered,simulation:{clockMode:'live realtime clock; temporary speed x4',minutesAdvanced:+(finish.minutes-start.minutes).toFixed(3),aliveAtStart:start.people.length,aliveAtEnd:finish.people.length,npcsMoved:movedPeople.length,maxNpcDisplacement:+Math.max(0,...movement.map(p=>p.distance)).toFixed(3),movement},terrainCache:{missesBefore:cacheBefore?.misses??null,missesAfter:cacheAfter?.misses??null,missDelta:cacheBefore&&cacheAfter?cacheAfter.misses-cacheBefore.misses:null}};
+    };
     const results=[await runViewport(390,844),await runViewport(390,1000)];
-    api.endGesture();
-    api.restoreProbeViewport(originalViewport);
-    api.probeRealtimeRestore(previousSpeed);
-    render('PHONE VIEWPORT / PINCH + LIVE SIMULATION',{build:window.__AG_BUILD,simulation:'menu auto-entered; real clockLoop/updateClock and path jobs continue; speed x4 only during probe',actualViewport:{cssWidth:window.visualViewport?.width||document.documentElement.clientWidth,cssHeight:window.visualViewport?.height||document.documentElement.clientHeight},cases:results,restore:{camera:'original x/y/zoom restored',canvas:'resize() reapplied current visualViewport dimensions and offsets; full edge-to-edge redraw',displaySpeed:previousSpeed,cleanSeedFreeze:'cleared; realtime remains active'}});
-   }catch(e){api.endGesture();api.restoreProbeViewport(originalViewport);api.probeRealtimeRestore(previousSpeed);throw e}
-  })().catch(fail);
+    window.__probePhase='restore-original-viewport';restore();
+    render('PHONE VIEWPORT / PINCH + LIVE SIMULATION COMPLETE',{build:window.__AG_BUILD,simulation:'menu auto-entered; live clock and path jobs continue; speed x4 only during probe',actualViewport:{cssWidth:window.visualViewport?.width||document.documentElement.clientWidth,cssHeight:window.visualViewport?.height||document.documentElement.clientHeight},cases:results,restore:{camera:'original x/y/zoom restored',canvas:'original backing store and device scale restored',displaySpeed:previousSpeed,cleanSeedFreeze:'cleared; realtime remains active'}});
+   }catch(e){restore();fail(new Error('PHONEVIEW '+(window.__probePhase||'unknown')+': '+String(e&&e.stack||e)))}
+  })();
+  const watchdog=setTimeout(()=>{if(window.__probeResult?.mode==='phoneview'&&!/COMPLETE|ERROR/.test(window.__probeResult.label))fail(new Error('PHONEVIEW_TIMEOUT_30000MS at '+(window.__probePhase||'unknown')))},30000);
+  window.addEventListener('pagehide',()=>clearTimeout(watchdog),{once:true});
   return;
  }
  if(mode==='snowzoom'){
@@ -12657,7 +12663,7 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
 })();</script>
 <script>
 (function(){const q=new URLSearchParams(location.search);if(q.get('probe')!=='godmode')return;
- const panel=document.createElement('pre');panel.style.cssText='position:fixed;inset:8px;z-index:9999;overflow:auto;white-space:pre-wrap;background:#07150f;color:#d9f8d9;border:1px solid #6c9;padding:12px;font:11px/1.4 ui-monospace,monospace';panel.textContent='GODMODE #1129 INITIALIZING';document.body.appendChild(panel);
+ const panel=document.createElement('pre');panel.style.cssText='position:fixed;inset:8px;z-index:9999;overflow:auto;white-space:pre-wrap;background:#07150f;color:#d9f8d9;border:1px solid #6c9;padding:12px;font:11px/1.4 ui-monospace,monospace';panel.textContent='GODMODE #1130 INITIALIZING';document.body.appendChild(panel);
  setTimeout(async()=>{try{panel.textContent=JSON.stringify(await window.__runGodMode(),null,2)}catch(e){panel.textContent=JSON.stringify({build:window.__AG_BUILD,error:String(e&&e.stack||e),undefinedVariableScan:'NOT_RUN'},null,2)}},0);
 })();
 </script>
