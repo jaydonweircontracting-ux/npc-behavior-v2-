@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0798</div>
+<div id="buildNumber">BUILD #0799</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0798 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0799 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -4590,6 +4590,8 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
      dream(p)}
     else continue}}
   if(p.age<13){ // children stay near parents and depend on them
+   // Children return before the adult brain tail; keep their body clock active too.
+   bodyTick(p,360);
    if(p.age>=3&&p.water<=5){
     const waterTarget=nearestObj(p,'pond');
     const riverTarget=nearestRiver(p.x,p.y);
@@ -7726,12 +7728,14 @@ function familyTick(mins){prof('diseaseTick',()=>diseaseTick(mins));
      const moving=/Walking|Going|Heading|Exploring|Collecting|Gathering|Bringing|Cupping|Seeking|Finding/i
       .test(near.action||'');
      const d=Math.hypot(near.x-p.x,near.y-p.y);
-     if(moving&&d<70){p.carriedBy=near.id;p.x=near.x+16;p.y=near.y+12;
+     // Respond before the next hourly body tick can exhaust an unsheltered baby.
+     const urgentCare=p.food<=5||p.water<=5||warmthOf(p)<4||
+      (p.brain&&p.brain.body&&p.brain.body.energy<=9);
+     if(d<70&&(moving||urgentCare)){p.carriedBy=near.id;p.x=near.x+16;p.y=near.y+12;
       p.inside=!!near.inside;p.insideHut=near.insideHut||null;
       near.speech='Come here, '+p.name.split(' ')[0]+'. I have got you.';
       near.thought='Picked up '+p.name.split(' ')[0]+' to bring them with me.'}
-     else if(d>=70&&(p.food<=5||p.water<=5||warmthOf(p)<4||
-       (p.brain&&p.brain.body&&p.brain.body.energy<=3))&&near.food>2&&near.water>2){
+     else if(d>=70&&urgentCare&&near.food>2&&near.water>2){
       near.sleeping=false;near.action='Going to check on '+p.name.split(' ')[0];
       near.thought='The baby needs care. I should go to them.';
       walkTo(near,{x:p.x,y:p.y},mins);
@@ -9421,7 +9425,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=798
+const MY_BUILD=799
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');

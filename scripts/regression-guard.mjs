@@ -138,6 +138,9 @@ const requiredMarkers = [
   'if(site.progress>=workThreshold){site.progress=0;site.deliveredWood-=cost;site.stage++;',
   // First shelter must be eligible before the 30-day survival checkpoint.
   'if(p.age>=13&&p.inventory[\'Stone axe\']&&(!hut||hut.stage<3)){',
+  'if(p.age<13){ // children stay near parents and depend on them\n   // Children return before the adult brain tail; keep their body clock active too.\n   bodyTick(p,360);',
+  'const urgentCare=p.food<=5||p.water<=5||warmthOf(p)<4||',
+  'p.brain&&p.brain.body&&p.brain.body.energy<=9',
   'if(!p||!r||r.depleted||!rocks.includes(r))return false;',
   'if(!p||!tr||tr.sapling||tr.depleted||!trees.includes(tr))return false;',
   'window.__npc=()=>({people,convo,convos,totalGameMins,hut,extraHuts,homeHutFor,weather,campfires,beds,stockpile,furnaces,chronicle,pathWear,trees,rocks,settlements});',

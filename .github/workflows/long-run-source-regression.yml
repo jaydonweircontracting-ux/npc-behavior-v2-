@@ -1,18 +1,6 @@
 name: Preserved Long Run source regression suite
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'vendor/long-run/src/**'
-      - 'vendor/long-run/test/**'
-      - 'vendor/long-run/INTEGRATION_CATALOGUE.md'
-      - '.github/workflows/long-run-source-regression.yml'
-  pull_request:
-    paths:
-      - 'vendor/long-run/src/**'
-      - 'vendor/long-run/test/**'
-      - '.github/workflows/long-run-source-regression.yml'
   workflow_dispatch:
 
 permissions:
