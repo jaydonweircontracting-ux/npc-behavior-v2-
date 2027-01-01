@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0889</div>
+<div id="buildNumber">BUILD #0890</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0889 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0890 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -7190,12 +7190,17 @@ function goapFoodTick(p,mins){
    const target=Number.isFinite(plan.targetX)&&Number.isFinite(plan.targetY)?
     {x:plan.targetX,y:plan.targetY}:targetPoint(p,{x:bush.x,y:bush.y});
    if(!target)return fail('berry approach unavailable');
-   if(!atApproach(p,target,30)){
+   const withinGatherRange=!!target&&Math.hypot(p.x-target.x,p.y-target.y)<=48;
+   if(!atApproach(p,target,30)&&!withinGatherRange){
     p.action='Travelling to gather berries';
     p.thought='I remember a berry bush. I will go there and gather food.';
     walkTo(p,target,Math.min(mins||5,30));
    }
-   if(atApproach(p,target,30)){
+   // The selected approach point is already path-validated. Permit the
+   // interaction radius to absorb small collision/separation offsets at
+   // arrival; requiring line-of-sight to the waypoint again could strand
+   // an NPC beside the bush without ever harvesting it.
+   if(atApproach(p,target,30)||withinGatherRange){
     if(!consumeBush(bush))return fail('berry source depleted on arrival');
     inv.Berries=(inv.Berries||0)+2;
     p.goapFood.phase='consume';p.goapFood.item='Berries';
@@ -10188,7 +10193,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=889
+const MY_BUILD=890
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
