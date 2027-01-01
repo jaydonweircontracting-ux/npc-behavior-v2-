@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0961</div>
+<div id="buildNumber">BUILD #0962</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0961 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0962 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -132,11 +132,21 @@ function drainNeeds(mins,forceStep){
    }
    if(actorAccum>=14.9999){
     actorAccum=0;
-    const runSurvival=survivalAccum>=29.9999, survivalMins=runSurvival?survivalAccum:0;
-    if(runSurvival)survivalAccum=0;
+    const runThreat=survivalAccum>=29.9999;
+    if(runThreat)survivalAccum=0;
     for(const p of people){
      if(p.dead)continue;
-     if(runSurvival)profSampled('actorSurvival',()=>personSurvivalEvent(p,'survival',now,survivalMins));
+     // Need interrupts are independent of the longer brain decision cadence.
+     // Only urgent hunger/thirst/energy invokes the survival planner.
+     const needBody=p.brain&&p.brain.body;
+     const hour=(typeof gameMinutes!=='undefined'?gameMinutes:480)/60;
+     const sleepDue=p.age>=3&&!p.sleeping&&
+      (hour>=20||hour<2||(needBody&&needBody.energy<=(p.age>=65?4:3)));
+     const needDue=p.food<=7||p.water<=5||(p.age<13&&p.food<=5.2)||
+      (needBody&&needBody.energy<=2.5);
+     if(needDue)profSampled('actorNeedInterrupt',()=>personSurvivalEvent(p,'need-interrupt',now,15));
+     if(p.dead)continue;
+     if(runThreat)profSampled('actorThreatCheck',()=>personSurvivalEvent(p,'threat',now,15,true));
      if(p.dead)continue;
      // Brain decisions remain checked on the fifteen-minute cohort clock;
      // survival arbitration is independently spaced to thirty minutes.
@@ -145,10 +155,10 @@ function drainNeeds(mins,forceStep){
      const safeForLongBrain=!child&&p.food>=8&&p.water>=8&&p.hp>=8&&(!body||body.energy>=8);
      // Children and low-reserve adults decide every 45 minutes; high-reserve
      // adults defer to 90 minutes.
-     const brainInterval=child?45:(safeForLongBrain?90:45);
-     if(brainElapsed>=brainInterval){
-      const brainMins=Math.min(60,brainElapsed);
-      p._lodBrainLastAt=now;
+     const brainInterval=child?45:(safeForLongBrain?90:60);
+     if(brainElapsed>=brainInterval||sleepDue){
+      const brainMins=Math.min(60,Math.max(15,brainElapsed));
+      if(brainElapsed>=brainInterval)p._lodBrainLastAt=now;
       profSampled('actorNpcTick',()=>npcTick(brainMins,p,true));
      }
     }
@@ -10379,7 +10389,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=961
+const MY_BUILD=962
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
