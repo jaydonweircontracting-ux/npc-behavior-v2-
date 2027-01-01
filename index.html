@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0901</div>
+<div id="buildNumber">BUILD #0902</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0901 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0902 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3833,13 +3833,6 @@ function fineGridPathOrQueue(sx,sy,tx,ty,cacheKey,owner){
 const PATH_NEIGHBORS=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],
  [1,1,Math.SQRT2],[1,-1,Math.SQRT2],[-1,1,Math.SQRT2],[-1,-1,Math.SQRT2]];
 const PATH_SEARCH_SIZE=GW*GH;
-// Exact Float64 lookup for the Euclidean A* heuristic. Grid deltas repeat
-// across searches, so precompute each possible integer offset once rather
-// than calling Math.hypot for every expanded node. Values are the same
-// Math.hypot results, preserving the existing heuristic and route ordering.
-const pathHeuristic=new Float64Array(PATH_SEARCH_SIZE);
-for(let dy=0;dy<GH;dy++)for(let dx=0;dx<GW;dx++)
- pathHeuristic[dy*GW+dx]=Math.hypot(dx,dy);
 const pathGScore=new Float64Array(PATH_SEARCH_SIZE);
 const pathGStamp=new Uint32Array(PATH_SEARCH_SIZE);
 const pathParent=new Int32Array(PATH_SEARCH_SIZE);
@@ -3908,8 +3901,7 @@ function findPathUncached(sx,sy,tx,ty,owner){
   }
   return top;
  };
- const goalOffset=goal.cy*GW+goal.cx;
- const h=(x,y)=>pathHeuristic[Math.abs(goal.cy-y)*GW+Math.abs(goal.cx-x)];
+ const h=(x,y)=>Math.hypot(x-goal.cx,y-goal.cy);
  push(startId,h(start.cx,start.cy));
  let found=null,guard=0;
  while(heapSize&&guard++<20000){
@@ -10200,7 +10192,7 @@ window.__readLodCostProfile=function(){
  const names=['npcTick','brainTick','worldTick','familyTick','socialTick','groupTick','waterCollision','governmentTick','weatherTick',
  'wildPlantTick','animalTick','diseaseTick','disasterTick','furnaceTick','technologyTick',
  'civTick','farmTick','growSaplings','findPath','walkTo','ensureMind','chronicleEvent',
- 'runEvents','drainNeeds','saveGame'];
+ 'runEvents','drainNeeds','saveGame','lineClear','blockedAt','biomeAt','nearestObj','targetPoint'];
  for(const name of names){
   const original=window[name];if(typeof original!=='function'||original.__lodProfileWrapped)continue;
   const wrapped=function(...args){
@@ -10216,7 +10208,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=901
+const MY_BUILD=902
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
