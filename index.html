@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0897</div>
+<div id="buildNumber">BUILD #0898</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0897 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0898 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -128,16 +128,12 @@ function drainNeeds(mins,forceStep){
    }
    now+=dt;totalGameMins=now;gameMinutes+=dt;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}
    rem-=dt;nextMidnight-=dt;
-   // Animal ecology advances in six-hour quanta. Hourly A* pursuit and
-   // flee/wander loops multiplied into thousands of full animal passes per year
-   // and can lock the tab. Six-hour movement preserves intra-day ecology while
-   // bounding expensive navigation; shared settlement systems remain daily.
+   // Shared ecology, government, family and settlement systems advance once
+   // per simulated day. Keep this path identical to BUILD #0895's proven
+   // low-cost world cadence; do not run independent animal substeps.
    worldAccum+=dt;
-   if(worldAccum>=360-0.0001||nextMidnight<=0.0001){
-    prof('animalTick',()=>animalTick(worldAccum));
-   }
    if(worldAccum>=1440-0.0001||nextMidnight<=0.0001){
-    worldTick(worldAccum,true);worldAccum=0;
+    worldTick(worldAccum);worldAccum=0;
    }
    if(nextMidnight<=0.0001){
     nextMidnight=1440;
@@ -153,11 +149,13 @@ function drainNeeds(mins,forceStep){
     if(!e.p.dead){
      if(e.p.age>=13){
       profSampled('actorSurvival',()=>personSurvivalEvent(e.p,e.type,now,actorMins,true));
-      if(!e.p.dead)profSampled('actorNpcTick',()=>npcTick(Math.min(60,actorMins),e.p,true));
      }else{
       profSampled('actorSurvival',()=>personSurvivalEvent(e.p,e.type,now,actorMins));
-      if(!e.p.dead)profSampled('actorNpcTick',()=>npcTick(Math.min(60,actorMins),e.p,true));
      }
+     // Preserve five-minute survival checks while reducing expensive brain,
+     // pathfinding and decision passes to every 15 simulated minutes.
+     if(!e.p.dead&&Math.abs(now/15-Math.round(now/15))<0.0001)
+      profSampled('actorNpcTick',()=>npcTick(Math.min(60,actorMins*3),e.p,true));
     }
     if(!e.p.dead)push(nextActorEvent(e.p,now));
    }
@@ -10205,7 +10203,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=897
+const MY_BUILD=898
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
