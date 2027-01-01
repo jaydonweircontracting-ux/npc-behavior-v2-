@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0803</div>
+<div id="buildNumber">BUILD #0804</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0803 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0804 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -7643,24 +7643,31 @@ function experimentTick(mins){if(simRandom('experimentTick')>mins/(1440*2))retur
   p.experiments=p.experiments||[];p.experiments.push({k,day:gameDay,result:'tested'});
   if(p.experiments.length>50)p.experiments.shift();
   p.thought='I tested '+k+'. Now I understand it better.';break}}
+// Stage A time-rate primitive: preserve the legacy 5-minute probability
+// exactly, while composing independent per-quantum chances over longer steps.
+function quantumHazard(ratePerDay,mins){
+ const p5=Math.max(0,Math.min(1,(5/1440)*ratePerDay));
+ const n=Math.max(0,mins)/5;
+ return p5>=1?1:1-Math.pow(1-p5,n);
+}
 function diseaseTick(mins){mindTick(mins);tradeTick(mins);experimentTick(mins);happinessTick(mins);jobTick(mins);ignoreTick(mins);feelingTick(mins);lodFamilyTick(mins);settlementTick(mins);haulTick(mins);if(typeof people!=='undefined')people.forEach(ensureTraits);
  // Plague system (video study): spreads by close contact, sick NPCs
  // weaken, recover with immunity or die; healthy avoid the visibly sick.
  if(typeof people==='undefined')return;
  for(const p of people){if(p.dead)continue;
   if(p.sick){p.sick-=mins;
-   if(simRandom('diseaseTick')<mins/1440*0.25)p.hp=Math.max(0,p.hp-0.5);
+   if(simRandom('diseaseTick')<quantumHazard(0.25,mins))p.hp=Math.max(0,p.hp-0.5);
    p.action='Sick - resting';p.thought='I feel awful. I need rest and water.';
    if(p.sick<=0){p.sick=0;p.immune=true;
     p.memories.push('I survived the sickness');
     chronicleEvent(p.name+' recovered from the sickness')}}
-  else if(!p.immune&&simRandom('diseaseTick')<mins/(1440*365)*0.5){
+  else if(!p.immune&&simRandom('diseaseTick')<quantumHazard(0.5/365,mins)){
    p.sick=3*1440;p.memories.push('I have fallen sick');
    chronicleEvent(p.name+' fell sick')}}
  const sick=people.filter(p=>!p.dead&&p.sick);
  for(const p of people){if(p.dead||p.sick||p.immune)continue;
   for(const q of sick)if(Math.hypot(p.x-q.x,p.y-q.y)<70&&
-   simRandom('diseaseTick')<mins/1440*0.35){p.sick=3*1440;
+   simRandom('diseaseTick')<quantumHazard(0.35,mins)){p.sick=3*1440;
    p.memories.push('I caught the sickness from '+q.name);
    chronicleEvent(p.name+' caught the sickness');break}}}
 function familyTick(mins){prof('diseaseTick',()=>diseaseTick(mins));
@@ -7700,10 +7707,10 @@ function familyTick(mins){prof('diseaseTick',()=>diseaseTick(mins));
     }
     else if(!p.pregnantUntil&&hut&&hut.stage>=3&&(p.childIds||[]).length<4&&
      (!p.lastBirth||totalGameMins-p.lastBirth>YEAR_DAYS*1440*2)&&
-     simRandom('reproduction')<mins/1440*0.2*
+     simRandom('reproduction')<quantumHazard(0.2*
       ((ensureMind(p).hormones.familyDesire+3)/7)*
       ((ensureMind(partner).hormones.familyDesire+3)/7)*
-      (ensureMind(p).hormones.libido/6)){
+      (ensureMind(p).hormones.libido/6),mins)){
      p.pregnantUntil=totalGameMins+270*1440; // 9 months of 30 days
      p.pregnantSince=totalGameMins;
      const roll=simRandom('reproduction');
@@ -8741,7 +8748,7 @@ function animalTick(mins){
    (a.reproCooldown||0)<=0);
   const pressure=Math.min(8,eligible.length);
   if(list.length>=2&&list.length<caps[kind]&&eligible.length&&
-   simRandom('animalTick')<mins/1440*rate*pressure){
+   simRandom('animalTick')<quantumHazard(rate*pressure,mins)){
    const mom=eligible[Math.floor(simRandom('animalTick')*eligible.length)];
    const spawn=findWorldSpawn(mom.x+20,mom.y+14,mom,mom,20);
    if(spawn){mom.reproCooldown=cooldown*1440;animals.push({kind,...spawn,waterHome:nearestAnimalWaterAnchor(spawn.x,spawn.y),
@@ -8751,7 +8758,7 @@ function animalTick(mins){
  // Restore a missing species immediately; a lone survivor can restore its pair.
  for(const kind of['rabbit','fox','wolf','horse']){
   const count=animals.filter(a=>a.kind===kind&&a.hp>0).length;
-  if(count===0||(count===1&&simRandom('animalTick')<mins/1440*1.0)){
+  if(count===0||(count===1&&simRandom('animalTick')<quantumHazard(1.0,mins))){
    const anchors=animalWaterAnchors(),start=Math.floor(simRandom('animalTick')*anchors.length);
    let spawn=null;
    // Try every water anchor before conceding a species recovery. A single
@@ -9447,7 +9454,7 @@ window.__deviceProbeApi={
 };
 })();
 
-const MY_BUILD=803
+const MY_BUILD=804
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
