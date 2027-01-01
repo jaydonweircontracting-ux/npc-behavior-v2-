@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1068</div>
+<div id="buildNumber">BUILD #1069</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1068 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1069 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -127,8 +127,10 @@ function nextYearfastActorEventDelta(rem,actorAccum,now){
   const safe=!child&&p.food>=8&&p.water>=8&&p.hp>=8;
   const factor=p.age<3?0.15:child?0.4:1,rate=10/1440*factor;
   const foodThreshold=child?5.2:7;
-  consider(p.food<=foodThreshold?cohort:(p.food-foodThreshold)/rate);
-  consider(p.water<=5?cohort:(p.water-5)/rate);
+  // If a need is already urgent, retry it at least every 30 minutes;
+  // otherwise split the interval at the exact point it crosses its threshold.
+  consider(p.food<=foodThreshold?Math.min(cohort,30):(p.food-foodThreshold)/rate);
+  consider(p.water<=5?Math.min(cohort,30):(p.water-5)/rate);
   if(p.age>=3&&!p.sleeping){
    if(hour>=20||hour<2)consider(cohort);
    else if(hour<20)consider(1200-hour*60);
@@ -8218,7 +8220,9 @@ function personWarmthInterrupt(p,mins){
  // existing construction/foraging brain continues to acquire real materials.
  p.sleeping=false;p.action='Seeking warmth and shelter';
  p.thought='I cannot sleep outside in this cold. I need a fire or a finished hut.';
- return true;
+ // Do not let the warmth fallback suppress the real construction brain:
+ // the NPC must be able to gather materials and finish the first hut.
+ return false;
 }
 function bodyTick(p,mins,cadenceMins){
  const elapsed=Math.max(0,Number(mins)||0),cadence=Math.max(1,Number(cadenceMins)||elapsed||5),rateScale=elapsed/cadence;
@@ -11182,7 +11186,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1068
+const MY_BUILD=1069
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
