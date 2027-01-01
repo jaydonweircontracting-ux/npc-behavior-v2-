@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0812</div>
+<div id="buildNumber">BUILD #0813</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0812 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0813 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -9528,12 +9528,27 @@ window.__deviceProbeApi={
   needs:people.filter(p=>!p.dead).map(p=>({id:p.id,food:+(p.food||0).toFixed(3),water:+(p.water||0).toFixed(3),energy:+(p.brain?.body?.energy??0).toFixed(3),warmth:+(p.brain?.body?.warmth??0).toFixed(3)})),
   ages:people.filter(p=>!p.dead).map(p=>({id:p.id,age:p.age})),
   bodyTickCadence:window.__bodyTickAudit?window.__bodyTickAudit():null,
-  skipModel:{mode:'stepped-5m',lodEnabled:false,minutesPerYear:518400,quantaPerYear:103680}
+  bodyRateModel:{version:'elapsed-minutes-v1',adultBrainCadenceMinutes:60,childBranchCadenceMinutes:5,childAlsoRetainsHourlyBrainBodyPass:true,rates:[
+   {system:'energy',oldDelta:'actionCost*12*ageFactor',cadenceMinutes:'60 adult / 5 child',perMinute:'oldDelta / cadenceMinutes'},
+   {system:'oxytocin',oldDelta:'partnerNear ? +1.2 : -0.3',cadenceMinutes:'60 adult / 5 child',perMinute:'oldDelta / cadenceMinutes'},
+   {system:'dopamine',oldDelta:'joy>=6 ? +0.9 : -0.3',cadenceMinutes:'60 adult / 5 child',perMinute:'oldDelta / cadenceMinutes'},
+   {system:'libido',oldDelta:'baseRelaxation*0.2 + random[-0.2,+0.2] - low-energy/stress penalties',cadenceMinutes:'60 adult / 5 child',perMinute:'oldDelta / cadenceMinutes'},
+   {system:'light',oldDelta:'day +4.8 / fire-night +4.2 / dark -2.7',cadenceMinutes:'60 adult / 5 child',perMinute:'oldDelta / cadenceMinutes'},
+   {system:'fear',oldDelta:'dark-light +0.6; cold exposure +0.4',cadenceMinutes:'60 adult / 5 child',perMinute:'oldDelta / cadenceMinutes'},
+   {system:'cold energy',oldDelta:'-0.9',cadenceMinutes:'60 adult / 5 child',perMinute:'-0.9 / cadenceMinutes'},
+   {system:'cold comfort',oldDelta:'-0.3',cadenceMinutes:'60 adult / 5 child',perMinute:'-0.3 / cadenceMinutes'},
+   {system:'warmth',oldDelta:'warmDelta*2',cadenceMinutes:'60 adult / 5 child',perMinute:'warmDelta*2 / cadenceMinutes'},
+   {system:'cold HP',oldDelta:'-0.2',cadenceMinutes:'60 adult / 5 child',perMinute:'-0.2 / cadenceMinutes'},
+   {system:'low-energy mood/curiosity',oldDelta:'anger +0.3 / curiosity -0.3',cadenceMinutes:'60 adult / 5 child',perMinute:'oldDelta / cadenceMinutes'},
+   {system:'low warmth mood',oldDelta:'-0.3',cadenceMinutes:'60 adult / 5 child',perMinute:'-0.3 / cadenceMinutes'},
+   {system:'rumour check',oldProbability:0.0006,cadenceMinutes:'60 adult / 5 child',elapsedProbability:'1-(1-0.0006)^(elapsed/cadence)'}
+  ]},
+  skipModel:{mode:'stepped-5m',lodEnabled:false,minutesPerYear:518400,quantaPerYear:103680,stageA:'bodyTick fixed deltas rate-normalized',stageB:'not enabled',stageC:'not enabled'}
  })
 };
 })();
 
-const MY_BUILD=812
+const MY_BUILD=813
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
