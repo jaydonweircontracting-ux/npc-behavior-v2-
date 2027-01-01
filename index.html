@@ -245,7 +245,8 @@ function yearfastBulkSurvivalReady(){
 function yearfastBulkSurvivalNeeds(p,mins){
  if(!p||p.dead||!yearfastBulkSurvivalReady()||warmthOf(p)<=3||p.hp<4)return false;
  const inv=p.inventory||(p.inventory={});
- if((p.water<=5&&!(inv.Water>0))||(p.food<=3&&yearfastStockpileReserveUnits()<=0))return false;
+ const carriedFoodUnits=['Berries','Bread','Meat'].reduce((n,k)=>n+Math.max(0,Number(inv[k])||0),0);
+ if((p.water<=5&&!(inv.Water>0))||(p.food<=3&&yearfastStockpileReserveUnits()<=0&&carriedFoodUnits<=0))return false;
  const factor=p.age<3?0.15:p.age<13?0.4:1,rate=10/1440*factor;
  let left=Math.max(0,Number(mins)||0),food=p.food,water=p.water;
  let eaten=0,eatenPoints=0,drank=0,foodAtZero=0,waterAtZero=0;
@@ -254,26 +255,29 @@ function yearfastBulkSurvivalNeeds(p,mins){
   const zero=value<=0?duration:Math.max(0,duration-value/rate);
   return{value:Math.max(0,value-rate*duration),zero};
  };
- for(const item of ['Berries','Bread','Meat']){
-  let available=Math.max(0,Math.floor(Number(stockpile[item])||0));
-  if(!available||left<=0.0001)continue;
-  const gain=item==='Berries'?5:6,threshold=early?7:(p.age<13?5.2:7);
-  const wait=Math.max(0,(food-threshold)/rate);
-  if(wait>left+0.0001){const d=drain(food,left);food=d.value;foodAtZero+=d.zero;left=0;break}
-  left=Math.max(0,left-wait);food=Math.min(10,food+gain);
-  available--;eaten++;eatenPoints+=gain;early=false;
-  if(available>0&&left>0.0001){
-   const nextWait=Math.max(0,(food-threshold)/rate);
-   if(nextWait<=left+0.0001){
-    const period=Math.max(0.0001,Math.min(gain,10-threshold)/rate);
-    const repeat=Math.min(available,1+Math.floor(Math.max(0,left-nextWait)/period+1e-9));
-    left=Math.max(0,left-nextWait-(repeat-1)*period);
-    food=Math.min(10,threshold+gain);available-=repeat;eaten+=repeat;eatenPoints+=repeat*gain;
-   }else{const d=drain(food,left);food=d.value;foodAtZero+=d.zero;left=0}
+ const mealBatch=(source,threshold)=>{
+  for(const item of ['Berries','Bread','Meat']){
+   let available=Math.max(0,Math.floor(Number(source[item])||0));
+   if(!available||left<=0.0001)continue;
+   const gain=item==='Berries'?5:6,wait=Math.max(0,(food-threshold)/rate);
+   if(wait>left+0.0001){const d=drain(food,left);food=d.value;foodAtZero+=d.zero;left=0;break}
+   left=Math.max(0,left-wait);food=Math.min(10,food+gain);
+   available--;eaten++;eatenPoints+=gain;
+   if(available>0&&left>0.0001){
+    const nextWait=Math.max(0,(food-threshold)/rate);
+    if(nextWait<=left+0.0001){
+     const period=Math.max(0.0001,Math.min(gain,10-threshold)/rate);
+     const repeat=Math.min(available,1+Math.floor(Math.max(0,left-nextWait)/period+1e-9));
+     left=Math.max(0,left-nextWait-(repeat-1)*period);
+     food=Math.min(10,threshold+gain);available-=repeat;eaten+=repeat;eatenPoints+=repeat*gain;
+    }else{const d=drain(food,left);food=d.value;foodAtZero+=d.zero;left=0}
+   }
+   source[item]=available;if(!available)delete source[item];
   }
-  const used=Math.max(0,Math.floor(Number(stockpile[item])||0)-available);
-  if(used){stockpile[item]=available;if(!available)delete stockpile[item]}
- }
+ };
+ mealBatch(inv,p.age<13?5.2:7);
+ const stockpileThreshold=yearfastStockpileReserveUnits()>=120?7:3;
+ mealBatch(stockpile,stockpileThreshold);
  if(left>0.0001){const d=drain(food,left);food=d.value;foodAtZero+=d.zero}
  // Closed-form carried-water use (+5 water per real unit, capped at 10).
  const elapsed=Math.max(0,Number(mins)||0),availableWater=Math.max(0,Math.floor(Number(inv.Water)||0));
@@ -329,19 +333,19 @@ function nextYearfastActorEventDelta(rem,actorAccum,now){
    }
   }
  }else{
-  const reserve=yearfastStockpileReserveUnits();
+  const reserve=yearfastStockpileReserveUnits(),dailyRetry=Math.max(0.0001,360-(actorAccum%360));
   for(const p of people){
    if(p.dead)continue;
    const factor=p.age<3?0.15:p.age<13?0.4:1,rate=10/1440*factor;
    const carriedFood=['Berries','Bread','Meat'].reduce((n,k)=>n+Math.max(0,Number(p.inventory&&p.inventory[k])||0),0);
-   if(reserve<=0&&carriedFood<=0)consider(p.food<=3?urgentWake:(p.food-3)/rate,'food');
+   if(reserve<=0&&carriedFood<=0)consider(p.food<=3?dailyRetry:(p.food-3)/rate,'food');
    const carriedWater=Math.max(0,Number(p.inventory&&p.inventory.Water)||0);
    const waterAfterSupplies=p.water+5*carriedWater;
-   consider(waterAfterSupplies<=5?urgentWake:(waterAfterSupplies-5)/rate,'water');
+   consider(waterAfterSupplies<=5?dailyRetry:(waterAfterSupplies-5)/rate,'water');
    const warmth=warmthOf(p);
-   if(warmth<=3)consider(urgentWake,'warmth');
+   if(warmth<=3)consider(dailyRetry,'warmth');
    else consider((warmth-3)/0.004,'warmth');
-   if(p.hp<2)consider(urgentWake,'hp');
+   if(p.hp<2)consider(dailyRetry,'hp');
   }
  }
  calendar.nextSplitReason=reason;
