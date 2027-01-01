@@ -7839,6 +7839,27 @@ function goapFoodTick(p,mins,forceHunger){
  const failures=plan&&plan.failures||0,replans=plan&&plan.replans||0;
  const goapSteps=goapPlan(p)||[];
  const preferBuy=goapSteps[0]==='buy food';
+ // Egress must happen before resource selection: an actor inside a hut has a
+ // blocked pathfinding start cell, so shrub reachability cannot be evaluated
+ // until they leave through the actual south doorway.
+ const enclosingHut=p.insideHut||[hut,...extraHuts].find(hh=>hh&&hh.stage>=2&&
+  Math.hypot((p.x-hh.x)/58,(p.y-(hh.y-10))/42)<1&&
+  !(Math.abs(p.x-hh.x)<20&&p.y>hh.y+5));
+ if(enclosingHut){
+  p.insideHut=enclosingHut;p.inside=true;
+  const exit={x:Math.max(24,Math.min(WORLD.w-24,enclosingHut.x)),
+   y:Math.max(24,Math.min(WORLD.h-24,enclosingHut.y+86))};
+  if(Math.hypot(p.x-exit.x,p.y-exit.y)>30){
+   p.action='Leaving shelter to gather food';
+   p.thought='I need food. I am leaving the shelter through its doorway.';
+   p.path=[exit];p.pathTarget={x:exit.x,y:exit.y};p.pathAt=totalGameMins;
+   p.pathPending=false;p._pendingPathKey=null;
+   refreshObstacleGrid();p._pathObstacleGeneration=obstacleGridGeneration;
+   walkTo(p,exit,Math.min(mins||5,30));
+   return true;
+  }
+  p.insideHut=null;p.inside=false;p.path=null;p.pathTarget=null;
+ }
  let bush=nearestObj(p,'berry bush');
  // If the indexed nearest-object search cannot prove a route, explicitly
  // inspect productive shrubs and validate reachable approach rings. A ripe
