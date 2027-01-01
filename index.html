@@ -168,7 +168,7 @@ function drainNeeds(mins,forceStep){
       // Keep survival arbitration at ten minutes. Only high-reserve adults
       // can defer non-survival decisions to ninety minutes; everyone else
       // retains the tested 30-minute adult / 15-minute child cadence.
-      const safeForLongBrain=!child&&e.p.food>=5&&e.p.water>=5&&e.p.hp>=5&&(!body||body.energy>=5);
+      const safeForLongBrain=!child&&e.p.food>=8&&e.p.water>=8&&e.p.hp>=8&&(!body||body.energy>=8);
       const brainInterval=child?15:(safeForLongBrain?90:30);
       if(brainElapsed>=brainInterval){
        const brainMins=Math.min(60,brainElapsed);
