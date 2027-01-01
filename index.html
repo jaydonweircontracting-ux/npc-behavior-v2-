@@ -41,7 +41,7 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1090</div>
+<div id="buildNumber">BUILD #1091</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
 <div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1090 · A living world</div>
 <button id="menuContinue">Enter World</button>
@@ -109,11 +109,11 @@ function yearfastFireMaintenanceStep(p,mins){
  }
  if(!fire)return false;
  // Start the real wood-haul before a four-hour expiry window can be skipped.
- if(fire.burning&&fire.until-totalGameMins>720)return false;
+ if(fire.burning&&fire.until-totalGameMins>1080)return false;
  const keeper=fire._yearfastKeeper;
  if(keeper&&keeper!==p.id){
   const assigned=people.find(q=>q.id===keeper&&!q.dead);
-  if(assigned&&totalGameMins-(Number(fire._yearfastKeeperAt)||0)<720)return false;
+  if(assigned&&totalGameMins-(Number(fire._yearfastKeeperAt)||0)<360)return false;
   delete fire._yearfastKeeper;delete fire._yearfastKeeperAt;
  }
  fire._yearfastKeeper=p.id;fire._yearfastKeeperAt=totalGameMins;
@@ -168,7 +168,7 @@ function yearfastFamilyHousingStep(p,mins){
 function yearfastSurplusBerryStep(p,mins){
  const audit=window.__yearfastReserveAudit||(window.__yearfastReserveAudit={attempts:0,deposits:0,trace:[]});
  const reserve=yearfastStockpileReserveUnits();
- if(!p||p.dead||p.age<13||reserve>=60)return false;
+ if(!p||p.dead||p.age<13||reserve>=120)return false;
  const home=homeHutFor(p);
  if(p.food<=5||warmthOf(p)<=5||!home)return false;
  const hour=((gameMinutes%1440)+1440)%1440/60;
@@ -227,11 +227,11 @@ function yearfastDailyReadiness(){
    inside:!!p.inside,hasHome:!!home,blockers};
  });
  const blockers=[];
- if(reserve<60)blockers.push('reserve<60');
+ if(reserve<120)blockers.push('reserve<120');
  if(!living.length)blockers.push('no-living-people');
  if(actors.some(a=>a.blockers.includes('no-home')))blockers.push('unhoused');
  if(actors.some(a=>a.blockers.includes('cold')))blockers.push('warmth<5');
- return{ready:reserve>=60&&living.length>0&&actors.every(a=>a.blockers.length===0),
+ return{ready:reserve>=120&&living.length>0&&actors.every(a=>a.blockers.length===0),
   reserve,living:living.length,blockers,actors};
 }
 function yearfastStockpileReserveReady(){
@@ -239,19 +239,19 @@ function yearfastStockpileReserveReady(){
 }
 function yearfastBulkSurvivalReady(){
  const living=people.filter(p=>!p.dead);
- return living.length>0&&yearfastStockpileReserveUnits()>=60&&
+ return living.length>0&&yearfastStockpileReserveUnits()>=120&&
   living.every(p=>p.age>=13&&p.food>=8&&p.water>=8&&p.hp>=8&&warmthOf(p)>=5&&
    !!homeHutFor(p)&&p.inside&&(p.inventory&&p.inventory.Water||0)>=1);
 }
 function yearfastBulkSurvivalNeeds(p,mins){
- if(!p||p.dead||p.age<13||yearfastStockpileReserveUnits()<60||!yearfastBulkSurvivalReady())return false;
+ if(!p||p.dead||p.age<13||yearfastStockpileReserveUnits()<120||!yearfastBulkSurvivalReady())return false;
  const factor=p.age<3?0.15:p.age<13?0.4:1,rate=10/1440*factor;
  const inv=p.inventory||(p.inventory={});
  let left=mins,guard=0;
  while(left>0.0001&&guard++<16){
   if(p.food<=7){
    const foodUnits=yearfastStockpileReserveUnits();
-   const item=(p.food<=3||foodUnits>=60)?['Berries','Bread','Meat'].find(k=>(stockpile[k]||0)>0):null;
+   const item=(p.food<=3||foodUnits>=120)?['Berries','Bread','Meat'].find(k=>(stockpile[k]||0)>0):null;
    if(item){stockpile[item]--;if(!stockpile[item])delete stockpile[item];
     const gain=item==='Berries'?5:6;p.food=Math.min(10,p.food+gain);
     const fs=window.__foodEconomyStats||(window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0,gatheredUnits:0});
@@ -321,7 +321,8 @@ function nextYearfastActorEventDelta(rem,actorAccum,now){
   consider(p.food<=foodThreshold?cohort:(p.food-foodThreshold)/rate);
   consider(p.water<=5?cohort:(p.water-5)/rate);
   const warmth=warmthOf(p);
-  if(warmth<=3||warmth<=1||p.hp<4)consider(cohort);
+  if(warmth<=3||p.hp<4)consider(cohort);
+  else if(warmth>3)consider((warmth-3)/0.004);
   if(p.age>=3&&!p.sleeping){
    if(hour>=20||hour<2)consider(cohort);
    else if(hour<20)consider(1200-hour*60);
@@ -419,9 +420,13 @@ function drainNeeds(mins,forceStep){
     const readiness=yearfastDailyReadiness();
     window.__yearfastDailyReadiness=readiness;
     calendarStats.dailyReadiness=readiness;
-    if(readiness.ready&&!hasLivingWolvesForSurvival()&&calendarStats.dailyIntervalsDay!==gameDay){
-     calendarStats.dailyIntervalsDay=gameDay;calendarStats.dailyIntervals=(calendarStats.dailyIntervals||0)+1;
+    calendarStats.dailyMode=!!calendarStats.dailyMode||readiness.ready;
+    if(calendarStats.dailyMode&&!calendarStats.dailyModeLatchedAt){
+     calendarStats.dailyModeLatchedAt=now;
+     calendarStats.dailyIntervals=(calendarStats.dailyIntervals||0)+1;
     }
+    calendarStats.dailyReadiness=Object.assign({},readiness,{dailyMode:!!calendarStats.dailyMode,
+     latchedAt:calendarStats.dailyModeLatchedAt||null});
     const cohortMins=Math.min(60,Math.max(0.0001,actorAccum));
     actorAccum=0;
     const runThreat=hasLivingWolvesForSurvival();
@@ -475,7 +480,7 @@ function drainNeeds(mins,forceStep){
      const familyHousingNeeded=p.age>=18&&!!hut&&hut.stage>=3&&!housingHasCompletedHome(p);
      const constructionReady=(!hut||hut.stage<3||familyHousingNeeded)&&p.hp>2&&p.food>5&&p.water>5&&warmthOf(p)>1;
      const child=p.age<13,brainElapsed=now-(Number(p._lodBrainLastAt)||now);
-     const safeForLongBrain=!child&&p.food>=8&&p.water>=8&&p.hp>=8&&
+     const safeForLongBrain=!!calendarStats.dailyMode&&!child&&p.food>=8&&p.water>=8&&p.hp>=8&&
       warmthOf(p)>=5&&!!homeHutFor(p)&&p.inside;
      // Safe housed adults run their full brain/body decision once per game day.
      // Exact food/water/warmth/HP boundaries, sleep transitions, threats and
@@ -5491,7 +5496,7 @@ function personNeedInterrupt(p,atMinute,mins){
  }
  // Protect the communal reserve until it reaches 60 units. Carried food
  // and personal gathering are consumed first; stockpile food is emergency-only.
- if(p.food<=3||yearfastStockpileReserveUnits()>=60){
+ if(p.food<=3||yearfastStockpileReserveUnits()>=120){
   const stored=['Berries','Bread','Meat'].find(k=>(stockpile[k]||0)>0);
   if(stored){stockpile[stored]--;if(!stockpile[stored])delete stockpile[stored];
    const gain=stored==='Berries'?5:6,before=p.food;p.food=Math.min(10,p.food+gain);
@@ -5766,18 +5771,15 @@ function npcTick(mins,onlyPerson,skipWorld){
     (b.body.energy<=tiredAt||windDown||hardBedtime);
    if(!p.sleeping&&wantsSleep&&!(convo&&(p===convo.a||p===convo.b))){
     if(!p.sleepSpot){
-     const fam=people.find(q=>q!==p&&!q.dead&&(q.id===p.partnerId||(p.parentIds||[]).includes(q.id)));
      const myBed=beds.find(bd=>bd.owner===p.name);
      const fire=campfires.find(f=>f.burning);
      const home=homeHutFor(p);
-     const coldSleep=!!(weather&&weather.temp<=-2)||warmthOf(p)<=4;
-     if(coldSleep&&!home&&!myBed&&!fire){
+     if(!home&&!myBed&&!fire){
       p.sleeping=false;p.sleepSpot=null;p.action='Seeking a hut or campfire before sleeping';
-      p.thought='I cannot sleep outside in the cold. I need a hut or a burning fire.';
+      p.thought='I cannot sleep outdoors. I need a finished hut, bed, or burning fire.';
       continue;
      }
-     let spot=home?{x:home.x+(p.gender==='Female'?-25:25),y:home.y+10}:myBed?{x:myBed.x,y:myBed.y}:fire?{x:fire.x+55,y:fire.y+35}:
-      fam?{x:fam.x+35,y:fam.y+25}:{x:p.x,y:p.y};
+     let spot=home?{x:home.x+(p.gender==='Female'?-25:25),y:home.y+10}:myBed?{x:myBed.x,y:myBed.y}:{x:fire.x+55,y:fire.y+35};
      if(Math.hypot((spot.x-pond.x)/pond.rx,(spot.y-pond.y)/pond.ry)<1.3)
       spot={x:pond.x-pond.rx-90,y:pond.y+60};
      p.sleepSpot=spot;p.sleepSpotStartedAt=totalGameMins;
@@ -5792,6 +5794,7 @@ function npcTick(mins,onlyPerson,skipWorld){
      if(home2&&Math.hypot(p.x-home2.x,p.y-home2.y)<120){
       p.inside=true;p.insideHut={x:home2.x,y:home2.y,by:home2.by||null};
       p.action=home2===hut?'Inside the hut, sleeping':'Inside our family hut, sleeping'}
+     if(!home2&&!beds.some(bd=>bd.owner===p.name&&Math.hypot(bd.x-p.x,bd.y-p.y)<90)&&!campfires.some(f=>f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<150)){p.sleeping=false;p.sleepSpot=null;p.action='Searching for safe shelter';continue}
      p.action='Sleeping';p.speech='';p.thought='Sleeping.'}
     else if(totalGameMins-p.sleepSpotStartedAt>=120){
      // Re-route to another reachable home/bed/family approach. If every
@@ -5809,6 +5812,13 @@ function npcTick(mins,onlyPerson,skipWorld){
     }
     continue}
    if(p.sleeping){
+    const safeSleepFire=campfires.some(f=>f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<150);
+    const safeSleepBed=beds.some(bd=>bd.owner===p.name&&Math.hypot(bd.x-p.x,bd.y-p.y)<90);
+    const safeSleepHome=!!(homeHutFor(p)&&p.inside);
+    if(!safeSleepHome&&!safeSleepBed&&!safeSleepFire){
+     p.sleeping=false;p.sleepSpot=null;delete p.sleepSpotStartedAt;
+     p.action='Waking to find a hut or fire';p.thought='I cannot sleep exposed. I need a hut, bed, or burning fire.';
+    }else{
     p.action='Sleeping';p.speech='';
     const morning=hour>=6&&hour<12;
     // Never wake merely because energy refilled at 20:00; sleep through
@@ -5817,7 +5827,7 @@ function npcTick(mins,onlyPerson,skipWorld){
      p.sleeping=false;p.sleepSpot=null;delete p.sleepSpotStartedAt;if(p.inside){p.inside=false;const ih=p.insideHut||homeHutFor(p)||hut;p.x=ih?ih.x:p.x;p.y=ih?ih.y+55:p.y;p.insideHut=null;p.action='Coming out of the hut'}
      b.lastSleepHours=Math.round((totalGameMins-(Number.isFinite(p.sleepStart)?p.sleepStart:totalGameMins))/60*10)/10;
      dream(p)}
-    else continue}}
+    else continue}}}
   if(p.age<13){ // children stay near parents and depend on them
    // Child body state advances at the same five-minute cadence as the child branch.
    bodyTick(p,mins||5,5);
@@ -11618,7 +11628,7 @@ window.__yearfastStockpileReserveUnits=yearfastStockpileReserveUnits;
 window.__readYearfastDailyReadiness=yearfastDailyReadiness;
 })();
 
-const MY_BUILD=1090
+const MY_BUILD=1091
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
