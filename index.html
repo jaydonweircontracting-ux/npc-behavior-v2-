@@ -9595,7 +9595,7 @@ window.__lodNextDayStepMinutes=function(){
  // a 24x reduction against the five-minute reference.
  return Math.max(1,Math.min(60,next));
 };
-window.__lodNextStepMinutes=function();
+window.__lodNextStepMinutes=function(){
  const now=totalGameMins;let next=60-(now%60);
  const take=d=>{if(Number.isFinite(d)&&d>0.001)next=Math.min(next,d)};
  const needRate=10/1440;
