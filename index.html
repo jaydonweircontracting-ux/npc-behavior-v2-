@@ -508,8 +508,8 @@ function drainNeeds(mins,forceStep){
      }
     }
    }
+   for(const p of people){if(!p.dead&&p.hp<=0){const nd=needsDeath(p);killPerson(p,nd.cause,nd.context)}}
   }
-  for(const p of people){if(!p.dead&&p.hp<=0){const nd=needsDeath(p);killPerson(p,nd.cause,nd.context)}}
   scheduler.actor=actorAccum;scheduler.survival=survivalAccum;scheduler.world=worldAccum;scheduler.animal=animalAccum;scheduler.plant=plantAccum;
   calendarStats.pendingMinutes={actor:actorAccum,world:worldAccum,animal:animalAccum,plant:plantAccum};
   if(guard>=300000)throw new Error('survival event scheduler guard');
