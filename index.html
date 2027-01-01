@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1048</div>
+<div id="buildNumber">BUILD #1049</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1048 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1049 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -8811,63 +8811,69 @@ document.getElementById('historyClose').addEventListener('click',()=>
  document.getElementById('historyUi').style.display='none');
 function readHousingAudit(){
  const alive=people.filter(p=>!p.dead),adults=alive.filter(p=>p.age>=18);
- const adultById=new Map(adults.map(p=>[p.id,p]));
+ // Normalize persisted relationship IDs: old saves may contain numeric IDs
+ // while newer relationship links are strings (or vice versa).
+ const idKey=id=>id==null?null:String(id);
+ const adultById=new Map(adults.map(p=>[idKey(p.id),p]));
+ const personByKey=new Map(people.map(p=>[idKey(p.id),p]));
  const housingSites=[hut,...extraHuts].filter(h=>h&&h.stage>=3);
  const houses=housingSites.filter(h=>(h.houseStage||0)>=3).length;
  const familyKey=(p,seen=new Set())=>{
   if(!p)return null;
-  if(seen.has(p.id))return 'person:'+p.id;
-  seen.add(p.id);
-  const mate=adultById.get(p.partnerId);
-  if(mate)return 'couple:'+[p.id,mate.id].sort((a,b)=>String(a).localeCompare(String(b))).join(':');
-  const parent=(p.parentIds||[]).map(id=>adultById.get(id)).find(Boolean);
+  const key=idKey(p.id);
+  if(seen.has(key))return 'person:'+key;
+  seen.add(key);
+  const mate=adultById.get(idKey(p.partnerId));
+  if(mate)return 'couple:'+[key,idKey(mate.id)].sort().join(':');
+  const parent=(p.parentIds||[]).map(id=>adultById.get(idKey(id))).find(Boolean);
   if(parent)return familyKey(parent,seen);
-  return 'person:'+p.id;
+  return 'person:'+key;
  };
  const familyMembers=new Map();
  for(const p of adults){const key=familyKey(p);if(!familyMembers.has(key))familyMembers.set(key,[]);familyMembers.get(key).push(p)}
  const housedFamilies=new Set(),unmatchedSites=[];
  for(const h of housingSites){
-  let owner=people.find(p=>p.id===h.ownerId)||
+  let owner=personByKey.get(idKey(h.ownerId))||
    people.find(p=>p.name===(h.ownerName||h.by||h.builtBy));
-  if(owner&&!owner.dead&&!adultById.has(owner.id))owner=null;
+  if(owner&&!owner.dead&&!adultById.has(idKey(owner.id)))owner=null;
   if(owner&&owner.dead){
-   // Follow the original hut owner down the living descendant tree. A hut
-   // remains attributable after its builder dies and grandchildren mature.
    const childrenByParent=new Map();
    for(const person of people)for(const parentId of (person.parentIds||[])){
-    if(!childrenByParent.has(parentId))childrenByParent.set(parentId,[]);
-    childrenByParent.get(parentId).push(person);
+    const parentKey=idKey(parentId);
+    if(!childrenByParent.has(parentKey))childrenByParent.set(parentKey,[]);
+    childrenByParent.get(parentKey).push(person);
    }
-   const queue=[owner.id],seenOwners=new Set(queue);owner=null;
+   const queue=[idKey(owner.id)],seenOwners=new Set(queue);owner=null;
    for(let qi=0;qi<queue.length&&!owner;qi++){
     const descendants=childrenByParent.get(queue[qi])||[];
     for(const descendant of descendants){
-     if(!seenOwners.has(descendant.id)){seenOwners.add(descendant.id);queue.push(descendant.id)}
+     const descendantKey=idKey(descendant.id);
+     if(!seenOwners.has(descendantKey)){seenOwners.add(descendantKey);queue.push(descendantKey)}
      if(!descendant.dead&&descendant.age>=18){owner=descendant;break}
      if(!descendant.dead&&descendant.partnerId){
-      const partner=adultById.get(descendant.partnerId);
+      const partner=adultById.get(idKey(descendant.partnerId));
       if(partner){owner=partner;break}
      }
     }
    }
   }
   if(!owner&&h.ownerId!=null){
-   const related=alive.find(p=>p.partnerId===h.ownerId||(p.parentIds||[]).includes(h.ownerId));
+   const ownerKey=idKey(h.ownerId);
+   const related=alive.find(p=>idKey(p.partnerId)===ownerKey||
+    (p.parentIds||[]).some(id=>idKey(id)===ownerKey));
    if(related)owner=related;
   }
   if(owner&&owner.age>=18){housedFamilies.add(familyKey(owner));continue}
   unmatchedSites.push(h);
  }
- // Legacy huts may predate ownerId. Match their builder-name to the saved
- // person record, then use that person's current household identity.
  for(const h of unmatchedSites){
   const owner=alive.find(p=>p.name===(h.ownerName||h.by||h.builtBy)&&p.age>=18);
   if(owner)housedFamilies.add(familyKey(owner));
  }
  const hutlessKeys=[...familyMembers.keys()].filter(key=>!housedFamilies.has(key));
+ const hutlessAdults=adults.filter(p=>hutlessKeys.includes(familyKey(p))).map(p=>({id:p.id,name:p.name,partnerId:p.partnerId??null,parentIds:p.parentIds||[]}));
  return {huts:housingSites.length,houses,hutless:hutlessKeys.length,families:familyMembers.size,
-  hutlessFamilyKeys:hutlessKeys,unmatchedHuts:unmatchedSites.length,updatedAt:totalGameMins};
+  hutlessFamilyKeys:hutlessKeys,hutlessAdults,unmatchedHuts:unmatchedSites.length,updatedAt:totalGameMins};
 }
 window.__readHousingAudit=readHousingAudit;
 function renderPeople(){ // population/settlement dashboard from live state
@@ -9773,8 +9779,8 @@ function animalTick(mins){
   a.x=Math.max(40,Math.min(WORLD.w-40,a.x));
   a.y=Math.max(40,Math.min(WORLD.h-40,a.y))}
  animals=animals.filter(a=>a.hp>0);
- // BUILD #1048: preserve species roster order while avoiding repeated full-array scans.
- // BUILD #1048: update roster counts in-place as births/recovery add animals.
+ // BUILD #1049: preserve species roster order while avoiding repeated full-array scans.
+ // BUILD #1049: update roster counts in-place as births/recovery add animals.
  const kindLists={rabbit:[],fox:[],wolf:[],horse:[]};
  for(const a of animals)if(kindLists[a.kind])kindLists[a.kind].push(a);
  // reproduction: fed adults of same kind nearby, capped
@@ -10867,7 +10873,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1048
+const MY_BUILD=1049
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
