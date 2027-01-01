@@ -1,15 +1,18 @@
 {
-  "build": 1127,
-  "baseCommit": "479b5a5d1c6584844a5f0ab9357e9f250d7e5da1",
-  "indexBlob": "8f2f34e7ba21eb9b86f5b5405ace46e4a752bbe6",
-  "factoryBlob": "33fd24c4e287bac174165b0141fe25b536a5ed1c",
+  "build": 1128,
+  "baseCommit": "10a23f7f3b1063c5659ef3aff12f298346476826",
+  "indexBlob": "41012181b1c892e9cd02b98868d74f2ec9718c06",
+  "factoryBlob": "ad1a9a861d865cc28292e60ec6799d347559e315",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
     "independent JavaScript syntax",
     "ESLint no-undef + no-use-before-define/TDZ",
-    "served Pages raw=served"
+    "served Pages raw=served",
+    "runtime service-before-drain assertion",
+    "wall reconciliation: advanceTime, yield, loop overhead, pending drain, target gap, family flush, save, snapshot, hash, profiler, result assembly"
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
-  "rollback": "Restored #1125 scheduler/survival implementation; retained verifier/factory infrastructure."
+  "rollback": "Restored #1125 scheduler/survival implementation; retained verifier/factory infrastructure.",
+  "schedulerCadenceChanged": false
 }
