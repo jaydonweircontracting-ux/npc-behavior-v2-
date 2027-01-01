@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0997</div>
+<div id="buildNumber">BUILD #0998</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0997 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0998 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -4513,9 +4513,31 @@ function walkTo(p,tp,mins){if(!p||p.dead||p.hp<=0)return false;
   if(d<1)break;
   p.face=Math.atan2(dy,dx);
   const move=Math.min(step,d);
-  let rem=move;
-  while(rem>0){const inc=Math.min(10,rem);rem-=inc;
-   p.x+=dx/d*inc;p.y+=dy/d*inc;obstacleCollision(p);depositWear(p)}
+  const sx=p.x,sy=p.y,nx=sx+dx/d*move,ny=sy+dy/d*move;
+  // Year-LOD route aggregation: a fully clear segment can be advanced in
+  // one position update. The exact line test proves no terrain/obstacle or
+  // pond crossing; endpoint collision remains authoritative. Keep the same
+  // 10px wear sampling so trail cells are deposited in their original order.
+  // If endpoint collision changes position, restore the start and use the
+  // original collision-resolved substeps instead.
+  let movedAsBatch=false;
+  if((window.__simMode==='yearfast'||window.__simMode==='loddayprobe')&&
+     lineClear(sx,sy,nx,ny)){
+   p.x=nx;p.y=ny;obstacleCollision(p);
+   if(Math.abs(p.x-nx)<0.000001&&Math.abs(p.y-ny)<0.000001){
+    const samples=Math.max(1,Math.ceil(move/10));
+    for(let si=1;si<=samples;si++){
+     const f=si/samples;p.x=sx+(nx-sx)*f;p.y=sy+(ny-sy)*f;
+     depositWear(p);
+    }
+    p.x=nx;p.y=ny;movedAsBatch=true;
+   }else{p.x=sx;p.y=sy}
+  }
+  if(!movedAsBatch){
+   let rem=move;
+   while(rem>0){const inc=Math.min(10,rem);rem-=inc;
+    p.x+=dx/d*inc;p.y+=dy/d*inc;obstacleCollision(p);depositWear(p)}
+  }
   step-=move;
   if(wp===tp)break}
  if(Array.isArray(p.path)&&p.path.length===0)p.path=null;
@@ -10515,7 +10537,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=997
+const MY_BUILD=998
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
