@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0816</div>
+<div id="buildNumber">BUILD #0817</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0816 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0817 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -9577,8 +9577,8 @@ window.__lodNextStepMinutes=function(){
 
 window.__runLodComparison=async function(daysList){
  daysList=Array.isArray(daysList)?daysList:[30,90];
- const baseline=buildSaveString(0),originalSkip=window.__skippingNow,originalLod=window.__lodStepMins;
- const clone=()=>{localStorage.setItem(SAVE_KEY,baseline);loadGame()};
+ const baseline=buildSaveString(0),originalSkip=window.__skippingNow,originalLod=window.__lodStepMins,originalQuantum=window.__skipQuantum;
+ const clone=()=>{window.__skipQuantum=0;window.__lodStepMins=0;localStorage.setItem(SAVE_KEY,baseline);loadGame()};
  const outcome=()=>{
   const dead=people.filter(p=>p.dead),alive=people.filter(p=>!p.dead),deathsByCause={};
   dead.forEach(p=>{const c=p.deathRecord?.cause||'Unknown';deathsByCause[c]=(deathsByCause[c]||0)+1});
@@ -9587,11 +9587,17 @@ window.__runLodComparison=async function(daysList){
    discoveries:people.reduce((n,p)=>n+Object.keys(p.known||{}).length,0),
    buildings:{hut:hut?1:0,extraHuts:extraHuts.filter(h=>h&&h.stage>=3).length,beds:beds.length,campfires:campfires.length},
    stockpiles:{...stockpile},needs:alive.map(p=>({id:p.id,food:+(p.food||0).toFixed(4),water:+(p.water||0).toFixed(4),energy:+(p.brain?.body?.energy??0).toFixed(4),warmth:+(p.brain?.body?.warmth??0).toFixed(4),hp:+(p.hp||0).toFixed(4)})),
-   ages:people.map(p=>({id:p.id,age:+(p.age||0).toFixed(8),dead:!!p.dead})),chronicleLength:chronicle.length,
-   memoryMax:Math.max(0,...people.map(p=>(p.memories||[]).length))};
+   ages:people.map(p=>({id:p.id,age:+(p.age||0).toFixed(8),dead:!!p.dead})),
+   animalsByKind:animals.reduce((o,a)=>{const k=a.kind||'unknown';o[k]=(o[k]||0)+Number(a.hp>0);return o},{}),
+   weather:{kind:weather.kind,temp:weather.temp,snow:weather.snow,wet:weather.wet,day:weather.day},
+   crops:crops.map(c=>({plantedAt:c.plantedAt,growth:+(c.growth||0).toFixed(5),health:+(c.health||0).toFixed(5)})),
+   settlements:settlements.map(x=>({name:x.name,members:(x.members||[]).slice().sort()})),
+   chronicle:chronicle.map(x=>String(x.year)+':'+String(x.text||'')),
+   memoryLog:people.map(p=>({id:p.id,memories:(p.memories||[]).slice(-200),thoughts:(p.thoughts||[]).slice(-100)})),
+   caps:{memoryMax:Math.max(0,...people.map(p=>(p.memories||[]).length)),thoughtMax:Math.max(0,...people.map(p=>(p.thoughts||[]).length)),chronicle:chronicle.length}};
  };
  const run=async(days,mode)=>{
-  clone();window.__skippingNow=true;window.__lodStepMins=mode==='lod'?60:30;
+  clone();window.__skippingNow=true;window.__skipQuantum=0;window.__lodStepMins=mode==='lod'?60:30;
   const total=days*1440,started=performance.now();let done=0,lastYield=started;
   try{while(done<total){
    if(mode==='stepped'){advanceTime(5,'skip');done+=5}
@@ -9602,7 +9608,8 @@ window.__runLodComparison=async function(daysList){
   return {mode,days,simWallMs:+simMs.toFixed(2),saveWallMs:+saveMs.toFixed(2),wallMs:+(simMs+saveMs).toFixed(2),saveStatus:save||window.__saveStatus||null,outcome:outcome()};
  };
  const compare=(a,b)=>{
-  const exact={alive:a.alive===b.alive,deathsByCause:JSON.stringify(a.deathsByCause)===JSON.stringify(b.deathsByCause),births:a.births===b.births,discoveries:a.discoveries===b.discoveries,buildings:JSON.stringify(a.buildings)===JSON.stringify(b.buildings)};
+  const sortObject=o=>Object.fromEntries(Object.entries(o).sort(([x],[y])=>x.localeCompare(y)));
+  const exact={alive:a.alive===b.alive,deathsByCause:JSON.stringify(sortObject(a.deathsByCause))===JSON.stringify(sortObject(b.deathsByCause)),births:a.births===b.births,discoveries:a.discoveries===b.discoveries,buildings:JSON.stringify(a.buildings)===JSON.stringify(b.buildings),animals:JSON.stringify(sortObject(a.animalsByKind))===JSON.stringify(sortObject(b.animalsByKind)),weather:JSON.stringify(a.weather)===JSON.stringify(b.weather),crops:JSON.stringify(a.crops)===JSON.stringify(b.crops),settlements:JSON.stringify(a.settlements)===JSON.stringify(b.settlements),chronicle:JSON.stringify(a.chronicle)===JSON.stringify(b.chronicle),memoryLog:JSON.stringify(a.memoryLog)===JSON.stringify(b.memoryLog),memoryCaps:a.caps.memoryMax<=200&&b.caps.memoryMax<=200&&a.caps.thoughtMax<=100&&b.caps.thoughtMax<=100&&a.caps.chronicle<=300&&b.caps.chronicle<=300};
   const keys=new Set([...Object.keys(a.stockpiles),...Object.keys(b.stockpiles)]),stockDiff=[];
   keys.forEach(k=>{const d=Math.abs((a.stockpiles[k]||0)-(b.stockpiles[k]||0));if(d>1)stockDiff.push({item:k,delta:+d.toFixed(4)})});
   const bm=new Map(b.needs.map(n=>[n.id,n])),needDiff=[];let maxNeedDelta=0;
@@ -9620,12 +9627,12 @@ window.__runLodComparison=async function(daysList){
   results.push({days,stepped,lod,comparison:compare(stepped.outcome,lod.outcome)});
  }
  return {seed:seed,baselineMinutes:JSON.parse(baseline).totalGameMins||0,results,restoredOriginalWorld:true};
- }finally{localStorage.setItem(SAVE_KEY,baseline);loadGame();window.__skippingNow=originalSkip;window.__lodStepMins=originalLod||0;draw()}
+ }finally{localStorage.setItem(SAVE_KEY,baseline);loadGame();window.__skippingNow=originalSkip;window.__lodStepMins=originalLod||0;window.__skipQuantum=originalQuantum||0;draw()}
 };
 
 })();
 
-const MY_BUILD=816
+const MY_BUILD=817
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
@@ -9889,8 +9896,9 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
    const frame=()=>{const n=performance.now();frames.push(n-last);last=n;if(!finished)requestAnimationFrame(frame)};
    const poll=()=>{if(!window.__skippingNow&&!finished&&performance.now()-started>250){
     finished=true;const after=api.snapshot(),v=frames.slice().sort((a,b)=>a-b),p=x=>+(v[Math.floor((v.length-1)*x)]||0).toFixed(2);
-    const ageDeltas=before.ages.map(a=>{const b=after.ages.find(x=>x.id===a.id);return{id:a.id,delta:b?+(b.age-a.age).toFixed(6):null}});
-    render('YEAR SKIP REAL BUTTON COMPLETE',{wallMs:+(performance.now()-started).toFixed(2),frames:frames.length,frameMs:{p50:p(.5),p95:p(.95),max:+Math.max(...frames).toFixed(2)},before,after,ageDeltas,allSurvivorsExactlyOneYearOlder:ageDeltas.every(x=>x.delta===1),saveFlushes:window.__saveDeferStats||null});
+    const ageDeltas=before.ages.map(a=>{const b=after.ages.find(x=>x.id===a.id);return{id:a.id,delta:b?+(b.age-a.age).toFixed(6):null,stillAlive:!!b}});
+    const survivors=ageDeltas.filter(x=>x.stillAlive);
+    render('YEAR SKIP REAL BUTTON COMPLETE',{wallMs:+(performance.now()-started).toFixed(2),frames:frames.length,frameMs:{p50:p(.5),p95:p(.95),max:+Math.max(...frames).toFixed(2)},before,after,ageDeltas,allSurvivorsExactlyOneYearOlder:survivors.every(x=>x.delta===1),saveStatus:window.__saveStatus||null,saveFlushes:window.__saveDeferStats||null});
    }else requestAnimationFrame(poll)};
    requestAnimationFrame(frame);btn.click();requestAnimationFrame(poll);
   }catch(e){fail(e)}
