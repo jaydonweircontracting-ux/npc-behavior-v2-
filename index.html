@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0888</div>
+<div id="buildNumber">BUILD #0889</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0888 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0889 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -7182,10 +7182,14 @@ function goapFoodTick(p,mins){
      p.memories.push('Bought food from '+seller.name);return true}
     return fail('trade rejected')}
   }else if(plan.source==='gather'){
-   // Coordinates survive save/load; bush runtime object IDs do not.
+   // Coordinates survive save/load; bush runtime object IDs do not. Keep
+   // the exact path-validated approach point selected by nearestObj: choosing
+   // a fresh targetPoint here discarded its reachable alternate route.
    const bush=bushes.find(b=>!b.depleted&&b.berries&&Math.hypot(b.x-plan.bushX,b.y-plan.bushY)<1);
    if(!bush||!bush.berries)return fail('berry source depleted');
-   const target=targetPoint(p,{x:bush.x,y:bush.y});
+   const target=Number.isFinite(plan.targetX)&&Number.isFinite(plan.targetY)?
+    {x:plan.targetX,y:plan.targetY}:targetPoint(p,{x:bush.x,y:bush.y});
+   if(!target)return fail('berry approach unavailable');
    if(!atApproach(p,target,30)){
     p.action='Travelling to gather berries';
     p.thought='I remember a berry bush. I will go there and gather food.';
@@ -7201,7 +7205,8 @@ function goapFoodTick(p,mins){
     refreshTabs(p);return true}
   }
   const progressTarget=plan.source==='gather'?
-   {x:plan.bushX,y:plan.bushY}:
+   (Number.isFinite(plan.targetX)&&Number.isFinite(plan.targetY)?
+    {x:plan.targetX,y:plan.targetY}:{x:plan.bushX,y:plan.bushY}):
    (plan.shop?(Number.isFinite(plan.shopTargetX)&&Number.isFinite(plan.shopTargetY)?
     {x:plan.shopTargetX,y:plan.shopTargetY}:foodShopApproach(p)):
     (()=>{const seller=people.find(q=>q.id===plan.sellerId&&!q.dead);return seller?{x:seller.x+30,y:seller.y+18}:null})());
@@ -7263,6 +7268,7 @@ function goapFoodTick(p,mins){
   p.goapFood=plan;return goapFoodTick(p,mins)}
  if(bush&&bush.t&&bush.t.o&&bush.t.o.berries){
   plan={phase:'travel',source:'gather',bushX:bush.t.o.x,bushY:bush.t.o.y,
+   targetX:bush.tp.x,targetY:bush.tp.y,
    failures,replans:replans+1,started:totalGameMins,
    lastX:p.x,lastY:p.y,lastProgressAt:totalGameMins};
   p.goapFood=plan;return goapFoodTick(p,mins)}
@@ -10182,7 +10188,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=888
+const MY_BUILD=889
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
