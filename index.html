@@ -5558,7 +5558,7 @@ function personNeedInterrupt(p,atMinute,mins){
    recordSurvivalAttempt(p,'eat-carried-'+item.toLowerCase(),null,true,{result:'ate-carried',foodGain:gain});return true}
   // Backpack/overload handling can move gathered food into the communal
   // stockpile. Withdraw and eat one real stored portion at the need event.
-  const stored=(p.food<=3||yearfastStockpileReserveUnits()>=60)?
+  const stored=(p.food<=3||yearfastStockpileReserveUnits()>=120)?
    ['Berries','Bread','Meat'].find(k=>(stockpile[k]||0)>0):null;
   if(stored){
    stockpile[stored]--;if(!stockpile[stored])delete stockpile[stored];
