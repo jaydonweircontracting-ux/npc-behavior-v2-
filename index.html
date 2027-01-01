@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0811</div>
+<div id="buildNumber">BUILD #0812</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0811 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0812 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -4661,8 +4661,8 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
      dream(p)}
     else continue}}
   if(p.age<13){ // children stay near parents and depend on them
-   // Children return before the adult brain tail; keep their body clock active too.
-   bodyTick(p,360);
+   // Child body state advances at the same five-minute cadence as the child branch.
+   bodyTick(p,5,5);
    if(p.age>=3&&p.water<=5){
     const waterTarget=nearestObj(p,'pond');
     const riverTarget=nearestRiver(p.x,p.y);
@@ -7172,7 +7172,7 @@ function brainTick(p,mins){
  if(p.known['pond'])associate(p,'pond',0.05,-0.02);
  if(p.known['berry bush'])associate(p,'berries',0.05,-0.02);
  updateDrives(p);updateThoughts(p);
- bodyTick(p,360);
+ bodyTick(p,60,60);
  // internal thought surfaces when not talking
  if(!p.speech&&!(typeof convo!=='undefined'&&convo&&(p===convo.a||p===convo.b))){
   const th=internalThought(p);
@@ -7208,11 +7208,13 @@ function dream(p){
  p.thought=b.emotions.fear>=6?'I woke up unsettled. I do not know why.':
   'I feel rested.';
  return dreamText}
-const __bodyTickAuditState={calls:0,byBand:{child:0,adult:0,elder:0},byArgument:{},intervals:{count:0,min:Infinity,max:0,sum:0},lastByPerson:new Map()};
-window.__bodyTickAudit=()=>({calls:__bodyTickAuditState.calls,byBand:{...__bodyTickAuditState.byBand},byArgument:{...__bodyTickAuditState.byArgument},intervals:{count:__bodyTickAuditState.intervals.count,min:__bodyTickAuditState.intervals.min===Infinity?null:__bodyTickAuditState.intervals.min,max:__bodyTickAuditState.intervals.max,mean:__bodyTickAuditState.intervals.count?__bodyTickAuditState.intervals.sum/__bodyTickAuditState.intervals.count:null}});
-function bodyTick(p,mins){
- const audit=__bodyTickAuditState,band=p.age<13?'child':p.age>=65?'elder':'adult',arg=String(mins??'default');
- audit.calls++;audit.byBand[band]++;audit.byArgument[arg]=(audit.byArgument[arg]||0)+1;
+const __bodyTickAuditState={calls:0,byBand:{child:0,adult:0,elder:0},byArgument:{},byCadence:{},intervals:{count:0,min:Infinity,max:0,sum:0},lastByPerson:new Map()};
+window.__bodyTickAudit=()=>({calls:__bodyTickAuditState.calls,byBand:{...__bodyTickAuditState.byBand},byArgument:{...__bodyTickAuditState.byArgument},byCadence:{...__bodyTickAuditState.byCadence},intervals:{count:__bodyTickAuditState.intervals.count,min:__bodyTickAuditState.intervals.min===Infinity?null:__bodyTickAuditState.intervals.min,max:__bodyTickAuditState.intervals.max,mean:__bodyTickAuditState.intervals.count?__bodyTickAuditState.intervals.sum/__bodyTickAuditState.intervals.count:null}});
+function bodyTick(p,mins,cadenceMins){
+ const elapsed=Math.max(0,Number(mins)||0),cadence=Math.max(1,Number(cadenceMins)||elapsed||5),rateScale=elapsed/cadence;
+ const hazard=(p0)=>p0>=1?1:p0<=0?0:1-Math.pow(1-p0,elapsed/cadence);
+ const audit=__bodyTickAuditState,band=p.age<13?'child':p.age>=65?'elder':'adult',arg=String(mins??'default'),cad=String(cadence);
+ audit.calls++;audit.byBand[band]++;audit.byArgument[arg]=(audit.byArgument[arg]||0)+1;audit.byCadence[cad]=(audit.byCadence[cad]||0)+1;
  const prev=audit.lastByPerson.get(p.id);
  if(Number.isFinite(prev)){const delta=totalGameMins-prev;if(delta>=0){const z=audit.intervals;audit.intervals.count++;z.sum+=delta;z.min=Math.min(z.min,delta);z.max=Math.max(z.max,delta)}}
  audit.lastByPerson.set(p.id,totalGameMins);
@@ -7222,26 +7224,26 @@ function bodyTick(p,mins){
  const act=p.action||'';
  const cost=p.sleeping?0.45:/Walking|Heading|Exploring|Collecting|Going|Seeking/.test(act)?-0.32:
   /Picking|Gathering|Inspecting/.test(act)?-0.25:/Talking/.test(act)?-0.15:-0.12;
- b.body.energy=Math.max(0,Math.min(10,b.body.energy+cost*12*(p.age<13||p.age>=65?1.25:1)));
+ b.body.energy=Math.max(0,Math.min(10,b.body.energy+cost*12*(p.age<13||p.age>=65?1.25:1)*rateScale));
  b.body.pain=Math.max(0,10-p.hp);
  {const h=b.hormones;
   const partnerNear=p.partnerId&&people.some(q=>q.id===p.partnerId&&!q.dead&&
    Math.hypot(q.x-p.x,q.y-p.y)<200);
-  h.oxytocin=Math.max(0,Math.min(10,h.oxytocin+(partnerNear?1.2:-0.3)));
-  h.dopamine=Math.max(0,Math.min(10,h.dopamine+(b.emotions.joy>=6?0.9:-0.3)));
+  h.oxytocin=Math.max(0,Math.min(10,h.oxytocin+(partnerNear?1.2:-0.3)*rateScale));
+  h.dopamine=Math.max(0,Math.min(10,h.dopamine+(b.emotions.joy>=6?0.9:-0.3)*rateScale));
   h.stressHormone=Math.max(0,Math.min(10,b.body.stress));
-  h.libido=Math.max(0,Math.min(10,h.libido+((h.libidoBase||5)-h.libido)*0.2+(simRandom('bodyTick')-0.5)*0.4-
-   (b.body.energy<=3?0.2:0)-(h.stressHormone>=7?0.2:0)))}
+  h.libido=Math.max(0,Math.min(10,h.libido+(((h.libidoBase||5)-h.libido)*0.2+(simRandom('bodyTick')-0.5)*0.4-
+   (b.body.energy<=3?0.2:0)-(h.stressHormone>=7?0.2:0))*rateScale))}
  {const hour=(typeof gameMinutes!=='undefined'?gameMinutes:480)/60;
   const dark=hour>=19||hour<6;
   const nearFire=campfires.some(f=>f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<260);
   b.body.light=Math.max(0,Math.min(10,b.body.light+
-   (!dark?4.8:nearFire?4.2:-2.7)));
-  if(dark&&b.body.light<=2)b.emotions.fear=Math.min(10,b.emotions.fear+0.6);
+   (!dark?4.8:nearFire?4.2:-2.7)*rateScale));
+  if(dark&&b.body.light<=2)b.emotions.fear=Math.min(10,b.emotions.fear+0.6*rateScale);
   const nearFire2=campfires.some(f=>f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<260);
   b.body.temperature=Math.max(0,Math.min(10,5+weather.temp/4+(nearFire2?3:0)));
-  if(weather.temp<0&&!nearFire2){b.body.energy=Math.max(0,b.body.energy-0.9);
-   b.body.comfort=Math.max(0,b.body.comfort-0.3)}
+  if(weather.temp<0&&!nearFire2){b.body.energy=Math.max(0,b.body.energy-0.9*rateScale);
+   b.body.comfort=Math.max(0,b.body.comfort-0.3*rateScale)}
   const wet=weather.kind==='Rain'||weather.kind==='Thunderstorm';
   const snowing=weather.kind==='Snow'||weather.kind==='Snowstorm';
   const nearHut=[hut,...extraHuts].some(h=>h&&h.stage>=3&&Math.hypot(h.x-p.x,h.y-p.y)<160);
@@ -7252,14 +7254,14 @@ function bodyTick(p,mins){
   if(snowing&&!nearFire2)warmDelta-=0.4;
   if(p.sleeping&&beds.some(bd=>bd.owner===p.name))warmDelta+=0.3;
   if(warmDelta<0)warmDelta*=Math.max(0.15,1-clothingWarmth(p)*0.18);
-  b.body.warmth=Math.max(0,Math.min(10,(b.body.warmth??8)+warmDelta*2));
-  if(b.body.warmth<=0&&p.age>=3){p.hp=Math.max(0,p.hp-0.05*Math.min(4,(mins||5)/15));
-   b.emotions.fear=Math.min(10,b.emotions.fear+0.4)}
-  if(b.body.warmth<=3)p.mood=Math.max(-10,(p.mood||0)-0.3)}
+  b.body.warmth=Math.max(0,Math.min(10,(b.body.warmth??8)+warmDelta*2*rateScale));
+  if(b.body.warmth<=0&&p.age>=3){p.hp=Math.max(0,p.hp-0.2*rateScale);
+   b.emotions.fear=Math.min(10,b.emotions.fear+0.4*rateScale)}
+  if(b.body.warmth<=3)p.mood=Math.max(-10,(p.mood||0)-0.3*rateScale)}
  b.body.stress=Math.max(0,Math.min(10,e.fear*0.6+(p.food<=3?2:0)+(p.water<=3?2:0)+(b.body.energy<=3?2:0)));
  b.body.comfort=Math.max(0,Math.min(10,6-(night?2:0)-(p.food<=3?2:0)+(p.partnerId?1:0)));
  b.body.temperature=night?3:6;
- if(b.body.energy<=3){e.anger=Math.min(10,e.anger+0.3);e.curiosity=Math.max(0,e.curiosity-0.3)}
+ if(b.body.energy<=3){e.anger=Math.min(10,e.anger+0.3*rateScale);e.curiosity=Math.max(0,e.curiosity-0.3*rateScale)}
  // senses: limited vision (cone + range, worse at night) and hearing
  b.senses.vision=night?90:220;
  b.senses.seen=people.filter(q=>q!==p&&!q.dead&&
@@ -7276,7 +7278,7 @@ function bodyTick(p,mins){
   b.senses.seen.length?b.senses.seen[0]:b.senses.heard.length?b.senses.heard[0]:
   night?'the darkness':'the land around them';
  // being wrong: a noise in the trees, misread through fear
- if(!p.sleeping&&b.rumours.length<3&&simRandom('bodyTick')<0.0006){
+ if(!p.sleeping&&b.rumours.length<3&&simRandom('bodyTick')<hazard(0.0006)){
   const misread=e.fear>=5||p.traits.sensitivity>=7;
   if(misread){
    const rumour='Something dangerous moves in the trees near '+
@@ -9531,7 +9533,7 @@ window.__deviceProbeApi={
 };
 })();
 
-const MY_BUILD=811
+const MY_BUILD=812
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
