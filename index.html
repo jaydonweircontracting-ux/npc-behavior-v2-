@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0833</div>
+<div id="buildNumber">BUILD #0834</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0833 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0834 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -7759,6 +7759,7 @@ function familyTick(mins){prof('diseaseTick',()=>diseaseTick(mins));
  campfires=campfires.filter(f=>{if(f.burning&&totalGameMins>f.until)f.burning=false;
   return totalGameMins<f.until+7*1440});
  if(campfires.length>1)campfires=[campfires[0]];
+ let livingPopulationCount=people.reduce((n,p)=>n+(!p.dead?1:0),0);
  for(const p of[...people]){
   if(p.dead)continue;
   ensureSocial(p);
@@ -7772,12 +7773,12 @@ function familyTick(mins){prof('diseaseTick',()=>diseaseTick(mins));
    if(partner&&!partner.dead){
     if(p.pregnantUntil&&totalGameMins>=p.pregnantUntil){
      const newborn=birth(p,partner);
-     if(newborn){
+     if(newborn){livingPopulationCount++;
       p.speech='The baby is coming! It is time!';
       partner.speech='I am here. Breathe. Our child is almost here.';
      }
     }
-    else if(!p.pregnantUntil&&people.filter(q=>!q.dead).length<MAX_HUMAN_POPULATION&&hut&&hut.stage>=3&&(p.childIds||[]).length<4&&
+    else if(!p.pregnantUntil&&livingPopulationCount<MAX_HUMAN_POPULATION&&hut&&hut.stage>=3&&(p.childIds||[]).length<4&&
      (!p.lastBirth||totalGameMins-p.lastBirth>YEAR_DAYS*1440*2)&&
      simRandom('reproduction')<quantumHazard(0.2*
       ((ensureMind(p).hormones.familyDesire+3)/7)*
@@ -9781,7 +9782,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=833
+const MY_BUILD=834
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
