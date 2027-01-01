@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1034</div>
+<div id="buildNumber">BUILD #1035</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1034 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1035 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -103,8 +103,10 @@ function nextYearfastActorEventDelta(rem,actorAccum,now){
  const cohort=15-actorAccum;
  const consider=(until)=>{
   if(!Number.isFinite(until))return;
-  const rounded=cohort+Math.max(0,Math.ceil((until-cohort-0.0001)/15)*15);
-  if(rounded>0.0001)delta=Math.min(delta,rounded);
+  // Stop at the actual threshold/brain timestamp rather than rounding every
+  // actor event to another fifteen-minute boundary.
+  const eventDelta=Math.max(cohort,until);
+  if(eventDelta>0.0001)delta=Math.min(delta,eventDelta);
  };
  if(hasLivingWolvesForSurvival())consider(cohort);
  const hour=((gameMinutes%1440)+1440)%1440/60;
@@ -1178,6 +1180,31 @@ function constructionHouseStep(p,site,mins){
  return'working'
 }
 window.__constructionHouseStep=constructionHouseStep;
+// A living adult household is already housed when its own, partner's, or
+// living adult parent's completed hut exists. This prevents duplicate family
+// huts while allowing a new household to build after an older owner dies.
+function housingHasCompletedHome(p){
+ if(!p||p.dead)return false;
+ const adults=new Map(people.filter(q=>!q.dead&&q.age>=18).map(q=>[String(q.id),q]));
+ const ownerIds=new Set([String(p.id)]);
+ if(p.partnerId!=null)ownerIds.add(String(p.partnerId));
+ for(const parentId of (p.parentIds||[])){
+  const parent=adults.get(String(parentId));
+  if(parent){
+   ownerIds.add(String(parent.id));
+   if(parent.partnerId!=null)ownerIds.add(String(parent.partnerId));
+  }
+ }
+ const names=new Set([p.name]);
+ if(p.partnerId!=null){const mate=people.find(q=>String(q.id)===String(p.partnerId));if(mate)names.add(mate.name)}
+ for(const parentId of (p.parentIds||[])){
+  const parent=adults.get(String(parentId));if(parent){names.add(parent.name);
+   if(parent.partnerId!=null){const mate=people.find(q=>String(q.id)===String(parent.partnerId));if(mate)names.add(mate.name)}}
+ }
+ return [hut,...extraHuts].some(h=>h&&h.stage>=3&&
+  ((h.ownerId!=null&&ownerIds.has(String(h.ownerId)))||
+   names.has(h.ownerName||h.by||h.builtBy)));
+}
 // Berry bushes provide three harvests per growth cycle. The third
 // harvest removes the shrub for three in-game days before it regrows.
 function plantSapling(p){
@@ -5645,8 +5672,9 @@ function npcTick(mins,onlyPerson,skipWorld){
     continue
    }
    if(p.age>=18&&p.inventory['Stone axe']&&hut&&hut.stage>=3&&
-    people.filter(q=>!q.dead).length>=6&&
-    !extraHuts.some(h=>h.by===p.name&&h.stage>=3)&&extraHuts.length<6){
+    people.filter(q=>!q.dead).length>=2&&
+    !housingHasCompletedHome(p)&&
+    extraHuts.length<Math.max(12,people.filter(q=>!q.dead&&q.age>=18).length)){
     let nh=extraHuts.find(h=>h.stage<3);
     if(!nh&&extraHuts.filter(h=>h.stage<3).length<2){
      const spot=settlementBuildSpot(hut.x,hut.y,[hut,...extraHuts],390,campfires[0]||hut);
@@ -9725,8 +9753,8 @@ function animalTick(mins){
   a.x=Math.max(40,Math.min(WORLD.w-40,a.x));
   a.y=Math.max(40,Math.min(WORLD.h-40,a.y))}
  animals=animals.filter(a=>a.hp>0);
- // BUILD #1034: preserve species roster order while avoiding repeated full-array scans.
- // BUILD #1034: update roster counts in-place as births/recovery add animals.
+ // BUILD #1035: preserve species roster order while avoiding repeated full-array scans.
+ // BUILD #1035: update roster counts in-place as births/recovery add animals.
  const kindLists={rabbit:[],fox:[],wolf:[],horse:[]};
  for(const a of animals)if(kindLists[a.kind])kindLists[a.kind].push(a);
  // reproduction: fed adults of same kind nearby, capped
@@ -10819,7 +10847,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1034
+const MY_BUILD=1035
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
