@@ -106,7 +106,7 @@ function drainNeeds(mins,forceStep){
   // global event clock instead of maintaining a per-actor min-heap; the
   // needs pass already visits every living actor at each interval.
   let now=totalGameMins,worldAccum=0,nextActorAt=now+10;
-  for(const p of people)if(!p.dead)p._lodSurvivalLastAt=now;
+  for(const p of people)if(!p.dead){p._lodSurvivalLastAt=now;if(p._lodBrainLastAt===undefined)p._lodBrainLastAt=now-(p.age<13?0:5)}
   let nextMidnight=1440-(now%1440);
   while(rem>0.0001&&guard++<300000){
    const dt=Math.min(rem,nextMidnight,Math.max(0.0001,nextActorAt-now));
@@ -135,7 +135,7 @@ function drainNeeds(mins,forceStep){
     for(const p of people){
      if(p.dead)continue;
      const last=Number(p._lodSurvivalLastAt);
-     if(!Number.isFinite(last)){p._lodSurvivalLastAt=now;continue}
+     if(!Number.isFinite(last)){p._lodSurvivalLastAt=now;if(p._lodBrainLastAt===undefined)p._lodBrainLastAt=now-(p.age<13?0:5);continue}
      const actorMins=Math.max(0.01,now-last);
      p._lodSurvivalLastAt=now;
      profSampled('actorSurvival',()=>personSurvivalEvent(p,'survival',now,actorMins));
