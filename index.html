@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0920</div>
+<div id="buildNumber">BUILD #0921</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0920 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0921 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -147,11 +147,10 @@ function drainNeeds(mins,forceStep){
    for(const e of due){
     const actorMins=Math.max(0.01,now-(e.lastAt??(now-dt)));
     if(!e.p.dead){
-     if(e.p.age>=13){
-      profSampled('actorSurvival',()=>personSurvivalEvent(e.p,e.type,now,actorMins,true));
-     }else{
-      profSampled('actorSurvival',()=>personSurvivalEvent(e.p,e.type,now,actorMins));
-     }
+     // Every living actor must run the same food/water arbitration as the
+     // stepped reference. threatOnly suppressed adult resource travel entirely,
+     // so adults diverged at the first 5-minute survival event and starved.
+     profSampled('actorSurvival',()=>personSurvivalEvent(e.p,e.type,now,actorMins));
      // Run the NPC decision/behavior pass at the original five-minute
      // actor cadence; optimize spatial queries independently of brain fidelity.
      if(!e.p.dead)
@@ -10327,7 +10326,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=920
+const MY_BUILD=921
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
