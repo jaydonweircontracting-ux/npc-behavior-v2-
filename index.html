@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0840</div>
+<div id="buildNumber">BUILD #0841</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0840 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0841 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -163,6 +163,10 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
  button.addEventListener('click',()=>{
   const skipMins=Number(button.dataset.mins);
   if(window.__skippingNow)return;
+  // Finish any realtime backlog before the requested skip begins. Otherwise
+  // the first skip quantum silently includes pending minutes and a nominal
+  // +1 Year can advance more than exactly 518400 minutes.
+  if(simRemainder>0){const pending=simRemainder;simRemainder=0;drainNeeds(pending,true)}
   window.__skipQuantum=0;window.__skipQuantumCount=0;
   if(skipMins<=60){window.__lastSkipQuantum=5;advanceTime(skipMins,'skip');while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}
    updateClock(lastClockTick);draw();return}
@@ -9802,7 +9806,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=840
+const MY_BUILD=841
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
@@ -10085,6 +10089,7 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
    const btn=[...document.querySelectorAll('#timeSkips button[data-mins]')].find(b=>Number(b.dataset.mins)===518400);
    if(!btn)throw new Error('Missing real +1 Year button');
    const enter=document.getElementById('menuContinue');if(enter)enter.click();
+   if(simRemainder>0){const pending=simRemainder;simRemainder=0;drainNeeds(pending,true)}
    const before=api.snapshot(),started=performance.now(),frames=[];let last=started,finished=false,saveCalls=0,saveWallMs=0;
    const originalSaveGame=window.saveGame;if(typeof originalSaveGame!=='function')throw new Error('saveGame unavailable');
    window.saveGame=function(...args){const t=performance.now();saveCalls++;try{return originalSaveGame.apply(this,args)}finally{saveWallMs+=performance.now()-t}};
