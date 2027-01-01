@@ -10255,8 +10255,8 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
  if(mode==='lodcompare')setTimeout(async()=>{
   try{const enter=document.getElementById('menuContinue');if(enter)enter.click();
    if(typeof window.__runLodComparison!=='function')throw new Error('Comparison harness missing');
-   render('STEPPED VS LOD COMPARISON STARTING',{durationsDays:[30,90],steppedQuantumMinutes:5,candidates:{eventMaxMinutes:60,dailyDecisionCycleMaxMinutes:1440},saveIncluded:true,restoresStartingWorld:true,tolerance:{counts:'exact',stockpile:1,needs:0.5,age:0.000001}});
-   render('STEPPED VS LOD COMPARISON COMPLETE',await window.__runLodComparison([30,90]));
+   render('STEPPED VS LOD COMPARISON STARTING',{durationsDays:[30,90,365],steppedQuantumMinutes:5,candidates:{eventMaxMinutes:60,dailyDecisionCycleMaxMinutes:1440},saveIncluded:true,restoresStartingWorld:true,tolerance:{counts:'exact',stockpile:1,needs:0.5,age:0.000001}});
+   render('STEPPED VS LOD COMPARISON COMPLETE',await window.__runLodComparison([30,90,365]));
   }catch(e){fail(e)}
  },0);
  if(mode==='yearskip')setTimeout(()=>{
