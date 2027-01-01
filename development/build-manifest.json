@@ -1,7 +1,7 @@
 {
   "build": 1132,
   "baseCommit": "3ae1e420e71d6cc73202d7135bd09ad94e060397",
-  "indexBlob": "82a251f6f18becd5f7f25ab4e78006bcc51c3673",
+  "indexBlob": "2ea7b063167711e4700fce63ac70080d2b8e50fb",
   "factoryBlob": "fcaa162ed8ded1bd1661b751984540d878b31986",
   "checks": [
     "raw header/menu/runtime labels",
