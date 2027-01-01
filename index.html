@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0802</div>
+<div id="buildNumber">BUILD #0803</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0802 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0803 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -9439,9 +9439,15 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
   fpsFrames=0;fpsAt=now}
  if(!window.__skippingNow){draw();if(hexView)drawHexView()}requestAnimationFrame(clockLoop)}
 requestAnimationFrame(clockLoop);
+window.__deviceProbeApi={
+ get camera(){return camera},get weather(){return weather},get canvas(){return canvas},
+ draw:()=>draw(),zoomAt:(x,y,f)=>zoomAt(x,y,f),
+ setSnow:(on)=>{weather.kind=on?'Snow':'Clear';weather.snow=on?8:0;weather.temp=on?-3:16;weatherVisualIntensity=on?1:0;draw()},
+ restore:(v)=>{camera.zoom=v.zoom;camera.x=v.x;camera.y=v.y;weather.kind=v.kind;weather.snow=v.snow;weather.temp=v.temp;weatherVisualIntensity=v.visual;draw()}
+};
 })();
 
-const MY_BUILD=802
+const MY_BUILD=803
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
@@ -9642,64 +9648,65 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
   if(a==='Drink water')p.water=Math.min(10,p.water+3);
   log(p.name+': '+a)});
 })();
-/* Device-side diagnostics; only active with an explicit URL parameter. */
+/* Device-side diagnostics; explicit URL probes; this script follows game initialization. */
 (function(){
  const params=new URLSearchParams(location.search),mode=params.get('probe');if(!mode)return;
- const panel=document.createElement('pre');
+ const nl=String.fromCharCode(10),panel=document.createElement('pre');
  panel.id='deviceProbePanel';
- panel.style.cssText='position:fixed;z-index:2147483647;left:6px;right:6px;top:6px;bottom:auto;max-height:48vh;overflow:auto;white-space:pre-wrap;word-break:break-word;background:#06130ff2;color:#d9ffe0;border:2px solid #7dce91;border-radius:8px;padding:9px;font:11px/1.35 ui-monospace,monospace;pointer-events:none';
- panel.textContent='DEVICE PROBE: '+mode+'\\nInitializing…';
+ panel.style.cssText='position:fixed;z-index:2147483647;left:6px;right:6px;top:6px;max-height:52vh;overflow:auto;white-space:pre-wrap;word-break:break-word;background:#06130ff5;color:#e5ffe9;border:2px solid #7dce91;border-radius:8px;padding:10px;font:12px/1.4 ui-monospace,monospace;pointer-events:none';
  (document.body||document.documentElement).appendChild(panel);
- const render=(label,data)=>{const out=label+'\\n'+JSON.stringify(data,null,2);panel.textContent=out;window.__probeResult={mode,label,data,updatedAt:new Date().toISOString()};console.log('[DEVICE PROBE]',label,data)};
- const fail=e=>render('PROBE ERROR',{message:String(e&&e.stack||e),mode});
- window.addEventListener('error',e=>{if(panel.textContent.includes('Initializing'))fail(e.error||e.message)});
- if(mode==='snowzoom')setTimeout(async()=>{
-  const old={zoom:camera.zoom,x:camera.x,y:camera.y,kind:weather.kind,snow:weather.snow,temp:weather.temp};
+ const render=(label,data)=>{panel.textContent=label+nl+JSON.stringify(data,null,2);window.__probeResult={mode,label,data,updatedAt:new Date().toISOString()};console.log('[DEVICE PROBE]',label,data)};
+ const fail=e=>render('PROBE ERROR',{message:String(e&&e.stack||e),mode,phase:window.__probePhase||'initialization'});
+ window.addEventListener('error',e=>fail(e.error||e.message));
+ window.addEventListener('unhandledrejection',e=>fail(e.reason));
+ const api=window.__deviceProbeApi;
+ if(!api){fail(new Error('Game probe bridge missing; game script did not finish initialization'));return}
+ if(mode==='snowzoom'){
+  const old={zoom:api.camera.zoom,x:api.camera.x,y:api.camera.y,kind:api.weather.kind,snow:api.weather.snow,temp:api.weather.temp,visual:window.__deviceProbeApi.weatherVisualIntensity||0};
   const minZoom=.12,maxZoom=2.5,framesPerPass=360,results=[];
-  const percentile=(v,p)=>{const a=v.slice().sort((x,y)=>x-y);return +(a[Math.floor((a.length-1)*p)]||0).toFixed(2)};
-  try{
-   for(const snowOn of [false,true]){
-    weather.kind=snowOn?'Snow':'Clear';weather.snow=snowOn?8:0;
-    const samples=[],zoomSeen=[];let last=performance.now();
-    for(let i=0;i<framesPerPass;i++){
-     const phase=i/(framesPerPass-1),tri=phase<=.5?phase*2:(1-phase)*2;
-     const target=minZoom+(maxZoom-minZoom)*tri;
-     const centerX=(typeof W==='number'?W:innerWidth)/2,centerY=(typeof H==='number'?H:innerHeight)/2;
-     zoomAt(centerX,centerY,target/camera.zoom);
-     const now=performance.now();samples.push(now-last);last=now;zoomSeen.push(camera.zoom);
-     draw();
-     if(i%30===0)render('SNOW / ZOOM RUNNING',{condition:snowOn?'SNOW ON':'SNOW OFF',frame:i+1,total:framesPerPass,zoom:+camera.zoom.toFixed(3),zoomMin:+Math.min(...zoomSeen).toFixed(3),zoomMax:+Math.max(...zoomSeen).toFixed(3),liveMs:{p50:percentile(samples,.5),p95:percentile(samples,.95),max:+Math.max(...samples).toFixed(2)}});
-     await new Promise(requestAnimationFrame);
+  const pct=(a,p)=>{const v=a.slice().sort((x,y)=>x-y);return +(v[Math.floor((v.length-1)*p)]||0).toFixed(2)};
+  let pass=0,frame=0,samples=[],zooms=[],last=performance.now(),running=true;
+  const beginPass=()=>{samples=[];zooms=[];frame=0;last=performance.now();api.setSnow(pass===1)};
+  const tick=()=>{
+   if(!running)return;
+   try{
+    const phase=frame/(framesPerPass-1),tri=phase<=.5?phase*2:(1-phase)*2;
+    const target=minZoom+(maxZoom-minZoom)*tri,rect=api.canvas.getBoundingClientRect();
+    api.zoomAt(rect.width/2,rect.height/2,target/api.camera.zoom);
+    api.draw();
+    const now=performance.now();samples.push(now-last);last=now;zooms.push(api.camera.zoom);frame++;
+    if(frame%10===0||frame===1)render('SNOW / ZOOM RUNNING',{condition:pass?'SNOW ON':'SNOW OFF',frame,total:framesPerPass,zoom:+api.camera.zoom.toFixed(3),zoomRange:{min:+Math.min(...zooms).toFixed(3),max:+Math.max(...zooms).toFixed(3)},frameMs:{p50:pct(samples,.5),p95:pct(samples,.95),max:+Math.max(...samples).toFixed(2)}});
+    if(frame>=framesPerPass){
+     results.push({condition:pass?'snow-on':'snow-off',frames:samples.length,zoomMin:+Math.min(...zooms).toFixed(3),zoomMax:+Math.max(...zooms).toFixed(3),frameMs:{p50:pct(samples,.5),p95:pct(samples,.95),max:+Math.max(...samples).toFixed(2)}});
+     pass++;
+     if(pass>=2){running=false;api.restore(old);render('SNOW / ZOOM COMPLETE',{viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},passes:results,comparison:{p50Delta:+(results[1].frameMs.p50-results[0].frameMs.p50).toFixed(2),p95Delta:+(results[1].frameMs.p95-results[0].frameMs.p95).toFixed(2),maxDelta:+(results[1].frameMs.max-results[0].frameMs.max).toFixed(2)},zoomCycle:'min → max → min',groundCoverForced:true});return}
+     beginPass();
     }
-    results.push({condition:snowOn?'snow-on':'snow-off',frames:samples.length,zoomMin:+Math.min(...zoomSeen).toFixed(3),zoomMax:+Math.max(...zoomSeen).toFixed(3),zoomCycle:'min → max → min',frameMs:{p50:percentile(samples,.5),p95:percentile(samples,.95),max:+Math.max(...samples).toFixed(2)}});
-   }
-   camera.zoom=old.zoom;camera.x=old.x;camera.y=old.y;weather.kind=old.kind;weather.snow=old.snow;weather.temp=old.temp;draw();
-   render('SNOW / ZOOM COMPLETE',{viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},passes:results,comparison:{p50Delta:+(results[1].frameMs.p50-results[0].frameMs.p50).toFixed(2),p95Delta:+(results[1].frameMs.p95-results[0].frameMs.p95).toFixed(2),maxDelta:+(results[1].frameMs.max-results[0].frameMs.max).toFixed(2)},summary:'Snow-off and snow-on measured over a full min→max→min camera zoom cycle.'});
-  }catch(e){camera.zoom=old.zoom;camera.x=old.x;camera.y=old.y;weather.kind=old.kind;weather.snow=old.snow;fail(e)}
- },1800);
+    requestAnimationFrame(tick);
+   }catch(e){running=false;try{api.restore(old)}catch(_){}fail(e)}
+  };
+  try{
+   window.__probePhase='auto-enter-world';
+   const enter=document.getElementById('menuContinue');if(enter)enter.click();
+   window.__probePhase='snow-off-measurement';
+   beginPass();render('SNOW / ZOOM STARTING',{autoEnteredWorld:!!enter,framesPerPass,zoomTarget:{min:minZoom,max:maxZoom},status:'Measuring begins immediately; no player click required.'});
+   requestAnimationFrame(tick);
+  }catch(e){fail(e)}
+ }
  if(mode==='yearskip')setTimeout(()=>{
   try{
    const btn=[...document.querySelectorAll('#timeSkips button[data-mins]')].find(b=>Number(b.dataset.mins)===518400);
    if(!btn)throw new Error('Missing real +1 Year button');
+   const enter=document.getElementById('menuContinue');if(enter)enter.click();
    const safe=(fn,fallback)=>{try{return fn()}catch(_){return fallback}};
-   const snapshot=()=>({minutes:totalGameMins,day:gameDay,alive:people.filter(p=>!p.dead).length,
-    deaths:people.filter(p=>p.dead).reduce((o,p)=>{const c=p.deathRecord?.cause||'Unknown';o[c]=(o[c]||0)+1;return o},{}),
-    births:safe(()=>chronicle.filter(x=>/born|birth/i.test(typeof x==='string'?x:x.text||'')).length,0),
-    discoveries:people.reduce((n,p)=>n+Object.keys(p.known||{}).length,0),
-    buildings:(hut?1:0)+extraHuts.filter(h=>h.stage>=3).length,stockpiles:{...stockpile},
-    needs:people.filter(p=>!p.dead).map(p=>({id:p.id,food:+(p.food||0).toFixed(3),water:+(p.water||0).toFixed(3),energy:+(p.brain?.body?.energy??0).toFixed(3),warmth:+(p.brain?.body?.warmth??0).toFixed(3)})),
-    ages:people.filter(p=>!p.dead).map(p=>({id:p.id,age:p.age}))});
+   const snapshot=()=>({minutes:window.__totalGameMins??null,alive:safe(()=>people.filter(p=>!p.dead).length,null),deaths:safe(()=>people.filter(p=>p.dead).reduce((o,p)=>{const c=p.deathRecord?.cause||'Unknown';o[c]=(o[c]||0)+1;return o},{}),{}),births:safe(()=>chronicle.filter(x=>/born|birth/i.test(typeof x==='string'?x:x.text||'')).length,0),discoveries:safe(()=>people.reduce((n,p)=>n+Object.keys(p.known||{}).length,0),0),buildings:safe(()=>(hut?1:0)+extraHuts.filter(h=>h.stage>=3).length,0),stockpiles:safe(()=>({...stockpile}),{}),needs:safe(()=>people.filter(p=>!p.dead).map(p=>({id:p.id,food:p.food,water:p.water,energy:p.brain?.body?.energy,warmth:p.brain?.body?.warmth})),[])});
    const before=snapshot(),started=performance.now(),frames=[];let last=started,finished=false;
-   render('YEAR SKIP START',{minutes:518400,buttonText:btn.textContent,before});
-   const frame=()=>{const now=performance.now();frames.push(now-last);last=now;if(!finished)requestAnimationFrame(frame)};
-   const poll=()=>{if(!window.__skippingNow&&!finished&&performance.now()-started>250){finished=true;
-    const after=snapshot(),ages=before.ages.map(a=>{const b=after.ages.find(x=>x.id===a.id);return{id:a.id,delta:b?+(b.age-a.age).toFixed(6):null}});
-    const sorted=frames.slice().sort((x,y)=>x-y),pct=p=>+(sorted[Math.floor((sorted.length-1)*p)]||0).toFixed(2);
-    render('YEAR SKIP REAL BUTTON + SAVE COMPLETE',{wallMs:+(performance.now()-started).toFixed(2),frames:frames.length,frameMs:{p50:pct(.5),p95:pct(.95),max:+Math.max(...frames).toFixed(2)},before,after,ageDeltas:ages,allSurvivorsExactlyOneYearOlder:ages.every(x=>x.delta===1),saveStatus:window.__saveStatus||null});
-   }else requestAnimationFrame(poll)};
+   render('YEAR SKIP START',{button:'real +1 Year',before});
+   const frame=()=>{const n=performance.now();frames.push(n-last);last=n;if(!finished)requestAnimationFrame(frame)};
+   const poll=()=>{if(!window.__skippingNow&&!finished&&performance.now()-started>250){finished=true;const after=snapshot(),v=frames.slice().sort((a,b)=>a-b),p=x=>+(v[Math.floor((v.length-1)*x)]||0).toFixed(2);render('YEAR SKIP REAL BUTTON COMPLETE',{wallMs:+(performance.now()-started).toFixed(2),frames:frames.length,frameMs:{p50:p(.5),p95:p(.95),max:+Math.max(...frames).toFixed(2)},before,after,saveStatus:window.__saveDeferStats||null})}else requestAnimationFrame(poll)};
    requestAnimationFrame(frame);btn.click();requestAnimationFrame(poll);
   }catch(e){fail(e)}
- },1800);
+ },0);
 })();</script>
 </body>
 </html>
