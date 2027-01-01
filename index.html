@@ -8516,7 +8516,7 @@ function killPerson(p,cause,context){
  if(!deathCauses().includes(cause)||
     !validDeathContext(p,cause,context))return'invalid';
  const eventId='death-'+(++deathSeq)+'-'+p.id;
- if(window.__yearSkipAuditActive){const ds=window.__yearSkipDeaths||(window.__yearSkipDeaths=[]);ds.push({id:p.id,name:p.name,cause,day:context&&context.day,totalMins:context&&context.totalMins,age:+Number(p.age||0).toFixed(4),food:+Number(p.food||0).toFixed(3),water:+Number(p.water||0).toFixed(3),x:Math.round(p.x),y:Math.round(p.y),lastAction:p.action||'',audit:p._survivalAudit||null,foodEconomy:{...(window.__foodEconomyStats||{})}})}
+ if(window.__yearSkipAuditActive){const ds=window.__yearSkipDeaths||(window.__yearSkipDeaths=[]);ds.push({id:p.id,name:p.name,cause,day:context&&context.day,totalMins:context&&context.totalMins,age:+Number(p.age||0).toFixed(4),food:+Number(p.food||0).toFixed(3),water:+Number(p.water||0).toFixed(3),x:Math.round(p.x),y:Math.round(p.y),lastAction:p.action||'',audit:p._survivalAudit||null,foodEconomy:{...(window.__foodEconomyStats||{})},stockpile:{...(stockpile||{})}})}
  const record=buildDeathRecord(p,cause,context,eventId);
  p.hp=Math.min(p.hp,0);
  p.dead=true;p.deathRecord=record;
