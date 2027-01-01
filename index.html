@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1069</div>
+<div id="buildNumber">BUILD #1070</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1069 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1070 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -127,10 +127,10 @@ function nextYearfastActorEventDelta(rem,actorAccum,now){
   const safe=!child&&p.food>=8&&p.water>=8&&p.hp>=8;
   const factor=p.age<3?0.15:child?0.4:1,rate=10/1440*factor;
   const foodThreshold=child?5.2:7;
-  // If a need is already urgent, retry it at least every 30 minutes;
+  // If a need is already urgent, retry it at most every 60 minutes;
   // otherwise split the interval at the exact point it crosses its threshold.
-  consider(p.food<=foodThreshold?Math.min(cohort,30):(p.food-foodThreshold)/rate);
-  consider(p.water<=5?Math.min(cohort,30):(p.water-5)/rate);
+  consider(p.food<=foodThreshold?Math.min(cohort,60):(p.food-foodThreshold)/rate);
+  consider(p.water<=5?Math.min(cohort,60):(p.water-5)/rate);
   if(p.age>=3&&!p.sleeping){
    if(hour>=20||hour<2)consider(cohort);
    else if(hour<20)consider(1200-hour*60);
@@ -5376,6 +5376,12 @@ function personSurvivalEvent(p,eventType,atMinute,dtMinutes,threatOnly){
   return;
  }
  if(threatOnly)return;
+ // Urgent food and water own the survival decision before warmth can hold
+ // the actor at a campfire. The need handler uses carried supplies first,
+ // then real reachable sources; its recursive fallback is marked 'need'.
+ if(eventType!=='need'&&(p.food<=(p.age<13?5.2:7)||p.water<=5)){
+  personNeedInterrupt(p,atMinute,mins);return;
+ }
  if(personWarmthInterrupt(p,mins))return;
  // Run the same adult food planner used by stepped npcTick before water routing.
  // This preserves carried-food consumption, GOAP source selection, trade and
@@ -8177,7 +8183,7 @@ function personWarmthInterrupt(p,mins){
  // Yield to the existing real gather/haul/build sequence only while the
  // person still has a safe health and warmth reserve. If cold exposure has
  // become dangerous, warmth keeps priority rather than sacrificing survival.
- if(!home&&(!hut||hut.stage<3)&&p.hp>4&&warmth>1)return false;
+ if(!home&&(!hut||hut.stage<3)&&p.hp>4)return false;
  if(home){
   const target={x:home.x+(p.gender==='Female'?-25:25),y:home.y+10};
   p.action='Seeking shelter from the cold';
@@ -11186,7 +11192,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1069
+const MY_BUILD=1070
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
