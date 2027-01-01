@@ -670,8 +670,19 @@ function drainNeeds(mins,forceStep){
    const d0=dt/1440*10;
    const fs=window.__foodEconomyStats||(window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0,gatheredUnits:0});
 const actorCohortStarted=performance.now();
-   for(const child of people)if(!child.dead&&child.age<12)
-    measureYearfastExclusive('drain.childReserveFood',()=>yearfastChildReserveFoodStep(child,dt));
+   const childOrderAudit=window.__yearfastCohortOrderAudit||(window.__yearfastCohortOrderAudit={cohorts:0,eligible:0,served:0,failures:0,last:null});
+   let childEligible=0,childServed=0;
+   for(const child of people)if(!child.dead&&child.age<12){
+    const home=homeHutFor(child),insideHome=!!(home&&child.inside&&Math.hypot(home.x-child.x,home.y-child.y)<180);
+    const eligible=child.food<=7&&insideHome&&yearfastStockpileReserveUnits()>0;
+    if(eligible)childEligible++;
+    const served=measureYearfastExclusive('drain.childReserveFood',()=>yearfastChildReserveFoodStep(child,dt));
+    if(eligible&&served)childServed++;
+   }
+   const childOrderPass=childEligible===childServed;
+   childOrderAudit.cohorts++;childOrderAudit.eligible+=childEligible;childOrderAudit.served+=childServed;
+   if(!childOrderPass)childOrderAudit.failures++;
+   childOrderAudit.last={eligible:childEligible,served:childServed,serviceBeforeDrain:true,pass:childOrderPass};
    for(const p of people){if(p.dead)continue;fs.needDrainPoints+=d0*(p.age<3?0.15:p.age<13?0.4:1);
     // Child care runs in pre-latch and daily cohorts, before any HP/need drain.
     if(p.age<12){
@@ -736,9 +747,10 @@ if(window.__simMode==='yearfast'){
      if(p.food<=7||p.water<=5||p.hp<2)
       profSampled('actorNeedInterrupt',()=>personNeedInterrupt(p,now,Math.max(0.0001,dt)));
      if(p.dead)continue;
-     if(p.age<12)
-      profSampled('actorChildWarmthInterrupt',()=>yearfastChildWarmthInterrupt(p,Math.max(0.0001,dt)));
-     else if(warmthOf(p)<=3)
+     if(p.age<12){
+      const h=homeHutFor(p),safe=!!((h&&p.inside&&Math.hypot(h.x-p.x,h.y-p.y)<180)||campfires.some(f=>f&&f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<=150));
+      if(!safe||warmthOf(p)<=5)profSampled('actorChildWarmthInterrupt',()=>yearfastChildWarmthInterrupt(p,Math.max(0.0001,dt)));
+     }else if(warmthOf(p)<=3)
       profSampled('actorWarmthInterrupt',()=>personWarmthInterrupt(p,Math.max(0.0001,dt)));
     }
    }
@@ -803,7 +815,8 @@ const childHome=p.age<12?homeHutFor(p):null;
      if(!warmthHandled){
       const reserveDue=!Number.isFinite(p._yearfastReserveAttemptAt)||now-p._yearfastReserveAttemptAt>=360;
       if(reserveDue)p._yearfastReserveAttemptAt=now;
-      if(reserveDue&&measureYearfastExclusive('actor.surplus',()=>profSampled('actorSurplusReserve',()=>yearfastSurplusBerryStep(p,Math.max(60,cohortMins)))))continue;
+      const reserveEligible=reserveDue&&p.age>=13&&yearfastStockpileReserveUnits()<300&&p.food>5&&warmthOf(p)>5&&!!homeHutFor(p);
+       if(reserveEligible&&measureYearfastExclusive('actor.surplus',()=>profSampled('actorSurplusReserve',()=>yearfastSurplusBerryStep(p,Math.max(60,cohortMins)))))continue;
      }
      // A person who has just serviced survival needs may return to the
      // ordinary brain only when food, water, health and warmth are viable.
@@ -930,6 +943,7 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
   if(skipMins<=60){window.__lastSkipQuantum=5;advanceTime(skipMins,'skip');while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}
    updateClock(lastClockTick);draw();return}
   if(skipMins>=518400){
+   window.__yearfastFamilyTickAccum=0;window.__yearfastDailySystemAccum=0;
    window.__yearFastRunActive=true;window.__yearFastRunStart=totalGameMins;window.__yearFastTarget=totalGameMins+skipMins;if(window.__resetLodCostProfile)window.__resetLodCostProfile();window.__yearFastBatchEnabled=skipMins>=5184000;
    window.__yearfastReproductionLedger={run:{births:0,successes:0,conceptions:0,attempts:0,rejected:0}};window.__birthsByPath={};window.__immigrationStats={attempts:0,blocked:0,successes:0};
    window.__skippingNow=true;const label=button.textContent;let done=0,lastDraw=performance.now();const yearFastTiming=window.__yearFastTiming={startedAt:performance.now(),sliceCount:0,sliceWorkMs:0,sliceGapMs:0,advanceTimeMs:0,renderMs:0,probeFrameMs:0,lastSliceEnd:performance.now()};
@@ -947,7 +961,7 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
     if(endpointGap>0.0001)drainNeeds(endpointGap,true);
 if(window.__yearfastFamilyTickAccum>0.0001){
  const familyElapsed=window.__yearfastFamilyTickAccum;window.__yearfastFamilyTickAccum=0;
- familyTick(familyElapsed,true);
+ familyTick(familyElapsed,true);window.__yearfastDailySystemAccum=0;
 }
     const finalGap=window.__yearFastTarget-totalGameMins;
     if(Math.abs(finalGap)<=0.001){
@@ -11780,7 +11794,7 @@ window.__runGodMode=async function(){
   localStorage.setItem(SAVE_KEY,baseline);loadGame();simRemainder=0;
   window.__yearfastSchedulerAccums={actor:0,survival:0,world:0,animal:0,plant:0};
   window.__yearfastFamilyTickAccum=0;window.__yearfastDailySystemAccum=0;window.__yearfastAnimalAccum=0;window.__yearfastAnimalDay=null;window.__yearfastPlantAccum=0;
-  window.__yearfastEventCalendarStats=null;window.__yearfastExclusiveStats={};window.__yearfastWorkStats={};
+  window.__yearfastEventCalendarStats=null;window.__yearfastExclusiveStats={};window.__yearfastWorkStats={};window.__yearfastCohortOrderAudit={cohorts:0,eligible:0,served:0,failures:0,last:null};
   window.__yearfastChildFoodAudit={meals:0,units:0,trace:[]};window.__yearfastFoodServiceAudit={meals:0,trace:[]};
   window.__yearfastWarmthAudit={attempts:0,home:0,fire:0,carry:0,movedDistance:0,trace:[]};window.__yearfastChildWaterAudit={attempts:0,drinks:0,carriedWater:0,movedDistance:0,trace:[]};
   window.__yearSkipDeaths=[];window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0,gatheredUnits:0};
@@ -11796,7 +11810,7 @@ window.__runGodMode=async function(){
   }
   const pending=simRemainder;simRemainder=0;window.__simMode='yearfast';if(pending>1e-6)drainNeeds(pending,true);
   const gap=target-totalGameMins;if(gap>.0001)drainNeeds(gap,true);
-  if(window.__yearfastFamilyTickAccum>0.0001){const familyElapsed=window.__yearfastFamilyTickAccum;window.__yearfastFamilyTickAccum=0;familyTick(familyElapsed,true)}
+  if(window.__yearfastFamilyTickAccum>0.0001){const familyElapsed=window.__yearfastFamilyTickAccum;window.__yearfastFamilyTickAccum=0;familyTick(familyElapsed,true);window.__yearfastDailySystemAccum=0}
   totalGameMins=target;gameDay=Math.floor(totalGameMins/1440)+1;gameMinutes=totalGameMins%1440;
   window.__simMode='realtime';window.__skippingNow=false;window.__yearFastRunActive=false;window.__yearFastBatchEnabled=false;
   const ts=performance.now(),save=saveGame(),saveMs=performance.now()-ts,snap=window.__deviceProbeApi.snapshot(),dead=people.filter(p=>p.dead),out=window.__hashYearOutcome(),cal=window.__yearfastEventCalendarStats||{};
@@ -11804,10 +11818,10 @@ window.__runGodMode=async function(){
   const r={years,alive:snap.alive,deaths:dead.length,deathCauses:dead.reduce((o,p)=>{const k=p.deathRecord?.cause||'Unknown';o[k]=(o[k]||0)+1;return o},{}),
    hutless:people.filter(p=>!p.dead&&!housingHasCompletedHome(p)).length,exact:totalGameMins-start===years*518400,minutes:totalGameMins-start,
    wallMs:+(performance.now()-t0).toFixed(1),saveMs:+saveMs.toFixed(1),saveOk:!!(save&&save.ok),intervals:cal.intervals||0,splitReasons:cal.splitReasons||{},exclusiveTop5:top5,
-   childFood:window.__yearfastChildFoodAudit,reserve:yearfastStockpileReserveUnits(),hash:out.hash,peopleDiffCount:out.peopleDiffCount,
+   childFood:window.__yearfastChildFoodAudit,cohortOrder:window.__yearfastCohortOrderAudit,reserve:yearfastStockpileReserveUnits(),hash:out.hash,peopleDiffCount:out.peopleDiffCount,
    childDeaths:dead.filter(p=>p.age<12).map(p=>({age:+p.age.toFixed(3),cause:p.deathRecord?.cause||'Unknown'})).slice(0,5),
    traces:{food:(window.__yearfastChildFoodAudit.trace||[]).slice(-5),warmth:(window.__yearfastWarmthAudit.trace||[]).slice(-5),water:(window.__yearfastChildWaterAudit.trace||[]).slice(-5)}};
-  r.pass=r.alive>=6&&r.deaths===0&&r.hutless===0&&r.exact&&r.saveOk&&r.wallMs<2000&&r.intervals<(years===1?600:6000);return r;
+  r.pass=r.alive>=6&&r.deaths===0&&r.hutless===0&&r.exact&&r.saveOk&&r.wallMs<2000&&r.intervals<(years===1?600:6000)&&!(window.__yearfastCohortOrderAudit&&window.__yearfastCohortOrderAudit.failures);return r;
  };
  const one=await run(1),pk='npc-v2-year-determinism-people-v1',fk='npc-v2-year-determinism-fields-v1';
  const p1=localStorage.getItem(pk),f1=localStorage.getItem(fk),ten=await run(10);
