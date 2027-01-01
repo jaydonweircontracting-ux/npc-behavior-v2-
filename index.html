@@ -138,7 +138,6 @@ function drainNeeds(mins,forceStep){
      const sleepDue=p.age>=3&&!p.sleeping&&(hour>=20||hour<2);
      if(runThreat){
       profSampled('actorThreatCheck',()=>personSurvivalEvent(p,'threat',now,15,true));
-      if(!p.dead&&(p.food<=(p.age<13?5.2:7)||p.water<=5))
      }
      if(p.dead)continue;
      // Brain decisions remain checked on the fifteen-minute cohort clock;
