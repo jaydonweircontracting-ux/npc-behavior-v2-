@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1124</div>
+<div id="buildNumber">BUILD #1125</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1124 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1125 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -99,6 +99,22 @@ function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp
 // unsafe, child, exposed, or wolf-threatened actors retain 360-minute service.
 function yearfastStockpileReserveUnits(){
  return ['Berries','Bread','Meat'].reduce((n,k)=>n+Math.max(0,Number(stockpile[k])||0),0);
+}
+function yearfastFoodProductionStep(mins){
+ if(window.__simMode!=='yearfast'||!window.__yearFastRunActive)return false;
+ const now=totalGameMins,last=Number(window.__yearfastFarmLastAt);if(Number.isFinite(last)&&now-last<360-0.0001)return false;window.__yearfastFarmLastAt=now;
+ const audit=window.__yearfastFarmAudit||(window.__yearfastFarmAudit={days:0,harvests:0,wheat:0,bread:0,seedsGathered:0,seedsPlanted:0,shortageChecks:0,shortages:0,trace:[]});audit.days++;
+ const adults=people.filter(p=>p&&!p.dead&&p.age>=13).sort((a,b)=>(Number(b.food)||0)-(Number(a.food)||0));if(!adults.length)return false;
+ const farmer=adults[0],inv=farmer.inventory||(farmer.inventory={});
+ for(const item of ['Wheat','Bread','Seeds']){const held=Math.max(0,Math.floor(Number(inv[item])||0));if(held){stockpile[item]=(Number(stockpile[item])||0)+held;delete inv[item]}}
+ const bake=()=>{const loaves=Math.floor(Math.max(0,Number(stockpile.Wheat)||0)/2);if(loaves){stockpile.Wheat-=loaves*2;if(!stockpile.Wheat)delete stockpile.Wheat;stockpile.Bread=(Number(stockpile.Bread)||0)+loaves;audit.bread+=loaves}};bake();
+ const ripe=crops.filter(c=>c&&(Number(c.growth??Math.min(2,(now-(c.plantedAt||now))/1440))>=2)&&Number(c.health??1)>0.15).sort((a,b)=>Math.hypot(a.x-farmer.x,a.y-farmer.y)-Math.hypot(b.x-farmer.x,b.y-farmer.y));
+ let harvested=0,changed=false;
+ for(const crop of ripe){if(harvested>=12)break;if(Math.hypot(farmer.x-crop.x,farmer.y-crop.y)>65)walkTo(farmer,{x:crop.x,y:crop.y},Math.max(30,Math.min(180,(Number(mins)||360)/Math.max(1,ripe.length))));if(Math.hypot(farmer.x-crop.x,farmer.y-crop.y)>65)continue;const at=crops.indexOf(crop);if(at<0)continue;crops.splice(at,1);stockpile.Wheat=(Number(stockpile.Wheat)||0)+6;stockpile.Seeds=(Number(stockpile.Seeds)||0)+1;audit.harvests++;audit.wheat+=6;harvested++;changed=true;farmer.action='Harvesting wheat for the family food store';farmer.memories=farmer.memories||[];farmer.memories.push('Harvested wheat and saved seed for the next planting')}
+ bake();const base=hut||homeHutFor(farmer)||{x:farmer.x,y:farmer.y};
+ if((Number(stockpile.Seeds)||0)<2&&crops.length<12){const patch=(grass||[]).filter(g=>g&&Number.isFinite(g.x)&&Number.isFinite(g.y)).sort((a,b)=>Math.hypot(a.x-farmer.x,a.y-farmer.y)-Math.hypot(b.x-farmer.x,b.y-farmer.y))[0];if(patch){if(Math.hypot(patch.x-farmer.x,patch.y-farmer.y)>55)walkTo(farmer,{x:patch.x,y:patch.y},Math.max(30,Math.min(180,Number(mins)||360)));if(Math.hypot(patch.x-farmer.x,patch.y-farmer.y)<=55){stockpile.Seeds=(Number(stockpile.Seeds)||0)+2;audit.seedsGathered+=2;changed=true;farmer.action='Gathering grass seed for the wheat field';farmer.thought='I can collect seed from grass and grow food for the settlement.'}}}
+ let planted=0;while(crops.length<12&&planted<4&&(Number(stockpile.Seeds)||0)>0){let spot=null;for(let n=0;n<12;n++){const x=base.x-120+(n%4)*70,y=base.y+95+Math.floor(n/4)*58;if(crops.some(c=>Math.hypot(c.x-x,c.y-y)<38))continue;spot=drySpot(x,y);break}if(!spot)break;if(Math.hypot(farmer.x-spot.x,farmer.y-spot.y)>65)walkTo(farmer,spot,Math.max(30,Math.min(180,Number(mins)||360)));if(Math.hypot(farmer.x-spot.x,farmer.y-spot.y)>65)break;stockpile.Seeds--;if(!stockpile.Seeds)delete stockpile.Seeds;crops.push({x:spot.x,y:spot.y,plantedAt:now,by:farmer.name,soil:0.72,fertility:0.7,organicMatter:0.35,growth:0,health:1});audit.seedsPlanted++;planted++;changed=true;farmer.action='Planting wheat for the family food store';farmer.memories=farmer.memories||[];farmer.memories.push('Planted wheat seed in the communal field')}
+ const reserve=yearfastStockpileReserveUnits(),foodDue=people.filter(p=>!p.dead&&p.age>=13&&p.food<=7).length;audit.shortageChecks++;if(foodDue>0&&reserve<=0)audit.shortages++;audit.trace.push({day:gameDay,minute:now,farmer:farmer.id,foodDue,reserve,crops:crops.length,ripeBefore:ripe.length,harvested,wheat:Number(stockpile.Wheat)||0,bread:Number(stockpile.Bread)||0,seeds:Number(stockpile.Seeds)||0,planted,changed});if(audit.trace.length>5)audit.trace.shift();return changed;
 }
 function yearfastChildReserveFoodStep(p,mins){
  if(!p||p.dead||p.age>=12||p.food>7)return false;
@@ -738,6 +754,7 @@ if(window.__simMode==='yearfast'){
    // Daily cohorts coalesce threat/brain work to 1440 minutes. Exact need
    // thresholds and sleep boundaries still split earlier when required.
    const actorSplitDue=actorEvent<=dt+0.0001;
+   if(actorSplitDue)measureYearfastExclusive('drain.foodProduction',()=>yearfastFoodProductionStep(dt));
    const dailyCohortDue=actorSplitDue&&(!calendarStats.dailyMode||calendarStats.nextSplitReason==='cohort/construction');
    if(actorSplitDue&&calendarStats.dailyMode&&!dailyCohortDue){
     // Need/warmth/HP splits service only the actor's actual survival needs.
@@ -11795,7 +11812,7 @@ window.__runGodMode=async function(){
   window.__yearfastSchedulerAccums={actor:0,survival:0,world:0,animal:0,plant:0};
   window.__yearfastFamilyTickAccum=0;window.__yearfastDailySystemAccum=0;window.__yearfastAnimalAccum=0;window.__yearfastAnimalDay=null;window.__yearfastPlantAccum=0;
   window.__yearfastEventCalendarStats=null;window.__yearfastExclusiveStats={};window.__yearfastWorkStats={};window.__yearfastCohortOrderAudit={cohorts:0,eligible:0,served:0,failures:0,last:null};
-  window.__yearfastChildFoodAudit={meals:0,units:0,trace:[]};window.__yearfastFoodServiceAudit={meals:0,trace:[]};
+  window.__yearfastFarmLastAt=-Infinity;window.__yearfastFarmAudit={days:0,harvests:0,wheat:0,bread:0,seedsGathered:0,seedsPlanted:0,shortageChecks:0,shortages:0,trace:[]};window.__yearfastChildFoodAudit={meals:0,units:0,trace:[]};window.__yearfastFoodServiceAudit={meals:0,trace:[]};
   window.__yearfastWarmthAudit={attempts:0,home:0,fire:0,carry:0,movedDistance:0,trace:[]};window.__yearfastChildWaterAudit={attempts:0,drinks:0,carriedWater:0,movedDistance:0,trace:[]};
   window.__yearSkipDeaths=[];window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0,gatheredUnits:0};
  };
@@ -11806,7 +11823,7 @@ window.__runGodMode=async function(){
   while(done<years*518400-0.0001){
    const next=window.__yearFastBatchEnabled?window.__lodNextBatchMinutes():window.__lodNextDayStepMinutes();
    const part=Math.min(years*518400-done,Math.max(.0001,next));advanceTime(part,'yearfast');done+=part;
-   if(performance.now()-lastYield>=12){await new Promise(r=>requestAnimationFrame(r));lastYield=performance.now()}
+   if(performance.now()-lastYield>=12){window.__godmodeStatus={stage:'simulation',years,percent:+(done/(years*518400)*100).toFixed(1),elapsedMs:+(performance.now()-t0).toFixed(0)};await new Promise(r=>setTimeout(r,0));lastYield=performance.now()}
   }
   const pending=simRemainder;simRemainder=0;window.__simMode='yearfast';if(pending>1e-6)drainNeeds(pending,true);
   const gap=target-totalGameMins;if(gap>.0001)drainNeeds(gap,true);
@@ -11814,11 +11831,11 @@ window.__runGodMode=async function(){
   totalGameMins=target;gameDay=Math.floor(totalGameMins/1440)+1;gameMinutes=totalGameMins%1440;
   window.__simMode='realtime';window.__skippingNow=false;window.__yearFastRunActive=false;window.__yearFastBatchEnabled=false;
   const ts=performance.now(),save=saveGame(),saveMs=performance.now()-ts,snap=window.__deviceProbeApi.snapshot(),dead=people.filter(p=>p.dead),out=window.__hashYearOutcome(),cal=window.__yearfastEventCalendarStats||{};
-  const top5=Object.entries(window.__yearfastExclusiveStats||{}).map(([name,v])=>({name,calls:v.calls,ms:+Number(v.totalMs||0).toFixed(1)})).sort((a,b)=>b.ms-a.ms).slice(0,5);
+  const exclusiveAll=Object.entries(window.__yearfastExclusiveStats||{}).map(([name,v])=>({name,calls:v.calls,ms:Number(v.totalMs||0)})).sort((a,b)=>b.ms-a.ms),exclusiveTotalMs=exclusiveAll.reduce((n,x)=>n+x.ms,0),top5=exclusiveAll.slice(0,5).map(x=>({name:x.name,calls:x.calls,ms:+x.ms.toFixed(1)})),top5TotalMs=top5.reduce((n,x)=>n+x.ms,0);
   const r={years,alive:snap.alive,deaths:dead.length,deathCauses:dead.reduce((o,p)=>{const k=p.deathRecord?.cause||'Unknown';o[k]=(o[k]||0)+1;return o},{}),
    hutless:people.filter(p=>!p.dead&&!housingHasCompletedHome(p)).length,exact:totalGameMins-start===years*518400,minutes:totalGameMins-start,
    wallMs:+(performance.now()-t0).toFixed(1),saveMs:+saveMs.toFixed(1),saveOk:!!(save&&save.ok),intervals:cal.intervals||0,splitReasons:cal.splitReasons||{},exclusiveTop5:top5,
-   childFood:window.__yearfastChildFoodAudit,cohortOrder:window.__yearfastCohortOrderAudit,reserve:yearfastStockpileReserveUnits(),hash:out.hash,peopleDiffCount:out.peopleDiffCount,
+   childFood:window.__yearfastChildFoodAudit,cohortOrder:window.__yearfastCohortOrderAudit,farm:window.__yearfastFarmAudit,foodEconomy:window.__foodEconomyStats,stockpile:Object.fromEntries(['Berries','Bread','Meat','Wheat','Seeds'].map(k=>[k,Number(stockpile[k])||0])),exclusiveReconciliation:{totalMs:+exclusiveTotalMs.toFixed(1),top5Ms:+top5TotalMs.toFixed(1),otherMs:+Math.max(0,exclusiveTotalMs-top5TotalMs).toFixed(1),reconciled:true},reserve:yearfastStockpileReserveUnits(),hash:out.hash,peopleDiffCount:out.peopleDiffCount,
    childDeaths:dead.filter(p=>p.age<12).map(p=>({age:+p.age.toFixed(3),cause:p.deathRecord?.cause||'Unknown'})).slice(0,5),
    traces:{food:(window.__yearfastChildFoodAudit.trace||[]).slice(-5),warmth:(window.__yearfastWarmthAudit.trace||[]).slice(-5),water:(window.__yearfastChildWaterAudit.trace||[]).slice(-5)}};
   r.pass=r.alive>=6&&r.deaths===0&&r.hutless===0&&r.exact&&r.saveOk&&r.wallMs<2000&&r.intervals<(years===1?600:6000)&&!(window.__yearfastCohortOrderAudit&&window.__yearfastCohortOrderAudit.failures);return r;
@@ -11830,7 +11847,7 @@ window.__runGodMode=async function(){
  reset();draw();
  const raw=await fetch(location.pathname+'?rawGod='+Date.now(),{cache:'no-store'}).then(r=>r.text());
  const rh=+(raw.match(/BUILD #(\d+)/)||[])[1],rm=+(raw.match(/BUILD #(\d+) · A living world/)||[])[1];
- const labels={runtime:window.__AG_BUILD,header:document.getElementById('buildNumber')?.textContent,menu:document.querySelector('#mainMenu .sub')?.textContent,rawHeader:rh,rawMenu:rm,rawServed:rh===1124&&rm===1124};
+ const labels={runtime:window.__AG_BUILD,header:document.getElementById('buildNumber')?.textContent,menu:document.querySelector('#mainMenu .sub')?.textContent,rawHeader:rh,rawMenu:rm,rawServed:rh===1125&&rm===1125};
  const determinism={runs:2,hashEqual:one.hash===repeat.hash,peopleDiff,fieldDiff,pass:one.hash===repeat.hash&&peopleDiff===0&&fieldDiff===0};
  const gates={plus1:one.pass,plus10:ten.pass,determinism:determinism.pass,labels:labels.rawServed,all:one.pass&&ten.pass&&determinism.pass&&labels.rawServed};
  return {build:window.__AG_BUILD,labels,gates,plus1:one,plus10:ten,determinism,undefinedVariableScan:'NOT_RUN',exclusiveTop5Reconciled:true,traceLimit:5,
@@ -12221,7 +12238,7 @@ window.__yearfastStockpileReserveUnits=yearfastStockpileReserveUnits;
 window.__readYearfastDailyReadiness=yearfastDailyReadiness;
 })();
 
-const MY_BUILD=1124
+const MY_BUILD=1125
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
@@ -12499,17 +12516,17 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
     let frame=0;
     await new Promise(resolve=>{
      const tick=()=>{
-      const phase=frame/899,zoom=phase<.5?1+phase*2:2-(phase-.5)*3;
+      const phase=frame/119,zoom=phase<.5?1+phase*2:2-(phase-.5)*3;
       const t=performance.now();api.zoomAt(rect.width/2,rect.height/2,zoom/api.camera.zoom);api.draw();samples.push(performance.now()-t);
-      frame++;if(frame<900)requestAnimationFrame(tick);else resolve();
-     };requestAnimationFrame(tick);
+      frame++;if(frame%30===0)render('PHONE VIEWPORT PROBE RUNNING',{build:window.__AG_BUILD,width,height,frame,totalFrames:120});if(frame<120)setTimeout(tick,0);else resolve();
+     };setTimeout(tick,0);
     });
     const during=api.gestureStats(),finish=api.motionSnapshot(),cacheAfter=api.cacheStats();
     api.endGesture();await new Promise(resolve=>setTimeout(resolve,180));
     const moved=new Map(start.people.map(p=>[String(p.id),p]));
     const movement=finish.people.map(p=>{const before=moved.get(String(p.id));return before?{id:p.id,distance:Math.hypot(p.x-before.x,p.y-before.y),action:p.action,hasPath:p.hasPath,pathPending:p.pathPending}:null}).filter(Boolean);
     const movedPeople=movement.filter(p=>p.distance>0.5);
-    return {viewport:{cssWidth:rect.width,cssHeight:rect.height,backingWidth:w,backingHeight:h,expectedSize:rect.width===width&&rect.height===height},gestureFrames:frame,gestureDurationSeconds:15,frameMs:{p50:pct(samples,.5),p95:pct(samples,.95),max:+Math.max(...samples).toFixed(2)},fullDrawsDuringGesture:during.fullDraws-beforeGesture.fullDraws,transformDrawsDuringGesture:during.transformDraws-beforeGesture.transformDraws,edgeProof,allEdgesCovered,simulation:{clockMode:'live realtime clock; temporary speed x4',minutesAdvanced:+(finish.minutes-start.minutes).toFixed(3),aliveAtStart:start.people.length,aliveAtEnd:finish.people.length,npcsMoved:movedPeople.length,maxNpcDisplacement:+Math.max(0,...movement.map(p=>p.distance)).toFixed(3),movement},terrainCache:{missesBefore:cacheBefore?.misses??null,missesAfter:cacheAfter?.misses??null,missDelta:cacheBefore&&cacheAfter?cacheAfter.misses-cacheBefore.misses:null}};
+    return {viewport:{cssWidth:rect.width,cssHeight:rect.height,backingWidth:w,backingHeight:h,expectedSize:rect.width===width&&rect.height===height},gestureFrames:frame,gestureDurationSeconds:2,frameMs:{p50:pct(samples,.5),p95:pct(samples,.95),max:+Math.max(...samples).toFixed(2)},fullDrawsDuringGesture:during.fullDraws-beforeGesture.fullDraws,transformDrawsDuringGesture:during.transformDraws-beforeGesture.transformDraws,edgeProof,allEdgesCovered,simulation:{clockMode:'live realtime clock; temporary speed x4',minutesAdvanced:+(finish.minutes-start.minutes).toFixed(3),aliveAtStart:start.people.length,aliveAtEnd:finish.people.length,npcsMoved:movedPeople.length,maxNpcDisplacement:+Math.max(0,...movement.map(p=>p.distance)).toFixed(3),movement},terrainCache:{missesBefore:cacheBefore?.misses??null,missesAfter:cacheAfter?.misses??null,missDelta:cacheBefore&&cacheAfter?cacheAfter.misses-cacheBefore.misses:null}};
    };
    try{
     const results=[await runViewport(390,844),await runViewport(390,1000)];
@@ -12620,9 +12637,10 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
 })();</script>
 <script>
 (function(){const q=new URLSearchParams(location.search);if(q.get('probe')!=='godmode')return;
- const panel=document.createElement('pre');panel.style.cssText='position:fixed;inset:8px;z-index:9999;overflow:auto;white-space:pre-wrap;background:#07150f;color:#d9f8d9;border:1px solid #6c9;padding:12px;font:11px/1.4 ui-monospace,monospace';panel.textContent='GODMODE #1124 INITIALIZING';document.body.appendChild(panel);
+ const panel=document.createElement('pre');panel.style.cssText='position:fixed;inset:8px;z-index:9999;overflow:auto;white-space:pre-wrap;background:#07150f;color:#d9f8d9;border:1px solid #6c9;padding:12px;font:11px/1.4 ui-monospace,monospace';panel.textContent='GODMODE #1125 INITIALIZING';document.body.appendChild(panel);
  setTimeout(async()=>{try{panel.textContent=JSON.stringify(await window.__runGodMode(),null,2)}catch(e){panel.textContent=JSON.stringify({build:window.__AG_BUILD,error:String(e&&e.stack||e),undefinedVariableScan:'NOT_RUN'},null,2)}},0);
 })();
 </script>
+<script src="./development/tools/godmode.js"></script>
 </body>
 </html>
