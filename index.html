@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0965</div>
+<div id="buildNumber">BUILD #0966</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0965 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0966 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3937,7 +3937,7 @@ function findPathUncached(sx,sy,tx,ty,owner){
   if(startValid&&goalValid){
    const reused=cached.map(p=>({x:p.x,y:p.y}));
    if(!terrainGoal&&(last.x!==tx||last.y!==ty))reused.push({x:tx,y:ty});
-   exactPathCache.set(key,reused.map(p=>({x:p.x,y:p.y})));
+   // findPath() owns exact-endpoint caching after this route returns.
    return reused;
   }
  }
@@ -10428,7 +10428,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=965
+const MY_BUILD=966
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
