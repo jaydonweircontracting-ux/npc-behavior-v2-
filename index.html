@@ -402,7 +402,7 @@ function nextYearfastActorEventDelta(rem,actorAccum,now){
  let delta=rem,reason='remaining';
  const calendar=window.__yearfastEventCalendarStats||{};
  const dailyMode=!!calendar.dailyMode&&!hasLivingWolvesForSurvival();
- const cohortPeriod=dailyMode?1440:360;
+ const cohortPeriod=dailyMode?1440:288;
  const cohort=Math.max(0.0001,cohortPeriod-(actorAccum%cohortPeriod));
  const urgentWake=Math.max(0.0001,60-(actorAccum%60));
  const consider=(until,why)=>{
@@ -501,6 +501,7 @@ function drainNeeds(mins,forceStep){
    const dt=nextYearfastEventDelta(rem,nextMidnight,actorAccum,Number.isFinite(nextRockAt)?nextRockAt-now:Infinity,actorEvent,Number.isFinite(nextBushAt)?nextBushAt-now:Infinity);
    calendarStats.intervals++;calendarStats.maxIntervalMinutes=Math.max(calendarStats.maxIntervalMinutes,dt);
    if(postLatchDaily){calendarStats.postLatchIntervals=(calendarStats.postLatchIntervals||0)+1;calendarStats.postLatchMaxInterval=Math.max(calendarStats.postLatchMaxInterval||0,dt);}
+   else{calendarStats.preLatchMaxInterval=Math.max(calendarStats.preLatchMaxInterval||0,dt);}
    const splitReason=postLatchDaily?'daily-cohort':dt>=actorEvent-0.0001?(calendarStats.nextSplitReason||"actor"):dt>=nextMidnight-0.0001?"midnight":Number.isFinite(nextRockAt)&&dt>=nextRockAt-now-0.0001?"rock-regrowth":Number.isFinite(nextBushAt)&&dt>=nextBushAt-now-0.0001?"bush-regrowth":"queued-event";
    const splitCounts=calendarStats.splitReasons||(calendarStats.splitReasons={});splitCounts[splitReason]=(splitCounts[splitReason]||0)+1;
    calendarStats.lastSplit={reason:splitReason,minutes:+dt.toFixed(3),dailyMode:!!calendarStats.dailyMode};
