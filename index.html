@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0923</div>
+<div id="buildNumber">BUILD #0924</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0923 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0924 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3616,12 +3616,32 @@ function lineCellUniformlyClear(cx,cy){
 }
 const lineClearScratch=[];
 function lineClear(x1,y1,x2,y2){
- // A segment whose endpoints lie in one proven-clear convex cell cannot
- // cross an obstacle, terrain tile or pond. This is the common short-route
- // case; preserve the sampled path for every other segment.
+ // Grid DDA: if every cell touched by the segment is conservatively
+ // proven clear, every legacy 1px sample is clear too. Corner crossings
+ // include both side cells (a conservative supercover); uncertain cells
+ // fall through to the unchanged exact sample/collision implementation.
  if(x1>=0&&y1>=0&&x2>=0&&y2>=0&&x1<WORLD.w&&x2<WORLD.w&&y1<WORLD.h&&y2<WORLD.h){
-  const cx=Math.floor(x1/CELL),cy=Math.floor(y1/CELL);
-  if(cx===Math.floor(x2/CELL)&&cy===Math.floor(y2/CELL)&&lineCellUniformlyClear(cx,cy))return true;
+  let cx=Math.floor(x1/CELL),cy=Math.floor(y1/CELL);
+  const endX=Math.floor(x2/CELL),endY=Math.floor(y2/CELL);
+  const ddx=x2-x1,ddy=y2-y1,sx=Math.sign(ddx),sy=Math.sign(ddy);
+  const stepX=ddx===0?Infinity:CELL/Math.abs(ddx);
+  const stepY=ddy===0?Infinity:CELL/Math.abs(ddy);
+  let maxX=ddx>0?((cx+1)*CELL-x1)/ddx:ddx<0?(cx*CELL-x1)/ddx:Infinity;
+  let maxY=ddy>0?((cy+1)*CELL-y1)/ddy:ddy<0?(cy*CELL-y1)/ddy:Infinity;
+  if(lineCellUniformlyClear(cx,cy)){
+   let clear=true,guard=0;
+   while((cx!==endX||cy!==endY)&&guard++<GW+GH+4){
+    if(Math.abs(maxX-maxY)<1e-12){
+     if(sx&& !lineCellUniformlyClear(cx+sx,cy))clear=false;
+     if(sy&& !lineCellUniformlyClear(cx,cy+sy))clear=false;
+     cx+=sx;cy+=sy;maxX+=stepX;maxY+=stepY;
+    }else if(maxX<maxY){cx+=sx;maxX+=stepX}
+    else{cy+=sy;maxY+=stepY}
+    if(clear&&!lineCellUniformlyClear(cx,cy))clear=false;
+    if(!clear)break;
+   }
+   if(clear&&cx===endX&&cy===endY)return true;
+  }
  }
  const dx=x2-x1,dy=y2-y1,d=Math.hypot(dx,dy),n=Math.max(1,Math.ceil(d));
  // Reuse one candidate buffer across cells and calls (~953k calls per
@@ -10327,7 +10347,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=923
+const MY_BUILD=924
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
