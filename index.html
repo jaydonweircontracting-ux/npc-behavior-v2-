@@ -3687,12 +3687,6 @@ function lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy){
  if(minX<0||minY<0||maxX>=WORLD.w||maxY>=WORLD.h)return false;
  const px=pond.x,py=pond.y,prx=pond.rx*1.081,pry=pond.ry*1.081;
  if(maxX>=px-prx&&minX<=px+prx&&maxY>=py-pry&&minY<=py+pry)return false;
- const cellClear=(cx,cy)=>{
-  if(cx<0||cy<0||cx>=GW||cy>=GH)return false;
-  const id=cy*GW+cx;
-  return !(terrainGrid&&terrainGrid[id])&&
-   !(obstacleBuckets&&obstacleBuckets[id]&&obstacleBuckets[id].length);
- };
  let cx=Math.floor(x1/CELL),cy=Math.floor(y1/CELL);
  const ex=Math.floor(x2/CELL),ey=Math.floor(y2/CELL);
  const sx=dx>0?1:dx<0?-1:0,sy=dy>0?1:dy<0?-1:0;
@@ -3704,10 +3698,22 @@ function lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy){
     (sy===0&&Math.abs(y1/CELL-Math.round(y1/CELL))<1e-10))return false;
  let guard=0,limit=Math.abs(ex-cx)+Math.abs(ey-cy)+4;
  while(guard++<limit){
-  if(!cellClear(cx,cy))return false;
+  if(cx<0||cy<0||cx>=GW||cy>=GH)return false;
+  let cellId=cy*GW+cx;
+  if((terrainGrid&&terrainGrid[cellId])||
+     (obstacleBuckets&&obstacleBuckets[cellId]&&obstacleBuckets[cellId].length))return false;
   if(cx===ex&&cy===ey)return true;
   if(Math.abs(maxTX-maxTY)<1e-12){
-   if(!cellClear(cx+sx,cy)||!cellClear(cx,cy+sy))return false;
+   const nx=cx+sx,ny=cy;
+   if(nx<0||ny<0||nx>=GW||ny>=GH)return false;
+   cellId=ny*GW+nx;
+   if((terrainGrid&&terrainGrid[cellId])||
+      (obstacleBuckets&&obstacleBuckets[cellId]&&obstacleBuckets[cellId].length))return false;
+   const ox=cx,oy=cy+sy;
+   if(ox<0||oy<0||ox>=GW||oy>=GH)return false;
+   cellId=oy*GW+ox;
+   if((terrainGrid&&terrainGrid[cellId])||
+      (obstacleBuckets&&obstacleBuckets[cellId]&&obstacleBuckets[cellId].length))return false;
    cx+=sx;cy+=sy;maxTX+=deltaX;maxTY+=deltaY;
   }else if(maxTX<maxTY){cx+=sx;maxTX+=deltaX}
   else{cy+=sy;maxTY+=deltaY}
@@ -10627,7 +10633,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1015
+const MY_BUILD=1016
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
