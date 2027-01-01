@@ -203,7 +203,7 @@ function yearfastFamilyHousingStep(p,mins){
 function yearfastSurplusBerryStep(p,mins){
  const audit=window.__yearfastReserveAudit||(window.__yearfastReserveAudit={attempts:0,deposits:0,trace:[]});
  const reserve=yearfastStockpileReserveUnits();
- if(!p||p.dead||p.age<13||reserve>800)return false;
+ if(!p||p.dead||p.age<13||reserve>=1400)return false;
  const home=homeHutFor(p);
  if(p.food<=5||warmthOf(p)<=5||!home)return false;
  const hour=((gameMinutes%1440)+1440)%1440/60;
