@@ -244,6 +244,8 @@ function yearfastBulkSurvivalReady(){
 // Closed-form daily food/water maintenance; all consumed portions are real.
 function yearfastBulkSurvivalNeeds(p,mins){
  if(!p||p.dead||!yearfastBulkSurvivalReady()||warmthOf(p)<=3||p.hp<4)return false;
+ const inv=p.inventory||(p.inventory={});
+ if((p.water<=5&&!(inv.Water>0))||(p.food<=3&&yearfastStockpileReserveUnits()<=0))return false;
  const factor=p.age<3?0.15:p.age<13?0.4:1,rate=10/1440*factor;
  let left=Math.max(0,Number(mins)||0),food=p.food,water=p.water;
  let eaten=0,eatenPoints=0,drank=0,foodAtZero=0,waterAtZero=0;
@@ -252,7 +254,6 @@ function yearfastBulkSurvivalNeeds(p,mins){
   const zero=value<=0?duration:Math.max(0,duration-value/rate);
   return{value:Math.max(0,value-rate*duration),zero};
  };
- const inv=p.inventory||(p.inventory={});
  for(const item of ['Berries','Bread','Meat']){
   let available=Math.max(0,Math.floor(Number(stockpile[item])||0));
   if(!available||left<=0.0001)continue;
@@ -434,7 +435,21 @@ function drainNeeds(mins,forceStep){
    }
    // Daily cohorts coalesce threat/brain work to 1440 minutes. Exact need
    // thresholds and sleep boundaries still split earlier when required.
-   if(actorEvent<=dt+0.0001){
+   const actorSplitDue=actorEvent<=dt+0.0001;
+   const dailyCohortDue=actorSplitDue&&(!calendarStats.dailyMode||calendarStats.nextSplitReason==='cohort/construction');
+   if(actorSplitDue&&calendarStats.dailyMode&&!dailyCohortDue){
+    // Need/warmth/HP splits service only the actor's actual survival needs.
+    // They do not run the brain, bladder, social, mood, conversation or work.
+    for(const p of people){
+     if(p.dead)continue;
+     if(p.food<=3||p.water<=5||p.hp<2)
+      profSampled('actorNeedInterrupt',()=>personNeedInterrupt(p,now,Math.max(0.0001,dt)));
+     if(p.dead)continue;
+     if(warmthOf(p)<=3)
+      profSampled('actorWarmthInterrupt',()=>personWarmthInterrupt(p,Math.max(0.0001,dt)));
+    }
+   }
+   if(dailyCohortDue){
     calendarStats.actorCohorts++;
     const readiness=yearfastDailyReadiness();
     window.__yearfastDailyReadiness=readiness;
