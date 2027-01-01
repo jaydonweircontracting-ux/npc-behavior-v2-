@@ -1,8 +1,8 @@
 {
-  "build": 1133,
-  "baseCommit": "9ed9c0fb3ba4d102b943a0c6292e6b1e841ae8a8",
-  "indexBlob": "c6b26421dc8bb161552fb2c112524de0a98f9e40",
-  "factoryBlob": "93a2580e11b20b2806b8d3b06ef4d3de030e7d32",
+  "build": 1134,
+  "baseCommit": "2d4a830d528137c76a68f15df79b24416dc5f668",
+  "indexBlob": "b3a488fa298b6e8436424e8e2fa4e4926185270c",
+  "factoryBlob": "1d0a095067cd64ad6ba720a135e9bc0fd34c9236",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
@@ -15,14 +15,17 @@
     "phoneview: phase checkpoints, 1x backing-store probe DPR, 120-frame gesture per viewport, restoration, 30-second watchdog",
     "real +1/+10/+100 UI skip resets profiling accumulators per run; no simulation cadence, service ordering, need rates or world behavior changed",
     "existing reconciliation, bounded five-entry traces, MessageChannel slice handoff with setTimeout fallback and phoneview watchdog retained",
-    "berry GOAP direct fast path: inspect only nearest fruiting candidate first; if its exact target point is directly reachable, return it immediately, matching old ordered search's immediate winner",
     "positive direct-approach cache keyed by exact actor position, bush/target coordinates, obstacle generation, path wear revision and food-source revision",
-    "if nearest berry candidate is not directly reachable, retain original multi-candidate/path validation fallback unchanged; no candidate cap applied to blocked/unreachable cases",
     "yearfast reserve meal present: skip GOAP preference BFS and disable shop-buy preference; normal non-yearfast GOAP planning unchanged",
-    "report nearest berry direct checks/cache hits; real +1 survival/hash and +10 determinism must match #1132 served baseline",
-    "existing first-screen nested drain profile, inclusive top buckets, timing reconciliation, bounded traces and phoneview watchdog retained"
+    "existing first-screen nested drain profile, inclusive top buckets, timing reconciliation, bounded traces and phoneview watchdog retained",
+    "Yearfast adult food planner bypass: when real stockpile reserve >0, skip goapFoodTick entirely and count skipped calls; cohort bulk-needs remains responsible for real carried/stockpile meal service before drain",
+    "Yearfast adult personNeedInterrupt: suppress redundant food-source search while reserve >0; retain water service and child handling",
+    "Surplus reserve gathering: select nearest fruiting shrub through yearfast berry spatial index and targetPoint only; no candidate path validation during selection; walkTo performs movement route handling",
+    "First-screen probe reports foodPlannerSkips: goapCallsSkipped, needFoodSearchesSkipped, surplusIndexCalls, surplusCandidates, surplusNoTarget",
+    "Preserve +1 hash49ca143b, alive9/deaths0/hutless0, exact518400, save ok, meals2790 and reserve behavior; +10 hash659aef71, determinism ×2 required",
+    "Service-before-drain assertion remains mandatory; scheduler cadence unchanged"
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
-  "rollback": "If +1 outcome hash, survival, deaths, meals or stockpile behavior regresses, restore index.html to #1132 blob 2ea7b063167711e4700fce63ac70080d2b8e50fb; retain tools/manifest only if independently verified.",
+  "rollback": "If +1 outcome hash, survival, deaths, reserve consumption or service-before-drain regresses, restore index.html to #1133 blob c6b26421dc8bb161552fb2c112524de0a98f9e40; retain tools/manifest only if independently verified.",
   "schedulerCadenceChanged": false
 }
