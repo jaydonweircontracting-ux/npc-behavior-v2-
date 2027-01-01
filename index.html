@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0909</div>
+<div id="buildNumber">BUILD #0910</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0909 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0910 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3549,7 +3549,7 @@ function refreshObstacleGrid(){
   for(const t of trees)bucket('tree',t,t.x,t.y,16*t.s+6);
   for(const r of rocks)if(!r.depleted)bucket('rock',r,r.x,r.y,r.s+6);
 }
-function blockedAt(x,y){
+function blockedAtUncached(x,y){
  if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0||
     x>=WORLD.w||y>=WORLD.h)return true;
  if(!blockedGrid||terrainGridSeed!==seed)refreshObstacleGrid();
@@ -3594,6 +3594,22 @@ function blockedAt(x,y){
   }
  }
  return false}
+ // Cache repeated exact A* cell-centre collision verdicts per obstacle generation.
+ // Non-centre actor coordinates retain the original exact collision path.
+ const blockedCentreStamp=new Uint32Array(GW*GH),blockedCentreValue=new Uint8Array(GW*GH);
+ function blockedAt(x,y){
+  if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0||x>=WORLD.w||y>=WORLD.h)return true;
+  if(!blockedGrid||terrainGridSeed!==seed)refreshObstacleGrid();
+  const cx=Math.floor(x/CELL),cy=Math.floor(y/CELL);
+  if(x===cx*CELL+20&&y===cy*CELL+20){
+   const cell=cy*GW+cx,generation=obstacleGridGeneration;
+   if(blockedCentreStamp[cell]===generation)return blockedCentreValue[cell]===1;
+   const result=blockedAtUncached(x,y);
+   blockedCentreValue[cell]=result?1:0;blockedCentreStamp[cell]=generation;
+   return result;
+  }
+  return blockedAtUncached(x,y);
+ }
 window.__biomeAt=biomeAt;window.__blockedAt=blockedAt;
 window.__terrainGridStats=()=>({seed:terrainGridSeed,builds:terrainGridBuilds,
  cells:terrainGrid?terrainGrid.length:0,
@@ -10310,7 +10326,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=909
+const MY_BUILD=910
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
