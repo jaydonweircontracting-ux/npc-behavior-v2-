@@ -1,8 +1,8 @@
 {
-  "build": 1141,
-  "baseCommit": "e42fb1ebd5b31e4dd7788439f48a2e0289242c99",
-  "indexBlob": "3be3f54ad1090ed615c4a35462a9b0879b03a2df",
-  "factoryBlob": "525c15fb48c368cb6760011cec37d544da0f82f1",
+  "build": 1142,
+  "baseCommit": "8b6a830ef6a254d4f7b2431dc3dbaa62ceeb09c0",
+  "indexBlob": "e91c25a334978aa6627b811e90429a4e9b1c3b30",
+  "factoryBlob": "8dd93d5b5206fa586375bf190dece2ae3638edc3",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
@@ -60,9 +60,19 @@
     "Surplus berry gather calls nearestObj with purpose='surplus'; increment surplusIndexCalls and surplusCandidates by actual per-call validation delta",
     "No scheduler, service order, reserve threshold, child handling, water handling or survival drain changes",
     "Acceptance +1 alive9/deaths0/hutless0/exact518400/save OK/reserve595/meals4108/hash65c7332d; pathValidate <8000, candidateSearch <600ms, surplus <200ms, wall <2000ms, intervals <600",
-    "Acceptance +10 alive11/deaths0/hash659aef71, determinism ×2, phoneview watchdog/fallback completes; independent undefined-variable/TDZ scan must pass"
+    "Acceptance +10 alive11/deaths0/hash659aef71, determinism ×2, phoneview watchdog/fallback completes; independent undefined-variable/TDZ scan must pass",
+    "P0 restores exact #1139 berry selection semantics: original 12 shrub-centre-ranked candidates; first-four then remaining direct checks in original order; original base-route and shortest-route fallback; alternate ring radii [16,36,56,80] and 16-angle order retained",
+    "Cache each shrub's statically safe alternate approach points in an external WeakMap keyed by bush object identity and obstacleGridGeneration; revalidate on shrub coordinate/radius change",
+    "Only static shrub-local geometry is cached. Actor-to-approach reachability remains live through atApproach/pathLineClear/lineClear; route semantics and deterministic selection order remain unchanged",
+    "Expose __yearfastBerryApproachCacheStats for hits, misses, invalidations, points built and points used",
+    "WeakMap cache is not attached to simulation objects, save payloads or deterministic fingerprints",
+    "Retain existing spatial obstacle-grid early exits: lineClearSpatialEmpty supercover cell walk; lineCellUniformlyClear; blockedAt uniform-clear stamps, terrain grid and per-cell obstacle buckets; no collision verdict weakening",
+    "No scheduler, service-before-drain, food/water, reserve, child handling or survival drain changes",
+    "Acceptance +1 alive9/deaths0/hutless0/exact518400/save OK/reserve595/meals4108/intervals3613/hash65c7332d; candidateSearch <600ms; pathValidate <500ms; wall <2000ms; intervals <600; phone harness completes",
+    "Acceptance +10 alive11/deaths0/hash659aef71 and determinism ×2; independent undefined-variable/TDZ scan must PASS before acceptance"
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
-  "rollback": "If behavior/hash regresses, restore #1139 index blob 272af472c65226252dad2d9ca9d2d8352f9b9629; safe survival baseline #1137 index blob f692196088695609261ad77dd19c28b31605f7ab.",
-  "schedulerCadenceChanged": false
+  "rollback": "#1141 commit 8b6a830ef6a254d4f7b2431dc3dbaa62ceeb09c0; #1139 survival reference hash65c7332d commit e42fb1ebd5b31e4dd7788439f48a2e0289242c99.",
+  "schedulerCadenceChanged": false,
+  "undefinedVariableScan": "NOT_RUN: npm ci && npm run verify required; parser-backed ESLint is in development/tools/verify.mjs"
 }
