@@ -4012,7 +4012,7 @@ const key=(x,y)=>y*GW+x;
      if(nx<0||ny<0||nx>=GW||ny>=GH)continue;
      const px=nx*CELL+20,py=ny*CELL+20;
      if(blockedAt(px,py)||!pathEdgeClear(cx*CELL+20,cy*CELL+20,px,py))continue;
-     if(ex&&ey){const ax=cx+ex,ay=cy+ey,bx=cx,by=cy+ey;
+     if(ex&&ey){const ax=cx+ex,ay=cy,bx=cx,by=cy+ey;
       if(ax<0||ay<0||ax>=GW||ay>=GH||!pathMask||pathMask[ay*GW+ax]!==0||
          bx<0||by<0||bx>=GW||by>=GH||pathMask[by*GW+bx]!==0)continue;}
      mask|=1<<ei;
