@@ -117,7 +117,7 @@ function nextYearfastActorEventDelta(rem,actorAccum,now){
  const allHealthyAdults=living.length>0&&living.every(p=>
   p.age>=13&&p.food>=8&&p.water>=8&&p.hp>=8
  );
- const brainPeriod=allHealthyAdults?180:90;
+ const brainPeriod=allHealthyAdults?360:90;
  const brainCohort=brainPeriod-(((now%brainPeriod)+brainPeriod)%brainPeriod);
  consider(brainCohort);
  for(const p of people){
@@ -240,7 +240,7 @@ function drainNeeds(mins,forceStep){
      const safeForLongBrain=!child&&p.food>=8&&p.water>=8&&p.hp>=8;
      // Children decide every 30 minutes; adults decide every 45 minutes,
      // with high-reserve adults deferring to 90 minutes.
-     const brainInterval=child?90:(safeForLongBrain?180:90)
+     const brainInterval=child?90:(safeForLongBrain?360:90)
      if(brainElapsed>=brainInterval||sleepDue){
       const brainMins=Math.min(60,Math.max(0.0001,brainElapsed));
       if(brainElapsed>=brainInterval)p._lodBrainLastAt=now;
