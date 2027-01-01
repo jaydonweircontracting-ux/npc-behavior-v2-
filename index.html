@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1028</div>
+<div id="buildNumber">BUILD #1029</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1028 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1029 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -94,6 +94,18 @@ function applyDisplaySettings(){document.body.classList.toggle('text-large',disp
  document.body.classList.toggle('high-contrast',!!displaySettings.contrast)}
 applyDisplaySettings();
 function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Energy',(p.brain&&p.brain.body?p.brain.body.energy:10),'#3ddc84'],['Light',(p.brain&&p.brain.body&&p.brain.body.light!==undefined?p.brain.body.light:10),'#ffd94d'],['Warmth',(p.brain&&p.brain.body&&p.brain.body.warmth!==undefined?p.brain.body.warmth:8),'#ff7a45'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+Math.max(0,Math.min(100,b[1]*10))+'%"></div></div>').join('')+'<br>'+(p.sleeping?'Sleeping':'Awake')+' · '+(p.action||'')}
+// Explicit event calendar for the long-horizon scheduler.
+// Actor needs are integrated only up to the next 15-minute cohort; the shared
+// world, family, animal, ecology, discovery and construction systems remain
+// attached to the exact existing midnight boundary. No random roll is moved.
+function nextYearfastEventDelta(rem,nextMidnight,actorAccum){
+ let delta=rem;
+ const consider=(until)=>{if(Number.isFinite(until)&&until>0.0001)delta=Math.min(delta,until)};
+ consider(15-actorAccum); // actor survival + brain cohort
+ consider(nextMidnight); // family/pregnancy/aging, animals, weather/ecology,
+ // discoveries, social/construction/settlement and resource-regrowth boundary
+ return delta;
+}
 function drainNeeds(mins,forceStep){
  if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;
  const wasSkipping=skipping;
@@ -107,7 +119,7 @@ function drainNeeds(mins,forceStep){
   let nextMidnight=1440-(now%1440);
   while(rem>0.0001&&guard++<300000){
    // All actors share the same fifteen-minute survival clock.
-   const dt=Math.min(rem,nextMidnight,15-actorAccum);
+   const dt=nextYearfastEventDelta(rem,nextMidnight,actorAccum);
    const d0=dt/1440*10;
    const fs=window.__foodEconomyStats||(window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0,gatheredUnits:0});
    for(const p of people){if(p.dead)continue;fs.needDrainPoints+=d0*(p.age<3?0.15:p.age<13?0.4:1);
@@ -9562,8 +9574,8 @@ function animalTick(mins){
   a.x=Math.max(40,Math.min(WORLD.w-40,a.x));
   a.y=Math.max(40,Math.min(WORLD.h-40,a.y))}
  animals=animals.filter(a=>a.hp>0);
- // BUILD #1028: preserve species roster order while avoiding repeated full-array scans.
- // BUILD #1028: update roster counts in-place as births/recovery add animals.
+ // BUILD #1029: preserve species roster order while avoiding repeated full-array scans.
+ // BUILD #1029: update roster counts in-place as births/recovery add animals.
  const kindLists={rabbit:[],fox:[],wolf:[],horse:[]};
  for(const a of animals)if(kindLists[a.kind])kindLists[a.kind].push(a);
  // reproduction: fed adults of same kind nearby, capped
@@ -10656,7 +10668,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1028
+const MY_BUILD=1029
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
