@@ -5649,6 +5649,8 @@ function profileYearfastNeedInvoke(name,fn,...args){
 }
 function measureYearfastNeedHelper(name,fn){
  if(!(window.__yearfastNeedProfileDepth>0))return fn();
+ if(name==='lineClear')return measureYearfastExclusive('goap.lineClear',fn);
+ if(name==='findPath')return measureYearfastExclusive('goap.path',fn);
  return measureYearfastExclusive('need.'+name,fn);
 }
 function installYearfastNeedHelperProfiles(){
@@ -8300,7 +8302,7 @@ function yearfastBerryCandidates(p,fruiting,maxDistance,limit){
    if(ring===0)add(cx,cy);
    else{for(let x=-ring;x<=ring;x++){add(cx+x,cy-ring);add(cx+x,cy+ring)}
     for(let y=-ring+1;y<ring;y++){add(cx-ring,cy+y);add(cx+ring,cy+y)}}
-   found.sort((a,b)=>a.d-b.d||a.index-b.index);if(found.length>limit)found.length=limit;
+   measureYearfastExclusive('goap.sort',()=>found.sort((a,b)=>a.d-b.d||a.index-b.index));if(found.length>limit)found.length=limit;
    const outsideLowerBound=Math.max(0,(ring+0.5)*cell-Math.max(Math.abs(ox),Math.abs(oy)));
    if(found.length>=limit&&outsideLowerBound>found[found.length-1].d)break;
    if((ring+1)*cell>maxDistance+cell)break;
@@ -8614,7 +8616,7 @@ function goapFoodTick(p,mins,forceHunger){
      }
     }
     if(!chosen||(!atApproach(p,chosen,30)&&(!route||!route.length)))continue;
-    const score=(route.length*100000)+Math.hypot(chosen.x-p.x,chosen.y-p.y);
+    const score=measureYearfastExclusive('goap.score',()=>route.length*100000+Math.hypot(chosen.x-p.x,chosen.y-p.y));
     if(score<fallbackScore){fallback={shrub,target:chosen};fallbackScore=score}
    }
    if(fallback){
