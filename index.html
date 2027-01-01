@@ -41,7 +41,7 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0951</div>
+<div id="buildNumber">BUILD #0952</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
 <div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0951 · A living world</div>
 <button id="menuContinue">Enter World</button>
@@ -9283,8 +9283,10 @@ function animalTick(mins){
    let tp=a.waterTarget;
    if(!tp||totalGameMins>=(a.waterRetryAt||0)){
     const rv=nearestRiver(a.x,a.y,true),pondPt=targetPoint(a,{pond:true})||{x:pond.x+pond.rx*1.4,y:pond.y};
-    const pondPath=pondPt?findPath(a.x,a.y,pondPt.x,pondPt.y):[];
-    const usePond=!!pondPt&&(!rv||!pondPath.length||rv.pathLength>=pondPath.length);
+    const pondPath=!rv&&pondPt?findPath(a.x,a.y,pondPt.x,pondPt.y):[];
+    // A reachable river already includes its verified route. Only search
+    // the pond when no river route exists; avoid a second competing A*.
+    const usePond=!!pondPt&&!rv;
     tp=usePond?pondPt:rv;
     a.waterTarget={x:tp.x,y:tp.y};
     // The pond route was just computed to compare it with the nearest river.
@@ -9295,7 +9297,7 @@ function animalTick(mins){
      a._navPath=rv.path;a._navTarget={x:tp.x,y:tp.y};a._navAt=totalGameMins;
     }
     const waterRouteReady=usePond?!!(pondPath&&pondPath.length):!!(rv&&rv.path&&rv.path.length);
-    a.waterRetryAt=totalGameMins+(window.__simMode==='yearfast'&&waterRouteReady?8640:180);
+    a.waterRetryAt=totalGameMins+(window.__simMode==='yearfast'&&waterRouteReady?2880:180);
    }
    tp=a.waterTarget;
    if(tp){
@@ -10403,7 +10405,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=951
+const MY_BUILD=952
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
