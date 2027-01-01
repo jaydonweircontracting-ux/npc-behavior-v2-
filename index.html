@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0964</div>
+<div id="buildNumber">BUILD #0965</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0964 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0965 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -167,7 +167,7 @@ function drainNeeds(mins,forceStep){
    }
    if(actorAccum>=14.9999){
     actorAccum=0;
-    const runThreat=survivalAccum>=29.9999;
+    const runThreat=survivalAccum>=14.9999;
     if(runThreat)survivalAccum=0;
     for(const p of people){
      if(p.dead)continue;
@@ -176,13 +176,13 @@ function drainNeeds(mins,forceStep){
      if(runThreat)profSampled('actorThreatCheck',()=>personSurvivalEvent(p,'threat',now,15,true));
      if(p.dead)continue;
      // Brain decisions remain checked on the fifteen-minute cohort clock;
-     // survival arbitration is independently spaced to thirty minutes.
+     // survival arbitration is independently spaced to fifteen minutes.
      const child=p.age<13,brainElapsed=now-(Number(p._lodBrainLastAt)||now);
      const body=p.brain&&p.brain.body;
      const safeForLongBrain=!child&&p.food>=8&&p.water>=8&&p.hp>=8&&(!body||body.energy>=8);
-     // Children and low-reserve adults decide every 45 minutes; high-reserve
-     // adults defer to 90 minutes.
-     const brainInterval=child?45:(safeForLongBrain?90:60);
+     // Children decide every 30 minutes; adults decide every 45 minutes,
+     // with high-reserve adults deferring to 90 minutes.
+     const brainInterval=child?30:(safeForLongBrain?90:45);
      if(brainElapsed>=brainInterval||sleepDue){
       const brainMins=Math.min(60,Math.max(15,brainElapsed));
       if(brainElapsed>=brainInterval)p._lodBrainLastAt=now;
@@ -3925,10 +3925,22 @@ function findPathUncached(sx,sy,tx,ty,owner){
  const cached=pathCache.get(cacheKey),cachedMeta=pathCacheMeta.get(cacheKey);
  const exactEndpoints=!!cachedMeta&&sx===cachedMeta.sx&&sy===cachedMeta.sy&&tx===cachedMeta.tx&&ty===cachedMeta.ty;
  if(cached!==undefined&&exactEndpoints&&!cached.length)return[];
- // Cell keys are a lookup accelerator only. Cache presence must not change
- // the route after save/load invalidates transient caches.
- if(cached&&cached.length&&exactEndpoints&&lineClear(sx,sy,cached[0].x,cached[0].y))
-  return cached.map(p=>({x:p.x,y:p.y}));
+ // A task can change its precise resource/approach point while remaining in
+ // the same start and goal cells. Reuse that cell route across tasks only when
+ // both new endpoint connectors are independently clear; preserve the route's
+ // obstacle-avoiding interior and append the new exact endpoint when walkable.
+ if(cached&&cached.length){
+  const first=cached[0],last=cached[cached.length-1];
+  const startValid=lineClear(sx,sy,first.x,first.y);
+  const goalBiome=biomeAt(tx,ty),terrainGoal=goalBiome==='water'||goalBiome==='mountain';
+  const goalValid=terrainGoal||lineClear(last.x,last.y,tx,ty);
+  if(startValid&&goalValid){
+   const reused=cached.map(p=>({x:p.x,y:p.y}));
+   if(!terrainGoal&&(last.x!==tx||last.y!==ty))reused.push({x:tx,y:ty});
+   exactPathCache.set(key,reused.map(p=>({x:p.x,y:p.y})));
+   return reused;
+  }
+ }
  const key=(x,y)=>y*GW+x;
  pathSearchGeneration=(pathSearchGeneration+1)>>>0;
  if(!pathSearchGeneration){
@@ -4366,13 +4378,13 @@ function walkTo(p,tp,mins){if(!p||p.dead||p.hp<=0)return false;
  // Coalescing walkTo calls delayed travel, discarded short destination changes,
  // and let food/water needs expire while the actor remained stationary.
  if(p.pathPending){
-  if(p.pathTarget&&(tp.x-p.pathTarget.x)**2+(tp.y-p.pathTarget.y)**2<=19600)return false;
+  if(p.pathTarget&&(tp.x-p.pathTarget.x)**2+(tp.y-p.pathTarget.y)**2<=4900)return false;
   p.pathPending=false;p._pendingPathKey=null;p.path=null;
  }
  if(Array.isArray(p.path)&&p.path.length===0)p.path=null;
  const arrived=()=>atApproach(p,tp,30);
  if(arrived()){p.path=null;return true}
- const targetMoved=!p.pathTarget||(tp.x-p.pathTarget.x)**2+(tp.y-p.pathTarget.y)**2>19600;
+ const targetMoved=!p.pathTarget||(tp.x-p.pathTarget.x)**2+(tp.y-p.pathTarget.y)**2>4900;
  const needsRoute=!p.path||!p.path.length||(targetMoved&&totalGameMins-(p.pathAt||0)>20);
  if(needsRoute){
   if(p.pathBlockedUntil&&totalGameMins<p.pathBlockedUntil&&!targetMoved)return false;
@@ -10416,7 +10428,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=964
+const MY_BUILD=965
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
