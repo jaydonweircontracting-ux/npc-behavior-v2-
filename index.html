@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1105</div>
+<div id="buildNumber">BUILD #1106</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1105 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1106 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -363,28 +363,28 @@ function yearfastBulkSurvivalNeeds(p,mins,postLatchDaily){
  const stockpileThreshold=yearfastStockpileReserveUnits()>=60?7:3;
  mealBatch(stockpile,stockpileThreshold);
  if(left>0.0001){const d=drain(food,left);food=d.value;foodAtZero+=d.zero}
- // Closed-form carried-water use (+5 water per real unit, capped at 10).
- const elapsed=Math.max(0,Number(mins)||0),availableWater=Math.max(0,Math.floor(Number(inv.Water)||0));
- let waterElapsed=elapsed;
- if(postLatchDaily&&availableWater<=0&&water>5&&water-rate*elapsed<=5){
-  const thresholdAt=Math.max(0,(water-5)/rate);
-  water=Math.max(0,water-rate*thresholdAt);waterElapsed=Math.max(0,elapsed-thresholdAt);p.water=water;
-  // Service thirst at its actual threshold, before any post-threshold drain.
-  profSampled('postLatchWaterThresholdService',()=>personNeedInterrupt(p,totalGameMins+thresholdAt,waterElapsed));
-  water=p.water;
- }else if(postLatchDaily&&availableWater<=0&&water<=5){
-  waterElapsed=elapsed;
-  profSampled('postLatchWaterThresholdService',()=>personNeedInterrupt(p,totalGameMins,waterElapsed));
-  water=p.water;
- }
- const availableAfterService=Math.max(0,Math.floor(Number(inv.Water)||0));
+ // Closed-form carried-water service: solve every threshold crossing
+ // inside this elapsed interval; deduct one real unit per drink.
+ const elapsed=Math.max(0,Number(mins)||0);
+ const availableWater=Math.max(0,Math.floor(Number(inv.Water)||0));
  const firstDrink=Math.max(0,(water-5)/rate),drinkPeriod=5/rate;
- if(availableAfterService>0&&firstDrink<=waterElapsed+0.0001){
-  drank=Math.min(availableAfterService,1+Math.floor(Math.max(0,waterElapsed-firstDrink)/drinkPeriod+1e-9));
+ if(availableWater>0&&firstDrink<=elapsed+0.0001){
+  drank=Math.min(availableWater,1+Math.floor(Math.max(0,elapsed-firstDrink)/drinkPeriod+1e-9));
   const lastDrinkAt=firstDrink+(drank-1)*drinkPeriod;
-  water=10;inv.Water-=drank;if(!inv.Water)delete inv.Water;
-  const d=drain(water,Math.max(0,waterElapsed-lastDrinkAt));water=d.value;waterAtZero+=d.zero;
- }else{const d=drain(water,waterElapsed);water=d.value;waterAtZero+=d.zero}
+  water=10;inv.Water=availableWater-drank;if(!inv.Water)delete inv.Water;
+  const d=drain(water,Math.max(0,elapsed-lastDrinkAt));water=d.value;waterAtZero+=d.zero;
+ }else{
+  const d=drain(water,elapsed);water=d.value;waterAtZero+=d.zero;
+ }
+ // No resource is conjured: without carried water, thirst remains unmet
+ // until the next genuine actor decision can travel to a water source.
+ const carriedFoodAfter=['Berries','Bread','Meat'].reduce((n,k)=>n+Math.max(0,Number(inv[k])||0),0);
+ const stockFoodAfter=['Berries','Bread','Meat'].reduce((n,k)=>n+Math.max(0,Number(stockpile[k])||0),0);
+ const carriedWaterAfter=Math.max(0,Number(inv.Water)||0);
+ if(elapsed>0.0001&&food<=0.000001&&carriedFoodAfter+stockFoodAfter>0)
+  throw new Error('yearfast food service invariant: food depleted while real supplies remain');
+ if(elapsed>0.0001&&water<=0.000001&&carriedWaterAfter>0)
+  throw new Error('yearfast water service invariant: thirst depleted while carried water remains');
  p.food=food;p.water=water;
  p.hp=Math.max(0,p.hp-(foodAtZero+waterAtZero)/120*10);
  if(postLatchDaily){const calendar=window.__yearfastEventCalendarStats||(window.__yearfastEventCalendarStats={});const counts=calendar.dailyServiceCounts||(calendar.dailyServiceCounts={actors:0,foodUnits:0,waterUnits:0,pondServed:0,riverServed:0,reserveHarvestUnits:0,firewoodUnits:0,sleepHours:0});counts.foodUnits+=eaten;counts.waterUnits+=drank;}
@@ -521,7 +521,9 @@ function drainNeeds(mins,forceStep){
    const actorCohortStarted=performance.now();
    for(const p of people){if(p.dead)continue;fs.needDrainPoints+=d0*(p.age<3?0.15:p.age<13?0.4:1);
     if(postLatchDaily){yearfastPostLatchBodySnapshot(p);yearfastPostLatchSupplyStep(p,dt);yearfastPostLatchBodyFinalize(p,dt)}
+    const needsStarted=performance.now();
     const bulkDone=yearfastBulkSurvivalNeeds(p,dt,postLatchDaily);
+    recordYearfastWork('drainNeedsInner',performance.now()-needsStarted);
     if(!bulkDone){const factor=p.age<3?0.15:p.age<13?0.4:1,rate=10/1440*factor;
      for(const k of ['food','water']){const atZero=p[k]<=0?dt:Math.max(0,dt-p[k]/rate);p[k]=Math.max(0,p[k]-d0*factor);p.hp=Math.max(0,p.hp-atZero/120*10)}
      if(p.food>3&&p.water>3&&p.hp>0)p.hp=Math.min(10,p.hp+dt/360);}
@@ -11866,7 +11868,7 @@ window.__yearfastStockpileReserveUnits=yearfastStockpileReserveUnits;
 window.__readYearfastDailyReadiness=yearfastDailyReadiness;
 })();
 
-const MY_BUILD=1105
+const MY_BUILD=1106
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
