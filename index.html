@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0930</div>
+<div id="buildNumber">BUILD #0931</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0930 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0931 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -113,7 +113,15 @@ function drainNeeds(mins,forceStep){
     // 5-minute ticks while restoring per-actor decision fidelity.
     const dt=5;
     return{at:at+dt,lastAt:at,p,type:'survival'}};
-  for(const p of people)if(!p.dead)push(nextActorEvent(p,now));
+  for(const p of people)if(!p.dead){
+   // Adults retain exact five-minute survival arbitration, but their broader
+   // work/exploration/relationship brain makes one decision every 30 minutes.
+   // walkTo receives the full elapsed interval, so movement distance is
+   // integrated rather than discarded; children retain the five-minute
+   // cadence for dependency, following and care.
+   if(p._lodBrainLastAt===undefined)p._lodBrainLastAt=now-5;
+   push(nextActorEvent(p,now));
+  }
   let nextMidnight=1440-(now%1440);
   while(rem>0.0001&&guard++<300000){
    const ev=heap.length?heap[0]:null;
@@ -153,8 +161,15 @@ function drainNeeds(mins,forceStep){
      profSampled('actorSurvival',()=>personSurvivalEvent(e.p,e.type,now,actorMins));
      // Run the NPC decision/behavior pass at the original five-minute
      // actor cadence; optimize spatial queries independently of brain fidelity.
-     if(!e.p.dead)
-      profSampled('actorNpcTick',()=>npcTick(Math.min(60,actorMins),e.p,true));
+     if(!e.p.dead){
+      const child=e.p.age<13;
+      const brainElapsed=now-(Number(e.p._lodBrainLastAt)||now);
+      if(child||brainElapsed>=30){
+       const brainMins=child?Math.min(60,actorMins):Math.min(60,brainElapsed);
+       e.p._lodBrainLastAt=now;
+       profSampled('actorNpcTick',()=>npcTick(brainMins,e.p,true));
+      }
+     }
     }
     if(!e.p.dead)push(nextActorEvent(e.p,now));
    }
@@ -10365,7 +10380,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=930
+const MY_BUILD=931
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
