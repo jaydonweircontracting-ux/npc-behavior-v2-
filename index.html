@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0849</div>
+<div id="buildNumber">BUILD #0850</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0849 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0850 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -9776,6 +9776,13 @@ window.__runStarvationProbe=async function(days){
   window.__lodProbeRunning=originalProbe||false;window.__starvationProbe=false;draw();
  }
 };
+// BUILD #0850: full serialized-world fingerprint for repeat-run validation.
+function hashYearOutcome(){
+ const state=JSON.parse(buildSaveString(0));delete state.savedAt;
+ const source=JSON.stringify(state);let h=2166136261;
+ for(let i=0;i<source.length;i++){h^=source.charCodeAt(i);h=Math.imul(h,16777619)}
+ return{algorithm:'fnv1a32-over-complete-level0-save-excluding-savedAt',hash:(h>>>0).toString(16).padStart(8,'0'),serializedBytes:source.length};
+}
 window.__runLodYear=async function(candidateMode){
  const daily=candidateMode==='daily';
  const oldProbe=window.__lodProbeRunning;window.__lodProbeRunning=true;
@@ -9792,10 +9799,13 @@ window.__runLodYear=async function(candidateMode){
   }
   window.__skippingNow=false;window.__lodStepMins=0;
   const simMs=performance.now()-started,saveStart=performance.now(),save=saveGame(),saveMs=performance.now()-saveStart;
+  const outcomeFingerprint=hashYearOutcome();
   const after=new Map(people.map(p=>[p.id,p])),ageDeltas=before.map(p=>{const q=after.get(p.id);return{id:p.id,delta:q?+(q.age-p.age).toFixed(8):null,stillAlive:!!q&&!q.dead}});
   const survivors=ageDeltas.filter(x=>x.stillAlive),deathsByCause={};
   people.filter(p=>p.dead).forEach(p=>{const c=p.deathRecord?.cause||'Unknown';deathsByCause[c]=(deathsByCause[c]||0)+1});
-  return {mode:daily?'probe-only-hourly-intra-day-decision-cycle':'probe-only-event-scheduled',minutesAdvanced:totalGameMins-(JSON.parse(baseline).totalGameMins||0),quanta,
+  return {mode:daily?'probe-only-intra-day-event-cycle':'probe-only-event-scheduled',outcomeFingerprint,minutesAdvanced:totalGameMins-(JSON.parse(baseline).totalGameMins||0),quanta,
+
+   deathsByCause,alivePeople:people.filter(p=>!p.dead).map(p=>({id:p.id,name:p.name,age:+Number(p.age||0).toFixed(6),food:+Number(p.food||0).toFixed(4),water:+Number(p.water||0).toFixed(4),hp:+Number(p.hp||0).toFixed(4),action:p.action||'',deathCause:p.deathRecord?.cause||null})),
    simWallMs:+simMs.toFixed(2),saveWallMs:+saveMs.toFixed(2),wallMs:+(simMs+saveMs).toFixed(2),saveStatus:save||window.__saveStatus||null,
    seed:seed,alive:people.filter(p=>!p.dead).length,deathsByCause,births:chronicle.filter(x=>/born|birth/i.test(typeof x==='string'?x:x.text||'')).length,
    discoveries:people.reduce((n,p)=>n+Object.keys(p.known||{}).length,0),buildings:{hut:hut?1:0,extraHuts:extraHuts.filter(h=>h&&h.stage>=3).length,beds:beds.length,campfires:campfires.length},
@@ -9838,7 +9848,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=849
+const MY_BUILD=850
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
