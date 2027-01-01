@@ -11831,7 +11831,7 @@ window.__runGodMode=async function(){
   while(done<years*518400-0.0001){
    const sliceStarted=performance.now();timing.sliceGapMs+=Math.max(0,sliceStarted-lastSliceEnd);
    const next=window.__yearFastBatchEnabled?window.__lodNextBatchMinutes():window.__lodNextDayStepMinutes();
-   const part=Math.min(years*518400-done,Math.max(.0001,next));advanceTime(part,'yearfast');done+=part;
+   const part=Math.min(years*518400-done,Math.max(.0001,next));const advanceStarted=performance.now();advanceTime(part,'yearfast');timing.advanceTimeMs+=performance.now()-advanceStarted;done+=part;
    const sliceMs=performance.now()-sliceStarted;timing.sliceWorkMs+=sliceMs;timing.maxSliceMs=Math.max(timing.maxSliceMs,sliceMs);timing.sliceCount++;lastSliceEnd=performance.now();
   }
   timing.simulationLoopWallMs=performance.now()-loopStarted;timing.loopOverheadMs=Math.max(0,timing.simulationLoopWallMs-timing.sliceWorkMs-timing.sliceGapMs);
