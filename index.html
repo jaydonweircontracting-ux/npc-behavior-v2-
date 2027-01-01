@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0935</div>
+<div id="buildNumber">BUILD #0936</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0935 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0936 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -111,15 +111,15 @@ function drainNeeds(mins,forceStep){
     // Hourly idle events skipped food/water planning, sleep transitions and
     // travel replans. Global world systems remain daily, avoiding global
     // 5-minute ticks while restoring per-actor decision fidelity.
-    const dt=5;
+    const dt=10;
     return{at:at+dt,lastAt:at,p,type:'survival'}};
   for(const p of people)if(!p.dead){
-   // Adults retain exact five-minute survival arbitration, but their broader
-   // work/exploration/relationship brain makes one decision every 30 minutes.
+   // Survival arbitration is experimentally tested at ten-minute intervals; broader
+   // adult work/exploration/relationship brain keeps its 30-minute baseline.
    // walkTo receives the full elapsed interval, so movement distance is
    // integrated rather than discarded; children retain the five-minute
-   // cadence for dependency, following and care.
-   if(p._lodBrainLastAt===undefined)p._lodBrainLastAt=now-5;
+   // child decisions target 15 minutes on this ten-minute event grid.
+   if(p._lodBrainLastAt===undefined)p._lodBrainLastAt=now-(p.age<13?0:5);
    push(nextActorEvent(p,now));
   }
   let nextMidnight=1440-(now%1440);
@@ -159,16 +159,16 @@ function drainNeeds(mins,forceStep){
      // stepped reference. threatOnly suppressed adult resource travel entirely,
      // so adults diverged at the first 5-minute survival event and starved.
      profSampled('actorSurvival',()=>personSurvivalEvent(e.p,e.type,now,actorMins));
-     // Adult decisions use a 30-minute baseline, extending to 60 while food, water, health and energy are each at least 5/10; children retain five-minute cadence.
-     // Survival arbitration remains on its independent five-minute actor schedule.
+     // Adult decisions use a 30-minute baseline, extending to 60 while food, water, health and energy are each at least 5/10; children target 15-minute cadence on the 10-minute event grid.
+     // Survival arbitration is experimentally widened to ten-minute actor events.
      if(!e.p.dead){
       const child=e.p.age<13;
       const brainElapsed=now-(Number(e.p._lodBrainLastAt)||now);
       const body=e.p.brain&&e.p.brain.body;
       const safeForLongBrain=!child&&e.p.food>=5&&e.p.water>=5&&e.p.hp>=5&&(!body||body.energy>=5);
-      const brainInterval=safeForLongBrain?60:30;
-      if(child||brainElapsed>=brainInterval){
-       const brainMins=child?Math.min(60,actorMins):Math.min(60,brainElapsed);
+      const brainInterval=child?15:(safeForLongBrain?60:30);
+      if(brainElapsed>=brainInterval){
+       const brainMins=Math.min(60,brainElapsed);
        e.p._lodBrainLastAt=now;
        profSampled('actorNpcTick',()=>npcTick(brainMins,e.p,true));
       }
@@ -10383,7 +10383,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=935
+const MY_BUILD=936
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
