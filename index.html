@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0860</div>
+<div id="buildNumber">BUILD #0861</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0860 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0861 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -297,7 +297,7 @@ function roadTier(x,y){const w=wearAt(x,y);
  return w>=6?'cobble road':w>=3?'dirt road':w>=1?'trail':'wild'}
 window.__roadTier=roadTier;
 let board={x:1160,y:650,posts:[]};
-let trees=[],rocks=[],bushes=[],mines=[],flowers=[],grass=[],patches=[],campfires=[{x:1080,y:770,burning:true,until:12*60,by:"Founders"}],beds=[],stockpile={Wood:0,Berries:0,Bread:0,Wheat:0,Seeds:0,'Copper ore':0,'Tin ore':0,'Iron ore':0,Coal:0,Copper:0,Tin:0,Bronze:0,Iron:0,Charcoal:0},puddles=[],hut=null,extraHuts=[],chronicle=[],crops=[],animals=[],furnaces=[],minedOre={},pond={x:1530,y:440,rx:245,ry:155};
+let trees=[],rocks=[],bushes=[],mines=[],flowers=[],grass=[],patches=[],campfires=[{x:1080,y:770,burning:true,until:12*60,by:"Founders"}],beds=[],stockpile={Wood:0,Berries:0,Bread:0,Wheat:0,Seeds:0,'Copper ore':0,'Tin ore':0,'Iron ore':0,Coal:0,Copper:0,Tin:0,Bronze:0,Iron:0,Charcoal:0},puddles=[],hut=null,extraHuts=[],chronicle=[],crops=[],animals=[],furnaces=[],minedOre={},pond={x:1280,y:600,rx:170,ry:115};
 const MALE=['Thomas','James','John','Peter','David','Michael','Robert','William','Henry','George'];
 const FEMALE=['Eliza','Mary','Anna','Sarah','Emma','Laura','Kate','Nina','Clara','Rosa'];
 const LAST=['Stone','River','Wolf','Oak','Fern','Clay','Hawk','Bear','Elm','Fox','Ash','Brook','Field','Hill','Lake','Marsh','North','Pine','Reed','Vale'];
@@ -2046,6 +2046,30 @@ function generate(){
     }
    return false};
   if(!has(bushes.filter(b=>b.berries)))addNearTown('food');
+  // BUILD #0861: establish a real, seeded founder forage patch within a
+  // short walk of camp. The former 680px minimum left the first food source
+  // beyond a long round trip; six adults exhausted their needs before supply.
+  let localFruit=0;
+  for(let i=0;i<48&&localFruit<18;i++){
+   const angle=i*2.399963229728653,
+    radius=300+(i%4)*42,
+    x=origin.x+Math.cos(angle)*radius,
+    y=origin.y+Math.sin(angle)*radius,
+    size=13;
+   if(x<64||y<64||x>WORLD.w-64||y>WORLD.h-64||
+      !['forest','grassland','shrubland'].includes(biomeAt(x,y))||
+      Math.hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry)<1.35)continue;
+   let clear=true;
+   for(const arr of[trees,rocks,bushes])for(const o of arr)
+    if(Math.hypot(x-o.x,y-o.y)<size+resourceClearance(o)+18){clear=false;break}
+   if(!clear)continue;
+   const tp={x,y};
+   if(!findPath(origin.x,origin.y,tp.x,tp.y).length)continue;
+   bushes.push({x,y,s:size,berries:true,regrowAt:0,harvests:0,
+    depleted:false,soilMoisture:0.62,fertility:0.72,biomass:1,
+    health:1,seedBank:0.65,townSource:true,founderForage:true});
+   localFruit++;
+  }
   if(!has(trees))addNearTown('tree');
   if(!has(rocks))addNearTown('rock');
 }
@@ -4686,7 +4710,7 @@ function personSurvivalEvent(p,eventType,atMinute,dtMinutes){
   return;
  }
  // Reuse a reachable water target for twelve game-hours; validate pond routing.
- if(p.water<=4&&p.food>5){
+ if(p.water<=4){
   // When food is critically low, do not let a blocked water route monopolize
   // every survival event. Food gets the event until it is replenished; thirst
   // resumes immediately on the next actor event.
@@ -9957,7 +9981,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=860
+const MY_BUILD=861
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
