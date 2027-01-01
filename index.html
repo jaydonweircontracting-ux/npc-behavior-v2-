@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1082</div>
+<div id="buildNumber">BUILD #1083</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1082 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1083 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -7798,12 +7798,12 @@ function goapFoodTick(p,mins,forceHunger){
  // Water may take priority over gathering food, but never over food already
  // in hand. This keeps the next survival decision available to the NPC.
  const pondTarget=p.known&&p.known['pond']?targetPoint(p,{pond:true}):null;
- const pondKey=pondTarget?Math.round(pondTarget.x/32)+','+Math.round(pondTarget.y/32):'';
+ const pondKey=pondTarget?Math.round(pondTarget.x/32)+','+Math.round(pondTarget.y/32)+','+Math.round(p.x/32)+','+Math.round(p.y/32):'';
  let pondReachable=!!pondTarget&&atApproach(p,pondTarget,30);
  if(pondTarget&&!pondReachable){
-  const routeCache=cache.pondRoute;
+  const routeCache=p._pondRouteCache;
   if(routeCache&&routeCache.key===pondKey)pondReachable=routeCache.reachable;
-  else{const route=findPath(p.x,p.y,pondTarget.x,pondTarget.y);pondReachable=route.length>0;cache.pondRoute={key:pondKey,reachable:pondReachable}}
+  else{const route=findPath(p.x,p.y,pondTarget.x,pondTarget.y);pondReachable=route.length>0;p._pondRouteCache={key:pondKey,reachable:pondReachable}}
  }
  const riverTarget=p.water<=5?nearestRiver(p.x,p.y):null;
  const riverReachable=!!riverTarget&&riverTarget.d<420;
@@ -11399,7 +11399,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1082
+const MY_BUILD=1083
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
