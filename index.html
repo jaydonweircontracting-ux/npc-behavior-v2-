@@ -6068,7 +6068,7 @@ function personNeedInterrupt(p,atMinute,mins){
  }
  // Consume food already carried after urgent thirst has been serviced.
  const deferAdultFoodToBulk=!!(p.age>=13&&window.__yearFastRunActive&&yearfastStockpileReserveUnits()>0);
- if(deferAdultFoodToBulk){const audit=window.__yearfastFoodPlannerSkipStats||(window.__yearfastFoodPlannerSkipStats={goapCallsSkipped:0,needFoodSearchesSkipped:0,surplusIndexCalls:0,surplusCandidates:0,surplusNoTarget:0});audit.needFoodSearchesSkipped++}
+ if(deferAdultFoodToBulk&&p.food<=7){const audit=window.__yearfastFoodPlannerSkipStats||(window.__yearfastFoodPlannerSkipStats={goapCallsSkipped:0,needFoodSearchesSkipped:0,surplusIndexCalls:0,surplusCandidates:0,surplusNoTarget:0});audit.needFoodSearchesSkipped++}
  if(!ateFoodThisInterrupt&&p.food<=(p.age<13?5.2:7)&&!deferAdultFoodToBulk){
   const item=['Berries','Bread','Meat'].find(k=>(inv[k]||0)>0);
   if(item){inv[item]--;if(!inv[item])delete inv[item];
