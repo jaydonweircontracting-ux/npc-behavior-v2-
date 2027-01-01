@@ -223,7 +223,10 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
     if(done>=skipMins||performance.now()-lastDraw>2000){lastDraw=performance.now();updateClock(lastClockTick);draw()}
     if(done<skipMins){requestAnimationFrame(slice);return}
     window.__skippingNow=false;window.__simMode='realtime';button.textContent=label;btns.forEach(b=>b.disabled=false);
-    window.__saveDeferStats.yearFastFlushes=(window.__saveDeferStats.yearFastFlushes||0)+1;savePending=false;saveGame();updateClock(lastClockTick);draw();
+    window.__saveDeferStats.yearFastFlushes=(window.__saveDeferStats.yearFastFlushes||0)+1;savePending=false;
+    const yearSaveStarted=performance.now(),yearSaveResult=saveGame();
+    window.__yearFastSaveStats={calls:1,wallMs:+(performance.now()-yearSaveStarted).toFixed(3),status:yearSaveResult||window.__saveStatus||null,storedBytes:(()=>{try{return(localStorage.getItem(SAVE_KEY)||'').length}catch(e){return 0}})()};
+    updateClock(lastClockTick);draw();
    };requestAnimationFrame(slice);return;
   }
   // Time-budgeted async skip: never block a frame >~12ms, so the phone
@@ -10281,10 +10284,11 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
    render('YEAR SKIP START',{button:'real +'+requestedYears+' Year',requestedMinutes,before});
    const frame=()=>{const n=performance.now();frames.push(n-last);last=n;if(!finished)requestAnimationFrame(frame)};
    const poll=()=>{if(!window.__skippingNow&&!finished&&performance.now()-started>250){
-    finished=true;window.saveGame=originalSaveGame;const after=api.snapshot(),wallMs=performance.now()-started,v=frames.slice().sort((a,b)=>a-b),p=x=>+(v[Math.floor((v.length-1)*x)]||0).toFixed(2);
+    finished=true;window.saveGame=originalSaveGame;const after=api.snapshot(),wallMs=performance.now()-started,v=frames.slice().sort((a,b)=>a-b),p=x=>+(v[Math.floor((v.length-1)*x)]||0).toFixed(2),yearSave=window.__yearFastSaveStats||null;
+    if(yearSave){saveCalls=yearSave.calls;saveWallMs=yearSave.wallMs}
     const ageDeltas=before.ages.map(a=>{const b=after.ages.find(x=>x.id===a.id);return{id:a.id,delta:b?+(b.age-a.age).toFixed(6):null,stillAlive:!!b}});
     const survivors=ageDeltas.filter(x=>x.stillAlive);
-    render('YEAR SKIP REAL BUTTON COMPLETE',{buttonYears:requestedYears,requestedMinutes,minutesAdvanced:after.minutes-before.minutes,exactRequestedAdvance:after.minutes-before.minutes===requestedMinutes,wallMs:+wallMs.toFixed(2),saveWallMs:+saveWallMs.toFixed(2),simulationWallMs:+Math.max(0,wallMs-saveWallMs).toFixed(2),saveCalls,alive:after.alive,deaths:after.deaths,births:after.births,frames:frames.length,frameMs:{p50:p(.5),p95:p(.95),max:+Math.max(...frames).toFixed(2)},before,after,ageDeltas,allSurvivorsExactlyOneYearOlder:survivors.every(x=>x.delta===1),saveStatus:window.__saveStatus||null,saveFlushes:window.__saveDeferStats||null});
+    render('YEAR SKIP REAL BUTTON COMPLETE',{buttonYears:requestedYears,requestedMinutes,minutesAdvanced:after.minutes-before.minutes,exactRequestedAdvance:after.minutes-before.minutes===requestedMinutes,wallMs:+wallMs.toFixed(2),saveWallMs:+saveWallMs.toFixed(2),simulationWallMs:+Math.max(0,wallMs-saveWallMs).toFixed(2),saveCalls,alive:after.alive,deaths:after.deaths,births:after.births,frames:frames.length,frameMs:{p50:p(.5),p95:p(.95),max:+Math.max(...frames).toFixed(2)},before,after,ageDeltas,allSurvivorsExactlyOneYearOlder:survivors.every(x=>x.delta===1),saveStatus:yearSave?yearSave.status:(window.__saveStatus||null),storedBytes:yearSave?yearSave.storedBytes:0,saveFlushes:window.__saveDeferStats||null});
    }else requestAnimationFrame(poll)};
    requestAnimationFrame(frame);btn.click();requestAnimationFrame(poll);
   }catch(e){fail(e)}
