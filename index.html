@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1144</div>
+<div id="buildNumber">BUILD #1145</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1144 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1145 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -106,7 +106,7 @@ function yearfastCanDeferAdultFoodPlanner(p){
 }
 function yearfastFoodProductionStep(mins){
  if(window.__simMode!=='yearfast'||!window.__yearFastRunActive)return false;
- const now=totalGameMins,last=Number(window.__yearfastFarmLastAt);if(Number.isFinite(last)&&now-last<360-0.0001)return false;window.__yearfastFarmLastAt=now;
+ const now=totalGameMins,last=Number(window.__yearfastFarmLastAt);if(Number.isFinite(last)&&now-last<180-0.0001)return false;window.__yearfastFarmLastAt=now;
  const audit=window.__yearfastFarmAudit||(window.__yearfastFarmAudit={days:0,harvests:0,wheat:0,bread:0,seedsGathered:0,seedsPlanted:0,shortageChecks:0,shortages:0,trace:[]});audit.days++;
  const adults=people.filter(p=>p&&!p.dead&&p.age>=13).sort((a,b)=>(Number(b.food)||0)-(Number(a.food)||0));if(!adults.length)return false;
  const farmer=adults[0],inv=farmer.inventory||(farmer.inventory={});
@@ -144,7 +144,13 @@ function yearfastFireMaintenanceStep(p,mins){
  }
  if(!fire)return false;
  // Start the real wood-haul before a four-hour expiry window can be skipped.
- if(fire.burning&&fire.until-totalGameMins>1080)return false;
+ if(fire.burning&&fire.until-totalGameMins>1080){
+  const nextCheck=Number(fire._yearfastMaintenanceCheckAt)||0;
+  if(totalGameMins<nextCheck)return false;
+  fire._yearfastMaintenanceCheckAt=totalGameMins+1440;
+  return false;
+ }
+ delete fire._yearfastMaintenanceCheckAt;
  const keeper=fire._yearfastKeeper;
  if(keeper&&keeper!==p.id){
   const assigned=people.find(q=>q.id===keeper&&!q.dead);
@@ -203,7 +209,7 @@ function yearfastFamilyHousingStep(p,mins){
 function yearfastSurplusBerryStep(p,mins){
  const audit=window.__yearfastReserveAudit||(window.__yearfastReserveAudit={attempts:0,deposits:0,trace:[]});
  const reserve=yearfastStockpileReserveUnits();
- if(!p||p.dead||p.age<13||reserve>=1400)return false;
+ if(!p||p.dead||p.age<13||reserve>=1200)return false;
  const home=homeHutFor(p);
  if(p.food<=5||warmthOf(p)<=5||!home)return false;
  const hour=((gameMinutes%1440)+1440)%1440/60;
@@ -848,7 +854,7 @@ const childHome=p.age<12?homeHutFor(p):null;
      if(!warmthHandled){
       const reserveDue=!Number.isFinite(p._yearfastReserveAttemptAt)||now-p._yearfastReserveAttemptAt>=360;
       if(reserveDue)p._yearfastReserveAttemptAt=now;
-      const reserveEligible=reserveDue&&p.age>=13&&yearfastStockpileReserveUnits()<300&&p.food>5&&warmthOf(p)>5&&!!homeHutFor(p);
+      const reserveEligible=reserveDue&&p.age>=13&&yearfastStockpileReserveUnits()<1200&&p.food>5&&warmthOf(p)>5&&!!homeHutFor(p);
        if(reserveEligible&&measureYearfastExclusive('actor.surplus',()=>profSampled('actorSurplusReserve',()=>yearfastSurplusBerryStep(p,Math.max(60,cohortMins)))))continue;
      }
      // A person who has just serviced survival needs may return to the
@@ -9216,6 +9222,8 @@ function personWarmthInterrupt(p,mins){
  const warmth=warmthOf(p),cold=weather&&weather.temp<=-2;
  const home=homeHutFor(p);
  const safeSleepHome=!!(home&&p.inside);
+ if(safeSleepHome&&warmth>5&&!cold&&totalGameMins-(Number(p._yearfastWarmthCheckAt)||-Infinity)<1440)return false;
+ if(safeSleepHome&&warmth>5&&!cold)p._yearfastWarmthCheckAt=totalGameMins;
  const safeSleepBed=beds.some(bd=>bd.owner===p.name&&Math.hypot(bd.x-p.x,bd.y-p.y)<90);
  const safeSleepFire=campfires.some(f=>f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<150);
  const unsafeSleeping=!!p.sleeping&&!safeSleepHome&&!safeSleepBed&&!safeSleepFire;
@@ -12363,7 +12371,7 @@ window.__yearfastStockpileReserveUnits=yearfastStockpileReserveUnits;
 window.__readYearfastDailyReadiness=yearfastDailyReadiness;
 })();
 
-const MY_BUILD=1144
+const MY_BUILD=1145
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
