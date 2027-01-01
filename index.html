@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1053</div>
+<div id="buildNumber">BUILD #1054</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1053 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1054 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -9779,8 +9779,8 @@ function animalTick(mins){
   a.x=Math.max(40,Math.min(WORLD.w-40,a.x));
   a.y=Math.max(40,Math.min(WORLD.h-40,a.y))}
  animals=animals.filter(a=>a.hp>0);
- // BUILD #1053: preserve species roster order while avoiding repeated full-array scans.
- // BUILD #1053: update roster counts in-place as births/recovery add animals.
+ // BUILD #1054: preserve species roster order while avoiding repeated full-array scans.
+ // BUILD #1054: update roster counts in-place as births/recovery add animals.
  const kindLists={rabbit:[],fox:[],wolf:[],horse:[]};
  for(const a of animals)if(kindLists[a.kind])kindLists[a.kind].push(a);
  // reproduction: fed adults of same kind nearby, capped
@@ -10503,7 +10503,8 @@ requestAnimationFrame(clockLoop);
 window.__deviceProbeApi={
  get camera(){return camera},get weather(){return weather},get canvas(){return canvas},get visual(){return weatherVisualIntensity},get dpr(){return dpr},cacheStats:()=>window.__terrainRenderCacheStats?window.__terrainRenderCacheStats():null,gestureStats:()=>({...window.__gestureRenderStats,active:gestureActive}),beginGesture:()=>beginWorldGesture(true),endGesture:()=>finishWorldGesture(),
  draw:()=>draw(),zoomAt:(x,y,f)=>zoomAt(x,y,f),setProbeViewport:(w,h,left=0,top=0)=>{W=Math.max(1,w);H=Math.max(1,h);canvas.style.left=left+'px';canvas.style.top=top+'px';canvas.style.width=W+'px';canvas.style.height=H+'px';canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw();},
- restoreProbeViewport:(v)=>{camera.x=v.x;camera.y=v.y;camera.zoom=v.zoom;resize();drawFull();},
+ viewportSnapshot:()=>({x:camera.x,y:camera.y,zoom:camera.zoom,W,H,dpr,width:canvas.width,height:canvas.height,left:canvas.style.left,top:canvas.style.top,styleWidth:canvas.style.width,styleHeight:canvas.style.height}),
+ restoreProbeViewport:(v)=>{finishWorldGesture();camera.x=v.x;camera.y=v.y;camera.zoom=v.zoom;W=v.W;H=v.H;dpr=v.dpr;canvas.style.left=v.left;canvas.style.top=v.top;canvas.style.width=v.styleWidth;canvas.style.height=v.styleHeight;canvas.width=v.width;canvas.height=v.height;ctx.setTransform(dpr,0,0,dpr,0,0);drawFull();},
  setSnow:(on)=>{weather.kind=on?'Snow':'Clear';weather.snow=on?8:0;weather.temp=on?-3:16;weatherVisualIntensity=on?1:0;draw()},
  restore:(v)=>{camera.zoom=v.zoom;camera.x=v.x;camera.y=v.y;weather.kind=v.kind;weather.snow=v.snow;weather.temp=v.temp;weatherVisualIntensity=v.visual;draw()}
 ,
@@ -11088,7 +11089,8 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
  const panelTitle=document.createElement('div');panelTitle.textContent='DEVICE PROBE RESULTS';panelTitle.style.cssText='font-weight:700;margin-bottom:6px';
  const panelOutput=document.createElement('textarea');panelOutput.id='deviceProbeJson';panelOutput.readOnly=true;panelOutput.setAttribute('aria-label','Device probe JSON results');panelOutput.style.cssText='display:block;box-sizing:border-box;width:100%;height:58vh;min-height:180px;resize:vertical;overflow:auto;white-space:pre;font:12px/1.4 ui-monospace,monospace;color:#e5ffe9;background:#0b1d17;border:1px solid #507c5b;padding:8px;user-select:text;-webkit-user-select:text';
  panel.append(panelTitle,panelOutput);(document.body||document.documentElement).appendChild(panel);
- const render=(label,data)=>{panelTitle.textContent=label;panelOutput.value=JSON.stringify(data,null,2);window.__probeResult={mode,label,data,updatedAt:new Date().toISOString()};console.log('[DEVICE PROBE]',label,data)};
+ panelOutput.value=JSON.stringify({status:'PHONEVIEW INITIALIZING',mode,build:window.__AG_BUILD||'unknown'},null,2);
+ const render=(label,data)=>{panelTitle.textContent=label;panelOutput.value=JSON.stringify(data,null,2);window.__probeResult={mode,label,data,updatedAt:new Date().toISOString()};panelOutput.value=JSON.stringify(data,null,2);console.log('[DEVICE PROBE]',label,data)};
  const fail=e=>render('PROBE ERROR',{message:String(e&&e.stack||e),mode,phase:window.__probePhase||'initialization'});
  window.addEventListener('error',e=>fail(e.error||e.message));
  window.addEventListener('unhandledrejection',e=>fail(e.reason));
@@ -11114,9 +11116,11 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
  }
  if(mode==='phoneview'){
   (async()=>{
-   const originalCamera={x:api.camera.x,y:api.camera.y,zoom:api.camera.zoom};
+   const originalViewport=api.viewportSnapshot();
    const pct=(a,p)=>{const v=a.slice().sort((x,y)=>x-y);return +(v[Math.floor((v.length-1)*p)]||0).toFixed(2)};
+   const enter=document.getElementById('menuContinue');if(enter)enter.click();
    const previousSpeed=api.probeRealtimeStart();
+   render('PHONE VIEWPORT PROBE RUNNING',{build:window.__AG_BUILD,autoEnteredWorld:!!enter,status:'measuring live simulation and viewport restoration'});
    const runViewport=async(width,height)=>{
     api.setProbeViewport(width,height,0,0);
     const rect=api.canvas.getBoundingClientRect(),beforeGesture=api.gestureStats(),cacheBefore=api.cacheStats(),start=api.motionSnapshot(),samples=[];
@@ -11146,10 +11150,10 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
    try{
     const results=[await runViewport(390,844),await runViewport(390,1000)];
     api.endGesture();
-    api.restoreProbeViewport(originalCamera);
+    api.restoreProbeViewport(originalViewport);
     api.probeRealtimeRestore(previousSpeed);
-    render('PHONE VIEWPORT / PINCH + LIVE SIMULATION',{build:window.__AG_BUILD,simulation:'real clockLoop/updateClock and path jobs continue during gesture; speed x4 only during probe',actualViewport:{cssWidth:window.visualViewport?.width||document.documentElement.clientWidth,cssHeight:window.visualViewport?.height||document.documentElement.clientHeight},cases:results,restore:{camera:'original x/y/zoom restored',canvas:'resize() reapplied current visualViewport dimensions and offsets; full edge-to-edge redraw',displaySpeed:previousSpeed,cleanSeedFreeze:'cleared; realtime remains active'}});
-   }catch(e){api.endGesture();api.restoreProbeViewport(originalCamera);api.probeRealtimeRestore(previousSpeed);throw e}
+    render('PHONE VIEWPORT / PINCH + LIVE SIMULATION',{build:window.__AG_BUILD,simulation:'menu auto-entered; real clockLoop/updateClock and path jobs continue; speed x4 only during probe',actualViewport:{cssWidth:window.visualViewport?.width||document.documentElement.clientWidth,cssHeight:window.visualViewport?.height||document.documentElement.clientHeight},cases:results,restore:{camera:'original x/y/zoom restored',canvas:'resize() reapplied current visualViewport dimensions and offsets; full edge-to-edge redraw',displaySpeed:previousSpeed,cleanSeedFreeze:'cleared; realtime remains active'}});
+   }catch(e){api.endGesture();api.restoreProbeViewport(originalViewport);api.probeRealtimeRestore(previousSpeed);throw e}
   })().catch(fail);
   return;
  }
