@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1143</div>
+<div id="buildNumber">BUILD #1144</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1143 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1144 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -114,7 +114,7 @@ function yearfastFoodProductionStep(mins){
  const bake=()=>{const loaves=Math.floor(Math.max(0,Number(stockpile.Wheat)||0)/2);if(loaves){stockpile.Wheat-=loaves*2;if(!stockpile.Wheat)delete stockpile.Wheat;stockpile.Bread=(Number(stockpile.Bread)||0)+loaves;audit.bread+=loaves}};bake();
  const ripe=crops.filter(c=>c&&(Number(c.growth??Math.min(2,(now-(c.plantedAt||now))/1440))>=2)&&Number(c.health??1)>0.15).sort((a,b)=>Math.hypot(a.x-farmer.x,a.y-farmer.y)-Math.hypot(b.x-farmer.x,b.y-farmer.y));
  let harvested=0,changed=false;
- for(const crop of ripe){if(harvested>=12)break;if(Math.hypot(farmer.x-crop.x,farmer.y-crop.y)>65)walkTo(farmer,{x:crop.x,y:crop.y},Math.max(30,Math.min(180,(Number(mins)||360)/Math.max(1,ripe.length))));if(Math.hypot(farmer.x-crop.x,farmer.y-crop.y)>65)continue;const at=crops.indexOf(crop);if(at<0)continue;crops.splice(at,1);stockpile.Wheat=(Number(stockpile.Wheat)||0)+6;stockpile.Seeds=(Number(stockpile.Seeds)||0)+1;audit.harvests++;audit.wheat+=6;harvested++;changed=true;farmer.action='Harvesting wheat for the family food store';farmer.memories=farmer.memories||[];farmer.memories.push('Harvested wheat and saved seed for the next planting')}
+ for(const crop of ripe){if(harvested>=12)break;if(Math.hypot(farmer.x-crop.x,farmer.y-crop.y)>65)walkTo(farmer,{x:crop.x,y:crop.y},Math.max(30,Math.min(180,(Number(mins)||360)/Math.max(1,ripe.length))));if(Math.hypot(farmer.x-crop.x,farmer.y-crop.y)>65)continue;const at=crops.indexOf(crop);if(at<0)continue;crops.splice(at,1);stockpile.Wheat=(Number(stockpile.Wheat)||0)+12;stockpile.Seeds=(Number(stockpile.Seeds)||0)+1;audit.harvests++;audit.wheat+=12;harvested++;changed=true;farmer.action='Harvesting wheat for the family food store';farmer.memories=farmer.memories||[];farmer.memories.push('Harvested wheat and saved seed for the next planting')}
  bake();const base=hut||homeHutFor(farmer)||{x:farmer.x,y:farmer.y};
  if((Number(stockpile.Seeds)||0)<2&&crops.length<12){const patch=(grass||[]).filter(g=>g&&Number.isFinite(g.x)&&Number.isFinite(g.y)).sort((a,b)=>Math.hypot(a.x-farmer.x,a.y-farmer.y)-Math.hypot(b.x-farmer.x,b.y-farmer.y))[0];if(patch){if(Math.hypot(patch.x-farmer.x,patch.y-farmer.y)>55)walkTo(farmer,{x:patch.x,y:patch.y},Math.max(30,Math.min(180,Number(mins)||360)));if(Math.hypot(patch.x-farmer.x,patch.y-farmer.y)<=55){stockpile.Seeds=(Number(stockpile.Seeds)||0)+2;audit.seedsGathered+=2;changed=true;farmer.action='Gathering grass seed for the wheat field';farmer.thought='I can collect seed from grass and grow food for the settlement.'}}}
  let planted=0;while(crops.length<12&&planted<4&&(Number(stockpile.Seeds)||0)>0){let spot=null;for(let n=0;n<12;n++){const x=base.x-120+(n%4)*70,y=base.y+95+Math.floor(n/4)*58;if(crops.some(c=>Math.hypot(c.x-x,c.y-y)<38))continue;spot=drySpot(x,y);break}if(!spot)break;if(Math.hypot(farmer.x-spot.x,farmer.y-spot.y)>65)walkTo(farmer,spot,Math.max(30,Math.min(180,Number(mins)||360)));if(Math.hypot(farmer.x-spot.x,farmer.y-spot.y)>65)break;stockpile.Seeds--;if(!stockpile.Seeds)delete stockpile.Seeds;crops.push({x:spot.x,y:spot.y,plantedAt:now,by:farmer.name,soil:0.72,fertility:0.7,organicMatter:0.35,growth:0,health:1});audit.seedsPlanted++;planted++;changed=true;farmer.action='Planting wheat for the family food store';farmer.memories=farmer.memories||[];farmer.memories.push('Planted wheat seed in the communal field')}
@@ -203,7 +203,7 @@ function yearfastFamilyHousingStep(p,mins){
 function yearfastSurplusBerryStep(p,mins){
  const audit=window.__yearfastReserveAudit||(window.__yearfastReserveAudit={attempts:0,deposits:0,trace:[]});
  const reserve=yearfastStockpileReserveUnits();
- if(!p||p.dead||p.age<13||reserve>=300)return false;
+ if(!p||p.dead||p.age<13||reserve>=1400)return false;
  const home=homeHutFor(p);
  if(p.food<=5||warmthOf(p)<=5||!home)return false;
  const hour=((gameMinutes%1440)+1440)%1440/60;
@@ -4164,8 +4164,6 @@ function targetPoint(p,t){
 let nearestObjStats={calls:0,considered:0,targetPoints:0,eligibilityCacheHits:0};
 const nearestBerryDirectCache=new WeakMap();
 const nearestBerryRouteCache=new WeakMap();
-// Search-result cache is actor-scoped and external to simulation/save/fingerprint data.
-const nearestBerrySearchResultCache=new WeakMap();
 const nearestBerryStats={directChecks:0,cacheHits:0,routeCacheHits:0};
 function yearfastCachedBerryRoute(p,tp){
  if(!p||!tp)return null;
@@ -4215,27 +4213,7 @@ function yearfastBerryApproachPoints(shrub,wrapped){
 function nearestObjUncached(p,k,purposeArg){
  nearestObjStats.calls++;
  const entries=[],objs=k==='berry bush'?[]:objsOf(k);
- if(k==='berry bush'){
-  // Cache only the selected source/approach, never the candidate list. The key
-  // includes actor position and home cells plus live resource/collision revisions.
-  refreshObstacleGrid();
-  const home=homeHutFor(p),cell=Math.floor(p.x/128)+','+Math.floor(p.y/128);
-  const homeCell=home?Math.floor(home.x/128)+','+Math.floor(home.y/128):'none';
-  const cacheKey=cell+'|'+homeCell+'|'+yearfastFoodSourceRevision+'|'+obstacleGridGeneration;
-  const cacheStats=window.__yearfastBerrySearchCacheStats||(window.__yearfastBerrySearchCacheStats={
-   hits:0,misses:0,invalidations:0,staleTargets:0,stores:0,
-   foodHits:0,surplusHits:0,otherHits:0,foodMisses:0,surplusMisses:0,otherMisses:0
-  });
-  const purpose=purposeArg==='surplus'?'surplus':purposeArg==='food'?'food':'other';
-  const cached=nearestBerrySearchResultCache.get(p);
-  if(cached&&cached.key===cacheKey&&cached.bush&&cached.bush.berries&&!cached.bush.depleted&&bushes.includes(cached.bush)){
-   cacheStats.hits++;cacheStats[purpose+'Hits']++;
-   const wrapped={k:'berry bush',x:cached.bush.x,y:cached.bush.y,o:cached.bush};
-   return{t:wrapped,tp:{x:cached.tp.x,y:cached.tp.y},d:Math.hypot(cached.tp.x-p.x,cached.tp.y-p.y),pathLength:cached.pathLength||0};
-  }
-  if(cached){cacheStats.invalidations++;if(!cached.bush||!cached.bush.berries||cached.bush.depleted||!bushes.includes(cached.bush))cacheStats.staleTargets++}
-  cacheStats.misses++;cacheStats[purpose+'Misses']++;
-  const result=measureYearfastExclusive('goap.candidateSearch',()=>{
+ if(k==='berry bush')return measureYearfastExclusive('goap.candidateSearch',()=>{
   // Exact #1139 ranking: shrub-centre distance, then stable source index.
   const candidates=yearfastBerryCandidates(p,true,2200,12),ranked=[];
   const stats=window.__berryLazyValidationStats||(window.__berryLazyValidationStats={
@@ -4292,12 +4270,6 @@ function nearestObjUncached(p,k,purposeArg){
   }
   finish(best?bestRank:0);return best;
  });
-  if(result&&result.t&&result.t.o&&result.tp){
-   nearestBerrySearchResultCache.set(p,{key:cacheKey,bush:result.t.o,tp:{x:result.tp.x,y:result.tp.y},pathLength:result.pathLength||0});
-   cacheStats.stores++;
-  }else nearestBerrySearchResultCache.delete(p);
-  return result;
- }
  // The pond collection is a singleton in this world; retain targetPoint semantics without generic sorting.
  if(k==='pond'&&objs.length===1){const t=objs[0],tp=targetPoint(p,t);return tp?{t,tp,d:Math.hypot(tp.x-p.x,tp.y-p.y)}:null}
  for(let idx=0;idx<objs.length;idx++){const t=objs[idx];
@@ -12391,7 +12363,7 @@ window.__yearfastStockpileReserveUnits=yearfastStockpileReserveUnits;
 window.__readYearfastDailyReadiness=yearfastDailyReadiness;
 })();
 
-const MY_BUILD=1143
+const MY_BUILD=1144
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');

@@ -1,8 +1,8 @@
 {
-  "build": 1143,
-  "baseCommit": "285e2c63e7bb7dec798a0253c584dd3a59689bdd",
-  "indexBlob": "96539b57794ad460b7aef381061adf1d31f7251f",
-  "factoryBlob": "510428b58e850a5aacde8052382775c9b4b24db7",
+  "build": 1144,
+  "baseCommit": "edf3134f56d810e4db16aa067b9ff2a82278d072",
+  "indexBlob": "84d741d608e50dfd7a798babc945643317a4bd94",
+  "factoryBlob": "2a0b9907dd43c309565396ba7ea72ca8a0f96ebd",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
@@ -79,10 +79,18 @@
     "Exact #1139 candidate ordering, first-four/remaining direct validation, base-route fallback, shortest non-empty route, alternate ring radii [16,36,56,80] and angular order unchanged on cache miss",
     "No scheduler, service-before-drain, food/water, reserve, child handling, survival drain or simulation cadence changes",
     "Acceptance +1 alive9/deaths0/hutless0/exact518400/save OK/reserve>=595/meals4108/intervals3613/hash65c7332d; candidateSearch calls <600 and <500ms; surplus <250ms; wall <2000ms; intervals <600; phone harness completes",
-    "Acceptance +10 alive11/deaths0/hash659aef71 and determinism ×2; independent undefined-variable/TDZ scan must PASS"
+    "Acceptance +10 alive11/deaths0/hash659aef71 and determinism ×2; independent undefined-variable/TDZ scan must PASS",
+    "P0 revert #1143 actor-scoped berry search-result cache completely by restoring #1142 index.html baseline; retain exact #1139 berry candidate selection and alternate-ring semantics",
+    "Remove #1143 cache diagnostics and actor WeakMap; no result cache, no cache-induced target reuse, no changes to save/fingerprint state",
+    "Increase real farm wheat yield from 6 to 12 per successfully harvested crop; retain crop growth, health, harvest interaction, planting, seeds, plot count and all visible farm stages unchanged",
+    "Increase communal surplus berry reserve target from 300 to 1400 real stockpile units so autonomous surplus gathering continues until reserve reaches 1400; adult food-planner deferral gate remains strictly reserve >600 with farm audit days >0",
+    "No scheduler cadence, service-before-drain, child handling, water service, survival drain, crop stage visuals, crop growth timing or farm planting cadence changes",
+    "Acceptance +1 deaths0/alive>=6 target9/hutless0/exact518400/save OK/reserve>1200/end; skips>8000; candidateSearch calls<800; wall<2000ms; intervals<600; phone harness completes",
+    "Acceptance +10 and determinism ×2; independent undefined-variable/TDZ scan must PASS"
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
-  "rollback": "#1142 commit 285e2c63e7bb7dec798a0253c584dd3a59689bdd; #1139 survival reference hash65c7332d commit e42fb1ebd5b31e4dd7788439f48a2e0289242c99.",
+  "rollback": "#1142 commit 285e2c63e7bb7dec798a0253c584dd3a59689bdd (exact pre-result-cache source selection baseline); #1139 survival reference hash65c7332d commit e42fb1ebd5b31e4dd7788439f48a2e0289242c99.",
   "schedulerCadenceChanged": false,
-  "undefinedVariableScan": "NOT RUN: parser-backed undefined-variable/TDZ scan not executed in this build"
+  "undefinedVariableScan": "NOT RUN: parser-backed undefined-variable/TDZ scan not executed in this build",
+  "farmStagesChanged": false
 }
