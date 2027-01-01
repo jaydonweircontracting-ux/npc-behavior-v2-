@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0918</div>
+<div id="buildNumber">BUILD #0919</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0918 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0919 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -4295,7 +4295,7 @@ function walkTo(p,tp,mins){if(!p||p.dead||p.hp<=0)return false;
   if(!prev||Math.hypot(tp.x-prev.x,tp.y-prev.y)>70){
    p._lodMoveTarget={x:tp.x,y:tp.y};p._lodMoveAccum=m;
   }else p._lodMoveAccum=(p._lodMoveAccum||0)+m;
-  if(p._lodMoveAccum<30)return false;
+  if(p._lodMoveAccum<15)return false;
   mins=p._lodMoveAccum;p._lodMoveAccum=0;p._lodMoveTarget={x:tp.x,y:tp.y};
  }
  if(p.pathPending){
@@ -10323,7 +10323,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=918
+const MY_BUILD=919
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
