@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0848</div>
+<div id="buildNumber">BUILD #0849</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0848 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0849 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -68,7 +68,7 @@ body.high-contrast #worldClock .time{color:#fff!important}
 <b style='font-size:18px'>Save &amp; World Seed</b><div id='savesMeta' style='opacity:.85;margin-top:4px'></div><div id='savesList' style='margin-top:10px'></div></div>
 <div id='npcUi'><button id='npcClose'>✕</button><canvas id='portrait' width='72' height='72' style='float:left;margin-right:8px;border-radius:8px;background:#2a3a2a'></canvas><b id='npcName'></b><div class='tabs'><button id='tabStats'>Stats</button><button id='tabInv'>Inventory</button><button id='tabMem'>Memory</button><button id='tabDisc'>Discovery</button><button id='tabThought'>Thoughts</button><button id='tabFeel'>Feelings</button><button id='tabBrain'>Brain</button><button id='tabRel'>Relationship</button><button id='tabConv'>Conversation</button><button id='tabGoals'>Goals</button><button id='tabPri'>Priority</button><button id='tabCraft'>Crafting</button><button id='tabStudy'>Study</button><button id='tabCombat'>Combat</button><button id='tabSkills'>Skills</button><button id='tabStatPts'>Stat Points</button><button id='tabDeath'>Death</button><button id='tabEquip'>Equipment</button></div><div id='npcInfo'></div><div id='npcInv' style='display:none'>Empty</div><div id='npcMem' style='display:none'>No memories</div><div id='npcDisc' style='display:none'>No discoveries</div><div id='npcThought' style='display:none'>—</div><div id='npcFeel' style='display:none'>—</div><div id='npcBrain' style='display:none'>—</div><div id='npcRel' style='display:none'>No relationships</div><div id='npcConv' style='display:none'>No conversation</div><div id='npcGoals' style='display:none'>No goals</div><div id='npcPri' style='display:none'>1. Stay alive — HP not hitting 0</div><div id='npcCraft' style='display:none'>Nothing to craft</div><div id='npcStudy' style='display:none'>Nothing studied</div><div id='npcCombat' style='display:none'>Combat Level 1</div><div id='npcSkills' style='display:none'>No skills yet</div><div id='npcStatPts' style='display:none'>—</div><div id='npcDeath' style='display:none'>Alive</div><div id='npcEquip' style='display:none'>-</div></div><script>
 (()=>{
-const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
+const canvas=document.getElementById('world');let ctx=canvas.getContext('2d');
 let W=0,H=0,dpr=1,seed=(()=>{const clean=new URLSearchParams(location.search).get('cleanSeed');
  if(clean!==null&&Number.isFinite(Number(clean))){const fixed=Number(clean)>>>0;window.__cleanSeedProbe={seed:fixed,ignoredSavedWorld:true};return fixed}
  try{const sv=JSON.parse(localStorage.getItem('npc-behavior-v2-save')||'null');
@@ -2255,11 +2255,17 @@ function beginWorldGesture(hold=false){
  if(!gestureHold)gestureTimer=setTimeout(()=>finishWorldGesture(),320);
 }
 let gestureHold=false;
+let gestureSettlePending=false;
 function finishWorldGesture(){
  clearTimeout(gestureTimer);gestureTimer=0;
  if(!gestureActive)return;
  gestureHold=false;gestureActive=false;
- drawFull();window.__gestureRenderStats.settleDraws++;
+ if(gestureSettlePending)return;gestureSettlePending=true;
+ // Yield to the browser before rebuilding terrain. The transform snapshot
+ // remains visible until the settled world frame is ready.
+ const settle=()=>{gestureSettlePending=false;drawFull();window.__gestureRenderStats.settleDraws++};
+ if('requestIdleCallback'in window)requestIdleCallback(settle,{timeout:120});
+ else setTimeout(()=>requestAnimationFrame(settle),0);
 }
 function drawGestureFrame(){
  if(!gestureSnapshot||!gestureSnapshotCamera){captureGestureSnapshot();drawGestureFrame();return}
@@ -2267,8 +2273,12 @@ function drawGestureFrame(){
  const ox=W/2+(old.x-camera.x)*camera.zoom-W/2*z;
  const oy=H/2+(old.y-camera.y)*camera.zoom*.82-H/2*z;
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+ ctx.fillStyle='#315d38';ctx.fillRect(0,0,W,H);
  ctx.setTransform(dpr*z,0,0,dpr*z,dpr*ox,dpr*oy);
- ctx.drawImage(gestureSnapshot,0,0,W,H);
+ // Repeat the cached snapshot beyond its old viewport while zooming out;
+ // this keeps all four edges terrain-filled until the async settled redraw.
+ for(let yy=-2;yy<=2;yy++)for(let xx=-2;xx<=2;xx++)
+  ctx.drawImage(gestureSnapshot,xx*W,yy*H,W,H);
  window.__gestureRenderStats.transformDraws++;window.__gestureRenderStats.gestureFrames++;
 }
 function draw(){if(gestureActive){drawGestureFrame();return}drawFull()}
@@ -2317,8 +2327,8 @@ function drawFull(){
  ctx.save();ctx.translate(W/2,H/2);ctx.scale(camera.zoom,camera.zoom*0.82);/*rot disabled upright*/ctx.translate(-camera.x,-camera.y);
  // Long Run terrain: continuous elevation, hillshade shadows
  const CELL=camera.zoom<0.12?128:camera.zoom<0.25?64:32;
- const vx0=camera.x-W/(2*camera.zoom)-64,vx1=camera.x+W/(2*camera.zoom)+64;
- const vy0=camera.y-H/(2*camera.zoom)-64,vy1=camera.y+H/(2*camera.zoom)+64;
+ const vx0=camera.x-W/(2*camera.zoom)-96,vx1=camera.x+W/(2*camera.zoom)+96;
+ const vy0=camera.y-H/(2*camera.zoom*0.82)-96,vy1=camera.y+H/(2*camera.zoom*0.82)+96;
  const seasonName=seasonOf(gameDay);
  const grassShades=seasonName==='Spring'?['#5a7a34','#668544','#4e6e2e']:
   seasonName==='Summer'?['#4e6e2a','#5a7c32','#688a3c']:
@@ -9828,7 +9838,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=848
+const MY_BUILD=849
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
@@ -10059,6 +10069,27 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
      systems:{terrain:'SIMULATED deterministic seed generation',resources:'SIMULATED deterministic seed generation',founders:'INITIAL STATE ONLY',needs:'NOT SIMULATED in BUILD 0848','NPC decisions':'NOT SIMULATED in BUILD 0848',animals:'NOT SIMULATED in BUILD 0848',settlement:'INITIAL STATE ONLY',weather:'NOT SIMULATED in BUILD 0848',save:'NOT SIMULATED in BUILD 0848'}});
    }catch(e){fail(e)}
   },0);return;
+ }
+ if(mode==='phoneview'){
+  const rect=api.canvas.getBoundingClientRect(),before=api.gestureStats(),samples=[],last={t:performance.now()};
+  const pct=(a,p)=>{const v=a.slice().sort((x,y)=>x-y);return +(v[Math.floor((v.length-1)*p)]||0).toFixed(2)};
+  api.beginGesture();
+  for(let i=0;i<240;i++){
+   const phase=i/239,zoom=phase<.5?1+phase*2:2-(phase-.5)*3;
+   const t=performance.now();api.zoomAt(rect.width/2+(phase-.5)*40,rect.height/2,zoom/api.camera.zoom);
+   api.camera.x+=Math.sin(i*.11)*1.8;api.camera.y+=Math.cos(i*.09)*2.4;api.draw();
+   samples.push(performance.now()-t);
+  }
+  const during=api.gestureStats(),image=api.canvas.getContext('2d'),w=api.canvas.width,h=api.canvas.height;
+  let green=0,total=0;const points=[];
+  for(let i=0;i<120;i++){const x=Math.floor(i/30)*(w-1),y=(i%30)*Math.floor((h-1)/29);const px=image.getImageData(x,y,1,1).data;points.push([px[0],px[1],px[2]]);if(px[0]===36&&px[1]===79&&px[2]===49)green++;total++}
+  api.endGesture();
+  render('PHONE VIEWPORT / GESTURE PROBE',{build:window.__AG_BUILD,viewport:{cssWidth:rect.width,cssHeight:rect.height,backingWidth:w,backingHeight:h,expected390x844:rect.width===390&&rect.height===844},
+   gestureFrames:samples.length,frameMs:{p50:pct(samples,.5),p95:pct(samples,.95),max:+Math.max(...samples).toFixed(2)},
+   fullDrawsDuringGesture:during.fullDraws-before.fullDraws,transformDrawsDuringGesture:during.transformDraws-before.transformDraws,
+   edgeSamples:points,greenEdgeSamples:green,edgeSamplesTotal:total,allEdgesSampled:true,
+   settle:'async requestIdleCallback / requestAnimationFrame',settleDraws:api.gestureStats().settleDraws});
+  return;
  }
  if(mode==='snowzoom'){
   const old={zoom:api.camera.zoom,x:api.camera.x,y:api.camera.y,kind:api.weather.kind,snow:api.weather.snow,temp:api.weather.temp,visual:api.visual};
