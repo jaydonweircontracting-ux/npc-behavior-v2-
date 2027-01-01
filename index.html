@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0896</div>
+<div id="buildNumber">BUILD #0897</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0896 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0897 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -128,11 +128,12 @@ function drainNeeds(mins,forceStep){
    }
    now+=dt;totalGameMins=now;gameMinutes+=dt;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}
    rem-=dt;nextMidnight-=dt;
-   // Animals retain hourly movement, predation, thirst and reproduction so
-   // wolf pressure and food ecology do not collapse under daily-only batching.
-   // The remaining shared settlement/world systems run once per day.
+   // Animal ecology advances in six-hour quanta. Hourly A* pursuit and
+   // flee/wander loops multiplied into thousands of full animal passes per year
+   // and can lock the tab. Six-hour movement preserves intra-day ecology while
+   // bounding expensive navigation; shared settlement systems remain daily.
    worldAccum+=dt;
-   if(worldAccum>=60-0.0001||nextMidnight<=0.0001){
+   if(worldAccum>=360-0.0001||nextMidnight<=0.0001){
     prof('animalTick',()=>animalTick(worldAccum));
    }
    if(worldAccum>=1440-0.0001||nextMidnight<=0.0001){
@@ -10204,7 +10205,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=896
+const MY_BUILD=897
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
