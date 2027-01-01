@@ -1,8 +1,8 @@
 {
-  "build": 1145,
-  "baseCommit": "79a4de79fa5265132744d1da41cb29dbc93b731a",
-  "indexBlob": "a51d099be288459275b90cfd93f359e5fab98b99",
-  "factoryBlob": "e7b8a903a078405f7a8f5a729c41367230b4f773",
+  "build": 1146,
+  "baseCommit": "5e077377cae8cd929e1f7a2d58cd8d611b440a72",
+  "indexBlob": "2c7ecff0add7833a6c110b487f32e1388c674260",
+  "factoryBlob": "308427752315cffda7588187ec82016a9e2ba78a",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
@@ -86,7 +86,11 @@
     "Increase communal surplus berry reserve target from 300 to 1400 real stockpile units so autonomous surplus gathering continues until reserve reaches 1400; adult food-planner deferral gate remains strictly reserve >600 with farm audit days >0",
     "No scheduler cadence, service-before-drain, child handling, water service, survival drain, crop stage visuals, crop growth timing or farm planting cadence changes",
     "Acceptance +1 deaths0/alive>=6 target9/hutless0/exact518400/save OK/reserve>1200/end; skips>8000; candidateSearch calls<800; wall<2000ms; intervals<600; phone harness completes",
-    "Acceptance +10 and determinism ×2; independent undefined-variable/TDZ scan must PASS"
+    "Acceptance +10 and determinism ×2; independent undefined-variable/TDZ scan must PASS",
+    "P0 restore #1144 farm audit cadence of 360 game minutes; retain wheat yield 12, communal reserve target 1400, and adult planner deferral threshold >600",
+    "P0 revert #1145 daily fire-maintenance and sheltered-warmth batching to #1144 behavior",
+    "P0 gate surplus assignment before nearest-berry search: eligible actors with reserve >800 increment surplusSkipped and do not enter surplus planner; helper retains 1400 hard stop for already-assigned work",
+    "Acceptance +1 deaths0/alive>=6/hutless0/exact518400/save OK/reserve>1000/surplus<150/surplusSkipped>0/candidateSearch calls<800/wall<3000ms (stretch <2000)/intervals<600/phone harness completes; +10 and determinism ×2; undefined-variable/TDZ scan PASS"
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
   "rollback": "#1142 commit 285e2c63e7bb7dec798a0253c584dd3a59689bdd (exact pre-result-cache source selection baseline); #1139 survival reference hash65c7332d commit e42fb1ebd5b31e4dd7788439f48a2e0289242c99.",
