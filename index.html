@@ -9625,7 +9625,7 @@ window.__runLodComparison=async function(daysList){
    caps:{memoryMax:Math.max(0,...people.map(p=>(p.memories||[]).length)),thoughtMax:Math.max(0,...people.map(p=>(p.thoughts||[]).length)),chronicle:chronicle.length}};
  };
  const run=async(days,mode)=>{
-  clone();window.__skippingNow=true;window.__skipQuantum=0;window.__lodStepMins=mode==='lod'?60:30;
+  clone();window.__skippingNow=true;window.__skipQuantum=0;window.__lodStepMins=mode==='daily'?1440:mode==='lod'?60:30;
   window.__resetLodCostProfile();const total=days*1440,started=performance.now();let done=0,lastYield=started,quanta=0,quantumMin=Infinity,quantumMax=0;
   try{while(done<total){
    const part=mode==='stepped'?5:Math.min(mode==='daily'?window.__lodNextDayStepMinutes():window.__lodNextStepMinutes(),total-done);
@@ -9715,7 +9715,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=826
+const MY_BUILD=827
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
