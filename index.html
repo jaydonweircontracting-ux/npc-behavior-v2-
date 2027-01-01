@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0868</div>
+<div id="buildNumber">BUILD #0869</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0868 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0869 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -4683,6 +4683,10 @@ function recordSurvivalAttempt(p,kind,target,walkResult,extra){if(!p)return;cons
 function personSurvivalEvent(p,eventType,atMinute,dtMinutes){
  if(!p||p.dead)return;
  const mins=Math.max(1,Math.min(60,Number(dtMinutes)||30));
+ const survivalFactor=p.age<3?0.15:p.age<13?0.4:1;
+ const survivalNeedRate=10/1440*survivalFactor;
+ const foodTimeToLethal=p.food/survivalNeedRate;
+ const waterTimeToLethal=p.water/survivalNeedRate;
  const cache=p._survivalTargetCache||(p._survivalTargetCache={});
  const moved=(c)=>!c||Math.hypot(p.x-c.px,p.y-c.py)>180;
  // Wolves are checked before resource travel. Cache the encounter briefly;
@@ -4712,10 +4716,9 @@ function personSurvivalEvent(p,eventType,atMinute,dtMinutes){
   return;
  }
  // Reuse a reachable water target for twelve game-hours; validate pond routing.
- if(p.water<=6.5&&p.food>3){
-  // When food is critically low, do not let a blocked water route monopolize
-  // every survival event. Food gets the event until it is replenished; thirst
-  // resumes immediately on the next actor event.
+ if(p.water<=6.5&&p.food>3&&(!(p.food<=8.5)||waterTimeToLethal<foodTimeToLethal)){
+  // Water owns this event only when its time-to-lethal is shorter than food's.
+  // Otherwise the food branch below gets the full event, including travel.
   const inv=p.inventory||(p.inventory={});
   if((inv.Water||0)>0&&p.water<=3){inv.Water--;if(!inv.Water)delete inv.Water;p.water=Math.min(10,p.water+5);p.action='Drinking carried water';return}
   let w=cache.water;
@@ -10061,7 +10064,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=868
+const MY_BUILD=869
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
