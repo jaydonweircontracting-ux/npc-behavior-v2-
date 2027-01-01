@@ -4053,12 +4053,11 @@ function findPathUncached(sx,sy,tx,ty,owner){
    }
    // Fixed cell-centre lookups: preserve wearAt/riverAt floor and bounds
    // semantics while removing helper calls from the A* neighbour hot loop.
-   const wearX=Math.floor(nextX/32),wearY=Math.floor(nextY/32);
-   const wear=wearX<WEAR_GW&&wearY<WEAR_GH
-    ?pathWearGrid[wearY*WEAR_GW+wearX]:(pathWear[wearKey(nextX,nextY)]||0);
-   const riverX=Math.floor(nextX/32),riverY=Math.floor(nextY/32);
-   const river=riverX<RIVER_GW&&riverY<RIVER_GH
-    ?riverGrid[riverY*RIVER_GW+riverX]:0;
+   const gridX=Math.floor(nextX/32),gridY=Math.floor(nextY/32);
+   const wear=gridX<WEAR_GW&&gridY<WEAR_GH
+    ?pathWearGrid[gridY*WEAR_GW+gridX]:(pathWear[wearKey(nextX,nextY)]||0);
+   const river=gridX<RIVER_GW&&gridY<RIVER_GH
+    ?riverGrid[gridY*RIVER_GW+gridX]:0;
    const roadMul=wear>=6?0.55:wear>=3?0.75:wear>=1?0.9:1;
    const ng=pathGScore[curId]+stepDistance*roadMul*(river?2.2:1),nk=ny*GW+nx;
    const previous=pathGStamp[nk]===generation?pathGScore[nk]:1e9;
@@ -10642,7 +10641,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1020
+const MY_BUILD=1021
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
