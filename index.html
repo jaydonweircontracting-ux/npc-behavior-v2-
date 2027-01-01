@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1100</div>
+<div id="buildNumber">BUILD #1101</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1100 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1101 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -400,7 +400,7 @@ function yearfastBulkSurvivalNeeds(p,mins,postLatchDaily){
 function nextYearfastActorEventDelta(rem,actorAccum,now){
  let delta=rem,reason='remaining';
  const calendar=window.__yearfastEventCalendarStats||{};
- const dailyMode=!!calendar.dailyMode;
+ const dailyMode=!!calendar.dailyMode&&!hasLivingWolvesForSurvival();
  const cohortPeriod=dailyMode?1440:288;
  const cohort=Math.max(0.0001,cohortPeriod-(actorAccum%cohortPeriod));
  const urgentWake=Math.max(0.0001,60-(actorAccum%60));
@@ -458,7 +458,7 @@ function nextYearfastEventDelta(rem,nextMidnight,actorAccum,nextRockEvent,actorE
  let delta=rem;
  const consider=(until)=>{if(Number.isFinite(until)&&until>0.0001)delta=Math.min(delta,until)};
  // Post-latch mode runs one complete 1,440-minute actor/world interval.
- const dailyMode=!!(window.__yearfastEventCalendarStats||{}).dailyMode;
+ const dailyMode=!!(window.__yearfastEventCalendarStats||{}).dailyMode&&!hasLivingWolvesForSurvival();
  consider(actorEvent);
  if(!dailyMode){
   consider(nextRockEvent);consider(nextBushEvent);
@@ -508,7 +508,7 @@ function drainNeeds(mins,forceStep){
   while(rem>0.0001&&guard++<300000){
    // Actor work is daily after readiness latches; exact need/fire/sleep thresholds still split earlier.
    const actorEvent=nextYearfastActorEventDelta(rem,actorAccum,now);
-   const postLatchDaily=!!calendarStats.dailyMode;
+   const postLatchDaily=!!calendarStats.dailyMode&&!hasLivingWolvesForSurvival();
    const dt=nextYearfastEventDelta(rem,nextMidnight,actorAccum,Number.isFinite(nextRockAt)?nextRockAt-now:Infinity,actorEvent,Number.isFinite(nextBushAt)?nextBushAt-now:Infinity);
    calendarStats.intervals++;calendarStats.maxIntervalMinutes=Math.max(calendarStats.maxIntervalMinutes,dt);
    if(postLatchDaily){calendarStats.postLatchIntervals=(calendarStats.postLatchIntervals||0)+1;calendarStats.postLatchMaxInterval=Math.max(calendarStats.postLatchMaxInterval||0,dt);}
@@ -640,7 +640,13 @@ function drainNeeds(mins,forceStep){
      // Exact food/water/warmth/HP boundaries, sleep transitions, threats and
      // construction readiness remain separate wake events in this calendar.
      const brainInterval=calendarStats.dailyMode?1440:(child?90:(safeForLongBrain?1440:90));
-     if(!warmthHandled&&(brainElapsed>=brainInterval||sleepDue||constructionReady)){
+     if(calendarStats.dailyMode&&brainElapsed>=brainInterval){
+      // Never feed a multi-day backlog into one bodyTick. Catch up in
+      // bounded daily slices while preserving the full elapsed simulation.
+      const brainMins=Math.min(1440,brainElapsed);
+      p._lodBrainLastAt=(Number(p._lodBrainLastAt)||0)+brainMins;
+      profSampled('actorNpcTick',()=>npcTick(brainMins,p,true));
+     }else if(!warmthHandled&&(brainElapsed>=brainInterval||sleepDue||constructionReady)){
       const brainMins=Math.max(0.0001,brainElapsed);
       if(brainElapsed>=brainInterval)p._lodBrainLastAt=now;
       profSampled('actorNpcTick',()=>npcTick(brainMins,p,true));
@@ -8841,9 +8847,16 @@ function bodyTick(p,mins,cadenceMins){
   if(snowing&&!nearFire2)warmDelta-=0.4;
   if(p.sleeping&&beds.some(bd=>bd.owner===p.name))warmDelta+=0.3;
   if(warmDelta<0)warmDelta*=Math.max(0.15,1-clothingWarmth(p)*0.18);
-  b.body.warmth=Math.max(0,Math.min(10,(b.body.warmth??8)+warmDelta*2*rateScale));
-  if(b.body.warmth<=0&&p.age>=3&&!p.inside&&!nearHut&&!nearFire2){p.hp=Math.max(0,p.hp-0.2*rateScale);
-   b.emotions.fear=Math.min(10,b.emotions.fear+0.4*rateScale)}
+  const warmthStart=Math.max(0,Math.min(10,Number(b.body.warmth??8)));
+  const warmRatePerMinute=warmDelta*2/cadence;
+  b.body.warmth=Math.max(0,Math.min(10,warmthStart+warmRatePerMinute*elapsed));
+  const housedHome=!!p.inside&&!!homeHutFor(p);
+  const warmthServiced=housedHome||nearHut||nearFire2;
+  if(!warmthServiced&&p.age>=3&&warmRatePerMinute<0&&b.body.warmth<=0){
+   const unservicedMinutes=Math.max(0,elapsed-warmthStart/(-warmRatePerMinute));
+   if(unservicedMinutes>0){p.hp=Math.max(0,p.hp-unservicedMinutes*0.04);
+    b.emotions.fear=Math.min(10,b.emotions.fear+0.4*(unservicedMinutes/cadence))}
+  }
   if(bodyMindDue&&b.body.warmth<=3)p.mood=Math.max(-10,(p.mood||0)-0.3*mindScale)}
  if(bodyMindDue){
  b.body.stress=Math.max(0,Math.min(10,e.fear*0.6+(p.food<=3?2:0)+(p.water<=3?2:0)+(b.body.energy<=3?2:0)));
@@ -11784,7 +11797,7 @@ window.__yearfastStockpileReserveUnits=yearfastStockpileReserveUnits;
 window.__readYearfastDailyReadiness=yearfastDailyReadiness;
 })();
 
-const MY_BUILD=1100
+const MY_BUILD=1101
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
