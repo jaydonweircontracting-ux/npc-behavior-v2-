@@ -126,7 +126,7 @@ function advanceTime(mins,mode){
  window.__simMode=mode||'realtime';
  // Every UI skip retains the exact 5-minute simulation quantum. Long skips
  // yield to rendering between slices; no AI or world-system ticks are omitted.
- const q=mode==='lodprobe'?Math.max(0.0001,Math.min(60,Number(window.__lodQuantumOverride)||(window.__lodNextStepMinutes?window.__lodNextStepMinutes():60))):mode==='skip'&&window.__skipQuantum>0?window.__skipQuantum:5;
+ const q=mode==='loddayprobe'?Math.max(0.0001,Math.min(1440,Number(window.__lodQuantumOverride)||(window.__lodNextDayStepMinutes?window.__lodNextDayStepMinutes():1440))):mode==='lodprobe'?Math.max(0.0001,Math.min(60,Number(window.__lodQuantumOverride)||(window.__lodNextStepMinutes?window.__lodNextStepMinutes():60))):mode==='skip'&&window.__skipQuantum>0?window.__skipQuantum:5;
  if(mode==='skip')window.__skipQuantumCount=(window.__skipQuantumCount||0)+Math.floor((simRemainder+mins)/q);
  const deferSave=!!mode&&mode!=='realtime'&&mins>=60;
  if(deferSave)saveDeferDepth++;
@@ -7742,7 +7742,7 @@ function familyTick(mins){prof('diseaseTick',()=>diseaseTick(mins));
  prof('animalTick',()=>animalTick(mins));
  disasterTick(mins);
  furnaceTick(mins);
- const lodMode=window.__simMode==='lodprobe',dayBoundary=totalGameMins%1440<mins;
+ const lodMode=window.__simMode==='lodprobe'||window.__simMode==='loddayprobe',dayBoundary=totalGameMins%1440<mins;
  if(!lodMode||dayBoundary){
   prof('technologyTick',()=>technologyTick(lodMode?(window.__lodFarmAccum||0)+mins:mins));
   prof('civTick',()=>civTick(lodMode?(window.__lodFarmAccum||0)+mins:mins));
@@ -9554,6 +9554,18 @@ window.__deviceProbeApi={
 };
 
 
+window.__lodNextDayStepMinutes=function(){
+ const now=totalGameMins;let next=1440-(now%1440);
+ const take=d=>{if(Number.isFinite(d)&&d>0.001)next=Math.min(next,d)};
+ if(eventQueue.length&&Number.isFinite(eventQueue[0].at)&&eventQueue[0].at>now)take(eventQueue[0].at-now);
+ if(disaster&&Number.isFinite(disaster.left)&&disaster.left>0)take(disaster.left);
+ for(const p of people){if(p.dead)continue;
+  if(Number.isFinite(p.pregnantUntil)&&p.pregnantUntil>now)take(p.pregnantUntil-now);
+  const life=(Number(p.lifespan)||80)-Number(p.age||0);
+  if(life>0)take(life*YEAR_DAYS*1440);
+ }
+ return Math.max(1,Math.min(1440,next));
+};
 window.__lodNextStepMinutes=function(){
  const now=totalGameMins;let next=60-(now%60);
  const take=d=>{if(Number.isFinite(d)&&d>0.001)next=Math.min(next,d)};
@@ -9616,9 +9628,9 @@ window.__runLodComparison=async function(daysList){
   clone();window.__skippingNow=true;window.__skipQuantum=0;window.__lodStepMins=mode==='lod'?60:30;
   window.__resetLodCostProfile();const total=days*1440,started=performance.now();let done=0,lastYield=started,quanta=0,quantumMin=Infinity,quantumMax=0;
   try{while(done<total){
-   const part=mode==='stepped'?5:Math.min(window.__lodNextStepMinutes(),total-done);
-   if(mode==='lod')window.__lodQuantumOverride=part;
-   advanceTime(part,mode==='stepped'?'skip':'lodprobe');window.__lodQuantumOverride=0;done+=part;quanta++;quantumMin=Math.min(quantumMin,part);quantumMax=Math.max(quantumMax,part);
+   const part=mode==='stepped'?5:Math.min(mode==='daily'?window.__lodNextDayStepMinutes():window.__lodNextStepMinutes(),total-done);
+   if(mode!=='stepped')window.__lodQuantumOverride=part;
+   advanceTime(part,mode==='stepped'?'skip':mode==='daily'?'loddayprobe':'lodprobe');window.__lodQuantumOverride=0;done+=part;quanta++;quantumMin=Math.min(quantumMin,part);quantumMax=Math.max(quantumMax,part);
    if(performance.now()-lastYield>=10){await new Promise(resolve=>requestAnimationFrame(resolve));lastYield=performance.now()}
   }}finally{window.__skippingNow=false;window.__lodStepMins=0}
   const simMs=performance.now()-started,saveStarted=performance.now(),save=saveGame(),saveMs=performance.now()-saveStarted;
@@ -9641,7 +9653,8 @@ window.__runLodComparison=async function(daysList){
  try{for(const days of daysList){
   clone();const stepped=await run(days,'stepped');
   clone();const lod=await run(days,'lod');
-  results.push({days,stepped,lod,quantumReduction:+(stepped.quantumStats.count/Math.max(1,lod.quantumStats.count)).toFixed(3),comparison:compare(stepped.outcome,lod.outcome)});
+  clone();const daily=await run(days,'daily');
+  results.push({days,stepped,lod,daily,quantumReduction:{event:+(stepped.quantumStats.count/Math.max(1,lod.quantumStats.count)).toFixed(3),daily:+(stepped.quantumStats.count/Math.max(1,daily.quantumStats.count)).toFixed(3)},comparison:{event:compare(stepped.outcome,lod.outcome),daily:compare(stepped.outcome,daily.outcome)}});
  }
  return {seed:seed,baselineMinutes:JSON.parse(baseline).totalGameMins||0,results,restoredOriginalWorld:true};
  }finally{localStorage.setItem(SAVE_KEY,baseline);loadGame();window.__skippingNow=originalSkip;window.__lodStepMins=originalLod||0;window.__skipQuantum=originalQuantum||0;window.__lodFarmAccum=originalFarm||0;window.__lodQuantumOverride=0;window.__lodProbeRunning=originalProbe||false;draw()}
@@ -9702,7 +9715,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=825
+const MY_BUILD=826
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
