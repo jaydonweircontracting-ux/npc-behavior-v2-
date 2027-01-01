@@ -252,7 +252,6 @@ function drainNeeds(mins,forceStep){
    const actorEvent=nextYearfastActorEventDelta(rem,actorAccum,now);
    const dt=nextYearfastEventDelta(rem,nextMidnight,actorAccum,Number.isFinite(nextRockAt)?nextRockAt-now:Infinity,actorEvent,Number.isFinite(nextBushAt)?nextBushAt-now:Infinity);
    calendarStats.intervals++;calendarStats.maxIntervalMinutes=Math.max(calendarStats.maxIntervalMinutes,dt);
-   if(dt>=1439.999)calendarStats.dailyIntervals=(calendarStats.dailyIntervals||0)+1;
    const d0=dt/1440*10;
    const fs=window.__foodEconomyStats||(window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0,gatheredUnits:0});
    for(const p of people){if(p.dead)continue;fs.needDrainPoints+=d0*(p.age<3?0.15:p.age<13?0.4:1);
@@ -293,6 +292,7 @@ function drainNeeds(mins,forceStep){
    // thresholds and sleep boundaries still split earlier when required.
    if(actorEvent<=dt+0.0001){
     calendarStats.actorCohorts++;
+    if(yearfastStockpileReserveReady()&&!hasLivingWolvesForSurvival())calendarStats.dailyIntervals=(calendarStats.dailyIntervals||0)+1;
     const cohortMins=Math.min(60,Math.max(0.0001,actorAccum));
     actorAccum=0;
     const runThreat=hasLivingWolvesForSurvival();
