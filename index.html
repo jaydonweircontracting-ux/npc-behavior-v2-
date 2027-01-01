@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0899</div>
+<div id="buildNumber">BUILD #0900</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0899 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0900 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -152,10 +152,10 @@ function drainNeeds(mins,forceStep){
      }else{
       profSampled('actorSurvival',()=>personSurvivalEvent(e.p,e.type,now,actorMins));
      }
-     // Preserve five-minute survival checks while running brain decisions
-     // every 10 simulated minutes as a survival/performance compromise.
-     if(!e.p.dead&&Math.abs(now/10-Math.round(now/10))<0.0001)
-      profSampled('actorNpcTick',()=>npcTick(Math.min(60,actorMins*2),e.p,true));
+     // Run the NPC decision/behavior pass at the original five-minute
+     // actor cadence; optimize spatial queries independently of brain fidelity.
+     if(!e.p.dead)
+      profSampled('actorNpcTick',()=>npcTick(Math.min(60,actorMins),e.p,true));
     }
     if(!e.p.dead)push(nextActorEvent(e.p,now));
    }
@@ -1337,17 +1337,22 @@ function spatialHash(items,cell){
   if(!map.has(k))map.set(k,[]);
   map.get(k).push(it)}
  return{eachNear(x,y,r,visit){
+  const r2=r*r;
   for(let cx=Math.floor((x-r)/cell);cx<=Math.floor((x+r)/cell);cx++)
    for(let cy=Math.floor((y-r)/cell);cy<=Math.floor((y+r)/cell);cy++){
-    const bucket=map.get((cx+64)*8192+(cy+64));if(bucket)for(const it of bucket){const d=Math.hypot(it.x-x,it.y-y);if(d<=r)visit(it,d)}}
- },near(x,y,r){
-  const out=[];
+    const bucket=map.get((cx+64)*8192+(cy+64));if(bucket)for(const it of bucket){
+     const dx=it.x-x,dy=it.y-y,d2=dx*dx+dy*dy;
+     if(d2<=r2)visit(it,Math.sqrt(d2))}}
+ },
+ near(x,y,r){
+  const out=[],r2=r*r;
   for(let cx=Math.floor((x-r)/cell);cx<=Math.floor((x+r)/cell);cx++)
    for(let cy=Math.floor((y-r)/cell);cy<=Math.floor((y+r)/cell);cy++){
     const bucket=map.get((cx+64)*8192+(cy+64));
-    if(bucket)for(const it of bucket)
-     if(Math.hypot(it.x-x,it.y-y)<=r)out.push(it)}
-  return out}}}
+    if(bucket)for(const it of bucket){const dx=it.x-x,dy=it.y-y;
+     if(dx*dx+dy*dy<=r2)out.push(it)}}
+  return out}}
+}
 // utility AI: score actions, pick highest (deterministic tie-break)
 function nearbySocialPairs(adults){
  const order=new Map(adults.map((p,i)=>[p,i]));
@@ -10203,7 +10208,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=899
+const MY_BUILD=900
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
