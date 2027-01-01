@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0817</div>
+<div id="buildNumber">BUILD #0818</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0817 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0818 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -9558,6 +9558,15 @@ window.__lodNextStepMinutes=function(){
   for(const k of ['food','water'])for(const threshold of [7,6,5,3,1]){
    const v=Number(p[k]);if(Number.isFinite(v)&&v>threshold)take((v-threshold)/rate);
   }
+  const body=p.brain&&p.brain.body,energy=Number(body&&body.energy);
+  if(Number.isFinite(energy)){
+   const act=p.action||'',cost=p.sleeping?0.45:/Walking|Heading|Exploring|Collecting|Going|Seeking/.test(act)?-0.32:/Picking|Gathering|Inspecting/.test(act)?-0.25:/Talking/.test(act)?-0.15:-0.12;
+   const energyPerMinute=cost*12*(p.age<13||p.age>=65?1.25:1)/(p.age<13?5:60);
+   for(const threshold of [9,5,4,3,2]){
+    if(energyPerMinute<0&&energy>threshold)take((energy-threshold)/-energyPerMinute);
+    else if(energyPerMinute>0&&energy<threshold)take((threshold-energy)/energyPerMinute);
+   }
+  }
   if(Number.isFinite(p.pregnantUntil)&&p.pregnantUntil>now)take(p.pregnantUntil-now);
   const life=(Number(p.lifespan)||80)-Number(p.age||0);
   if(life>0)take(life*YEAR_DAYS*1440);
@@ -9630,9 +9639,36 @@ window.__runLodComparison=async function(daysList){
  }finally{localStorage.setItem(SAVE_KEY,baseline);loadGame();window.__skippingNow=originalSkip;window.__lodStepMins=originalLod||0;window.__skipQuantum=originalQuantum||0;draw()}
 };
 
+
+window.__runLodYear=async function(){
+ const baseline=buildSaveString(0),oldSkip=window.__skippingNow,oldLod=window.__lodStepMins,oldQuantum=window.__skipQuantum;
+ try{
+  localStorage.setItem(SAVE_KEY,baseline);loadGame();window.__skippingNow=true;window.__skipQuantum=0;window.__lodStepMins=60;
+  const before=people.map(p=>({id:p.id,age:p.age,dead:!!p.dead})),started=performance.now(),target=518400;let done=0,lastYield=started;
+  while(done<target){
+   const part=Math.min(window.__lodNextStepMinutes(),target-done);
+   advanceTime(part,'lodprobe');done+=part;
+   if(performance.now()-lastYield>=10){await new Promise(resolve=>requestAnimationFrame(resolve));lastYield=performance.now()}
+  }
+  window.__skippingNow=false;window.__lodStepMins=0;
+  const simMs=performance.now()-started,saveStart=performance.now(),save=saveGame(),saveMs=performance.now()-saveStart;
+  const after=new Map(people.map(p=>[p.id,p])),ageDeltas=before.map(p=>{const q=after.get(p.id);return{id:p.id,delta:q?+(q.age-p.age).toFixed(8):null,stillAlive:!!q&&!q.dead}});
+  const survivors=ageDeltas.filter(x=>x.stillAlive),deathsByCause={};
+  people.filter(p=>p.dead).forEach(p=>{const c=p.deathRecord?.cause||'Unknown';deathsByCause[c]=(deathsByCause[c]||0)+1});
+  return {mode:'probe-only-event-scheduled',minutesAdvanced:totalGameMins-(JSON.parse(baseline).totalGameMins||0),quanta:window.__lodYearQuanta||null,
+   simWallMs:+simMs.toFixed(2),saveWallMs:+saveMs.toFixed(2),wallMs:+(simMs+saveMs).toFixed(2),saveStatus:save||window.__saveStatus||null,
+   seed:seed,alive:people.filter(p=>!p.dead).length,deathsByCause,births:chronicle.filter(x=>/born|birth/i.test(typeof x==='string'?x:x.text||'')).length,
+   discoveries:people.reduce((n,p)=>n+Object.keys(p.known||{}).length,0),buildings:{hut:hut?1:0,extraHuts:extraHuts.filter(h=>h&&h.stage>=3).length,beds:beds.length,campfires:campfires.length},
+   stockpiles:{...stockpile},allSurvivorsExactlyOneYearOlder:survivors.every(x=>x.delta===1),survivors:survivors.length,ageDeltas,
+   caps:{memoryMax:Math.max(0,...people.map(p=>(p.memories||[]).length)),thoughtMax:Math.max(0,...people.map(p=>(p.thoughts||[]).length)),chronicle:chronicle.length}};
+ }finally{
+  localStorage.setItem(SAVE_KEY,baseline);loadGame();window.__skippingNow=oldSkip;window.__lodStepMins=oldLod||0;window.__skipQuantum=oldQuantum||0;draw();
+ }
+};
+
 })();
 
-const MY_BUILD=817
+const MY_BUILD=818
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
@@ -9879,6 +9915,14 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
    requestAnimationFrame(tick);
   }catch(e){fail(e)}
  }
+ if(mode==='lodyear')setTimeout(async()=>{
+  try{
+   const enter=document.getElementById('menuContinue');if(enter)enter.click();
+   if(typeof window.__runLodYear!=='function')throw new Error('LOD year probe missing');
+   render('PROBE-ONLY LOD +1 YEAR STARTING',{simulation:'event-scheduled max 60-minute quanta',saveIncluded:true,realYearButtonUnchanged:true});
+   render('PROBE-ONLY LOD +1 YEAR COMPLETE',await window.__runLodYear());
+  }catch(e){fail(e)}
+ },0);
  if(mode==='lodcompare')setTimeout(async()=>{
   try{const enter=document.getElementById('menuContinue');if(enter)enter.click();
    if(typeof window.__runLodComparison!=='function')throw new Error('Comparison harness missing');
