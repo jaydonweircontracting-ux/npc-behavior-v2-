@@ -1,8 +1,8 @@
 {
-  "build": 1142,
-  "baseCommit": "8b6a830ef6a254d4f7b2431dc3dbaa62ceeb09c0",
-  "indexBlob": "e91c25a334978aa6627b811e90429a4e9b1c3b30",
-  "factoryBlob": "8dd93d5b5206fa586375bf190dece2ae3638edc3",
+  "build": 1143,
+  "baseCommit": "285e2c63e7bb7dec798a0253c584dd3a59689bdd",
+  "indexBlob": "96539b57794ad460b7aef381061adf1d31f7251f",
+  "factoryBlob": "510428b58e850a5aacde8052382775c9b4b24db7",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
@@ -69,10 +69,20 @@
     "Retain existing spatial obstacle-grid early exits: lineClearSpatialEmpty supercover cell walk; lineCellUniformlyClear; blockedAt uniform-clear stamps, terrain grid and per-cell obstacle buckets; no collision verdict weakening",
     "No scheduler, service-before-drain, food/water, reserve, child handling or survival drain changes",
     "Acceptance +1 alive9/deaths0/hutless0/exact518400/save OK/reserve595/meals4108/intervals3613/hash65c7332d; candidateSearch <600ms; pathValidate <500ms; wall <2000ms; intervals <600; phone harness completes",
-    "Acceptance +10 alive11/deaths0/hash659aef71 and determinism ×2; independent undefined-variable/TDZ scan must PASS before acceptance"
+    "Acceptance +10 alive11/deaths0/hash659aef71 and determinism ×2; independent undefined-variable/TDZ scan must PASS before acceptance",
+    "P0 actor-scoped berry search-result WeakMap keyed by actor position cell (128px), home position cell (128px), yearfastFoodSourceRevision and obstacleGridGeneration",
+    "Cache stores only selected fruiting bush object, selected approach point and path length; a hit reuses the picked bush/approach without rebuilding candidates or re-running route search",
+    "Cache hit validates bush remains present, fruiting and non-depleted; consumeBush/fruiting revision changes invalidate harvested or regrown source results",
+    "Obstacle generation, actor position cell, home cell or fruiting revision change invalidates result and triggers exact #1139 selection logic",
+    "Same result cache serves food and surplus purpose cohorts; diagnostics expose hits, misses, invalidations, stale targets, stores and purpose-specific hit/miss counters",
+    "Cache is held in external WeakMap keyed by actor; no actor/world properties, save payload, serializer or deterministic fingerprint changes",
+    "Exact #1139 candidate ordering, first-four/remaining direct validation, base-route fallback, shortest non-empty route, alternate ring radii [16,36,56,80] and angular order unchanged on cache miss",
+    "No scheduler, service-before-drain, food/water, reserve, child handling, survival drain or simulation cadence changes",
+    "Acceptance +1 alive9/deaths0/hutless0/exact518400/save OK/reserve>=595/meals4108/intervals3613/hash65c7332d; candidateSearch calls <600 and <500ms; surplus <250ms; wall <2000ms; intervals <600; phone harness completes",
+    "Acceptance +10 alive11/deaths0/hash659aef71 and determinism ×2; independent undefined-variable/TDZ scan must PASS"
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
-  "rollback": "#1141 commit 8b6a830ef6a254d4f7b2431dc3dbaa62ceeb09c0; #1139 survival reference hash65c7332d commit e42fb1ebd5b31e4dd7788439f48a2e0289242c99.",
+  "rollback": "#1142 commit 285e2c63e7bb7dec798a0253c584dd3a59689bdd; #1139 survival reference hash65c7332d commit e42fb1ebd5b31e4dd7788439f48a2e0289242c99.",
   "schedulerCadenceChanged": false,
-  "undefinedVariableScan": "NOT_RUN: npm ci && npm run verify required; parser-backed ESLint is in development/tools/verify.mjs"
+  "undefinedVariableScan": "NOT RUN: parser-backed undefined-variable/TDZ scan not executed in this build"
 }
