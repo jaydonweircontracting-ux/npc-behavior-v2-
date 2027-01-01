@@ -175,6 +175,7 @@ function drainNeeds(mins,forceStep){
    }
    now+=dt;totalGameMins=now;gameMinutes+=dt;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}
    if(Number.isFinite(nextRockAt)&&now>=nextRockAt-0.0001){processYearfastRockRegrowth(now);calendarStats.rockRegrowthEvents++;nextRockAt=nextYearfastRockRegrowthAt()}
+   if(eventQueue.length&&eventQueue[0].at<=now+0.0001)prof('runEvents',()=>runEvents());
    rem-=dt;nextMidnight-=dt;actorAccum+=dt;survivalAccum+=dt;
    // Family, pregnancy and birth checks remain on daily event boundaries.
    // Shared world and animal work coalesce to seven-day intervals; queued
@@ -10223,7 +10224,8 @@ function buildSaveString(level){
  const savePeople=people.map(p=>{
   if(p.dead){const rels={};for(const k in(level===2?{}:(p.rels||{}))){
     const r=p.rels[k];rels[k]={...r,usedLines:[],facts:(r.facts||[]).slice(-5)}}
-   return{...p,rels,deathRecord:p.deathRecord?{year:p.deathRecord.year,age:p.deathRecord.age,cause:p.deathRecord.cause}:null,memories:(p.memories||[]).slice(level===2?-4:-20),
+   const{brain,rels:oldRels,memories:oldMemories,thoughts:oldThoughts,conversations:oldConversations,journal:oldJournal,inventory:oldInventory,...deadBase}=p;
+   return{...deadBase,rels,deathRecord:p.deathRecord?{year:p.deathRecord.year,age:p.deathRecord.age,cause:p.deathRecord.cause}:null,memories:(p.memories||[]).slice(level===2?-4:-20),
     thoughts:(p.thoughts||[]).slice(level===2?-2:-10),
     conversations:(p.conversations||[]).slice(level===2?-1:-2),
     journal:(p.journal||[]).slice(level===2?-2:-10)}}
@@ -10300,7 +10302,12 @@ function saveGame(){if(pendingPathJobs.length)flushPendingPathJobs();
    savePending=false;
    window.__saveStatus={ok:true,bytes:text.length,level,at:Date.now()};
    return window.__saveStatus;
-  }catch(e){lastErr=e}}
+  }catch(e){lastErr=e;
+   try{if(e&&/QuotaExceeded|NS_ERROR_DOM_QUOTA/i.test(String(e.name||e))){
+    localStorage.removeItem(SAVE_KEY+'-backup');localStorage.setItem(SAVE_KEY,text);
+    savePending=false;window.__saveStatus={ok:true,bytes:text.length,level,at:Date.now(),backupPruned:true};return window.__saveStatus;
+   }}catch(retryErr){lastErr=retryErr}}
+ }
  window.__saveStatus={ok:false,bytes:0,level:2,at:Date.now(),
   error:String(lastErr&&lastErr.name||lastErr||'unknown')};
  return window.__saveStatus}
