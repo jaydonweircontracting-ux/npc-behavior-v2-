@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1067</div>
+<div id="buildNumber">BUILD #1068</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1067 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1068 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -125,11 +125,10 @@ function nextYearfastActorEventDelta(rem,actorAccum,now){
   const child=p.age<13,brainElapsed=now-(Number(p._lodBrainLastAt)||now);
   const body=p.brain&&p.brain.body;
   const safe=!child&&p.food>=8&&p.water>=8&&p.hp>=8;
-  // Need values are still integrated continuously in the interval below.
-  // Service hunger/thirst at the shared 360-minute actor cohort rather than
-  // splitting the calendar at every person's individual threshold crossing.
-  // A six-hour maximum delay leaves reserve for the real food/water planner.
-  const factor=p.age<3?0.15:child?0.4:1;
+  const factor=p.age<3?0.15:child?0.4:1,rate=10/1440*factor;
+  const foodThreshold=child?5.2:7;
+  consider(p.food<=foodThreshold?cohort:(p.food-foodThreshold)/rate);
+  consider(p.water<=5?cohort:(p.water-5)/rate);
   if(p.age>=3&&!p.sleeping){
    if(hour>=20||hour<2)consider(cohort);
    else if(hour<20)consider(1200-hour*60);
@@ -5358,11 +5357,6 @@ function personSurvivalEvent(p,eventType,atMinute,dtMinutes,threatOnly){
  }
  if(threat.wolf&&threat.wolf.hp>0&&Math.hypot(threat.wolf.x-p.x,threat.wolf.y-p.y)<260){
   const wolf=threat.wolf,dx=p.x-wolf.x,dy=p.y-wolf.y,len=Math.max(1,Math.hypot(dx,dy));
-  const wolfDistance=Math.hypot(dx,dy);
-  // At a non-immediate distance, an urgent food run is allowed to proceed.
-  // Keep the flee response for close encounters; do not let a distant pack
-  // trap a hungry NPC in an endless shelter/replan loop.
-  if(!threatOnly&&wolfDistance>=120&&p.age>=13&&p.food<=7&&goapFoodTick(p,mins,true))return;
   let allies=0,ax=0,ay=0;
   for(const q of people){if(q===p||q.dead)continue;const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<180){allies++;ax+=q.x;ay+=q.y}}
   p._wolfFleeUntil=atMinute+180;
@@ -5380,9 +5374,6 @@ function personSurvivalEvent(p,eventType,atMinute,dtMinutes,threatOnly){
   return;
  }
  if(threatOnly)return;
- // Hunger gets first access to the real GOAP food planner. Cold shelter remains
- // the next priority when no urgent food task can be started.
- if(p.age>=13&&p.food<=7&&goapFoodTick(p,mins,true))return;
  if(personWarmthInterrupt(p,mins))return;
  // Run the same adult food planner used by stepped npcTick before water routing.
  // This preserves carried-food consumption, GOAP source selection, trade and
@@ -8181,10 +8172,10 @@ function personWarmthInterrupt(p,mins){
  if(warmth>3&&!cold)return false;
  p.sleeping=false;p.sleepSpot=null;delete p.sleepSpotStartedAt;
  const home=homeHutFor(p);
- // An unfinished first hut must receive real construction work. Do not let
- // the warmth interrupt monopolize every adult decision before a home exists;
- // brainTick owns the existing gather/haul/build sequence and its real costs.
- if(!home&&(!hut||hut.stage<3))return false;
+ // Yield to the existing real gather/haul/build sequence only while the
+ // person still has a safe health and warmth reserve. If cold exposure has
+ // become dangerous, warmth keeps priority rather than sacrificing survival.
+ if(!home&&(!hut||hut.stage<3)&&p.hp>4&&warmth>1)return false;
  if(home){
   const target={x:home.x+(p.gender==='Female'?-25:25),y:home.y+10};
   p.action='Seeking shelter from the cold';
@@ -11191,7 +11182,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1067
+const MY_BUILD=1068
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
