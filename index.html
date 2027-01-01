@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0927</div>
+<div id="buildNumber">BUILD #0928</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0927 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0928 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3614,20 +3614,26 @@ function lineCellUniformlyClear(cx,cy){
   if(x0<=px+rx&&x1>=px-rx&&y0<=py+ry&&y1>=py-ry)clear=false}
  uniformClearStamp[cell]=generation;uniformClearValue[cell]=clear?1:2;return clear;
 }
+const pathEdgeCache=new Map();
+let pathEdgeCacheGeneration=-1;
 function pathEdgeClear(ax,ay,bx,by){
  const acx=Math.floor(ax/CELL),acy=Math.floor(ay/CELL),bcx=Math.floor(bx/CELL),bcy=Math.floor(by/CELL);
- // Only centre-to-centre A* edges have a bounded, known cell footprint.
- // Actor-specific first edges retain exact sampled collision validation.
- const acx0=acx*CELL+20,acy0=acy*CELL+20;
- const bcx0=bcx*CELL+20,bcy0=bcy*CELL+20;
- if(ax===acx0&&ay===acy0&&bx===bcx0&&by===bcy0&&
-    Math.abs(bcx-acx)<=1&&Math.abs(bcy-acy)<=1&&
-    lineCellUniformlyClear(acx,acy)&&lineCellUniformlyClear(bcx,bcy)){
-  // A diagonal centre-to-centre segment crosses the shared corner;
-  // both side-adjacent cells are part of its supercover.
-  if(acx!==bcx&&acy!==bcy&&
-     (!lineCellUniformlyClear(bcx,acy)||!lineCellUniformlyClear(acx,bcy)))return lineClear(ax,ay,bx,by);
-  return true;
+ // Cache only fixed cell-centre edges. Collision is still decided by the
+ // exact legacy lineClear test; actor-specific first edges are never cached.
+ if(ax===acx*CELL+20&&ay===acy*CELL+20&&
+    bx===bcx*CELL+20&&by===bcy*CELL+20&&
+    Math.abs(bcx-acx)<=1&&Math.abs(bcy-acy)<=1){
+  if(pathEdgeCacheGeneration!==obstacleGridGeneration){
+   pathEdgeCache.clear();pathEdgeCacheGeneration=obstacleGridGeneration;
+  }
+  const a=acy*GW+acx,b=bcy*GW+bcx;
+  const key=a<b?a*GW*GH+b:b*GW*GH+a;
+  const cached=pathEdgeCache.get(key);
+  if(cached!==undefined)return cached;
+  const clear=lineClear(ax,ay,bx,by);
+  if(pathEdgeCache.size>=8192)pathEdgeCache.clear();
+  pathEdgeCache.set(key,clear);
+  return clear;
  }
  return lineClear(ax,ay,bx,by);
 }
@@ -10352,7 +10358,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=927
+const MY_BUILD=928
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
