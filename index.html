@@ -8353,7 +8353,7 @@ function goapFoodTick(p,mins,forceHunger){
     (pondReachable||riverReachable)){if(p.goapFood)delete p.goapFood;return false}
  let plan=p.goapFood;
  if(plan&&plan.phase==='wait-regrowth'){
-  if(bushes.some(b=>!b.depleted&&b.berries)){delete p.goapFood;plan=null}
+  if(yearfastBerryIndex().ripe.size>0){delete p.goapFood;plan=null}
   else if(p.food<=5){
    // Do not camp a stale shrub target while critically hungry. Re-resolve a
    // productive source on this cohort; if none is ripe, fail into normal
@@ -8499,7 +8499,7 @@ function goapFoodTick(p,mins,forceHunger){
   if(eatCarried())return true;
   return fail('food missing before consumption')
  }
- if(plan&&plan.phase==='replan'&&totalGameMins<(plan.retryAt||0)&&!bushes.some(b=>!b.depleted&&b.berries)){
+ if(plan&&plan.phase==='replan'&&totalGameMins<(plan.retryAt||0)&&!yearfastBerryIndex().ripe.size>0){
   p.action='Looking for another food source';
   return true}
  const failures=plan&&plan.failures||0,replans=plan&&plan.replans||0;
