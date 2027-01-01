@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1080</div>
+<div id="buildNumber">BUILD #1081</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1080 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1081 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -115,7 +115,7 @@ function nextYearfastActorEventDelta(rem,actorAccum,now){
  // Staggered per-person brain timestamps fragmented the event calendar into
  // near-one-actor intervals. A shared 90-minute boundary coalesces those
  // decisions; each actor retains its own 90/180-minute eligibility below.
- const brainPeriod=10080;
+ const brainPeriod=1440;
  const brainCohort=brainPeriod-(((now%brainPeriod)+brainPeriod)%brainPeriod);
  consider(brainCohort);
  for(const p of people){
@@ -7978,11 +7978,9 @@ function goapFoodTick(p,mins,forceHunger){
   }
   p.insideHut=null;p.inside=false;p.path=null;p.pathTarget=null;
  }
- const MAX_FOOD_BUSH_DISTANCE=1100;
- const settlementAnchor=hut&&Number.isFinite(hut.x)&&Number.isFinite(hut.y)?hut:{x:pond.x,y:pond.y};
- const withinSettlementRadius=o=>Math.hypot(o.x-settlementAnchor.x,o.y-settlementAnchor.y)<=MAX_FOOD_BUSH_DISTANCE;
+ const MAX_FOOD_BUSH_DISTANCE=2200;
  let bush=nearestObj(p,'berry bush');
- if(bush&&(bush.d>MAX_FOOD_BUSH_DISTANCE||!withinSettlementRadius(bush.t.o||bush.t)))bush=null;
+ if(bush&&bush.d>MAX_FOOD_BUSH_DISTANCE)bush=null;
  // If the indexed nearest-object search cannot prove a route, explicitly
  // inspect productive shrubs and validate reachable approach rings. A ripe
  // bush in the world must not be invisible to the survival planner.
@@ -7991,7 +7989,7 @@ function goapFoodTick(p,mins,forceHunger){
   for(const shrub of bushes){
    if(shrub.depleted||!shrub.berries)continue;
    const shrubDistance=Math.hypot(shrub.x-p.x,shrub.y-p.y);
-   if(shrubDistance>MAX_FOOD_BUSH_DISTANCE||!withinSettlementRadius(shrub)||shrubDistance>=bestDistance)continue;
+   if(shrubDistance>MAX_FOOD_BUSH_DISTANCE||shrubDistance>=bestDistance)continue;
    const wrapped={k:'berry bush',x:shrub.x,y:shrub.y,o:shrub};
    const base=targetPoint(p,wrapped),approaches=[];
    if(base)approaches.push(base);
@@ -11357,7 +11355,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1080
+const MY_BUILD=1081
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
