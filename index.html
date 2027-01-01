@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0851</div>
+<div id="buildNumber">BUILD #0852</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0851 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0852 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -94,17 +94,55 @@ function applyDisplaySettings(){document.body.classList.toggle('text-large',disp
  document.body.classList.toggle('high-contrast',!!displaySettings.contrast)}
 applyDisplaySettings();
 function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Energy',(p.brain&&p.brain.body?p.brain.body.energy:10),'#3ddc84'],['Light',(p.brain&&p.brain.body&&p.brain.body.light!==undefined?p.brain.body.light:10),'#ffd94d'],['Warmth',(p.brain&&p.brain.body&&p.brain.body.warmth!==undefined?p.brain.body.warmth:8),'#ff7a45'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+Math.max(0,Math.min(100,b[1]*10))+'%"></div></div>').join('')+'<br>'+(p.sleeping?'Sleeping':'Awake')+' · '+(p.action||'')}
-function drainNeeds(mins,forceStep){if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;let rem=mins,guard=0;const wasSkipping=skipping;if(mins>=60||forceStep)skipping=true;
- while(rem>0&&guard++<300000){const step=Math.min(rem,window.__simMode==='yearfast'?rem:Math.max(5,Number(window.__lodStepMins)||30));rem-=step;gameMinutes+=step;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}const d0=step/(24*60)*10; // one full need bar per 24 simulated hours
-  people.forEach(p=>{if(p.dead)return;const rate=10/(24*60)*(p.age<3?0.15:p.age<13?0.4:1);['food','water'].forEach(k=>{const atZero=p[k]<=0?step:Math.max(0,step-p[k]/rate);p[k]=Math.max(0,p[k]-d0*(p.age<3?0.15:p.age<13?0.4:1));p.hp=Math.max(0,p.hp-atZero/(2*60)*10)});if(p.food>3&&p.water>3&&p.hp>0)p.hp=Math.min(10,p.hp+step/360);
-  if(p.hp<=0&&!p.dead)(()=>{const nd=needsDeath(p);return killPerson(p,nd.cause,nd.context)})()});
-  if(typeof npcTick==='function')npcTick(step)}
- for(const p of people){
-  if(p.memories&&p.memories.length>200)p.memories=p.memories.slice(-200);
-  if(p.thoughts&&p.thoughts.length>100)p.thoughts=p.thoughts.slice(-100)}
+function drainNeeds(mins,forceStep){
+ if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;
+ const wasSkipping=skipping;
+ if(mins>=60||forceStep)skipping=true;
+ // Long-skip scheduler: exact need decay between timestamped actor events;
+ // one global world cycle at each midnight, never once per actor event.
+ if(window.__simMode==='yearfast'||window.__simMode==='loddayprobe'){
+  let rem=mins,guard=0;
+  const heap=[];
+  const push=e=>{heap.push(e);let i=heap.length-1;while(i>0){let p=(i-1)>>1;if(heap[p].at<=e.at)break;heap[i]=heap[p];i=p}heap[i]=e};
+  const pop=()=>{const root=heap[0],last=heap.pop();if(heap.length){let i=0;while(true){let l=i*2+1,r=l+1;if(l>=heap.length)break;let c=r<heap.length&&heap[r].at<heap[l].at?r:l;if(heap[c].at>=last.at)break;heap[i]=heap[c];i=c}heap[i]=last}return root};
+  let now=totalGameMins;
+  for(const p of people)if(!p.dead)push({at:now+60,p,type:'survival'});
+  let nextMidnight=1440-(now%1440);
+  while(rem>0.0001&&guard++<300000){
+   const ev=heap.length?heap[0]:null;
+   const dt=Math.min(rem,nextMidnight,ev?Math.max(0.0001,ev.at-now):rem);
+   const d0=dt/1440*10;
+   for(const p of people){if(p.dead)continue;
+    const factor=p.age<3?0.15:p.age<13?0.4:1,rate=10/1440*factor;
+    for(const k of ['food','water']){const atZero=p[k]<=0?dt:Math.max(0,dt-p[k]/rate);p[k]=Math.max(0,p[k]-d0*factor);p.hp=Math.max(0,p.hp-atZero/120*10)}
+    if(p.food>3&&p.water>3&&p.hp>0)p.hp=Math.min(10,p.hp+dt/360);
+    if(p.hp<=0&&!p.dead){const nd=needsDeath(p);killPerson(p,nd.cause,nd.context)}
+   }
+   now+=dt;totalGameMins=now;gameMinutes+=dt;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}
+   rem-=dt;nextMidnight-=dt;
+   if(nextMidnight<=0.0001){
+    worldTick(1440);nextMidnight=1440;
+    for(const r of rocks)if(r.depleted&&r.regrowAt&&totalGameMins>=r.regrowAt){r.depleted=false;r.regrowAt=0;blockedGrid=null}
+   }
+   while(heap.length&&heap[0].at<=now+0.0001){
+    const e=pop();if(!e.p.dead)personSurvivalEvent(e.p,e.type,now,dt);
+    if(!e.p.dead)push({at:now+60,p:e.p,type:'survival'});
+   }
+  }
+  if(guard>=300000)throw new Error('survival event scheduler guard');
+ }else{
+  let rem=mins,guard=0;
+  while(rem>0&&guard++<300000){const step=Math.min(rem,Math.max(5,Number(window.__lodStepMins)||30));rem-=step;gameMinutes+=step;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}
+   const d0=step/(24*60)*10;
+   people.forEach(p=>{if(p.dead)return;const factor=p.age<3?0.15:p.age<13?0.4:1,rate=10/(24*60)*factor;['food','water'].forEach(k=>{const atZero=p[k]<=0?step:Math.max(0,step-p[k]/rate);p[k]=Math.max(0,p[k]-d0*factor);p.hp=Math.max(0,p.hp-atZero/(2*60)*10)});if(p.food>3&&p.water>3&&p.hp>0)p.hp=Math.min(10,p.hp+step/360);if(p.hp<=0&&!p.dead){const nd=needsDeath(p);killPerson(p,nd.cause,nd.context)}});
+   totalGameMins+=step;npcTick(step);
+  }
+ }
+ for(const p of people){if(p.memories&&p.memories.length>200)p.memories=p.memories.slice(-200);if(p.thoughts&&p.thoughts.length>100)p.thoughts=p.thoughts.slice(-100)}
  if(chronicle.length>300)chronicle=chronicle.slice(-300);
  skipping=wasSkipping;if(mins>=1440&&!forceStep)saveGame();
- if(!window.__skippingNow&&selectedPerson&&document.getElementById('npcUi').style.display==='block')renderStats(selectedPerson)}
+ if(!window.__skippingNow&&selectedPerson&&document.getElementById('npcUi').style.display==='block')renderStats(selectedPerson)
+}
 // Unified elapsed-time survival engine: every path that moves game
 // time (realtime clock, skips, offline catch-up) goes through
 // advanceTime -> drainNeeds with identical internal steps (<=30
@@ -4595,14 +4633,26 @@ function idleRoutine(p,mins){
  if(walkTo(p,target,mins)){p._idleRoamTarget=null;p._idleRoamUntil=totalGameMins+30}
  return true;
 }
-function npcTick(mins){prof('runEvents',()=>runEvents());
- if(typeof people!=='undefined')people.forEach(p=>{ensurePerson(p);if(p.hp<=0&&!p.dead)(()=>{const nd=needsDeath(p);return killPerson(p,nd.cause,nd.context)})()});if(typeof people==='undefined'||typeof trees==='undefined')return;
- totalGameMins+=mins;governmentTick();prof('familyTick',()=>familyTick(mins));
- if(!skipping||convo||group||totalGameMins%1440<mins){prof('socialTick',()=>socialTick(mins));prof('groupTick',()=>groupTick(mins))}prof('waterCollision',()=>people.forEach(waterCollision));
+function worldTick(mins){
+ if(typeof people==='undefined'||typeof trees==='undefined')return;
+ prof('runEvents',()=>runEvents());
+ people.forEach(p=>{ensurePerson(p);if(p.hp<=0&&!p.dead)(()=>{const nd=needsDeath(p);return killPerson(p,nd.cause,nd.context)})()});
+ governmentTick();prof('familyTick',()=>familyTick(mins));
+ if(!skipping||convo||group||totalGameMins%1440<mins){prof('socialTick',()=>socialTick(mins));prof('groupTick',()=>groupTick(mins))}
+ prof('waterCollision',()=>people.forEach(waterCollision));
  prof('wildPlantTick',()=>wildPlantTick(mins));
- for(const r of rocks)if(r.depleted&&r.regrowAt&&totalGameMins>=r.regrowAt){
-  r.depleted=false;r.regrowAt=0;blockedGrid=null}
- for(const p of people){
+ for(const r of rocks)if(r.depleted&&r.regrowAt&&totalGameMins>=r.regrowAt){r.depleted=false;r.regrowAt=0;blockedGrid=null}
+}
+function personSurvivalEvent(person,eventType,atMinute,dtMinutes){
+ if(!person||person.dead)return;
+ // A single actor receives the existing survival/foraging decision chain.
+ // No world systems or other actors are advanced by this call.
+ npcTick(dtMinutes||0,person,true);
+}
+function npcTick(mins,onlyPerson,skipWorld){
+ if(!skipWorld)worldTick(mins);
+ if(typeof people==='undefined'||typeof trees==='undefined')return;
+ for(const p of (onlyPerson?[onlyPerson]:people)){
   if(!p.dead&&p.hp<=0){(()=>{const nd=needsDeath(p);return killPerson(p,nd.cause,nd.context)})()}
   if(p.dead)continue;
   if(p.action&&p.action!==p._lastAction){
@@ -5134,9 +5184,8 @@ function npcTick(mins){prof('runEvents',()=>runEvents());
   p.inspectTimer+=mins;
   if(p.inspectTimer>=Math.max(4,15-p.int)){p.inspectTimer=0;learn(p,next,n.tp)}
  }
- // Separate once after all actors move, so crossings are resolved in the
- // same simulation quantum without doubling the separation hot-path cost.
- prof('separation',()=>separatePeople());
+ // Global separation is performed only by the daily world cycle.
+ if(!onlyPerson)prof('separation',()=>separatePeople());
 }
 // ---------- life stages / family ----------
 const YEAR_DAYS=360; // 360 in-game days = exactly 1 NPC year, matching the world calendar
@@ -9590,39 +9639,6 @@ window.__lodNextDayStepMinutes=function(){
  const take=d=>{if(Number.isFinite(d)&&d>0.001)next=Math.min(next,d)};
  if(eventQueue.length&&Number.isFinite(eventQueue[0].at)&&eventQueue[0].at>now)take(eventQueue[0].at-now);
  if(disaster&&Number.isFinite(disaster.left)&&disaster.left>0)take(disaster.left);
- for(const p of people){if(p.dead)continue;
-  // Daily decision cycles still interrupt at survival thresholds. The
-  // interruption invokes the existing full NPC survival/foraging logic;
-  // it never lets an entire day of hunger or thirst pass unchecked.
-  const factor=p.age<3?0.15:p.age<13?0.4:1,rate=10/1440*factor;
-  for(const k of ['food','water']){
-   const v=Number(p[k]);
-   if(Number.isFinite(v)){for(const threshold of [7,6,5,3,1])if(v>threshold){take((v-threshold)/rate);break}}
-  }
-  const energy=Number(p.brain&&p.brain.body&&p.brain.body.energy);
-  if(Number.isFinite(energy)){
-   const ageFactor=p.age<13||p.age>=65?1.25:1;
-   if(p.sleeping&&energy<8){
-    const recovery=0.45*12*ageFactor/(p.age<13?5:60);
-    if(recovery>0)take((8-energy)/recovery);
-   }else if(!p.sleeping&&energy>2.5){
-    const act=p.action||'',cost=/Walking|Heading|Exploring|Collecting|Going|Seeking/.test(act)?-0.32:/Picking|Gathering|Inspecting/.test(act)?-0.25:/Talking/.test(act)?-0.15:-0.12;
-    const drain=Math.abs(cost)*12*ageFactor/(p.age<13?5:60);
-    if(drain>0)take((energy-2.5)/drain);
-   }
-  }
-  if(Number.isFinite(p.pregnantUntil)&&p.pregnantUntil>now)take(p.pregnantUntil-now);
-  const life=(Number(p.lifespan)||80)-Number(p.age||0);
-  if(life>0)take(life*YEAR_DAYS*1440);
- }
- // Event-boundary scheduler: jump to the next need, body, animal, pregnancy,
- // queued-event, disaster or midnight boundary. Daily cap avoids hourly churn.
- for(const a of animals){if(!(a.hp>0))continue;
-  if(Number.isFinite(a.food)&&a.food>5.5)take((a.food-5.5)/(0.8/1440));
-  if(Number.isFinite(a.water)&&a.water>5.5)take((a.water-5.5)/(1/1440));
-  if(Number.isFinite(a.huntCooldown)&&a.huntCooldown>0)take(a.huntCooldown);
-  if(Number.isFinite(a.reproCooldown)&&a.reproCooldown>0)take(a.reproCooldown);
- }
  return Math.max(1,Math.min(1440,next));
 };
 window.__lodNextStepMinutes=function(){
@@ -9848,7 +9864,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=851
+const MY_BUILD=852
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
