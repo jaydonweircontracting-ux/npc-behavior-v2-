@@ -190,8 +190,18 @@ function yearfastSurplusBerryStep(p,mins){
   if(audit.trace.length>24)audit.trace.shift();
   p.action='Depositing surplus berries in the communal reserve';return true;
  }
- const target=nearestObj(p,'berry bush');
+ let target=null;const cached=p._yearfastSurplusTarget;
+ if(cached&&cached.b&&!cached.b.depleted&&cached.b.berries){
+  const wrapped={k:'berry bush',x:cached.b.x,y:cached.b.y,o:cached.b};
+  const point=targetPoint(p,wrapped);
+  if(point)target={t:wrapped,tp:point};
+ }
+ if(!target){target=nearestObj(p,'berry bush');
+  if(target&&target.t&&target.t.o&&target.t.o.berries&&!target.t.o.depleted)
+   p._yearfastSurplusTarget={b:target.t.o,x:target.t.o.x,y:target.t.o.y};
+ }
  if(!target||!target.t||!target.t.o||!target.t.o.berries||target.t.o.depleted){
+  delete p._yearfastSurplusTarget;
   audit.trace.push({day:gameDay,id:p.id,action:'no-fruiting-target',reserve});if(audit.trace.length>24)audit.trace.shift();
   return false;
  }
@@ -202,6 +212,7 @@ function yearfastSurplusBerryStep(p,mins){
   return true;
  }
  if(consumeBush(bush)){
+  delete p._yearfastSurplusTarget;
   stockpile.Berries=(stockpile.Berries||0)+2;audit.deposits+=2;
   const fs=window.__foodEconomyStats||(window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0,gatheredUnits:0});
   fs.reserveGatheredUnits=(fs.reserveGatheredUnits||0)+2;
