@@ -1439,7 +1439,7 @@ window.__farmEcologySnapshot=()=>({plots:crops.length,ripe:crops.filter(c=>(c.gr
 // A harvest creates a cooldown; fruit returns only after the plant has
 // recovered under viable moisture, nutrients and temperature.
 function wildPlantTick(mins){
- const fruitingBefore=bushes.reduce((n,b)=>n+(b.berries&&!b.depleted?1:0),0);
+ const bushCountBefore=bushes.length,fruitingBefore=bushes.reduce((n,b)=>n+(b.berries&&!b.depleted?1:0),0);
  const days=Math.max(0,mins)/1440;
  const kind=weather&&weather.kind;
  const precipitation=kind==='Rain'||kind==='Thunderstorm'||kind==='Snow'||kind==='Snowstorm';
@@ -1495,7 +1495,7 @@ function wildPlantTick(mins){
   }
  }
  const fruitingAfter=bushes.reduce((n,b)=>n+(b.berries&&!b.depleted?1:0),0);
- if(fruitingAfter!==fruitingBefore)yearfastFoodSourceRevision++;
+ if(fruitingAfter!==fruitingBefore||bushes.length!==bushCountBefore)yearfastFoodSourceRevision++;
 }
 window.__wildPlantEcologySnapshot=()=>({shrubs:bushes.length,fruiting:bushes.filter(b=>b.berries&&!b.depleted).length,
  dormant:bushes.filter(b=>!b.berries&&!b.depleted).length,dead:bushes.filter(b=>b.depleted&&!b.regrowAt).length,
@@ -3936,7 +3936,26 @@ window.__nearestObjStats=()=>({...nearestObjStats});
 const nearestObjEligibilityCache=new WeakMap();
 function nearestObjUncached(p,k){
  nearestObjStats.calls++;
- const entries=[],objs=objsOf(k);
+ const entries=[],objs=k==='berry bush'?[]:objsOf(k);
+ if(k==='berry bush')return measureYearfastExclusive('goap.candidateSearch',()=>{
+  const candidates=yearfastBerryCandidates(p,true,2200,12);let best=null,bestLength=Infinity;
+  for(const candidate of candidates){
+   const shrub=candidate.b,wrapped={k:'berry bush',x:shrub.x,y:shrub.y,o:shrub},base=targetPoint(p,wrapped);
+   let route=base?measureYearfastExclusive('goap.pathValidate',()=>atApproach(p,base,30)?[]:findPath(p.x,p.y,base.x,base.y)):null;
+   if(route){if(!route.length)return{t:wrapped,tp:base,d:candidate.d,pathLength:0};
+    if(route.length<bestLength){best={t:wrapped,tp:base,d:candidate.d,pathLength:route.length};bestLength=route.length}continue}
+   const radius=targetRadius(wrapped);
+   for(const extra of[16,36,56,80])for(let n=0;n<16;n++){
+    const a=n*Math.PI/8,pt={x:shrub.x+Math.cos(a)*(radius+extra),y:shrub.y+Math.sin(a)*(radius+extra)};
+    if(pt.x<0||pt.y<0||pt.x>=WORLD.w||pt.y>=WORLD.h||['water','mountain'].includes(biomeAt(pt.x,pt.y))||blockedAt(pt.x,pt.y))continue;
+    const alt=measureYearfastExclusive('goap.pathValidate',()=>atApproach(p,pt,30)?[]:findPath(p.x,p.y,pt.x,pt.y));
+    if(alt){if(!alt.length)return{t:wrapped,tp:pt,d:candidate.d,pathLength:0};
+     if(alt.length<bestLength){best={t:wrapped,tp:pt,d:candidate.d,pathLength:alt.length};bestLength=alt.length}}
+   }
+   if(bestLength===1)break;
+  }
+  return best;
+ });
  // The pond collection is a singleton in this world; retain targetPoint semantics without generic sorting.
  if(k==='pond'&&objs.length===1){const t=objs[0],tp=targetPoint(p,t);return tp?{t,tp,d:Math.hypot(tp.x-p.x,tp.y-p.y)}:null}
  for(let idx=0;idx<objs.length;idx++){const t=objs[idx];
@@ -8255,6 +8274,40 @@ function foodShopApproach(p){
  if(!merchantShop||!Number.isFinite(merchantShop.x)||!Number.isFinite(merchantShop.y))return null;
  return targetPoint(p,{...merchantShop,s:52});
 }
+// Spatial food index: fruiting and dormant shrubs are bucketed by world cell.
+// Rebuild only when a harvest, regrowth transition or shrub insertion changes revision.
+let yearfastBerrySpatialIndex=null;
+function yearfastBerryIndex(){
+ const revision=yearfastFoodSourceRevision,count=bushes.length;
+ if(yearfastBerrySpatialIndex&&yearfastBerrySpatialIndex.revision===revision&&yearfastBerrySpatialIndex.count===count)return yearfastBerrySpatialIndex;
+ const cell=384,ripe=new Map(),dormant=new Map();
+ for(let i=0;i<bushes.length;i++){
+  const b=bushes[i],key=Math.floor(b.x/cell)+','+Math.floor(b.y/cell);
+  const map=b.berries&&!b.depleted?ripe:dormant;
+  let bucket=map.get(key);if(!bucket)map.set(key,bucket=[]);
+  bucket.push({b,index:i});
+ }
+ return yearfastBerrySpatialIndex={revision,count,cell,ripe,dormant};
+}
+function yearfastBerryCandidates(p,fruiting,maxDistance,limit){
+ return measureYearfastExclusive('goap.candidateIndex',()=>{
+  const idx=yearfastBerryIndex(),map=fruiting?idx.ripe:idx.dormant,cell=idx.cell;
+  const cx=Math.floor(p.x/cell),cy=Math.floor(p.y/cell),ox=p.x-cx*cell-cell/2,oy=p.y-cy*cell-cell/2;
+  const maxRing=Math.ceil(maxDistance/cell)+1,found=[];
+  const add=(x,y)=>{const bucket=map.get(x+','+y);if(!bucket)return;
+   for(const entry of bucket){const d=Math.hypot(entry.b.x-p.x,entry.b.y-p.y);if(d<=maxDistance)found.push({b:entry.b,index:entry.index,d})}};
+  for(let ring=0;ring<=maxRing;ring++){
+   if(ring===0)add(cx,cy);
+   else{for(let x=-ring;x<=ring;x++){add(cx+x,cy-ring);add(cx+x,cy+ring)}
+    for(let y=-ring+1;y<ring;y++){add(cx-ring,cy+y);add(cx+ring,cy+y)}}
+   found.sort((a,b)=>a.d-b.d||a.index-b.index);if(found.length>limit)found.length=limit;
+   const outsideLowerBound=Math.max(0,(ring+1)*cell-Math.max(Math.abs(ox),Math.abs(oy)));
+   if(found.length>=limit&&outsideLowerBound>found[found.length-1].d)break;
+   if((ring+1)*cell>maxDistance+cell)break;
+  }
+  return found;
+ });
+}
 let yearfastFoodSourceRevision=0;
 function yearfastFoodSourceStamp(){
  return yearfastFoodSourceRevision+':'+(stockpile.Berries||0)+':'+(stockpile.Bread||0)+':'+(stockpile.Meat||0);
@@ -8480,24 +8533,23 @@ function goapFoodTick(p,mins,forceHunger){
  // inspect productive shrubs and validate reachable approach rings. A ripe
  // bush in the world must not be invisible to the survival planner.
  if(!bush){
-  let best=null,bestDistance=Infinity;
-  for(const shrub of bushes){
-   if(shrub.depleted||!shrub.berries)continue;
-   const shrubDistance=Math.hypot(shrub.x-p.x,shrub.y-p.y);
-   if(shrubDistance>MAX_FOOD_BUSH_DISTANCE||shrubDistance>=bestDistance)continue;
-   const wrapped={k:'berry bush',x:shrub.x,y:shrub.y,o:shrub};
-   const base=targetPoint(p,wrapped),approaches=[];
-   if(base)approaches.push(base);
+  const candidates=yearfastBerryCandidates(p,true,MAX_FOOD_BUSH_DISTANCE,24);
+  let best=null,bestLength=Infinity;
+  for(const candidate of candidates){
+   const shrub=candidate.b,wrapped={k:'berry bush',x:shrub.x,y:shrub.y,o:shrub},base=targetPoint(p,wrapped);
+   let route=base?measureYearfastExclusive('goap.pathValidate',()=>atApproach(p,base,30)?[]:findPath(p.x,p.y,base.x,base.y)):null;
+   if(route){if(!route.length){best={t:wrapped,tp:base,d:candidate.d,pathLength:0};break}
+    if(route.length<bestLength){best={t:wrapped,tp:base,d:candidate.d,pathLength:route.length};bestLength=route.length}continue}
    const radius=targetRadius(wrapped);
    for(const extra of[16,36,56,80])for(let n=0;n<16;n++){
     const a=n*Math.PI/8,pt={x:shrub.x+Math.cos(a)*(radius+extra),y:shrub.y+Math.sin(a)*(radius+extra)};
     if(pt.x<0||pt.y<0||pt.x>=WORLD.w||pt.y>=WORLD.h||['water','mountain'].includes(biomeAt(pt.x,pt.y))||blockedAt(pt.x,pt.y))continue;
-    approaches.push(pt);
+    const alt=measureYearfastExclusive('goap.pathValidate',()=>atApproach(p,pt,30)?[]:findPath(p.x,p.y,pt.x,pt.y));
+    if(alt){if(!alt.length){best={t:wrapped,tp:pt,d:candidate.d,pathLength:0};break}
+     if(alt.length<bestLength){best={t:wrapped,tp:pt,d:candidate.d,pathLength:alt.length};bestLength=alt.length}}
    }
-   for(const pt of approaches){
-    const route=atApproach(p,pt,30)?[]:findPath(p.x,p.y,pt.x,pt.y);
-    if(route&&(!best||shrubDistance<bestDistance)){best={t:wrapped,tp:pt,d:shrubDistance,pathLength:route.length};bestDistance=shrubDistance}
-   }
+   if(best&&best.pathLength===0)break;
+   if(bestLength===1)break;
   }
   bush=best;
  }
@@ -8548,22 +8600,22 @@ function goapFoodTick(p,mins,forceHunger){
  if(p.known&&p.known['berry bush']){
   if(replans>=3){
    let fallback=null,fallbackScore=Infinity;
-   for(const shrub of bushes){
-    if(shrub.berries&&!shrub.depleted)continue;
-    const wrapped={k:'berry bush',x:shrub.x,y:shrub.y,o:shrub};
-    const points=[],base=targetPoint(p,wrapped);if(base)points.push(base);
-    const radius=targetRadius(wrapped);
-    for(const extra of[16,36,56,80])for(let n=0;n<16;n++){
-     const a=n*Math.PI/8,pt={x:shrub.x+Math.cos(a)*(radius+extra),y:shrub.y+Math.sin(a)*(radius+extra)};
-     if(pt.x<0||pt.y<0||pt.x>=WORLD.w||pt.y>=WORLD.h||['water','mountain'].includes(biomeAt(pt.x,pt.y))||blockedAt(pt.x,pt.y))continue;
-     points.push(pt);
+   const dormantCandidates=yearfastBerryCandidates(p,false,MAX_FOOD_BUSH_DISTANCE,12);
+   for(const candidate of dormantCandidates){
+    const shrub=candidate.b,wrapped={k:'berry bush',x:shrub.x,y:shrub.y,o:shrub},base=targetPoint(p,wrapped);
+    let route=base?measureYearfastExclusive('goap.pathValidate',()=>atApproach(p,base,30)?[]:findPath(p.x,p.y,base.x,base.y)):null;
+    let chosen=route?base:null;
+    if(!chosen){const radius=targetRadius(wrapped);
+     for(const extra of[16,36,56,80])for(let n=0;n<16;n++){
+      const a=n*Math.PI/8,pt={x:shrub.x+Math.cos(a)*(radius+extra),y:shrub.y+Math.sin(a)*(radius+extra)};
+      if(pt.x<0||pt.y<0||pt.x>=WORLD.w||pt.y>=WORLD.h||['water','mountain'].includes(biomeAt(pt.x,pt.y))||blockedAt(pt.x,pt.y))continue;
+      const alt=measureYearfastExclusive('goap.pathValidate',()=>atApproach(p,pt,30)?[]:findPath(p.x,p.y,pt.x,pt.y));
+      if(alt){chosen=pt;route=alt;break}
+     }
     }
-    for(const pt of points){
-     const route=atApproach(p,pt,30)?[]:findPath(p.x,p.y,pt.x,pt.y);
-     if(!atApproach(p,pt,30)&&(!route||!route.length))continue;
-     const score=(route.length*100000)+Math.hypot(pt.x-p.x,pt.y-p.y);
-     if(score<fallbackScore){fallback={shrub,target:pt};fallbackScore=score}
-    }
+    if(!chosen||(!atApproach(p,chosen,30)&&(!route||!route.length)))continue;
+    const score=(route.length*100000)+Math.hypot(chosen.x-p.x,chosen.y-p.y);
+    if(score<fallbackScore){fallback={shrub,target:chosen};fallbackScore=score}
    }
    if(fallback){
     p.goapFood={phase:'wait-regrowth',source:'gather',bushX:fallback.shrub.x,bushY:fallback.shrub.y,
