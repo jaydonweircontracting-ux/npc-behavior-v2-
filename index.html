@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1065</div>
+<div id="buildNumber">BUILD #1066</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1065 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1066 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -5374,6 +5374,7 @@ function personSurvivalEvent(p,eventType,atMinute,dtMinutes,threatOnly){
   return;
  }
  if(threatOnly)return;
+ if(personWarmthInterrupt(p,mins))return;
  // Run the same adult food planner used by stepped npcTick before water routing.
  // This preserves carried-food consumption, GOAP source selection, trade and
  // berry travel/gather phases instead of the old aggregate-only forage path.
@@ -5443,6 +5444,7 @@ function npcTick(mins,onlyPerson,skipWorld){
     'Day '+gameDay+': '+p.action+
     (p.thought?' — "'+p.thought+'"':''));
    if(p.lastMoments.length>12)p.lastMoments=p.lastMoments.slice(-12)}
+  if(personWarmthInterrupt(p,mins))continue;
   prof('brainTick',()=>brainTick(p,mins));
   if(p.gender==='Female'&&p.age>=18){
    const baby=(p.childIds||[]).map(personById)
@@ -5787,7 +5789,7 @@ function npcTick(mins,onlyPerson,skipWorld){
        gatherRock(p,rk);
        p.action='Gathering stone';p.thought='These sharp stones will do.'}
       continue}}}
-   if(p.age>=13&&p.inventory['Stone axe']&&(!hut||hut.stage<3)){
+   if(p.age>=13&&(!hut||hut.stage<3)){
     if(!hut){const f=campfires[0]||{x:p.x,y:p.y};
      const hs=settlementBuildSpot(f.x,f.y,extraHuts,230);
      if(!hs){p.action='Searching for a safe hut site';
@@ -8161,6 +8163,59 @@ function dream(p){
  return dreamText}
 const __bodyTickAuditState={calls:0,byBand:{child:0,adult:0,elder:0},byArgument:{},byCadence:{},intervals:{count:0,min:Infinity,max:0,sum:0},lastByPerson:new Map()};
 window.__bodyTickAudit=()=>({calls:__bodyTickAuditState.calls,byBand:{...__bodyTickAuditState.byBand},byArgument:{...__bodyTickAuditState.byArgument},byCadence:{...__bodyTickAuditState.byCadence},intervals:{count:__bodyTickAuditState.intervals.count,min:__bodyTickAuditState.intervals.min===Infinity?null:__bodyTickAuditState.intervals.min,max:__bodyTickAuditState.intervals.max,mean:__bodyTickAuditState.intervals.count?__bodyTickAuditState.intervals.sum/__bodyTickAuditState.intervals.count:null}});
+function personWarmthInterrupt(p,mins){
+ if(!p||p.dead||p.age<3)return false;
+ const warmth=warmthOf(p),cold=weather&&weather.temp<=-2;
+ const nearFire=campfires.find(f=>f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<190);
+ const nearbyHut=[hut,...extraHuts].find(h=>h&&h.stage>=3&&Math.hypot(h.x-p.x,h.y-p.y)<160);
+ if((p.inside||nearbyHut||nearFire)&&warmth>0)return false;
+ if(warmth>3&&!cold)return false;
+ p.sleeping=false;p.sleepSpot=null;delete p.sleepSpotStartedAt;
+ const home=homeHutFor(p);
+ if(home){
+  const target={x:home.x+(p.gender==='Female'?-25:25),y:home.y+10};
+  p.action='Seeking shelter from the cold';
+  p.thought='I am getting cold. I need to get inside our hut before I sleep.';
+  if(Math.hypot(p.x-target.x,p.y-target.y)<=110){
+   p.inside=true;p.insideHut=home;p.action='Sheltering inside the hut';return true;
+  }
+  walkTo(p,target,Math.min(30,mins||15));return true;
+ }
+ const fire=campfires.find(f=>f.burning);
+ if(fire){
+  const target={x:fire.x+(p.id%2?45:-45),y:fire.y+30};
+  p.action='Warming myself at the campfire';
+  p.thought='I need to stay close to the fire until I am warm again.';
+  if(Math.hypot(p.x-fire.x,p.y-fire.y)<=150){p.sleeping=false;return true}
+  walkTo(p,target,Math.min(30,mins||15));return true;
+ }
+ const deadFire=campfires.find(f=>!f.burning);
+ if(deadFire&&(p.inventory.Wood||0)>0){
+  const target={x:deadFire.x+35,y:deadFire.y+25};
+  p.action='Relighting the campfire for warmth';
+  if(Math.hypot(p.x-target.x,p.y-target.y)>75){walkTo(p,target,Math.min(30,mins||15));return true}
+  p.inventory.Wood--;if(!p.inventory.Wood)delete p.inventory.Wood;
+  deadFire.burning=true;deadFire.until=totalGameMins+480;
+  p.action='Relit the campfire';p.memories.push('Relit the campfire to stay warm');
+  return true;
+ }
+ if(deadFire){
+  const tree=trees.filter(t=>!t.sapling&&!t.depleted).sort((a,b)=>
+   Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+  if(tree){
+   p.action='Gathering firewood to stay warm';
+   p.thought='The fire has gone out. I need to gather wood and relight it.';
+   if(Math.hypot(p.x-tree.x,p.y-tree.y)>65)walkTo(p,{x:tree.x-35,y:tree.y},Math.min(30,mins||15));
+   else fellTree(p,tree);
+   return true;
+  }
+ }
+ // No safe heat source yet: do not sleep exposed; preserve energy while the
+ // existing construction/foraging brain continues to acquire real materials.
+ p.sleeping=false;p.action='Seeking warmth and shelter';
+ p.thought='I cannot sleep outside in this cold. I need a fire or a finished hut.';
+ return true;
+}
 function bodyTick(p,mins,cadenceMins){
  const elapsed=Math.max(0,Number(mins)||0),cadence=Math.max(1,Number(cadenceMins)||elapsed||5),rateScale=elapsed/cadence;
  const hazard=(p0)=>p0>=1?1:p0<=0?0:1-Math.pow(1-p0,elapsed/cadence);
@@ -8218,7 +8273,7 @@ function bodyTick(p,mins,cadenceMins){
   if(p.sleeping&&beds.some(bd=>bd.owner===p.name))warmDelta+=0.3;
   if(warmDelta<0)warmDelta*=Math.max(0.15,1-clothingWarmth(p)*0.18);
   b.body.warmth=Math.max(0,Math.min(10,(b.body.warmth??8)+warmDelta*2*rateScale));
-  if(b.body.warmth<=0&&p.age>=3){p.hp=Math.max(0,p.hp-0.2*rateScale);
+  if(b.body.warmth<=0&&p.age>=3&&!p.inside&&!nearHut&&!nearFire2){p.hp=Math.max(0,p.hp-0.2*rateScale);
    b.emotions.fear=Math.min(10,b.emotions.fear+0.4*rateScale)}
   if(b.body.warmth<=3)p.mood=Math.max(-10,(p.mood||0)-0.3*rateScale)}
  b.body.stress=Math.max(0,Math.min(10,e.fear*0.6+(p.food<=3?2:0)+(p.water<=3?2:0)+(b.body.energy<=3?2:0)));
