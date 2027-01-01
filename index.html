@@ -191,14 +191,15 @@ function yearfastSurplusBerryStep(p,mins){
   p.action='Depositing surplus berries in the communal reserve';return true;
  }
  let target=null;const cached=p._yearfastSurplusTarget;
- if(cached&&cached.b&&!cached.b.depleted&&cached.b.berries){
-  const wrapped={k:'berry bush',x:cached.b.x,y:cached.b.y,o:cached.b};
+ const cachedBush=cached&&bushes.find(b=>b.x===cached.x&&b.y===cached.y);
+ if(cachedBush&&!cachedBush.depleted&&cachedBush.berries){
+  const wrapped={k:'berry bush',x:cachedBush.x,y:cachedBush.y,o:cachedBush};
   const point=targetPoint(p,wrapped);
   if(point)target={t:wrapped,tp:point};
  }
  if(!target){target=nearestObj(p,'berry bush');
   if(target&&target.t&&target.t.o&&target.t.o.berries&&!target.t.o.depleted)
-   p._yearfastSurplusTarget={b:target.t.o,x:target.t.o.x,y:target.t.o.y};
+   p._yearfastSurplusTarget={x:target.t.o.x,y:target.t.o.y};
  }
  if(!target||!target.t||!target.t.o||!target.t.o.berries||target.t.o.depleted){
   delete p._yearfastSurplusTarget;
