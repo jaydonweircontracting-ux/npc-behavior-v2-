@@ -134,6 +134,7 @@ function nextYearfastEventDelta(rem,nextMidnight,actorAccum,nextRockEvent,actorE
  // regrowth remain unchanged. Safe actor-only intervals are coalesced.
  consider(actorEvent);
  consider(nextRockEvent);
+ if(eventQueue.length&&Number.isFinite(eventQueue[0].at)&&eventQueue[0].at>totalGameMins)consider(eventQueue[0].at-totalGameMins);
  consider(nextMidnight);
  return delta;
 }
@@ -155,7 +156,7 @@ function drainNeeds(mins,forceStep){
  // one global world cycle at each midnight, never once per actor event.
  if((window.__simMode==='yearfast'||window.__simMode==='loddayprobe')&&totalGameMins>=60){
   let rem=mins,guard=0,actorAccum=0,survivalAccum=0;
-  let now=totalGameMins,worldAccum=0;
+  let now=totalGameMins,worldAccum=0,animalAccum=0;
   const calendarStats=window.__yearfastEventCalendarStats||(window.__yearfastEventCalendarStats={intervals:0,actorCohorts:0,worldPasses:0,worldMinutesCoalesced:0,rockRegrowthEvents:0,maxIntervalMinutes:0});
   for(const p of people)if(!p.dead&&p._lodBrainLastAt===undefined)p._lodBrainLastAt=now-(p.age<13?0:5);
   let nextMidnight=1440-(now%1440),nextRockAt=nextYearfastRockRegrowthAt();
@@ -175,12 +176,18 @@ function drainNeeds(mins,forceStep){
    now+=dt;totalGameMins=now;gameMinutes+=dt;while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}
    if(Number.isFinite(nextRockAt)&&now>=nextRockAt-0.0001){processYearfastRockRegrowth(now);calendarStats.rockRegrowthEvents++;nextRockAt=nextYearfastRockRegrowthAt()}
    rem-=dt;nextMidnight-=dt;actorAccum+=dt;survivalAccum+=dt;
-   // Shared ecology, government, family and settlement systems advance once
-   // per simulated day; animalTick remains on this unchanged daily cadence.
-   worldAccum+=dt;
+   // Family, pregnancy and birth checks remain on daily event boundaries.
+   // Shared world and animal work coalesce to seven-day intervals; queued
+   // timestamped events split the calendar interval before it is crossed.
+   prof('familyTick',()=>familyTick(dt,true));
+   worldAccum+=dt;animalAccum+=dt;
    calendarStats.worldMinutesCoalesced+=dt;
-   if(worldAccum>=1440-0.0001||nextMidnight<=0.0001){
-    measureYearfastWork('worldTick',()=>worldTick(worldAccum));calendarStats.worldPasses++;worldAccum=0;
+   if(worldAccum>=10080-0.0001||rem<=dt+0.0001){
+    measureYearfastWork('worldTick',()=>worldTick(worldAccum,true,true));calendarStats.worldPasses++;worldAccum=0;
+   }
+   if(animalAccum>=10080-0.0001||rem<=dt+0.0001){
+    measureYearfastWork('animalTick',()=>animalTick(animalAccum));
+    calendarStats.animalPasses=(calendarStats.animalPasses||0)+1;animalAccum=0;
    }
    if(nextMidnight<=0.0001){
     nextMidnight=1440;
@@ -307,14 +314,17 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
   if(skipMins<=60){window.__lastSkipQuantum=5;advanceTime(skipMins,'skip');while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}
    updateClock(lastClockTick);draw();return}
   if(skipMins>=518400){
-   window.__yearFastRunActive=true;window.__yearFastRunStart=totalGameMins;if(window.__resetLodCostProfile)window.__resetLodCostProfile();window.__yearFastBatchEnabled=skipMins>=5184000;
+   window.__yearFastRunActive=true;window.__yearFastRunStart=totalGameMins;window.__yearFastTarget=totalGameMins+skipMins;if(window.__resetLodCostProfile)window.__resetLodCostProfile();window.__yearFastBatchEnabled=skipMins>=5184000;
    window.__yearfastReproductionLedger={run:{births:0,successes:0,conceptions:0,attempts:0,rejected:0}};window.__birthsByPath={};window.__immigrationStats={attempts:0,blocked:0,successes:0};
    window.__skippingNow=true;const label=button.textContent;let done=0,lastDraw=performance.now();
    const btns=[...document.querySelectorAll('#timeSkips button[data-mins]')];btns.forEach(b=>b.disabled=true);
    const slice=()=>{const t0=performance.now();while(done<skipMins&&performance.now()-t0<12){const nextStep=window.__yearFastBatchEnabled&&window.__lodNextBatchMinutes?window.__lodNextBatchMinutes():(window.__lodNextDayStepMinutes?window.__lodNextDayStepMinutes():1440);const part=Math.min(skipMins-done,Math.max(0.0001,nextStep));advanceTime(part,'yearfast');done+=part}
     button.textContent='Simulating '+Math.round(done/skipMins*100)+'%';
     if(done>=skipMins||performance.now()-lastDraw>2000){lastDraw=performance.now();updateClock(lastClockTick);draw()}
-    if(done<skipMins){requestAnimationFrame(slice);return}
+    if(done<skipMins-0.000001){requestAnimationFrame(slice);return}
+    const endpointGap=window.__yearFastTarget-totalGameMins;
+    if(endpointGap>0.000001)advanceTime(endpointGap,'yearfast');
+    window.__yearFastEndpointAudit={requested:skipMins,advanced:+(totalGameMins-window.__yearFastRunStart).toFixed(6),target:skipMins,exact:Math.abs(totalGameMins-window.__yearFastTarget)<0.001};
     window.__skippingNow=false;window.__simMode='realtime';window.__yearFastRunActive=false;window.__yearFastBatchEnabled=false;button.textContent=label;btns.forEach(b=>b.disabled=false);
     window.__saveDeferStats.yearFastFlushes=(window.__saveDeferStats.yearFastFlushes||0)+1;savePending=false;
     const yearSaveStarted=performance.now(),yearSaveResult=saveGame();
@@ -5150,11 +5160,11 @@ function measureYearfastWork(name,fn){
   entry.lastMs=performance.now()-start;entry.totalMs+=entry.lastMs;
  }
 }
-function worldTick(mins,skipAnimal){
+function worldTick(mins,skipAnimal,skipFamily){
  if(typeof people==='undefined'||typeof trees==='undefined')return;
  prof('runEvents',()=>runEvents());
  people.forEach(p=>{ensurePerson(p);if(p.hp<=0&&!p.dead)(()=>{const nd=needsDeath(p);return killPerson(p,nd.cause,nd.context)})()});
- governmentTick();prof('familyTick',()=>familyTick(mins,skipAnimal));
+ governmentTick();if(!skipFamily)prof('familyTick',()=>familyTick(mins,skipAnimal));
  if(!skipping||convo||group||totalGameMins%1440<mins){prof('socialTick',()=>socialTick(mins));prof('groupTick',()=>groupTick(mins))}
  prof('waterCollision',()=>people.forEach(waterCollision));
  prof('wildPlantTick',()=>wildPlantTick(mins));
@@ -8833,6 +8843,10 @@ function readHousingAudit(){
  for(const p of adults){const key=familyKey(p);if(!familyMembers.has(key))familyMembers.set(key,[]);familyMembers.get(key).push(p)}
  const housedFamilies=new Set(),unmatchedSites=[];
  for(const h of housingSites){
+  const accessIds=new Set((Array.isArray(h.familyAccessIds)?h.familyAccessIds:[]).map(idKey));
+  const accessMember=adults.find(p=>accessIds.has(idKey(p.id))||
+   (p.partnerId!=null&&accessIds.has(idKey(p.partnerId)))||
+   (p.parentIds||[]).some(id=>accessIds.has(idKey(id))));
   let owner=personByKey.get(idKey(h.ownerId))||
    people.find(p=>p.name===(h.ownerName||h.by||h.builtBy));
   if(owner&&!owner.dead&&!adultById.has(idKey(owner.id)))owner=null;
@@ -8864,6 +8878,7 @@ function readHousingAudit(){
    if(related)owner=related;
   }
   if(owner&&owner.age>=18){housedFamilies.add(familyKey(owner));continue}
+  if(accessMember){housedFamilies.add(familyKey(accessMember));continue}
   unmatchedSites.push(h);
  }
  for(const h of unmatchedSites){
@@ -10206,12 +10221,12 @@ function buildSaveString(level){
   return[...new Set([...important.slice(-40),...memories.slice(-80)])];
  };
  const savePeople=people.map(p=>{
-  if(p.dead){const rels={};for(const k in(p.rels||{})){
+  if(p.dead){const rels={};for(const k in(level===2?{}:(p.rels||{}))){
     const r=p.rels[k];rels[k]={...r,usedLines:[],facts:(r.facts||[]).slice(-5)}}
-   return{...p,rels,memories:(p.memories||[]).slice(-20),
-    thoughts:(p.thoughts||[]).slice(-10),
-    conversations:(p.conversations||[]).slice(-2),
-    journal:(p.journal||[]).slice(-10)}}
+   return{...p,rels,deathRecord:p.deathRecord?{year:p.deathRecord.year,age:p.deathRecord.age,cause:p.deathRecord.cause}:null,memories:(p.memories||[]).slice(level===2?-4:-20),
+    thoughts:(p.thoughts||[]).slice(level===2?-2:-10),
+    conversations:(p.conversations||[]).slice(level===2?-1:-2),
+    journal:(p.journal||[]).slice(level===2?-2:-10)}}
   const memories=compactMemories(p.memories);
   const thoughts=(p.thoughts||[]).slice(level<2?-60:-20);
   const conversations=(p.conversations||[]).slice(level<2?-10:-4);
@@ -10234,16 +10249,16 @@ function buildSaveString(level){
   delete p._actionAt;delete p._speechAt;
   delete p._shownAction;delete p._shownSpeech;
  }
- const savedChronicle=chronicle.slice(level===0?-300:level===1?-150:-80);
+ const savedChronicle=chronicle.slice(level===0?-300:level===1?-100:-40);
  // Keep every recorded death in the durable save even when the ordinary
  // chronicle is reduced to its compact fallback window.
- for(const p of people){if(!p.dead||!p.deathRecord)continue;
+ for(const p of (level===2?people.slice(-40):people)){if(!p.dead||!p.deathRecord)continue;
   const text=p.name+' died at age '+Math.floor(p.deathRecord.age)+' — '+p.deathRecord.cause;
   if(!savedChronicle.some(e=>{const t=e&&e.text?e.text:String(e||'');return t===text}))
    savedChronicle.push({year:p.deathRecord.year||1,text})}
  return JSON.stringify({schema:SAVE_SCHEMA,seed,savedAt:Date.now(),
  rngStates:{...rngStates},people:savePeople,worldLeaderId:window._leaderId||null,civStage:window._civStage??null,tech:window._tech??null,gameMinutes,gameDay,totalGameMins,deathSeq,simRemainder,settlementAcc,convoCooldownUntil,
- conversationLog:conversationLog.slice(level===0?-300:level===1?-100:-30),
+ conversationLog:conversationLog.slice(level===0?-300:level===1?-60:-20),
  activeConversation:serializeActiveConversations(),
  activeGroup:serializeActiveGroup(),
  weather,campfires,beds,stockpile,hut,extraHuts,merchantShop,priceCache,governmentTreasury,settlements:window.__settlements||[],
@@ -10281,7 +10296,7 @@ function saveGame(){if(pendingPathJobs.length)flushPendingPathJobs();
   let text;try{text=buildSaveString(level)}catch(e){lastErr=e;continue}
   try{localStorage.setItem(SAVE_KEY,text);
    if(prev&&prev!==text){
-    try{localStorage.setItem(SAVE_KEY+'-backup',prev)}catch(e){}}
+    try{localStorage.setItem(SAVE_KEY+'-backup',prev)}catch(e){try{localStorage.removeItem(SAVE_KEY+'-backup')}catch(_){}}}
    savePending=false;
    window.__saveStatus={ok:true,bytes:text.length,level,at:Date.now()};
    return window.__saveStatus;
