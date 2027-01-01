@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0881</div>
+<div id="buildNumber">BUILD #0882</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0881 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0882 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -2335,7 +2335,8 @@ function getTerrainRenderTile(tileX,tileY,CELL,seasonName,grassShades,detail){
  return entry;
 }
 window.__terrainRenderCacheStats=()=>({entries:terrainRenderTileCache.size,hits:terrainRenderCacheHits,misses:terrainRenderCacheMisses});
-window.__gestureRenderStats={fullDraws:0,gestureFrames:0,transformDraws:0,settleDraws:0};
+window.__gestureRenderStats={fullDraws:0,gestureFrames:0,transformDraws:0,settleDraws:0,snapshotDraws:0,duplicateCount:0,frameTimes:[],zoomMinObserved:Infinity,zoomMaxObserved:0};
+ window.__gestureZoomProbe=()=>{const q=window.__gestureRenderStats,t=q.frameTimes.slice().sort((a,b)=>a-b),p95=t.length?t[Math.min(t.length-1,Math.ceil(t.length*.95)-1)]:null;return{gestureFrames:q.gestureFrames,transformDraws:q.transformDraws,snapshotDraws:q.snapshotDraws,duplicateCount:q.duplicateCount,frameP95Ms:p95,zoomMinObserved:Number.isFinite(q.zoomMinObserved)?q.zoomMinObserved:null,zoomMaxObserved:q.zoomMaxObserved,rangeCovered:q.zoomMinObserved<=.12&&q.zoomMaxObserved>=2.5}};
 let gestureActive=false,gestureTimer=0,gestureSnapshot=null,gestureSnapshotCamera=null,gestureStartedAt=0;
 function captureGestureSnapshot(){
  if(!gestureSnapshot){gestureSnapshot=document.createElement('canvas');gestureSnapshot.width=canvas.width;gestureSnapshot.height=canvas.height}
@@ -2363,17 +2364,19 @@ function finishWorldGesture(){
 }
 function drawGestureFrame(){
  if(!gestureSnapshot||!gestureSnapshotCamera){captureGestureSnapshot();drawGestureFrame();return}
- const old=gestureSnapshotCamera,z=camera.zoom/Math.max(.0001,old.zoom);
+ const frameStart=performance.now(),old=gestureSnapshotCamera,z=camera.zoom/Math.max(.0001,old.zoom);
  const ox=W/2+(old.x-camera.x)*camera.zoom-W/2*z;
  const oy=H/2+(old.y-camera.y)*camera.zoom*.82-H/2*z;
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
  ctx.fillStyle='#315d38';ctx.fillRect(0,0,W,H);
+ ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip();
  ctx.setTransform(dpr*z,0,0,dpr*z,dpr*ox,dpr*oy);
- // Repeat the cached snapshot beyond its old viewport while zooming out;
- // this keeps all four edges terrain-filled until the async settled redraw.
- for(let yy=-2;yy<=2;yy++)for(let xx=-2;xx<=2;xx++)
-  ctx.drawImage(gestureSnapshot,xx*W,yy*H,W,H);
- window.__gestureRenderStats.transformDraws++;window.__gestureRenderStats.gestureFrames++;
+ // One viewport snapshot only. Never tile or wrap the cached screen image.
+ ctx.drawImage(gestureSnapshot,0,0,W,H);ctx.restore();
+ const stats=window.__gestureRenderStats,elapsed=performance.now()-frameStart;
+ stats.snapshotDraws++;stats.frameTimes.push(elapsed);if(stats.frameTimes.length>180)stats.frameTimes.shift();
+ stats.zoomMinObserved=Math.min(stats.zoomMinObserved,camera.zoom);stats.zoomMaxObserved=Math.max(stats.zoomMaxObserved,camera.zoom);
+ stats.transformDraws++;stats.gestureFrames++;
 }
 function draw(){if(gestureActive){drawGestureFrame();return}drawFull()}
 function drawFull(){
@@ -10119,7 +10122,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=881
+const MY_BUILD=882
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
