@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0856</div>
+<div id="buildNumber">BUILD #0857</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0856 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0857 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -108,7 +108,7 @@ function drainNeeds(mins,forceStep){
   let now=totalGameMins;
   const nextActorEvent=(p,at)=>{const factor=p.age<3?0.15:p.age<13?0.4:1,rate=10/1440*factor;let dt=60;
    // Needs are 0..10, so 40% is 4.0 (not 40, which forced 30-minute polling forever).
-   for(const k of ['food','water'])if(p[k]>4)dt=Math.min(dt,(p[k]-4)/rate);else dt=Math.min(dt,30);
+   for(const k of ['food','water']){const floor=k==='food'?7:4;if(p[k]>floor)dt=Math.min(dt,(p[k]-floor)/rate);else dt=Math.min(dt,30)}
    return{at:at+Math.max(0.01,Math.min(60,dt)),p,type:'survival'}};
   for(const p of people)if(!p.dead)push(nextActorEvent(p,now));
   let nextMidnight=1440-(now%1440);
@@ -116,7 +116,7 @@ function drainNeeds(mins,forceStep){
    const ev=heap.length?heap[0]:null;
    const dt=Math.min(rem,nextMidnight,ev?Math.max(0.0001,ev.at-now):rem);
    const d0=dt/1440*10;
-   const fs=window.__foodEconomyStats||(window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0});
+   const fs=window.__foodEconomyStats||(window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0,gatheredUnits:0});
    for(const p of people){if(p.dead)continue;fs.needDrainPoints+=d0*(p.age<3?0.15:p.age<13?0.4:1);
     const factor=p.age<3?0.15:p.age<13?0.4:1,rate=10/1440*factor;
     for(const k of ['food','water']){const atZero=p[k]<=0?dt:Math.max(0,dt-p[k]/rate);p[k]=Math.max(0,p[k]-d0*factor);p.hp=Math.max(0,p.hp-atZero/120*10)}
@@ -4709,9 +4709,9 @@ function personSurvivalEvent(p,eventType,atMinute,dtMinutes){
   }
   return;
  }
- if(p.food<=4){
+ if(p.food<=7){
   const inv=p.inventory||(p.inventory={}),item=['Berries','Bread','Meat'].find(k=>(inv[k]||0)>0);
-  if(item){const fs=window.__foodEconomyStats||(window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0});fs.eatenUnits++;fs.eatenFoodPoints+=(item==='Berries'?5:6);inv[item]--;if(!inv[item])delete inv[item];p.food=Math.min(10,p.food+(item==='Berries'?5:6));p.action='Eating '+item.toLowerCase();p.memories=p.memories||[];p.memories.push('Ate '+item.toLowerCase()+' and recovered food');return}
+  if(item){const fs=window.__foodEconomyStats||(window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0,gatheredUnits:0});fs.eatenUnits++;fs.eatenFoodPoints+=(item==='Berries'?5:6);inv[item]--;if(!inv[item])delete inv[item];p.food=Math.min(10,p.food+(item==='Berries'?5:6));p.action='Eating '+item.toLowerCase();p.memories=p.memories||[];p.memories.push('Ate '+item.toLowerCase()+' and recovered food');return}
   let f=cache.food;
   if(!f||atMinute-f.at>=720||!f.bush||f.bush.depleted||!f.bush.berries){
    const bush=nearestObj(p,'berry bush');
@@ -4721,9 +4721,12 @@ function personSurvivalEvent(p,eventType,atMinute,dtMinutes){
    p.action='Foraging for berries';p.thought='I need food. I am heading to a berry bush.';
    walkTo(p,f.target,mins);
    if(atApproach(p,f.target,35)&&f.bush&&consumeBush(f.bush)){
-    const fs=window.__foodEconomyStats||(window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0});fs.eatenUnits++;fs.eatenFoodPoints+=5;
-    p.food=Math.min(10,p.food+5);p.memories=p.memories||[];
-    p.memories.push('Picked and ate berries from a bush');p.action='Eating berries';delete cache.food;
+    const fs=window.__foodEconomyStats||(window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0,gatheredUnits:0});
+    // One shrub supplies two carried berry portions (10 food points); eat only when needed.
+    fs.gatheredFoodPoints+=5;fs.gatheredUnits=(fs.gatheredUnits||0)+2;
+    inv.Berries=Math.min(8,(inv.Berries||0)+2);
+    p.food=10;p.action='Gathered berries and ate at source';p.memories=p.memories||[];
+    p.memories.push('Gathered berries, ate to full and carried the reserve');delete cache.food;
    }
    return;
   }
@@ -9771,7 +9774,7 @@ window.__runLodComparison=async function(daysList){
  const outcome=()=>{
   const dead=people.filter(p=>p.dead),alive=people.filter(p=>!p.dead),deathsByCause={};
   const foodInventory=people.reduce((o,p)=>{for(const k of ['Berries','Bread','Meat'])o[k]=(o[k]||0)+Number(p.inventory&&p.inventory[k]||0);return o;},{ });
-  const foodEconomy={...(window.__foodEconomyStats||{}),stockpile:{Berries:Number(stockpile.Berries||0),Bread:Number(stockpile.Bread||0)},carriedInventory:foodInventory,totalStoredFoodUnits:Number(stockpile.Berries||0)+Number(stockpile.Bread||0)+Object.values(foodInventory).reduce((a,b)=>a+b,0)};
+  const foodEconomy={...(window.__foodEconomyStats||{}),carriedBerries:people.reduce((n,p)=>n+Number(p.inventory&&p.inventory.Berries||0),0),stockpile:{Berries:Number(stockpile.Berries||0),Bread:Number(stockpile.Bread||0)},carriedInventory:foodInventory,totalStoredFoodUnits:Number(stockpile.Berries||0)+Number(stockpile.Bread||0)+Object.values(foodInventory).reduce((a,b)=>a+b,0)};
   dead.forEach(p=>{const c=p.deathRecord?.cause||'Unknown';deathsByCause[c]=(deathsByCause[c]||0)+1});
   return {minutes:totalGameMins,alive:alive.length,foodEconomy,populationCap:MAX_HUMAN_POPULATION,peakPopulation:Number(window.__populationPeak)||alive.length,capReached:alive.length>=MAX_HUMAN_POPULATION,deathsByCause,
    births:chronicle.filter(x=>/born|birth/i.test(typeof x==='string'?x:x.text||'')).length,
@@ -9952,7 +9955,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=856
+const MY_BUILD=857
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
