@@ -114,10 +114,9 @@ function nextYearfastActorEventDelta(rem,actorAccum,now){
  // near-one-actor intervals. A shared 90-minute boundary coalesces those
  // decisions; each actor retains its own 90/180-minute eligibility below.
  const living=people.filter(p=>!p.dead);
- const allHealthyAdults=living.length>0&&living.every(p=>{
-  const body=p.brain&&p.brain.body;
-  return p.age>=13&&p.food>=8&&p.water>=8&&p.hp>=8&&(!body||body.energy>=8);
- });
+ const allHealthyAdults=living.length>0&&living.every(p=>
+  p.age>=13&&p.food>=8&&p.water>=8&&p.hp>=8
+ );
  const brainPeriod=allHealthyAdults?180:90;
  const brainCohort=brainPeriod-(((now%brainPeriod)+brainPeriod)%brainPeriod);
  consider(brainCohort);
@@ -239,8 +238,7 @@ function drainNeeds(mins,forceStep){
      if(p.dead)continue;
      // Brain and survival decisions run at exact due events or the 60-minute survival cohort.
      const child=p.age<13,brainElapsed=now-(Number(p._lodBrainLastAt)||now);
-     const body=p.brain&&p.brain.body;
-     const safeForLongBrain=!child&&p.food>=8&&p.water>=8&&p.hp>=8&&(!body||body.energy>=8);
+     const safeForLongBrain=!child&&p.food>=8&&p.water>=8&&p.hp>=8;
      // Children decide every 30 minutes; adults decide every 45 minutes,
      // with high-reserve adults deferring to 90 minutes.
      const brainInterval=child?90:(safeForLongBrain?180:90)
@@ -5220,6 +5218,8 @@ function hasLivingWolvesForSurvival(){
 function personNeedInterrupt(p,atMinute,mins){
  if(!p||p.dead)return false;
  const inv=p.inventory||(p.inventory={}),cache=p._survivalTargetCache;
+ recordSurvivalAttempt(p,'need-interrupt',null,true,{foodThreshold:p.age<13?5.2:7,waterThreshold:5,
+  foodDue:p.food<=(p.age<13?5.2:7),waterDue:p.water<=5});
  // Consume supplies already carried; no full planner or resource search.
  if(p.food<=(p.age<13?5.2:7)){
   const item=['Berries','Bread','Meat'].find(k=>(inv[k]||0)>0);
@@ -5229,7 +5229,8 @@ function personNeedInterrupt(p,atMinute,mins){
    const fs=window.__foodEconomyStats||(window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0,gatheredUnits:0});
    fs.eatenUnits++;fs.eatenFoodPoints+=gain;
    p.action='Eating '+item.toLowerCase();p.memories=p.memories||[];
-   p.memories.push('Ate '+item.toLowerCase()+' and recovered food');return true}
+   p.memories.push('Ate '+item.toLowerCase()+' and recovered food');
+   recordSurvivalAttempt(p,'eat-carried-'+item.toLowerCase(),null,true,{result:'ate-carried',foodGain:gain});return true}
   // Backpack/overload handling can move gathered food into the communal
   // stockpile. Withdraw and eat one real stored portion at the need event.
   const stored=['Berries','Bread','Meat'].find(k=>(stockpile[k]||0)>0);
@@ -5241,15 +5242,21 @@ function personNeedInterrupt(p,atMinute,mins){
    fs.eatenUnits++;fs.eatenFoodPoints+=gain;
    p.action='Eating stored '+stored.toLowerCase();p.memories=p.memories||[];
    p.memories.push('Collected '+stored.toLowerCase()+' from the stockpile and ate it');
+   recordSurvivalAttempt(p,'eat-stockpile-'+stored.toLowerCase(),null,true,{result:'ate-stockpile',foodGain:gain});
    return true;
   }
  }
  // Hunger owns the decision before any water detour. Force the food planner
  // through its food-source branch whenever an adult reaches the threshold.
- if(p.age>=13&&p.food<=7&&goapFoodTick(p,mins,true))return true;
+ if(p.age>=13&&p.food<=7){
+  recordSurvivalAttempt(p,'food-planner-interrupt',null,true,{result:'planner-invoked'});
+  if(goapFoodTick(p,mins,true))return true;
+ }
  if(p.water<=5&&p.water<=p.food&&(inv.Water||0)>0){
-  inv.Water--;if(!inv.Water)delete inv.Water;p.water=Math.min(10,p.water+5);
-  p.action='Drinking carried water';return true;
+  const before=p.water;inv.Water--;if(!inv.Water)delete inv.Water;p.water=Math.min(10,p.water+5);
+  p.action='Drinking carried water';
+  recordSurvivalAttempt(p,'drink-carried-water',null,true,{result:'drank-carried',waterBefore:+before.toFixed(2)});
+  return true;
  }
  // Continue only an existing cached target after the food planner has had priority.
  if(cache&&p.water<=5&&p.water<=p.food&&cache.water&&cache.water.target){
@@ -5276,7 +5283,10 @@ function personNeedInterrupt(p,atMinute,mins){
  if(cache&&p.food<=(p.age<13?5.2:7)&&cache.food&&cache.food.target){
   const f=cache.food;
   if(p.age<13||!f.bush||(!f.bush.depleted&&f.bush.berries)){
-   p.action='Foraging for berries';walkTo(p,f.target,Math.min(15,mins||15));return true;
+   p.action='Foraging for berries';
+   const moved=walkTo(p,f.target,Math.min(15,mins||15));
+   recordSurvivalAttempt(p,'travel-food-cached',f.target,moved,{result:'continuing-food-route'});
+   return true;
   }
  }
  // Only pay for full resource selection when carried supplies and cached routes failed.
