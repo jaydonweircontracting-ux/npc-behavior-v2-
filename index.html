@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0939</div>
+<div id="buildNumber">BUILD #0940</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0939 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0940 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -9180,12 +9180,12 @@ function animalTick(mins){
  const preyList=[...rabbitList,...foxList],threatList=[...livingPeople,...foxList,...wolfList];
  let wolfCount=wolfList.length;
  const nearest=(list,x,y,skipDead=false)=>{
-  let best=null,bd=Infinity;
+  let best=null,bd2=Infinity;
   for(const o of list){
    if(skipDead&&o.dead)continue;
    if(o.hp!==undefined&&o.hp<=0)continue;
-   const d=Math.hypot(o.x-x,o.y-y);
-   if(d<bd){bd=d;best=o}
+   const dx=o.x-x,dy=o.y-y,d2=dx*dx+dy*dy;
+   if(d2<bd2){bd2=d2;best=o}
   }
   return best;
  };
@@ -10384,7 +10384,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=939
+const MY_BUILD=940
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
