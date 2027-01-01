@@ -979,7 +979,7 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
   if(skipMins<=60){window.__lastSkipQuantum=5;advanceTime(skipMins,'skip');while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}
    updateClock(lastClockTick);draw();return}
   if(skipMins>=518400){
-   window.__yearfastExclusiveStats={};window.__yearfastWorkStats={};yearfastExclusiveStack.length=0;
+   window.__yearfastExclusiveStats={};window.__yearfastWorkStats={};yearfastExclusiveStack.length=0;window.__yearfastFoodPlannerSkipStats={goapCallsSkipped:0,needFoodSearchesSkipped:0,surplusIndexCalls:0,surplusCandidates:0,surplusNoTarget:0};
    window.__yearfastFamilyTickAccum=0;window.__yearfastDailySystemAccum=0;
    window.__yearFastRunActive=true;window.__yearFastRunStart=totalGameMins;window.__yearFastTarget=totalGameMins+skipMins;if(window.__resetLodCostProfile)window.__resetLodCostProfile();window.__yearFastBatchEnabled=skipMins>=5184000;
    window.__yearfastReproductionLedger={run:{births:0,successes:0,conceptions:0,attempts:0,rejected:0}};window.__birthsByPath={};window.__immigrationStats={attempts:0,blocked:0,successes:0};
@@ -8579,7 +8579,7 @@ function goapFoodTick(p,mins,forceHunger){
  // In yearfast, the cohort's exact bulk-needs pass already consumes carried
  // food and real stockpile meals before hunger drain. Do not run a second
  // GOAP/source-search path while that communal reserve can serve the actor.
- if(p&& !p.dead && p.age>=13 && window.__yearFastRunActive && yearfastStockpileReserveUnits()>0){
+ if(p&&!p.dead&&p.age>=13&&p.food<=7&&window.__yearFastRunActive&&yearfastStockpileReserveUnits()>0){
   const audit=window.__yearfastFoodPlannerSkipStats||(window.__yearfastFoodPlannerSkipStats={goapCallsSkipped:0,needFoodSearchesSkipped:0,surplusIndexCalls:0,surplusCandidates:0,surplusNoTarget:0});
   audit.goapCallsSkipped++;return false;
  }
