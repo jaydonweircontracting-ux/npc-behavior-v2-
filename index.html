@@ -336,10 +336,12 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
     button.textContent='Simulating '+Math.round(done/skipMins*100)+'%';
     if(done>=skipMins||performance.now()-lastDraw>2000){lastDraw=performance.now();updateClock(lastClockTick);draw()}
     if(done<skipMins-0.000001){requestAnimationFrame(slice);return}
+    const endpointMode=window.__simMode;window.__simMode='yearfast';
     const pendingYearMinutes=simRemainder;simRemainder=0;
     if(pendingYearMinutes>0.000001)drainNeeds(pendingYearMinutes,true);
     const endpointGap=window.__yearFastTarget-totalGameMins;
     if(endpointGap>0.000001)drainNeeds(endpointGap,true);
+    window.__simMode=endpointMode;
     window.__yearFastEndpointAudit={requested:skipMins,advanced:+(totalGameMins-window.__yearFastRunStart).toFixed(6),target:skipMins,exact:Math.abs(totalGameMins-window.__yearFastTarget)<0.001};
     window.__skippingNow=false;window.__simMode='realtime';window.__yearFastRunActive=false;window.__yearFastBatchEnabled=false;button.textContent=label;btns.forEach(b=>b.disabled=false);
     window.__saveDeferStats.yearFastFlushes=(window.__saveDeferStats.yearFastFlushes||0)+1;savePending=false;
