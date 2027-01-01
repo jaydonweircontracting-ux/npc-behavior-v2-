@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0911</div>
+<div id="buildNumber">BUILD #0912</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0911 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0912 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3846,6 +3846,10 @@ const pathHeapNodes=[],pathHeapF=[];
 // Cache exact grid-centre edge validity for the current simulation minute.
 // Geometry is recomputed each minute because obstacle radii can grow live.
 const pathEdgeStamp=new Uint32Array(PATH_SEARCH_SIZE),pathEdgeMask=new Uint8Array(PATH_SEARCH_SIZE);
+// A* heuristic is immutable for a given cell and goal within one search.
+// Generation-stamped memo avoids repeat hypot work on reopened heap nodes;
+// it is discarded logically at every new search and cannot outlive its goal.
+const pathHeuristicStamp=new Uint32Array(PATH_SEARCH_SIZE),pathHeuristicValue=new Float64Array(PATH_SEARCH_SIZE);
 function findPathUncached(sx,sy,tx,ty,owner){
  if(![sx,sy,tx,ty].every(Number.isFinite)||sx<0||sy<0||tx<0||ty<0||
     sx>=WORLD.w||tx>=WORLD.w||sy>=WORLD.h||ty>=WORLD.h)return[];
@@ -3907,7 +3911,7 @@ function findPathUncached(sx,sy,tx,ty,owner){
   }
   return top;
  };
- const h=(x,y)=>Math.hypot(x-goal.cx,y-goal.cy);
+ const h=(x,y)=>{const id=key(x,y);if(pathHeuristicStamp[id]!==generation){pathHeuristicValue[id]=Math.hypot(x-goal.cx,y-goal.cy);pathHeuristicStamp[id]=generation}return pathHeuristicValue[id]};
  push(startId,h(start.cx,start.cy));
  let found=null,guard=0;
  while(heapSize&&guard++<20000){
@@ -10311,7 +10315,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=911
+const MY_BUILD=912
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
