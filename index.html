@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0977</div>
+<div id="buildNumber">BUILD #0978</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0977 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0978 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -4916,8 +4916,7 @@ function personNeedInterrupt(p,atMinute,mins){
    const before=p.water;p.water=10;inv.Water=Math.min(4,(inv.Water||0)+4);
    p.action='Drinking and filling water reserve';p.memories=p.memories||[];
    p.memories.push(w.kind==='river'?'Drank from the river and recovered thirst':'Drank from the pond and recovered thirst');
-   recordSurvivalAttempt(p,'drink-'+w.kind,w.target,true,{result:'drank',waterBefore:+before.toFixed(2),source:'cached-interrupt'});
-   delete cache.water;return true;
+   recordSurvivalAttempt(p,'drink-'+w.kind,w.target,true,{result:'drank',waterBefore:+before.toFixed(2),source:'cached-interrupt'});return true;
   }else{
    p.action='Going to drink';
    const moved=walkTo(p,w.target,Math.min(15,mins||15));
@@ -4926,7 +4925,6 @@ function personNeedInterrupt(p,atMinute,mins){
     p.action='Drinking and filling water reserve';p.memories=p.memories||[];
     p.memories.push(w.kind==='river'?'Drank from the river and recovered thirst':'Drank from the pond and recovered thirst');
     recordSurvivalAttempt(p,'drink-'+w.kind,w.target,true,{result:'drank',waterBefore:+before.toFixed(2),source:'cached-interrupt'});
-    delete cache.water;
    }else recordSurvivalAttempt(p,'travel-water-'+w.kind,w.target,moved,{result:'not-yet-at-source',source:'cached-interrupt'});
    return true;
   }
@@ -4994,7 +4992,7 @@ function personSurvivalEvent(p,eventType,atMinute,dtMinutes,threatOnly){
   const inv=p.inventory||(p.inventory={});
   if((inv.Water||0)>0&&p.water<=6.5){inv.Water--;if(!inv.Water)delete inv.Water;p.water=Math.min(10,p.water+5);p.action='Drinking carried water';return}
   let w=cache.water;
-  if(!w||atMinute-w.at>=720||!w.target||
+  if(!w||atMinute-w.at>=4320||!w.target||
      (w.kind==='pond'&&w.ref&&w.ref.o&&w.ref.o.depleted)){
    const pondTarget=nearestObj(p,'pond'),pondPath=pondTarget?findPath(p.x,p.y,pondTarget.tp.x,pondTarget.tp.y,p):null;
    const pondReachable=!!pondTarget&&(atApproach(p,pondTarget.tp,30)||(Array.isArray(pondPath)&&pondPath.length>0));
@@ -5005,7 +5003,7 @@ function personSurvivalEvent(p,eventType,atMinute,dtMinutes,threatOnly){
   if(w.target){
    p.action='Going to drink';p.thought='I need water. I am heading to the closest reachable source.';
    const moved=walkTo(p,w.target,mins);
-   if(Math.hypot(p.x-w.target.x,p.y-w.target.y)<=64){p.water=10;inv.Water=Math.min(4,(inv.Water||0)+4);p.action='Drinking and filling water reserve';p.memories=p.memories||[];p.memories.push(w.kind==='river'?'Drank from the river and recovered thirst':'Drank from the pond and recovered thirst');recordSurvivalAttempt(p,'drink-'+w.kind,w.target,true,{result:'drank'});delete cache.water}
+   if(Math.hypot(p.x-w.target.x,p.y-w.target.y)<=64){p.water=10;inv.Water=Math.min(4,(inv.Water||0)+4);p.action='Drinking and filling water reserve';p.memories=p.memories||[];p.memories.push(w.kind==='river'?'Drank from the river and recovered thirst':'Drank from the pond and recovered thirst');recordSurvivalAttempt(p,'drink-'+w.kind,w.target,true,{result:'drank'})}
    else recordSurvivalAttempt(p,'travel-water-'+w.kind,w.target,moved,{result:'not-yet-at-source'});
    return;
   }
@@ -10433,7 +10431,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=977
+const MY_BUILD=978
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
