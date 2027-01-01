@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1012</div>
+<div id="buildNumber">BUILD #1013</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1012 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1013 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -9356,7 +9356,15 @@ function animalTick(mins){
   if(a.food<=0||a.water<=0)a.hp-=mins/720;
   if(a.kind==='wolf'&&priorHp>0&&a.hp<=0)wolfCount--;
   let nearCount=0,prey=null,preyDist=Infinity;
-  peopleHash.eachNearSquared(a.x,a.y,300,(person,d2)=>{
+  // Only query nearby people for branches that consume this result:
+  // wolves use count and nearest person; non-rabbit grazers use
+  // nearest-person flee steering; hungry foxes hunt rabbits instead.
+  // Rabbits compute their full threat list separately. Thirsty animals
+  // take the water branch before any proximity result is read.
+  const needsPeopleProximity=a.water>5.5&&
+   (a.kind==='wolf'||(a.kind==='fox'&&a.food>4.5)||
+    (a.kind!=='rabbit'&&a.kind!=='fox'));
+  if(needsPeopleProximity)peopleHash.eachNearSquared(a.x,a.y,300,(person,d2)=>{
    nearCount++;
    if(d2<preyDist){preyDist=d2;prey=person}
   });
@@ -10602,7 +10610,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1012
+const MY_BUILD=1013
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
