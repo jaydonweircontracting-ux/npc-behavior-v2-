@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1050</div>
+<div id="buildNumber">BUILD #1051</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1050 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1051 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -9779,8 +9779,8 @@ function animalTick(mins){
   a.x=Math.max(40,Math.min(WORLD.w-40,a.x));
   a.y=Math.max(40,Math.min(WORLD.h-40,a.y))}
  animals=animals.filter(a=>a.hp>0);
- // BUILD #1050: preserve species roster order while avoiding repeated full-array scans.
- // BUILD #1050: update roster counts in-place as births/recovery add animals.
+ // BUILD #1051: preserve species roster order while avoiding repeated full-array scans.
+ // BUILD #1051: update roster counts in-place as births/recovery add animals.
  const kindLists={rabbit:[],fox:[],wolf:[],horse:[]};
  for(const a of animals)if(kindLists[a.kind])kindLists[a.kind].push(a);
  // reproduction: fed adults of same kind nearby, capped
@@ -10492,10 +10492,12 @@ window.__renderSmoothnessPrepare=(speed=1)=>{skipping=false;window.__skippingNow
 window.__settlementAudit=()=>({haulTick,tradeTick});addEventListener('resize',resize,{passive:true});if(window.visualViewport){visualViewport.addEventListener('resize',resize,{passive:true});visualViewport.addEventListener('scroll',resize,{passive:true})}
 let fpsFrames=0,fpsAt=performance.now();window.__fps=0;
 function clockLoop(now){
-  if(!gestureActive){window.__realtimeFrame=true;try{updateClock(now)}finally{window.__realtimeFrame=false}
-   if(pendingPathJobs.length)processPendingPathJobs(6)}
+  // Pinch/pan is render-only: realtime simulation and queued path work keep
+  // advancing while draw() selects the cached transform-only gesture path.
+  window.__realtimeFrame=true;try{updateClock(now)}finally{window.__realtimeFrame=false}
+  if(pendingPathJobs.length)processPendingPathJobs(6);
   fpsFrames++;if(now-fpsAt>1000){window.__fps=fpsFrames;fpsFrames=0;fpsAt=now}
-  if(!window.__skippingNow&&!gestureActive){draw();if(hexView)drawHexView()}
+  if(!window.__skippingNow){draw();if(hexView&&!gestureActive)drawHexView()}
   requestAnimationFrame(clockLoop)}
 requestAnimationFrame(clockLoop);
 window.__deviceProbeApi={
@@ -10504,6 +10506,7 @@ window.__deviceProbeApi={
  setSnow:(on)=>{weather.kind=on?'Snow':'Clear';weather.snow=on?8:0;weather.temp=on?-3:16;weatherVisualIntensity=on?1:0;draw()},
  restore:(v)=>{camera.zoom=v.zoom;camera.x=v.x;camera.y=v.y;weather.kind=v.kind;weather.snow=v.snow;weather.temp=v.temp;weatherVisualIntensity=v.visual;draw()}
 ,
+ motionSnapshot:()=>({minutes:totalGameMins,people:people.filter(p=>!p.dead).map(p=>({id:p.id,x:p.x,y:p.y,action:p.action||''}))}),
  snapshot:()=>({
   minutes:totalGameMins,day:gameDay,
   alive:people.filter(p=>!p.dead).length,
@@ -10873,7 +10876,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1050
+const MY_BUILD=1051
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
@@ -11106,35 +11109,40 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
   },0);return;
  }
  if(mode==='phoneview'){
-  const original=api.canvas.getBoundingClientRect(),originalStyle={left:api.canvas.style.left,top:api.canvas.style.top};
-  const pct=(a,p)=>{const v=a.slice().sort((x,y)=>x-y);return +(v[Math.floor((v.length-1)*p)]||0).toFixed(2)};
-  const runViewport=(width,height)=>{
-   api.setProbeViewport(width,height,0,0);
-   const rect=api.canvas.getBoundingClientRect(),before=api.gestureStats(),samples=[];
-   api.beginGesture();
-   for(let i=0;i<240;i++){
-    const phase=i/239,zoom=phase<.5?1+phase*2:2-(phase-.5)*3;
-    const t=performance.now();api.zoomAt(rect.width/2+(phase-.5)*40,rect.height/2,zoom/api.camera.zoom);
-    api.camera.x+=Math.sin(i*.11)*1.8;api.camera.y+=Math.cos(i*.09)*2.4;api.draw();
-    samples.push(performance.now()-t);
-   }
-   const during=api.gestureStats(),image=api.canvas.getContext('2d'),w=api.canvas.width,h=api.canvas.height;
-   const sample=(x,y)=>{const px=image.getImageData(Math.max(0,Math.min(w-1,x)),Math.max(0,Math.min(h-1,y)),1,1).data;return [px[0],px[1],px[2]]};
-   const edge={top:[],bottom:[],left:[],right:[]};
-   for(let i=0;i<30;i++){
-    const px=Math.round(i*(w-1)/29),py=Math.round(i*(h-1)/29);
-    edge.top.push(sample(px,0));edge.bottom.push(sample(px,h-1));
-    edge.left.push(sample(0,py));edge.right.push(sample(w-1,py));
-   }
-   const isGreen=p=>p[0]===36&&p[1]===79&&p[2]===49;
-   const edgeProof=Object.fromEntries(Object.entries(edge).map(([side,pixels])=>[side,{samples:pixels.length,greenBackgroundSamples:pixels.filter(isGreen).length,covered:pixels.every(p=>!isGreen(p))}]));
-   const allEdgesCovered=Object.values(edgeProof).every(v=>v.covered);
-   api.endGesture();
-   return {viewport:{cssWidth:rect.width,cssHeight:rect.height,backingWidth:w,backingHeight:h,expectedSize:rect.width===width&&rect.height===height},gestureFrames:samples.length,frameMs:{p50:pct(samples,.5),p95:pct(samples,.95),max:+Math.max(...samples).toFixed(2)},fullDrawsDuringGesture:during.fullDraws-before.fullDraws,transformDrawsDuringGesture:during.transformDraws-before.transformDraws,edgeProof,allEdgesCovered};
-  };
-  const results=[runViewport(390,844),runViewport(390,1000)];
-  api.setProbeViewport(original.width,original.height,parseFloat(originalStyle.left)||0,parseFloat(originalStyle.top)||0);
-  render('PHONE VIEWPORT / SIMULATED DEVICE PROBE',{build:window.__AG_BUILD,simulation:'canvas viewport forced to target CSS dimensions; this does not emulate browser chrome or prove a physical phone',actualDeviceViewport:{cssWidth:original.width,cssHeight:original.height},cases:results,restore:'original canvas viewport restored after probe'});
+  (async()=>{
+   const original=api.canvas.getBoundingClientRect(),originalStyle={left:api.canvas.style.left,top:api.canvas.style.top};
+   const pct=(a,p)=>{const v=a.slice().sort((x,y)=>x-y);return +(v[Math.floor((v.length-1)*p)]||0).toFixed(2)};
+   const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+   const runViewport=async(width,height)=>{
+    api.setProbeViewport(width,height,0,0);
+    const rect=api.canvas.getBoundingClientRect(),beforeGesture=api.gestureStats(),cacheBefore=api.cacheStats(),start=api.motionSnapshot(),samples=[];
+    const image=api.canvas.getContext('2d'),w=api.canvas.width,h=api.canvas.height;
+    const sample=(x,y)=>{const px=image.getImageData(Math.max(0,Math.min(w-1,x)),Math.max(0,Math.min(h-1,y)),1,1).data;return [px[0],px[1],px[2]]};
+    const edge={top:[],bottom:[],left:[],right:[]};
+    for(let i=0;i<30;i++){const px=Math.round(i*(w-1)/29),py=Math.round(i*(h-1)/29);edge.top.push(sample(px,0));edge.bottom.push(sample(px,h-1));edge.left.push(sample(0,py));edge.right.push(sample(w-1,py))}
+    const isGreen=p=>p[0]===36&&p[1]===79&&p[2]===49;
+    const edgeProof=Object.fromEntries(Object.entries(edge).map(([side,pixels])=>[side,{samples:pixels.length,greenBackgroundSamples:pixels.filter(isGreen).length,covered:pixels.every(p=>!isGreen(p))}]));
+    const allEdgesCovered=Object.values(edgeProof).every(v=>v.covered);
+    api.beginGesture();
+    let frame=0;
+    await new Promise(resolve=>{
+     const tick=()=>{
+      const phase=frame/239,zoom=phase<.5?1+phase*2:2-(phase-.5)*3;
+      const t=performance.now();api.zoomAt(rect.width/2,rect.height/2,zoom/api.camera.zoom);api.draw();samples.push(performance.now()-t);
+      frame++;if(frame<240)requestAnimationFrame(tick);else resolve();
+     };requestAnimationFrame(tick);
+    });
+    const during=api.gestureStats(),finish=api.motionSnapshot(),cacheAfter=api.cacheStats();
+    api.endGesture();await delay(180);
+    const moved=new Map(start.people.map(p=>[String(p.id),p]));
+    const movement=finish.people.map(p=>{const a=moved.get(String(p.id));return a?{id:p.id,distance:Math.hypot(p.x-a.x,p.y-a.y)}:null}).filter(Boolean);
+    const movedPeople=movement.filter(p=>p.distance>0.5);
+    return {viewport:{cssWidth:rect.width,cssHeight:rect.height,backingWidth:w,backingHeight:h,expectedSize:rect.width===width&&rect.height===height},gestureFrames:frame,frameMs:{p50:pct(samples,.5),p95:pct(samples,.95),max:+Math.max(...samples).toFixed(2)},fullDrawsDuringGesture:during.fullDraws-beforeGesture.fullDraws,transformDrawsDuringGesture:during.transformDraws-beforeGesture.transformDraws,edgeProof,allEdgesCovered,simulation:{minutesAdvanced:+(finish.minutes-start.minutes).toFixed(3),aliveAtStart:start.people.length,aliveAtEnd:finish.people.length,npcsMoved:movedPeople.length,maxNpcDisplacement:+Math.max(0,...movement.map(p=>p.distance)).toFixed(3)},terrainCache:{missesBefore:cacheBefore?.misses??null,missesAfter:cacheAfter?.misses??null,missDelta:cacheBefore&&cacheAfter?cacheAfter.misses-cacheBefore.misses:null}};
+   };
+   const results=[await runViewport(390,844),await runViewport(390,1000)];
+   api.setProbeViewport(original.width,original.height,parseFloat(originalStyle.left)||0,parseFloat(originalStyle.top)||0);
+   render('PHONE VIEWPORT / LIVE SIMULATION DURING PINCH',{build:window.__AG_BUILD,simulation:'real clockLoop/updateClock remains active during gesture; cached snapshot is transform-rendered without full-scene redraw',actualDeviceViewport:{cssWidth:original.width,cssHeight:original.height},cases:results,restore:'original canvas viewport restored after probe'});
+  })().catch(fail);
   return;
  }
  if(mode==='snowzoom'){
