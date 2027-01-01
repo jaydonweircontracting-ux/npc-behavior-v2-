@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0985</div>
+<div id="buildNumber">BUILD #0986</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0985 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0986 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -130,7 +130,7 @@ function drainNeeds(mins,forceStep){
    }
    if(actorAccum>=14.9999){
     actorAccum=0;
-    const runThreat=survivalAccum>=14.9999;
+    const runThreat=survivalAccum>=9.9999;
     if(runThreat)survivalAccum=0;
     for(const p of people){
      if(p.dead)continue;
@@ -149,7 +149,7 @@ function drainNeeds(mins,forceStep){
      const safeForLongBrain=!child&&p.food>=8&&p.water>=8&&p.hp>=8&&(!body||body.energy>=8);
      // Children decide every 30 minutes; adults decide every 45 minutes,
      // with high-reserve adults deferring to 90 minutes.
-     const brainInterval=child?60:90
+     const brainInterval=child?60:(safeForLongBrain?180:90)
      if(brainElapsed>=brainInterval||sleepDue){
       const brainMins=Math.min(60,Math.max(15,brainElapsed));
       if(brainElapsed>=brainInterval)p._lodBrainLastAt=now;
@@ -10468,7 +10468,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=985
+const MY_BUILD=986
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
