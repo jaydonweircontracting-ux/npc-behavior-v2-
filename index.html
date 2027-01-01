@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0886</div>
+<div id="buildNumber">BUILD #0887</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0886 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0887 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3336,6 +3336,30 @@ function nearestObj(p,k){
  entries.sort((a,b)=>a.lb-b.lb||a.idx-b.idx);
  const candidates=[];let next=0;
  const byDist=(a,b)=>a.d-b.d||a.idx-b.idx;
+ // A clear point on the near side of a shrub can still be disconnected by
+ // terrain or obstacle geometry. Try alternate approach rings before
+ // declaring a fruiting bush unreachable.
+ const berryRoute=candidate=>{
+  const bush=candidate.t.o||candidate.t,base=candidate.tp;
+  let best=base&&atApproach(p,base,30)?{tp:base,path:[]}:null;
+  if(!best&&base){
+   const path=findPath(p.x,p.y,base.x,base.y);
+   if(path&&path.length)best={tp:base,path};
+  }
+  if(best)return best;
+  const radii=[targetRadius(candidate.t)+16,targetRadius(candidate.t)+36,targetRadius(candidate.t)+56,targetRadius(candidate.t)+80];
+  for(const radius of radii)for(let n=0;n<16;n++){
+   const a=n*Math.PI/8,pt={x:bush.x+Math.cos(a)*radius,y:bush.y+Math.sin(a)*radius};
+   if(pt.x<0||pt.y<0||pt.x>=WORLD.w||pt.y>=WORLD.h)continue;
+   const biome=biomeAt(pt.x,pt.y);
+   if(biome==='water'||biome==='mountain'||blockedAt(pt.x,pt.y))continue;
+   if(atApproach(p,pt,30))return{tp:pt,path:[]};
+   const path=findPath(p.x,p.y,pt.x,pt.y);
+   if(path&&path.length&&(!best||path.length<best.path.length))best={tp:pt,path};
+   if(best&&best.path.length===1)return best;
+  }
+  return best;
+ };
  const expand=need=>{
   while(next<entries.length){
    if(candidates.length>=need&&entries[next].lb>candidates[need-1].d)break;
@@ -3361,19 +3385,19 @@ function nearestObj(p,k){
     const sorted=expand(need);
     if(sorted.length<need)break;
     const candidate=sorted[need-1];
-    if(atApproach(p,candidate.tp,30))
-     return{t:candidate.t,tp:candidate.tp,d:candidate.d,pathLength:0};
-    const path=findPath(p.x,p.y,candidate.tp.x,candidate.tp.y);
-    if(path.length&&path.length<bestLength){
-     best=candidate;bestLength=path.length}
+    const route=berryRoute(candidate);
+    if(route&&!route.path.length)
+     return{t:candidate.t,tp:route.tp,d:candidate.d,pathLength:0};
+    if(route&&route.path.length&&route.path.length<bestLength){
+     best={...candidate,tp:route.tp};bestLength=route.path.length}
     if(bestLength===1)break}
   }else{
    for(const candidate of expand(16).slice(0,16)){
-    if(atApproach(p,candidate.tp,30))
-     return{t:candidate.t,tp:candidate.tp,d:candidate.d,pathLength:0};
-    const path=findPath(p.x,p.y,candidate.tp.x,candidate.tp.y);
-    if(path.length&&path.length<bestLength){
-     best=candidate;bestLength=path.length}
+    const route=berryRoute(candidate);
+    if(route&&!route.path.length)
+     return{t:candidate.t,tp:route.tp,d:candidate.d,pathLength:0};
+    if(route&&route.path.length&&route.path.length<bestLength){
+     best={...candidate,tp:route.tp};bestLength=route.path.length}
     if(bestLength===1)break}
   }
   // If the nearest 16 fruit bushes are all blocked, keep expanding the
@@ -3381,18 +3405,16 @@ function nearestObj(p,k){
   // "no food" merely because its closest shrubs are behind obstacles.
   if(!best){
    for(const candidate of candidates.slice(16)){
-    if(atApproach(p,candidate.tp,30))
-     return{t:candidate.t,tp:candidate.tp,d:candidate.d,pathLength:0};
-    const path=findPath(p.x,p.y,candidate.tp.x,candidate.tp.y);
-    if(path.length)return{t:candidate.t,tp:candidate.tp,d:candidate.d,pathLength:path.length};
+    const route=berryRoute(candidate);
+    if(route&&!route.path.length)return{t:candidate.t,tp:route.tp,d:candidate.d,pathLength:0};
+    if(route&&route.path.length)return{t:candidate.t,tp:route.tp,d:candidate.d,pathLength:route.path.length};
    }
    for(let need=Math.max(17,candidates.length+1);need<=entries.length;need++){
     const sorted=expand(need);if(sorted.length<need)break;
     const candidate=sorted[need-1];
-    if(atApproach(p,candidate.tp,30))
-     return{t:candidate.t,tp:candidate.tp,d:candidate.d,pathLength:0};
-    const path=findPath(p.x,p.y,candidate.tp.x,candidate.tp.y);
-    if(path.length)return{t:candidate.t,tp:candidate.tp,d:candidate.d,pathLength:path.length};
+    const route=berryRoute(candidate);
+    if(route&&!route.path.length)return{t:candidate.t,tp:route.tp,d:candidate.d,pathLength:0};
+    if(route&&route.path.length)return{t:candidate.t,tp:route.tp,d:candidate.d,pathLength:route.path.length};
    }
   }
   return best?{t:best.t,tp:best.tp,d:best.d,pathLength:bestLength}:null}
@@ -10145,7 +10167,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=886
+const MY_BUILD=887
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
