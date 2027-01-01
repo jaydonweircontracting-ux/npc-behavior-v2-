@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0882</div>
+<div id="buildNumber">BUILD #0883</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0882 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0883 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -106,16 +106,13 @@ function drainNeeds(mins,forceStep){
   const push=e=>{heap.push(e);let i=heap.length-1;while(i>0){let p=(i-1)>>1;if(heap[p].at<=e.at)break;heap[i]=heap[p];i=p}heap[i]=e};
   const pop=()=>{const root=heap[0],last=heap.pop();if(heap.length){let i=0;while(true){let l=i*2+1,r=l+1;if(l>=heap.length)break;let c=r<heap.length&&heap[r].at<heap[l].at?r:l;if(heap[c].at>=last.at)break;heap[i]=heap[c];i=c}heap[i]=last}return root};
   let now=totalGameMins;
-  const nextActorEvent=(p,at)=>{const factor=p.age<3?0.15:p.age<13?0.4:1,rate=10/1440*factor;let dt=60;
-   // Match stepped NPC service thresholds: GOAP starts food at 7; water at 5.
-   for(const k of ['food','water']){const floor=k==='food'?7:5;if(p[k]>floor)dt=Math.min(dt,(p[k]-floor)/rate);else dt=Math.min(dt,60)}
-   // Urgent needs and active travel both require stepped-resolution decisions.
-   // Once either need reaches its service threshold, keep the actor on a 5-minute
-   // cadence instead of allowing a full 60-minute starvation/dehydration gap.
-   const urgent=p.food<=7||p.water<=5;
-   const travelling=p.age>=13&&(/^(Going to drink|Foraging for berries|Travelling to gather berries|Travelling to buy food|Travelling to )/.test(p.action||'')||p.goapFood&&p.goapFood.phase==='travel');
-   if(urgent||travelling)dt=Math.min(dt,5);
-   return{at:at+Math.max(0.01,Math.min(60,dt)),lastAt:at,p,type:'survival'}};
+  const nextActorEvent=(p,at)=>{
+    // Keep each actor's decision cadence aligned with the 5-minute reference.
+    // Hourly idle events skipped food/water planning, sleep transitions and
+    // travel replans. Global world systems remain daily, avoiding global
+    // 5-minute ticks while restoring per-actor decision fidelity.
+    const dt=5;
+    return{at:at+dt,lastAt:at,p,type:'survival'}};
   for(const p of people)if(!p.dead)push(nextActorEvent(p,now));
   let nextMidnight=1440-(now%1440);
   while(rem>0.0001&&guard++<300000){
@@ -10122,7 +10119,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=882
+const MY_BUILD=883
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
