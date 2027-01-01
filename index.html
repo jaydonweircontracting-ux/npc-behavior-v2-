@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1070</div>
+<div id="buildNumber">BUILD #1071</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1070 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1071 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -226,24 +226,42 @@ function drainNeeds(mins,forceStep){
     actorAccum=0;
     const runThreat=hasLivingWolvesForSurvival();
     if(runThreat)survivalAccum=0;
-    for(const p of people){
-     if(p.dead)continue;
+    // Balanced cohort: actors with the least time to a lethal need are
+    // serviced first. Within each actor, thirst/hunger, critical warmth and
+    // the normal brain/construction pass all get a turn; no interrupt owns
+    // the cohort merely because it returned an action.
+    const cohortOrder=people.filter(p=>!p.dead).map(p=>{
+     const factor=p.age<3?0.15:p.age<13?0.4:1,rate=10/1440*factor;
+     const warmth=warmthOf(p);
+     const urgency=Math.min(
+      p.food/rate,p.water/rate,
+      Math.max(0,p.hp)*120,
+      Math.max(0,warmth)*120
+     );
+     return{p,urgency};
+    }).sort((a,b)=>a.urgency-b.urgency);
+    for(const entry of cohortOrder){
+     const p=entry.p;if(p.dead)continue;
      const hour=(typeof gameMinutes!=='undefined'?gameMinutes:480)/60;
      const sleepDue=p.age>=3&&!p.sleeping&&(hour>=20||hour<2);
      if(runThreat){
       profSampled('actorThreatCheck',()=>personSurvivalEvent(p,'threat',now,cohortMins,true));
       p._lodThreatCheckedAt=now;
      }
-     if(!p.dead&&(p.food<=(p.age<13?5.2:7)||p.water<=5))
+     if(p.dead)continue;
+     if(p.food<=(p.age<13?5.2:7)||p.water<=5)
       profSampled('actorNeedInterrupt',()=>personNeedInterrupt(p,now,cohortMins));
      if(p.dead)continue;
-     // Brain and survival decisions run at exact due events or the 60-minute survival cohort.
+     const warmthHandled=profSampled('actorWarmthInterrupt',()=>personWarmthInterrupt(p,cohortMins));
+     if(p.dead)continue;
+     // A person who has just serviced survival needs may return to the
+     // ordinary brain only when food, water, health and warmth are viable.
+     // This leaves the construction brain a real turn after survival work.
+     const constructionReady=p.hp>2&&p.food>7&&p.water>5&&warmthOf(p)>1;
      const child=p.age<13,brainElapsed=now-(Number(p._lodBrainLastAt)||now);
      const safeForLongBrain=!child&&p.food>=8&&p.water>=8&&p.hp>=8;
-     // Children decide every 30 minutes; adults decide every 45 minutes,
-     // with high-reserve adults deferring to 90 minutes.
-     const brainInterval=child?90:(safeForLongBrain?360:90)
-     if(brainElapsed>=brainInterval||sleepDue){
+     const brainInterval=child?90:(safeForLongBrain?360:90);
+     if(!warmthHandled&&(brainElapsed>=brainInterval||sleepDue||constructionReady)){
       const brainMins=Math.min(60,Math.max(0.0001,brainElapsed));
       if(brainElapsed>=brainInterval)p._lodBrainLastAt=now;
       profSampled('actorNpcTick',()=>npcTick(brainMins,p,true));
@@ -8174,10 +8192,11 @@ window.__bodyTickAudit=()=>({calls:__bodyTickAuditState.calls,byBand:{...__bodyT
 function personWarmthInterrupt(p,mins){
  if(!p||p.dead||p.age<3)return false;
  const warmth=warmthOf(p),cold=weather&&weather.temp<=-2;
+ const critical=warmth<=1||p.hp<2;
  const nearFire=campfires.find(f=>f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<190);
  const nearbyHut=[hut,...extraHuts].find(h=>h&&h.stage>=3&&Math.hypot(h.x-p.x,h.y-p.y)<160);
- if((p.inside||nearbyHut||nearFire)&&warmth>0)return false;
- if(warmth>3&&!cold)return false;
+ if(!critical&&(p.inside||nearbyHut||nearFire)&&warmth>0)return false;
+ if(!critical&&warmth>3&&!cold)return false;
  p.sleeping=false;p.sleepSpot=null;delete p.sleepSpotStartedAt;
  const home=homeHutFor(p);
  // Yield to the existing real gather/haul/build sequence only while the
@@ -11192,7 +11211,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1070
+const MY_BUILD=1071
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
