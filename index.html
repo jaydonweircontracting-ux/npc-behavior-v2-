@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1000</div>
+<div id="buildNumber">BUILD #1001</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1000 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1001 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3723,20 +3723,7 @@ function lineClear(x1,y1,x2,y2){
   const x=x1+dx*i/n,y=y1+dy*i/n;
   const cx=Math.floor(x/CELL),cy=Math.floor(y/CELL);
   if(cx!==lastCx||cy!==lastCy){lastCx=cx;lastCy=cy;
-   if(cx<0||cy<0||cx>=GW||cy>=GH)lastClear=false;
-   else{
-    if(!blockedGrid)refreshObstacleGrid();
-    const cell=cy*GW+cx,generation=obstacleGridGeneration;
-    if(uniformClearStamp[cell]===generation)lastClear=uniformClearValue[cell]===1;
-    else{
-     const x0=cx*CELL,y0=cy*CELL,xEnd=x0+CELL,yEnd=y0+CELL;
-     let clear=!(xEnd>WORLD.w||yEnd>WORLD.h||blockedGrid[cell]);
-     if(clear){const candidates=obstacleBuckets&&obstacleBuckets[cell];if(candidates&&candidates.length)clear=false}
-     if(clear){const px=pond.x,py=pond.y,rx=pond.rx*1.08,ry=pond.ry*1.08;
-      if(x0<=px+rx&&xEnd>=px-rx&&y0<=py+ry&&yEnd>=py-ry)clear=false}
-     uniformClearStamp[cell]=generation;uniformClearValue[cell]=clear?1:2;lastClear=clear;
-    }
-   }
+   lastClear=lineCellUniformlyClear(cx,cy);
    if(!lastClear){
     if(!(x>=0&&y>=0&&x<WORLD.w&&y<WORLD.h))return false;
     if(!hoisted){hoisted=true;
@@ -3966,7 +3953,7 @@ const key=(x,y)=>y*GW+x;
   pathSearchGeneration=1;
  }
  const generation=pathSearchGeneration,startId=key(start.cx,start.cy),
-  goalId=key(goal.cx,goal.cy),pathMask=window.__pathBlockedGrid;
+  goalId=key(goal.cx,goal.cy);
  pathGStamp[startId]=generation;pathGScore[startId]=0;
  let heapSize=0;
  const push=(node,f)=>{
@@ -4012,9 +3999,8 @@ const key=(x,y)=>y*GW+x;
      if(nx<0||ny<0||nx>=GW||ny>=GH)continue;
      const px=nx*CELL+20,py=ny*CELL+20;
      if(blockedAt(px,py)||!pathEdgeClear(cx*CELL+20,cy*CELL+20,px,py))continue;
-     if(ex&&ey){const ax=cx+ex,ay=cy,bx=cx,by=cy+ey;
-      if(ax<0||ay<0||ax>=GW||ay>=GH||!pathMask||pathMask[ay*GW+ax]!==0||
-         bx<0||by<0||bx>=GW||by>=GH||pathMask[by*GW+bx]!==0)continue;}
+     if(ex&&ey&&(pathCellBlocked(cx+ex,cy)||
+                  pathCellBlocked(cx,cy+ey)))continue;
      mask|=1<<ei;
     }
     pathEdgeMask[curId]=mask;pathEdgeStamp[curId]=edgeEpoch;
@@ -4031,9 +4017,8 @@ const key=(x,y)=>y*GW+x;
     if(blockedAt(nextX,nextY))continue;
     // Preserve exact actor-to-first-cell edge validation.
     if(!pathEdgeClear(sx,sy,nextX,nextY))continue;
-    if(dx&&dy){const ax=cx+dx,ay=cy,bx=cx,by=cy+dy;
-     if(ax<0||ay<0||ax>=GW||ay>=GH||!pathMask||pathMask[ay*GW+ax]!==0||
-        bx<0||by<0||bx>=GW||by>=GH||pathMask[by*GW+bx]!==0)continue;}
+    if(dx&&dy&&(pathCellBlocked(cx+dx,cy)||
+                pathCellBlocked(cx,cy+dy)))continue;
    }
    const wear=wearAt(nextX,nextY);
    const roadMul=wear>=6?0.55:wear>=3?0.75:wear>=1?0.9:1;
@@ -10548,7 +10533,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1000
+const MY_BUILD=1001
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
