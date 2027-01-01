@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0819</div>
+<div id="buildNumber">BUILD #0820</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0819 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0820 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -7083,6 +7083,7 @@ function brainTick(p,mins){
    'getting older')}
  // Re-plan at least hourly; six-hour decision gaps left people following stale goals.
  if(b&&Number.isFinite(b.lastBrain)&&totalGameMins-b.lastBrain<60)return;
+ const bodyElapsed=b&&Number.isFinite(b.lastBrain)?Math.max(60,totalGameMins-b.lastBrain):60;
  b=ensureMind(p);ensurePersonality(p);
  b.lastBrain=totalGameMins;
  {const uFood=needCurve(p.food)*1.2,uWater=needCurve(p.water)*1.3,
@@ -7172,7 +7173,7 @@ function brainTick(p,mins){
  if(p.known['pond'])associate(p,'pond',0.05,-0.02);
  if(p.known['berry bush'])associate(p,'berries',0.05,-0.02);
  updateDrives(p);updateThoughts(p);
- bodyTick(p,Math.max(60,mins||60),60);
+ bodyTick(p,bodyElapsed,60);
  // internal thought surfaces when not talking
  if(!p.speech&&!(typeof convo!=='undefined'&&convo&&(p===convo.a||p===convo.b))){
   const th=internalThought(p);
@@ -9673,7 +9674,7 @@ window.__runLodYear=async function(){
 
 })();
 
-const MY_BUILD=819
+const MY_BUILD=820
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
