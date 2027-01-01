@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0969</div>
+<div id="buildNumber">BUILD #0970</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0969 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0970 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -139,7 +139,6 @@ function drainNeeds(mins,forceStep){
      if(runThreat){
       profSampled('actorThreatCheck',()=>personSurvivalEvent(p,'threat',now,15,true));
       if(!p.dead&&(p.food<=(p.age<13?5.2:7)||p.water<=5))
-       profSampled('actorNeedInterrupt',()=>personSurvivalEvent(p,'need-interrupt',now,15));
      }
      if(p.dead)continue;
      // Brain decisions remain checked on the fifteen-minute cohort clock;
@@ -3893,23 +3892,7 @@ function findPathUncached(sx,sy,tx,ty,owner){
  const cached=pathCache.get(cacheKey),cachedMeta=pathCacheMeta.get(cacheKey);
  const exactEndpoints=!!cachedMeta&&sx===cachedMeta.sx&&sy===cachedMeta.sy&&tx===cachedMeta.tx&&ty===cachedMeta.ty;
  if(cached!==undefined&&exactEndpoints&&!cached.length)return[];
- // A task can change its precise resource/approach point while remaining in
- // the same start and goal cells. Reuse that cell route across tasks only when
- // both new endpoint connectors are independently clear; preserve the route's
- // obstacle-avoiding interior and append the new exact endpoint when walkable.
- if(cached&&cached.length){
-  const first=cached[0],last=cached[cached.length-1];
-  const startValid=lineClear(sx,sy,first.x,first.y);
-  const goalBiome=biomeAt(tx,ty),terrainGoal=goalBiome==='water'||goalBiome==='mountain';
-  const goalValid=terrainGoal||lineClear(last.x,last.y,tx,ty);
-  if(startValid&&goalValid){
-   const reused=cached.map(p=>({x:p.x,y:p.y}));
-   if(!terrainGoal&&(last.x!==tx||last.y!==ty))reused.push({x:tx,y:ty});
-   // findPath() owns exact-endpoint caching after this route returns.
-   return reused;
-  }
- }
- const key=(x,y)=>y*GW+x;
+const key=(x,y)=>y*GW+x;
  pathSearchGeneration=(pathSearchGeneration+1)>>>0;
  if(!pathSearchGeneration){
   pathGStamp.fill(0);pathParentStamp.fill(0);pathClosedStamp.fill(0);
@@ -10400,7 +10383,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=969
+const MY_BUILD=970
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
