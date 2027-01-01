@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1003</div>
+<div id="buildNumber">BUILD #1004</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1003 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1004 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -10432,9 +10432,17 @@ window.__runStarvationProbe=async function(days){
 function hashYearOutcome(){
  const state=JSON.parse(buildSaveString(0));delete state.savedAt;
  const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])])):value;
- const source=JSON.stringify(canonical(state));let h=2166136261;
- for(let i=0;i<source.length;i++){h^=source.charCodeAt(i);h=Math.imul(h,16777619)}
- return{algorithm:'fnv1a32-over-complete-level0-save-excluding-savedAt',hash:(h>>>0).toString(16).padStart(8,'0'),serializedBytes:source.length};
+ const hashText=source=>{let h=2166136261;for(let i=0;i<source.length;i++){h^=source.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(16).padStart(8,'0')};
+ const source=JSON.stringify(canonical(state)),fieldHashes={};
+ for(const key of Object.keys(state).sort())fieldHashes[key]=hashText(JSON.stringify(canonical(state[key])));
+ // Compact per-field hashes pinpoint divergence across clean-seed probe tabs.
+ const auditKey='npc-v2-year-determinism-fields-v1';let prior=null;
+ try{prior=JSON.parse(localStorage.getItem(auditKey)||'null')}catch(_){}
+ const keys=[...new Set([...Object.keys(prior||{}),...Object.keys(fieldHashes)])].sort();
+ const differingFields=prior?keys.filter(k=>prior[k]!==fieldHashes[k]).map(k=>({field:k,previous:prior[k]||null,current:fieldHashes[k]||null})):null;
+ try{localStorage.setItem(auditKey,JSON.stringify(fieldHashes))}catch(_){}
+ return{algorithm:'fnv1a32-over-complete-level0-save-excluding-savedAt',hash:hashText(source),serializedBytes:source.length,
+  comparedWithPriorRun:!!prior,differingFieldCount:differingFields?differingFields.length:null,differingFields};
 }
 window.__hashYearOutcome=hashYearOutcome;
 window.__runLodYear=async function(candidateMode){
@@ -10542,7 +10550,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1003
+const MY_BUILD=1004
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
