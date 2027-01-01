@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1007</div>
+<div id="buildNumber">BUILD #1008</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1007 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1008 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -9923,6 +9923,9 @@ function buildSaveString(level){
    thoughts:thoughts.slice(-20),
    conversations:conversations.slice(-4),
    journal:(p.journal||[]).slice(-10)}});
+ // Render-only fade clocks are based on performance.now() and must never enter
+ // durable simulation saves. They control only transient action/speech labels.
+ for(const p of savePeople){delete p._actionAt;delete p._speechAt}
  const savedChronicle=chronicle.slice(level===0?-300:level===1?-150:-80);
  // Keep every recorded death in the durable save even when the ordinary
  // chronicle is reduced to its compact fallback window.
@@ -10578,7 +10581,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1007
+const MY_BUILD=1008
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
