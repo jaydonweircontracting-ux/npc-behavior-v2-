@@ -1,8 +1,8 @@
 {
-  "build": 1130,
-  "baseCommit": "e1db11614e0761a5a127b41244ec5dc28a5e9d07",
-  "indexBlob": "600c366453b860f9b289f36a6982a1f4113ab2ae",
-  "factoryBlob": "a74fdf67b6f73b6aa5c75180583317cad2be1e55",
+  "build": 1131,
+  "baseCommit": "4b0d4c645a755e6d54c6975a22a769962bd3f7d7",
+  "indexBlob": "dd028407835604920775e59db5f9e02154e6025d",
+  "factoryBlob": "51bc1aafc033d8fb505454172b7e1e961ac31edf",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
@@ -10,12 +10,14 @@
     "ESLint no-undef + no-use-before-define/TDZ",
     "served Pages raw=served",
     "runtime service-before-drain assertion",
-    "synchronous yearfast slices: per-slice work/gap/max, zero timer yields, render suppressed",
-    "year-skip result includes flat and nested wall reconciliation: exclusive, slice work, unprofiled slice, inter-slice gaps, loop overhead, setup, drains, family flush, save, snapshot, fingerprint, profiler, result assembly and residual",
     "yearfast work profile top 10 inclusive buckets to identify unprofiled slice cost",
+    "real +1/+10/+100 year button: MessageChannel slice handoff (setTimeout fallback), no requestAnimationFrame yield between simulation slices",
+    "yearfast timing: slice count/work/gap/max gap, yield count, advance CPU, final render, save and total wall; preserve exact simulation quantum and all service-before-drain gates",
+    "real year-skip probe first-screen summary.reconciliation: wall, exclusiveTotal, other, gap, sliceCount, sliceWork, sliceGap, render, fingerprint, setup",
+    "real year-skip summary trace output capped to last five entries for founder/death/food/warmth/water traces",
     "phoneview: phase checkpoints, 1x backing-store probe DPR, 120-frame gesture per viewport, restoration, 30-second watchdog"
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
-  "rollback": "Restore #1129 index behaviour if #1130 changes survival or deterministic output; preserve factory diagnostics and verifier.",
+  "rollback": "If #1131 changes +1 survival/hash, revert only index.html to #1130 blob 600c366453b860f9b289f36a6982a1f4113ab2ae; retain diagnostics only if independently verified.",
   "schedulerCadenceChanged": false
 }
