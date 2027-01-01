@@ -1,8 +1,8 @@
 {
-  "build": 1136,
-  "baseCommit": "43a628732abf2ac5aa55ddb8af93ebec86beae23",
-  "indexBlob": "31ed2796473f95337e71ce17c92b4646c77aa037",
-  "factoryBlob": "b2099620c74da48cdc8510146dcdbf03393ce64f",
+  "build": 1137,
+  "baseCommit": "2ea9d6c7cce0c0b3df1f51d0224feb43f161f758",
+  "indexBlob": "f692196088695609261ad77dd19c28b31605f7ab",
+  "factoryBlob": "bcc617750eaf5df63a5ffb9cd5d680840e91024c",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
@@ -32,9 +32,16 @@
     "Nearest berry route memoization is actor-identity scoped and keyed by exact actor/target coordinates plus obstacle generation, path-wear revision and food-source revision; exact-key route results only, max 48 entries per actor",
     "Berry candidate ordering, targetPoint selection, fallback candidate expansion, alternate approach rings and route result semantics unchanged; scheduler cadence unchanged",
     "Preserve #1135 served survival baseline alive9/deaths0/hutless0/exact518400/save OK; target reserve >2000 and +1 hash49ca143b, +10 hash659aef71 with determinism ×2 required",
-    "Target pathValidate reduction from #1135 served 26789 calls / 1680ms; runtime proof required before accepting performance gain"
+    "Target pathValidate reduction from #1135 served 26789 calls / 1680ms; runtime proof required before accepting performance gain",
+    "P0 restore #1135 food deferral threshold: adult yearfast food planner deferral requires reserve >600, yearfast active, adult actor, food <=7 and farm audit days >0; otherwise original planner and need-source search run",
+    "Shared GOAP preference gate uses same yearfastCanDeferAdultFoodPlanner predicate; service-before-drain, child handling, water service and scheduler cadence unchanged",
+    "Exact directed lineClear verdict cache keyed by exact ordered endpoints and obstacleGridGeneration; cached true/false only reused for identical segment under unchanged collision geometry",
+    "Exact lineClear cache capped at 16384 entries, cleared on obstacle generation changes and exposes hit/miss/eviction diagnostics; underlying lineClear/blockedAt collision tests authoritative on misses",
+    "Keep exact actor/target/revision berry route memoization; candidate ordering, route selection, fallback and path semantics unchanged",
+    "Preserve #1135 served target alive9/deaths0/hutless0/exact518400/save OK; target reserve baseline, +1 hash49ca143b and +10 hash659aef71 determinism ×2 required",
+    "Performance target wall <2000ms, intervals <600 and materially fewer pathValidate calls; runtime proof required before accepting"
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
-  "rollback": "If +1 survival, food service, reserve, outcome hash or determinism regresses, restore index.html to #1135 blob 218652d4e14a992b6251b613a79b4e4a622abf32; retain factory/manifest only if independently verified.",
+  "rollback": "If +1 survival, reserve, food service, hash or determinism regresses, restore index.html to #1136 blob 31ed2796473f95337e71ce17c92b4646c77aa037; retain factory/manifest only if independently verified.",
   "schedulerCadenceChanged": false
 }

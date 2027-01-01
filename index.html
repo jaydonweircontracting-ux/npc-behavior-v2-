@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1136</div>
+<div id="buildNumber">BUILD #1137</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1136 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1137 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -102,7 +102,7 @@ function yearfastStockpileReserveUnits(){
 }
 function yearfastCanDeferAdultFoodPlanner(p){
  const farm=window.__yearfastFarmAudit;
- return !!(p&&!p.dead&&p.age>=13&&window.__yearFastRunActive&&yearfastStockpileReserveUnits()>2000&&farm&&Number(farm.days)>0);
+ return !!(p&&!p.dead&&p.age>=13&&window.__yearFastRunActive&&yearfastStockpileReserveUnits()>600&&farm&&Number(farm.days)>0);
 }
 function yearfastFoodProductionStep(mins){
  if(window.__simMode!=='yearfast'||!window.__yearFastRunActive)return false;
@@ -4593,7 +4593,7 @@ function lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy){
  }
  return false;
 }
-function lineClear(x1,y1,x2,y2){
+function lineClearUncached(x1,y1,x2,y2){
  const dx=x2-x1,dy=y2-y1,d=Math.hypot(dx,dy),n=Math.max(1,Math.ceil(d));
  if(lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy))return true;
  // Reuse one candidate buffer across cells and calls (~953k calls per
@@ -4723,6 +4723,25 @@ function lineClear(x1,y1,x2,y2){
   i=Math.min(n,Math.max(i+1,Math.ceil(tExit*n)-1));
  }
  return true}
+// Exact directed segment verdict cache. Reuse only identical endpoints under
+// an unchanged obstacle generation; no quantization or approximate visibility.
+const lineClearExactCache=new Map();
+let lineClearExactGeneration=-1;
+const lineClearExactStats={hits:0,misses:0,evictions:0};
+function lineClear(x1,y1,x2,y2){
+ if(lineClearExactGeneration!==obstacleGridGeneration){
+  lineClearExactCache.clear();lineClearExactGeneration=obstacleGridGeneration;
+ }
+ const key=x1+'|'+y1+'|'+x2+'|'+y2;
+ const cached=lineClearExactCache.get(key);
+ if(cached!==undefined){lineClearExactStats.hits++;return cached===1}
+ lineClearExactStats.misses++;
+ const clear=lineClearUncached(x1,y1,x2,y2);
+ if(lineClearExactCache.size>=16384){lineClearExactCache.clear();lineClearExactStats.evictions++}
+ lineClearExactCache.set(key,clear?1:0);
+ return clear;
+}
+window.__lineClearCacheStats=()=>({...lineClearExactStats,size:lineClearExactCache.size,generation:lineClearExactGeneration});
 window.__lineClear=lineClear;
 const pathCache=new Map(),pathCacheMeta=new Map();
 function nearestFreeCell(cx,cy){
@@ -12309,7 +12328,7 @@ window.__yearfastStockpileReserveUnits=yearfastStockpileReserveUnits;
 window.__readYearfastDailyReadiness=yearfastDailyReadiness;
 })();
 
-const MY_BUILD=1136
+const MY_BUILD=1137
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
