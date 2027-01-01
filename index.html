@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1111</div>
+<div id="buildNumber">BUILD #1112</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1110 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1112 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -1439,6 +1439,7 @@ window.__farmEcologySnapshot=()=>({plots:crops.length,ripe:crops.filter(c=>(c.gr
 // A harvest creates a cooldown; fruit returns only after the plant has
 // recovered under viable moisture, nutrients and temperature.
 function wildPlantTick(mins){
+ const fruitingBefore=bushes.reduce((n,b)=>n+(b.berries&&!b.depleted?1:0),0);
  const days=Math.max(0,mins)/1440;
  const kind=weather&&weather.kind;
  const precipitation=kind==='Rain'||kind==='Thunderstorm'||kind==='Snow'||kind==='Snowstorm';
@@ -1493,6 +1494,8 @@ function wildPlantTick(mins){
    bushes.push({x,y,s:size,berries:false,regrowAt:0,harvests:0,depleted:false,soilMoisture:Math.max(0.2,Math.min(0.8,parent.soilMoisture*0.9)),fertility:Math.max(0.12,parent.fertility*0.72),biomass:0.18,health:0.72,seedBank:0.04});
   }
  }
+ const fruitingAfter=bushes.reduce((n,b)=>n+(b.berries&&!b.depleted?1:0),0);
+ if(fruitingAfter!==fruitingBefore)yearfastFoodSourceRevision++;
 }
 window.__wildPlantEcologySnapshot=()=>({shrubs:bushes.length,fruiting:bushes.filter(b=>b.berries&&!b.depleted).length,
  dormant:bushes.filter(b=>!b.berries&&!b.depleted).length,dead:bushes.filter(b=>b.depleted&&!b.regrowAt).length,
@@ -1710,6 +1713,7 @@ function growSaplings(mins){
 window.__plantSapling=plantSapling;window.__growSaplings=growSaplings;
 function consumeBush(b){
  if(!b||b.depleted||!b.berries)return false;
+ yearfastFoodSourceRevision++;
  const fs=window.__foodEconomyStats||(window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0});
  fs.harvests++;fs.gatheredFoodPoints+=5;fs.gatheredUnits=(fs.gatheredUnits||0)+2;
  b.berries=false;b.harvests=(b.harvests||0)+1;
@@ -8251,6 +8255,10 @@ function foodShopApproach(p){
  if(!merchantShop||!Number.isFinite(merchantShop.x)||!Number.isFinite(merchantShop.y))return null;
  return targetPoint(p,{...merchantShop,s:52});
 }
+let yearfastFoodSourceRevision=0;
+function yearfastFoodSourceStamp(){
+ return yearfastFoodSourceRevision+':'+(stockpile.Berries||0)+':'+(stockpile.Bread||0)+':'+(stockpile.Meat||0);
+}
 function goapFoodTick(p,mins,forceHunger){
  if(!p||p.dead||p.age<13)return false;
  if(p.food>7){if(p.goapFood)delete p.goapFood;return false}
@@ -8270,8 +8278,12 @@ function goapFoodTick(p,mins,forceHunger){
   p.thought='I found food and ate it. That helps.';
   p.memories.push('Ate '+item.toLowerCase()+' and recovered food');
   recordSurvivalAttempt(p,'eat-carried-'+item.toLowerCase(),null,true,{result:'ate-carried',foodGain:gain});
-  delete p.goapFood;refreshTabs(p);return true};
+  delete p.goapFood;delete p._goapFoodSearchCache;refreshTabs(p);return true};
  if(eatCarried())return true;
+ const foodSourceStamp=yearfastFoodSourceStamp(),foodSearchCache=p._goapFoodSearchCache;
+ if(foodSearchCache&&foodSearchCache.stamp===foodSourceStamp&&totalGameMins<(foodSearchCache.retryAt||0)&&Math.hypot(p.x-foodSearchCache.x,p.y-foodSearchCache.y)<=180&&(!p.goapFood||p.goapFood.phase==='replan')){
+  p.action='Waiting for a food source to become available';return true;
+ }
  // Water may take priority over gathering food, but never over food already
  // in hand. This keeps the next survival decision available to the NPC.
  const pondTarget=p.known&&p.known['pond']?targetPoint(p,{pond:true}):null;
@@ -8305,6 +8317,7 @@ function goapFoodTick(p,mins,forceHunger){
   }
  }
  const fail=(why)=>{
+  delete p._goapFoodSearchCache;
   const failures=Math.min(3,(plan&&plan.failures||0)+1);
   const routeFailure=/travel stalled|seller unavailable|shop owner is not an adult|seller or stock unavailable|shop ownership changed|seller position invalid|market approach unavailable|trade rejected/.test(why);
   const avoidUntil=routeFailure?totalGameMins+1440:0;
@@ -8566,9 +8579,11 @@ function goapFoodTick(p,mins,forceHunger){
    avoidShopUntil:plan&&plan.avoidShopUntil||0,
    avoidSellerId:plan&&plan.avoidSellerId||null,
    avoidSellerUntil:plan&&plan.avoidSellerUntil||0};
+  p._goapFoodSearchCache={stamp:foodSourceStamp,retryAt:totalGameMins+180,x:p.x,y:p.y};
   p.action='Searching for food';
   p.thought='The bushes are bare and nobody nearby has food to trade.';
   return true}
+ p._goapFoodSearchCache={stamp:foodSourceStamp,retryAt:totalGameMins+180,x:p.x,y:p.y};
  return false
 }
 // Expose read-only executor diagnostics for Muse's deterministic fixtures.
@@ -11251,7 +11266,7 @@ function buildSaveString(level){
  executedEvents:[...executedEvents].slice(level===0?-200:level===1?-100:-50),
  bushes:bushes.map(b=>({...b,berries:!!b.berries,regrowAt:b.regrowAt||0,harvests:b.harvests||0,depleted:!!b.depleted,soilMoisture:Number.isFinite(b.soilMoisture)?b.soilMoisture:0.58,fertility:Number.isFinite(b.fertility)?b.fertility:0.62,biomass:Number.isFinite(b.biomass)?b.biomass:(b.berries?1:0.45),health:Number.isFinite(b.health)?b.health:1,seedBank:Number.isFinite(b.seedBank)?b.seedBank:(b.berries?0.65:0.25)}))},
  (k,v)=>{
-  if(k==='relationships'||k==='_shownMono'||k==='_monoAt')
+  if(k==='relationships'||k==='_shownMono'||k==='_monoAt'||k==='_survivalTargetCache'||k==='_goapFoodSearchCache')
    return undefined;
   return v})}
 function saveGame(){if(pendingPathJobs.length)flushPendingPathJobs();
@@ -11899,7 +11914,7 @@ window.__yearfastStockpileReserveUnits=yearfastStockpileReserveUnits;
 window.__readYearfastDailyReadiness=yearfastDailyReadiness;
 })();
 
-const MY_BUILD=1111
+const MY_BUILD=1112
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
