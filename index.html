@@ -9661,15 +9661,16 @@ window.__runLodComparison=async function(daysList){
 };
 
 
-window.__runLodYear=async function(){
+window.__runLodYear=async function(candidateMode){
+ const daily=candidateMode==='daily';
  const oldProbe=window.__lodProbeRunning;window.__lodProbeRunning=true;
  const baseline=buildSaveString(0),oldSkip=window.__skippingNow,oldLod=window.__lodStepMins,oldQuantum=window.__skipQuantum;
  try{
-  localStorage.setItem(SAVE_KEY,baseline);loadGame();simRemainder=0;window.__skippingNow=true;window.__skipQuantum=0;window.__lodStepMins=60;window.__lodQuantumOverride=0;
+  localStorage.setItem(SAVE_KEY,baseline);loadGame();simRemainder=0;window.__skippingNow=true;window.__skipQuantum=0;window.__lodStepMins=daily?1440:60;window.__lodQuantumOverride=0;
   const before=people.map(p=>({id:p.id,age:p.age,dead:!!p.dead})),started=performance.now(),target=518400;let done=0,quanta=0,lastYield=started;window.__lodFarmAccum=0;
   while(done<target){
-   const part=Math.min(window.__lodNextStepMinutes(),target-done);
-   window.__lodQuantumOverride=part;advanceTime(part,'lodprobe');window.__lodQuantumOverride=0;done+=part;quanta++;
+   const part=Math.min(daily?window.__lodNextDayStepMinutes():window.__lodNextStepMinutes(),target-done);
+   window.__lodQuantumOverride=part;advanceTime(part,daily?'loddayprobe':'lodprobe');window.__lodQuantumOverride=0;done+=part;quanta++;
    if(performance.now()-lastYield>=10){await new Promise(resolve=>requestAnimationFrame(resolve));lastYield=performance.now()}
   }
   window.__skippingNow=false;window.__lodStepMins=0;
@@ -9677,7 +9678,7 @@ window.__runLodYear=async function(){
   const after=new Map(people.map(p=>[p.id,p])),ageDeltas=before.map(p=>{const q=after.get(p.id);return{id:p.id,delta:q?+(q.age-p.age).toFixed(8):null,stillAlive:!!q&&!q.dead}});
   const survivors=ageDeltas.filter(x=>x.stillAlive),deathsByCause={};
   people.filter(p=>p.dead).forEach(p=>{const c=p.deathRecord?.cause||'Unknown';deathsByCause[c]=(deathsByCause[c]||0)+1});
-  return {mode:'probe-only-event-scheduled',minutesAdvanced:totalGameMins-(JSON.parse(baseline).totalGameMins||0),quanta,
+  return {mode:daily?'probe-only-daily-decision-cycle':'probe-only-event-scheduled',minutesAdvanced:totalGameMins-(JSON.parse(baseline).totalGameMins||0),quanta,
    simWallMs:+simMs.toFixed(2),saveWallMs:+saveMs.toFixed(2),wallMs:+(simMs+saveMs).toFixed(2),saveStatus:save||window.__saveStatus||null,
    seed:seed,alive:people.filter(p=>!p.dead).length,deathsByCause,births:chronicle.filter(x=>/born|birth/i.test(typeof x==='string'?x:x.text||'')).length,
    discoveries:people.reduce((n,p)=>n+Object.keys(p.known||{}).length,0),buildings:{hut:hut?1:0,extraHuts:extraHuts.filter(h=>h&&h.stage>=3).length,beds:beds.length,campfires:campfires.length},
@@ -9715,7 +9716,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=827
+const MY_BUILD=828
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
