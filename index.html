@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0915</div>
+<div id="buildNumber">BUILD #0916</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0915 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0916 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3818,7 +3818,7 @@ function* fineGridPathGenerator(sx,sy,tx,ty,cacheKey){
   if(i===pts.length-1||!lineClear(from.x,from.y,pts[i+1].x,pts[i+1].y)){
    smooth.push(pts[i]);from=pts[i]}
  }
- if(cacheKey){if(pathCache.size>400){const oldest=pathCache.keys().next().value;pathCache.delete(oldest);pathCacheMeta.delete(oldest)}pathCache.set(cacheKey,smooth.map(p=>({...p})));pathCacheMeta.set(cacheKey,{sx,sy,tx,ty})}
+ if(cacheKey){if(pathCache.size>400){pathCache.clear();pathCacheMeta.clear()}pathCache.set(cacheKey,smooth.map(p=>({...p})));pathCacheMeta.set(cacheKey,{sx,sy,tx,ty})}
  return smooth;
 }
 function fineGridPath(sx,sy,tx,ty,cacheKey){
@@ -3974,7 +3974,7 @@ function findPathUncached(sx,sy,tx,ty,owner){
   if(!lineClear(from.x,from.y,pts[i].x,pts[i].y))return fineGridPathOrQueue(sx,sy,tx,ty,cacheKey,owner);
   if(i===pts.length-1||!lineClear(from.x,from.y,pts[i+1].x,pts[i+1].y)){
    smooth.push(pts[i]);from=pts[i]}}
- if(pathCache.size>400){const oldest=pathCache.keys().next().value;pathCache.delete(oldest);pathCacheMeta.delete(oldest)}
+ if(pathCache.size>400){pathCache.clear();pathCacheMeta.clear()}
  pathCache.set(cacheKey,smooth.map(p=>({x:p.x,y:p.y})));
  pathCacheMeta.set(cacheKey,{sx,sy,tx,ty});
  return smooth;
@@ -3995,14 +3995,14 @@ function findPath(sx,sy,tx,ty,owner){
   pendingPathJobs.push({owner,iterator:result.__pendingPathIterator,key,target:{x:tx,y:ty},blockedSig});
   return null;
  }
- if(exactPathCache.size>=256)exactPathCache.delete(exactPathCache.keys().next().value);
+ if(exactPathCache.size>=256)exactPathCache.clear();
  exactPathCache.set(key,result.map(p=>({x:p.x,y:p.y})));
  return result;
 }
 function completePendingPathJob(job,path){
  const actor=job.owner;if(!actor||actor.dead||actor._pendingPathKey!==job.key)return;
  const route=(path||[]).map(p=>({x:p.x,y:p.y}));
- if(exactPathCache.size>=256)exactPathCache.delete(exactPathCache.keys().next().value);
+ if(exactPathCache.size>=256)exactPathCache.clear();
  exactPathCache.set(job.key,route.map(p=>({x:p.x,y:p.y})));
  actor.path=route.length?route:null;actor.pathPending=false;actor._pendingPathKey=null;
  actor.pathTarget={x:job.target.x,y:job.target.y};actor.pathAt=totalGameMins;
@@ -10311,7 +10311,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=915
+const MY_BUILD=916
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
