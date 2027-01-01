@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0938</div>
+<div id="buildNumber">BUILD #0939</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0938 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0939 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -4418,7 +4418,7 @@ function walkTo(p,tp,mins){if(!p||p.dead||p.hp<=0)return false;
  // so long abstract steps actually arrive instead of stopping at wp1
  while(step>0){
   let wp=p.path&&p.path[0];
-  while(wp&&Math.hypot(wp.x-p.x,wp.y-p.y)<12){p.path.shift();wp=p.path[0]}
+  while(wp&&(wp.x-p.x)**2+(wp.y-p.y)**2<144){p.path.shift();wp=p.path[0]}
   if(!wp){
    // Path exhausted. findPath ends at the goal cell centre when the exact
    // target is not line-clear from there (pond shore points sit on the
@@ -4440,9 +4440,10 @@ function walkTo(p,tp,mins){if(!p||p.dead||p.hp<=0)return false;
      let rem=move;
      while(rem>0){const inc=Math.min(10,rem);rem-=inc;
       p.x+=ux*inc;p.y+=uy*inc;obstacleCollision(p)}
-     const endD=Math.hypot(tp.x-p.x,tp.y-p.y),moved=Math.hypot(p.x-sx,p.y-sy);
-     if(moved>3&&(!best||endD<best.endD))best={x:p.x,y:p.y,endD};
-     if(best&&best.endD<8)break}
+     const ex=tp.x-p.x,ey=tp.y-p.y,mx=p.x-sx,my=p.y-sy;
+     const endD2=ex*ex+ey*ey,moved2=mx*mx+my*my;
+     if(moved2>9&&(!best||endD2<best.endD2))best={x:p.x,y:p.y,endD2};
+     if(best&&best.endD2<64)break}
     if(best){p.x=best.x;p.y=best.y;depositWear(p)}
     else{p.x=sx;p.y=sy}
     p.face=Math.atan2(tp.y-p.y,tp.x-p.x);break}
@@ -4450,7 +4451,7 @@ function walkTo(p,tp,mins){if(!p||p.dead||p.hp<=0)return false;
    if(!p.path.length){p.path=null;p.pathBlockedUntil=totalGameMins+30;
     p.action='Finding a clear way around';p.thought='The way is blocked. I need another route.';return false}
    p.pathBlockedUntil=0;wp=p.path[0];
-   if(Math.hypot(wp.x-p.x,wp.y-p.y)<12)break;
+   if((wp.x-p.x)**2+(wp.y-p.y)**2<144)break;
   }
   if(p._pathObstacleGeneration!==obstacleGridGeneration){
    if(!pathLineClear(p,wp.x,wp.y)){
@@ -10383,7 +10384,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=938
+const MY_BUILD=939
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
