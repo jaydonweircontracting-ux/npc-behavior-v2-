@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1107</div>
+<div id="buildNumber">BUILD #1108</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1107 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1108 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -601,30 +601,29 @@ function drainNeeds(mins,forceStep){
      );
      return{p,urgency};
     }).sort((a,b)=>a.urgency-b.urgency));
-    measureYearfastExclusive('drain.actorDecisions',()=>{for(const entry of cohortOrder){
+    measureYearfastExclusive('drain.actorDecisions',()=>{let fireNeedingFuel=!campfires.some(f=>f&&f.burning&&f.until-totalGameMins>720);for(const entry of cohortOrder){
      const p=entry.p;if(p.dead)continue;
      const hour=(typeof gameMinutes!=='undefined'?gameMinutes:480)/60;
      const sleepDue=p.age>=3&&!p.sleeping&&(hour>=20||hour<2);
      if(runThreat){
-      profSampled('actorThreatCheck',()=>personSurvivalEvent(p,'threat',now,cohortMins,true));
+      measureYearfastExclusive('actor.threat',()=>profSampled('actorThreatCheck',()=>personSurvivalEvent(p,'threat',now,cohortMins,true)));
       p._lodThreatCheckedAt=now;
      }
      if(p.dead)continue;
      if(p.food<=5.2||p.water<=5||p.food<=3)
-      profSampled('actorNeedInterrupt',()=>personNeedInterrupt(p,now,cohortMins));
+      measureYearfastExclusive('actor.need',()=>profSampled('actorNeedInterrupt',()=>personNeedInterrupt(p,now,cohortMins)));
      if(p.dead)continue;
-     const warmthHandled=profSampled('actorWarmthInterrupt',()=>personWarmthInterrupt(p,cohortMins));
+     const warmthHandled=measureYearfastExclusive('actor.warmth',()=>profSampled('actorWarmthInterrupt',()=>personWarmthInterrupt(p,cohortMins)));
      if(p.dead)continue;
      // Keep the communal heat source fueled before any optional reserve work.
-     const fireNeedingFuel=!campfires.some(f=>f&&f.burning&&f.until-totalGameMins>720);
-     if((!warmthHandled||fireNeedingFuel)&&profSampled('actorFireMaintenance',()=>yearfastFireMaintenanceStep(p,Math.max(60,cohortMins))))continue;
+     if((!warmthHandled||fireNeedingFuel)&&measureYearfastExclusive('actor.fireMaintenance',()=>profSampled('actorFireMaintenance',()=>yearfastFireMaintenanceStep(p,Math.max(60,cohortMins))))){fireNeedingFuel=!campfires.some(f=>f&&f.burning&&f.until-totalGameMins>720);continue;}
      // Family shelter is a settlement survival requirement, ahead of reserve accumulation.
-     if(!warmthHandled&&profSampled('actorFamilyHousing',()=>yearfastFamilyHousingStep(p,Math.max(30,cohortMins))))continue;
+     if(!warmthHandled&&measureYearfastExclusive('actor.familyHousing',()=>profSampled('actorFamilyHousing',()=>yearfastFamilyHousingStep(p,Math.max(30,cohortMins)))))continue;
      // Reserve forage is low-frequency optional work; do not monopolize every cohort.
      if(!warmthHandled){
       const reserveDue=!Number.isFinite(p._yearfastReserveAttemptAt)||now-p._yearfastReserveAttemptAt>=360;
       if(reserveDue)p._yearfastReserveAttemptAt=now;
-      if(reserveDue&&profSampled('actorSurplusReserve',()=>yearfastSurplusBerryStep(p,Math.max(60,cohortMins))))continue;
+      if(reserveDue&&measureYearfastExclusive('actor.surplus',()=>profSampled('actorSurplusReserve',()=>yearfastSurplusBerryStep(p,Math.max(60,cohortMins)))))continue;
      }
      // A person who has just serviced survival needs may return to the
      // ordinary brain only when food, water, health and warmth are viable.
@@ -632,12 +631,12 @@ function drainNeeds(mins,forceStep){
      // Guaranteed physical settlement-work slice: needs and warmth have
      // already had their turn, but neither can starve the first hut forever.
      // This calls the same timber-haul/build system used by the normal brain.
-     if(p.hp>1&&p.food>5)profSampled('actorSettlementBootstrap',()=>settlementBootstrapBuildStep(p,cohortMins));
-     const familyHousingNeeded=p.age>=18&&!!hut&&hut.stage>=3&&!housingHasCompletedHome(p);
-     const constructionReady=(!hut||hut.stage<3||familyHousingNeeded)&&p.hp>2&&p.food>5&&p.water>5&&warmthOf(p)>1;
+     if(p.hp>1&&p.food>5)measureYearfastExclusive('actor.settlementBootstrap',()=>profSampled('actorSettlementBootstrap',()=>settlementBootstrapBuildStep(p,cohortMins)));
+     const familyHousingNeeded=measureYearfastExclusive('actor.housingCheck',()=>p.age>=18&&!!hut&&hut.stage>=3&&!housingHasCompletedHome(p));
+     const constructionReady=measureYearfastExclusive('actor.constructionReady',()=>((!hut||hut.stage<3||familyHousingNeeded)&&p.hp>2&&p.food>5&&p.water>5&&warmthOf(p)>1));
      const child=p.age<13,brainElapsed=now-(Number(p._lodBrainLastAt)||now);
-     const safeForLongBrain=!!calendarStats.dailyMode&&!child&&p.food>=8&&p.water>=8&&p.hp>=8&&
-      warmthOf(p)>=5&&!!homeHutFor(p)&&p.inside;
+     const safeForLongBrain=measureYearfastExclusive('actor.longBrainEligibility',()=>!!calendarStats.dailyMode&&!child&&p.food>=8&&p.water>=8&&p.hp>=8&&
+      warmthOf(p)>=5&&!!homeHutFor(p)&&p.inside);
      // Safe housed adults run their full brain/body decision once per game day.
      // Exact food/water/warmth/HP boundaries, sleep transitions, threats and
      // construction readiness remain separate wake events in this calendar.
@@ -647,11 +646,11 @@ function drainNeeds(mins,forceStep){
       // bounded daily slices while preserving the full elapsed simulation.
       const brainMins=Math.min(1440,brainElapsed);
       p._lodBrainLastAt=(Number(p._lodBrainLastAt)||0)+brainMins;
-      profSampled('actorNpcTick',()=>npcTick(brainMins,p,true));
+      measureYearfastExclusive('actor.npcTick',()=>profSampled('actorNpcTick',()=>npcTick(brainMins,p,true)));
      }else if(!warmthHandled&&(brainElapsed>=brainInterval||sleepDue||constructionReady)){
       const brainMins=Math.max(0.0001,brainElapsed);
       if(brainElapsed>=brainInterval)p._lodBrainLastAt=now;
-      profSampled('actorNpcTick',()=>npcTick(brainMins,p,true));
+      measureYearfastExclusive('actor.npcTick',()=>profSampled('actorNpcTick',()=>npcTick(brainMins,p,true)));
      }
      const bootAudit=window.__settlementBootstrapAudit;
      if(bootAudit){
@@ -11878,7 +11877,7 @@ window.__yearfastStockpileReserveUnits=yearfastStockpileReserveUnits;
 window.__readYearfastDailyReadiness=yearfastDailyReadiness;
 })();
 
-const MY_BUILD=1107
+const MY_BUILD=1108
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
