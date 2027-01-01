@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1120</div>
+<div id="buildNumber">BUILD #1121</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1120 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1121 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -268,6 +268,12 @@ function yearfastPostLatchBodyFinalize(p,mins){
  const exposed=!insideNow&&!nearHut&&!nearFire&&p.age>=3;
  const zeroAt=warmRatePerMinute<0?startWarmth/(-warmRatePerMinute):Infinity;
  const coldDamage=exposed&&body.warmth<=0?Math.max(0,elapsed-zeroAt)*0.04:0;
+ if(p.age<12){
+  const audit=window.__yearfastWarmthAudit,latest=audit&&audit.trace?audit.trace.slice().reverse().find(t=>String(t.id)===String(p.id)):null;
+  const trace=window.__yearfastColdNeedTrace||(window.__yearfastColdNeedTrace=[]);
+  trace.push({day:gameDay,id:p.id,age:+Number(p.age||0).toFixed(2),warmth:+Number(body.warmth||0).toFixed(2),inside:!!p.inside,shelter:insideNow&&home?'home':nearFire?'fire':'none',homeDistance:home?+Math.hypot(p.x-home.x,p.y-home.y).toFixed(1):null,hpBefore:+Number(p.hp||0).toFixed(2),coldDamage:+coldDamage.toFixed(3),serviceAttempted:!!latest,serviceReason:latest?latest.reason:'no-child-service-attempt',serviceAction:latest?latest.action:null});
+  if(trace.length>48)trace.shift();
+ }
  p.hp=Math.max(0,p.hp-coldDamage);
  const awakeCost=/Walking|Heading|Exploring|Collecting|Going|Seeking/.test(start.action)?-0.32:
   /Picking|Gathering|Inspecting/.test(start.action)?-0.25:/Talking/.test(start.action)?-0.15:-0.12;
@@ -308,30 +314,62 @@ function yearfastChildWarmthInterrupt(p,mins){
  const warmth=warmthOf(p),audit=window.__yearfastWarmthAudit||(window.__yearfastWarmthAudit={attempts:0,home:0,fire:0,carry:0,warmthRestored:0,movedDistance:0,trace:[]});
  if(warmth>5)return false;
  audit.attempts++;
- const record=(action,target)=>{
-  const homeNow=homeHutFor(p),indoors=!!(p.inside&&homeNow&&Math.hypot(p.x-homeNow.x,p.y-homeNow.y)<180);
-  const fireNow=campfires.find(f=>f&&f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<=150),before=warmthOf(p);
-  if(indoors||fireNow){const wetNow=weather.kind==='Rain'||weather.kind==='Thunderstorm',snowNow=weather.kind==='Snow'||weather.kind==='Snowstorm';let delta=indoors?1.6:1.3;if(!fireNow&&wetNow)delta-=0.45;if(!fireNow&&snowNow)delta-=0.4;const after=Math.max(0,Math.min(10,before+Math.max(0.2,delta)*2/5*Math.max(1,Number(mins)||60)));ensureMind(p).body.warmth=after;if(Number.isFinite(p.warmth))p.warmth=after;if(after>before)audit.warmthRestored=(audit.warmthRestored||0)+(after-before);}
-  const afterWarmth=warmthOf(p);audit.trace.push({day:gameDay,id:p.id,age:+Number(p.age||0).toFixed(2),warmthBefore:+before.toFixed(2),warmthAfter:+afterWarmth.toFixed(2),inside:!!p.inside,shelter:indoors?'home':fireNow?'fire':'none',hp:+Number(p.hp||0).toFixed(2),action,target:target?{x:Math.round(target.x),y:Math.round(target.y)}:null});if(audit.trace.length>24)audit.trace.shift();
+ const elapsed=Math.max(1,Number(mins)||60),home=homeHutFor(p);
+ const parent=(p.age<3?(p.parentIds||[]).map(personById).filter(q=>q&&!q.dead).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]||null:null);
+ const homeDistance=home?Math.hypot(p.x-home.x,p.y-home.y):Infinity;
+ const trace=(action,target,reason,moved=0)=>{
+  const fireNow=campfires.find(f=>f&&f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<=150);
+  const indoors=!!(p.inside&&home&&Math.hypot(p.x-home.x,p.y-home.y)<180);
+  const before=warmthOf(p);
+  if(indoors||fireNow){
+   const wetNow=weather.kind==='Rain'||weather.kind==='Thunderstorm',snowNow=weather.kind==='Snow'||weather.kind==='Snowstorm';
+   let delta=indoors?1.6:1.3;if(!fireNow&&wetNow)delta-=0.45;if(!fireNow&&snowNow)delta-=0.4;
+   const after=Math.max(0,Math.min(10,before+Math.max(0.2,delta)*2/5*elapsed));
+   ensureMind(p).body.warmth=after;if(Number.isFinite(p.warmth))p.warmth=after;
+   if(after>before)audit.warmthRestored=(audit.warmthRestored||0)+(after-before);
+  }
+  const afterWarmth=warmthOf(p),actualHome=homeHutFor(p),dist=actualHome?Math.hypot(p.x-actualHome.x,p.y-actualHome.y):null;
+  audit.trace.push({day:gameDay,id:p.id,age:+Number(p.age||0).toFixed(2),warmthBefore:+before.toFixed(2),warmthAfter:+afterWarmth.toFixed(2),inside:!!p.inside,shelter:p.inside&&actualHome?'home':fireNow?'fire':'none',homeDistance:dist===null?null:+dist.toFixed(1),hp:+Number(p.hp||0).toFixed(2),action,target:target?{x:Math.round(target.x),y:Math.round(target.y)}:null,reason,movedDistance:+moved.toFixed(1)});
+  if(audit.trace.length>48)audit.trace.shift();
  };
- const parents=(p.parentIds||[]).map(personById).filter(q=>q&&!q.dead).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
- const parent=parents[0]||null,home=homeHutFor(p),elapsed=Math.max(1,Number(mins)||60);
- // Escort every child under twelve; older children must not be left to sleep outdoors.
+ // Infants are carried by a parent. Older children walk their own verified route;
+ // teleporting them to a parent's stale position previously hid failed movement.
  if(parent){
   p.carriedBy=parent.id;p.x=parent.x+16;p.y=parent.y+12;
+  const inv=parent.inventory||(parent.inventory={});
+  if((Number(inv.Water)||0)>0){/* thirst service owns real carried-water consumption */}
   if(home){
    const target={x:home.x+(parent.gender==='Female'?-25:25),y:home.y+10};
-   if(Math.hypot(parent.x-target.x,parent.y-target.y)>110){parent.action='Returning home with '+p.name.split(' ')[0];parent.thought='My child needs warmth. I am bringing them into our shelter.';const bx=parent.x,by=parent.y;walkTo(parent,target,elapsed);p.x=parent.x+16;p.y=parent.y+12;audit.movedDistance=(audit.movedDistance||0)+Math.hypot(parent.x-bx,parent.y-by);}
-   if(Math.hypot(parent.x-home.x,parent.y-home.y)<=150){parent.inside=true;parent.insideHut=home;parent.sleeping=true;p.x=parent.x+16;p.y=parent.y+12;p.inside=true;p.insideHut=home;p.sleeping=true;p.sleepStart=totalGameMins;p.action='Sleeping safely inside the family hut with a parent';record('parent-carry-home',target);audit.home++;audit.carry++;return true;}
-   p.inside=false;p.insideHut=null;p.sleeping=false;record('parent-returning-home',target);audit.carry++;return true;
+   const beforeX=parent.x,beforeY=parent.y;
+   if(Math.hypot(parent.x-home.x,parent.y-home.y)>145)walkTo(parent,target,elapsed);
+   const moved=Math.hypot(parent.x-beforeX,parent.y-beforeY);audit.movedDistance=(audit.movedDistance||0)+moved;
+   p.x=parent.x+16;p.y=parent.y+12;
+   if(Math.hypot(parent.x-home.x,parent.y-home.y)<=150){
+    parent.inside=true;parent.insideHut=home;parent.sleeping=true;p.inside=true;p.insideHut=home;p.sleeping=true;p.sleepStart=totalGameMins;p.action='Sleeping safely inside the family hut with a parent';trace('parent-carry-home',target,'arrived-home',moved);audit.home++;audit.carry++;return true;
+   }
+   p.inside=false;p.insideHut=null;p.sleeping=false;trace('parent-returning-home',target,moved>0?'parent-moving':'parent-no-progress',moved);audit.carry++;return true;
   }
-  const fire=campfires.find(f=>f&&f.burning);
-  if(fire){const target={x:fire.x+(p.id%2?45:-45),y:fire.y+30};if(Math.hypot(parent.x-fire.x,parent.y-fire.y)>150){parent.action='Carrying '+p.name.split(' ')[0]+' to the campfire';const bx=parent.x,by=parent.y;walkTo(parent,target,elapsed);p.x=parent.x+16;p.y=parent.y+12;audit.movedDistance=(audit.movedDistance||0)+Math.hypot(parent.x-bx,parent.y-by);}if(Math.hypot(parent.x-fire.x,parent.y-fire.y)<=150){p.inside=false;p.insideHut=null;p.sleeping=true;p.sleepStart=totalGameMins;p.action='Resting safely beside a parent at the burning campfire';record('parent-carry-fire',target);audit.fire++;audit.carry++;return true;}p.sleeping=false;record('parent-returning-fire',target);audit.carry++;return true;}
  }
- if(home){const target={x:home.x+(p.gender==='Female'?-25:25),y:home.y+10};if(Math.hypot(p.x-target.x,p.y-target.y)<=110){p.inside=true;p.insideHut=home;p.sleeping=true;p.sleepStart=totalGameMins;p.action='Sleeping safely inside the family hut';record('inside-home',target);audit.home++;return true;}p.inside=false;p.insideHut=null;p.sleeping=false;p.action='Returning home for warmth';p.thought='I need to get inside a real shelter before the cold hurts me.';const bx=p.x,by=p.y;walkTo(p,target,elapsed);audit.movedDistance=(audit.movedDistance||0)+Math.hypot(p.x-bx,p.y-by);record('return-home',target);audit.home++;return true;}
+ // Do not permit any child to remain asleep in the open.
  const fire=campfires.find(f=>f&&f.burning);
- if(fire){const target={x:fire.x+(p.id%2?45:-45),y:fire.y+30};if(Math.hypot(p.x-fire.x,p.y-fire.y)<=150){p.inside=false;p.insideHut=null;p.sleeping=true;p.sleepStart=totalGameMins;p.action='Sleeping safely beside the burning campfire';record('safe-fire',target);audit.fire++;return true;}p.sleeping=false;p.action='Seeking the burning campfire for warmth';const bx=p.x,by=p.y;walkTo(p,target,elapsed);audit.movedDistance=(audit.movedDistance||0)+Math.hypot(p.x-bx,p.y-by);record('return-fire',target);audit.fire++;return true;}
- p.sleeping=false;p.action='Seeking a parent or a real shelter';record('no-real-shelter',null);return false;
+ if(home){
+  const target={x:home.x+(p.gender==='Female'?-25:25),y:home.y+10};
+  const beforeX=p.x,beforeY=p.y,dist=Math.hypot(p.x-home.x,p.y-home.y);
+  if(dist>145){p.inside=false;p.insideHut=null;p.sleeping=false;p.action='Returning home for warmth';p.thought='I need to reach our finished family shelter before I sleep.';walkTo(p,target,elapsed);}
+  const moved=Math.hypot(p.x-beforeX,p.y-beforeY);audit.movedDistance=(audit.movedDistance||0)+moved;
+  const afterDist=Math.hypot(p.x-home.x,p.y-home.y);
+  if(afterDist<=150){p.inside=true;p.insideHut=home;p.sleeping=true;p.sleepStart=totalGameMins;p.action='Sheltering safely inside the family hut';trace('child-home-arrival',target,'arrived-home',moved);audit.home++;return true;}
+  p.inside=false;p.insideHut=null;p.sleeping=false;
+  trace('child-return-home',target,moved>0?'moving-home':'blocked-or-no-progress',moved);audit.home++;return true;
+ }
+ if(fire){
+  const target={x:fire.x+(p.id%2?45:-45),y:fire.y+30},beforeX=p.x,beforeY=p.y;
+  if(Math.hypot(p.x-fire.x,p.y-fire.y)>145){p.inside=false;p.insideHut=null;p.sleeping=false;p.action='Seeking the burning campfire for warmth';walkTo(p,target,elapsed);}
+  const moved=Math.hypot(p.x-beforeX,p.y-beforeY);audit.movedDistance=(audit.movedDistance||0)+moved;
+  if(Math.hypot(p.x-fire.x,p.y-fire.y)<=150){p.inside=false;p.insideHut=null;p.sleeping=true;p.sleepStart=totalGameMins;p.action='Resting safely beside the burning campfire';trace('child-fire-arrival',target,'arrived-fire',moved);audit.fire++;return true;}
+  p.sleeping=false;trace('child-return-fire',target,moved>0?'moving-fire':'blocked-or-no-progress',moved);audit.fire++;return true;
+ }
+ p.inside=false;p.insideHut=null;p.sleeping=false;p.action='Seeking a real shelter';trace('child-no-shelter',null,'no-finished-home-or-burning-fire',0);return true;
 }
 function yearfastChildWaterInterrupt(p,mins){
  if(!p||p.dead||p.age>=12||p.water>5)return false;
@@ -534,7 +572,8 @@ function nextYearfastActorEventDelta(rem,actorAccum,now){
    const waterAfterSupplies=p.water+5*carriedWater;
    consider(waterAfterSupplies<=5?dailyRetry:(waterAfterSupplies-5)/rate,'water');
    const warmth=warmthOf(p);
-   if(warmth<=3)consider(dailyRetry,'warmth');
+   if(p.age<12){if(warmth<=5)consider(dailyRetry,'child-warmth-service');else consider((warmth-5)/0.004,'child-warmth-service')}
+   else if(warmth<=3)consider(dailyRetry,'warmth');
    else consider((warmth-3)/0.004,'warmth');
    if(p.hp<2)consider(dailyRetry,'hp');
   }
@@ -607,7 +646,13 @@ function drainNeeds(mins,forceStep){
    const actorCohortStarted=performance.now();
    for(const p of people){if(p.dead)continue;fs.needDrainPoints+=d0*(p.age<3?0.15:p.age<13?0.4:1);
     // Child care runs in pre-latch and daily cohorts, before any HP/need drain.
-    if(p.age<12){if(p.water<=5)measureYearfastExclusive('drain.childWater',()=>yearfastChildWaterInterrupt(p,dt));if(warmthOf(p)<=5)measureYearfastExclusive('drain.childWarmth',()=>yearfastChildWarmthInterrupt(p,dt));}
+    if(p.age<12){
+     const safeHome=homeHutFor(p),safeFire=campfires.some(f=>f&&f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<=150);
+     const safelySheltered=!!((safeHome&&p.inside&&Math.hypot(safeHome.x-p.x,safeHome.y-p.y)<180)||safeFire);
+     if(p.sleeping&&!safelySheltered){p.sleeping=false;p.inside=false;p.insideHut=null;p.action='Waking to reach a real shelter';}
+     if(p.water<=5)measureYearfastExclusive('drain.childWater',()=>yearfastChildWaterInterrupt(p,dt));
+     if(warmthOf(p)<=5)measureYearfastExclusive('drain.childWarmth',()=>yearfastChildWarmthInterrupt(p,dt));
+    }
     if(postLatchDaily){measureYearfastExclusive('drain.bodySnapshot',()=>yearfastPostLatchBodySnapshot(p));measureYearfastExclusive('drain.supplyService',()=>yearfastPostLatchSupplyStep(p,dt));measureYearfastExclusive('drain.bodyFinalize',()=>yearfastPostLatchBodyFinalize(p,dt))}
     const needsStarted=performance.now();
     const bulkDone=measureYearfastExclusive('drain.bulkNeeds',()=>yearfastBulkSurvivalNeeds(p,dt,postLatchDaily));
@@ -656,7 +701,7 @@ function drainNeeds(mins,forceStep){
      if(p.food<=7||p.water<=5||p.hp<2)
       profSampled('actorNeedInterrupt',()=>personNeedInterrupt(p,now,Math.max(0.0001,dt)));
      if(p.dead)continue;
-     if(p.age<12&&warmthOf(p)<=3)
+     if(p.age<12&&warmthOf(p)<=5)
       profSampled('actorChildWarmthInterrupt',()=>yearfastChildWarmthInterrupt(p,Math.max(0.0001,dt)));
      else if(warmthOf(p)<=3)
       profSampled('actorWarmthInterrupt',()=>personWarmthInterrupt(p,Math.max(0.0001,dt)));
@@ -709,7 +754,7 @@ function drainNeeds(mins,forceStep){
      // Hunger owns this actor's cohort until food is actually restored. Never
      // let optional firewood or reserve work consume the same survival turn.
      if(foodDue&&p.food<=7)continue;
-     const warmthHandled=measureYearfastExclusive('actor.warmth',()=>profSampled('actorWarmthInterrupt',()=>personWarmthInterrupt(p,cohortMins)));
+     const warmthHandled=measureYearfastExclusive('actor.warmth',()=>p.age<12&&warmthOf(p)<=5?profSampled('actorChildWarmthInterrupt',()=>yearfastChildWarmthInterrupt(p,cohortMins)):profSampled('actorWarmthInterrupt',()=>personWarmthInterrupt(p,cohortMins)));
      if(p.dead)continue;
      // Keep the communal heat source fueled before any optional reserve work.
      if((!warmthHandled||fireNeedingFuel)&&measureYearfastExclusive('actor.fireMaintenance',()=>profSampled('actorFireMaintenance',()=>yearfastFireMaintenanceStep(p,Math.max(60,cohortMins))))){fireNeedingFuel=!campfires.some(f=>f&&f.burning&&f.until-totalGameMins>720);continue;}
@@ -12066,7 +12111,7 @@ window.__yearfastStockpileReserveUnits=yearfastStockpileReserveUnits;
 window.__readYearfastDailyReadiness=yearfastDailyReadiness;
 })();
 
-const MY_BUILD=1120
+const MY_BUILD=1121
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
