@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1030</div>
+<div id="buildNumber">BUILD #1031</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1030 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1031 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -1112,6 +1112,38 @@ function constructionStep(p,site,mins,label,workThreshold,workRate){
  return'working'
 }
 window.__constructionStep=constructionStep;
+function constructionHouseStep(p,site,mins){
+ if(!p||!site||site.stage<3)return'done';
+ site.houseStage=Math.max(0,Math.min(3,Math.floor(site.houseStage||0)));
+ if(site.houseStage>=3)return'done';
+ const costs=[10,12,14],names=['house foundation','house walls','house roof'];
+ const stage=site.houseStage,inv=p.inventory||(p.inventory={});
+ site.houseDeliveredWood=Math.max(0,Math.floor(site.houseDeliveredWood||0));
+ const need=costs[stage]-site.houseDeliveredWood;
+ if(need>0){
+  if((inv.Wood||0)>0){
+   p.action='Hauling wood to upgrade our hut';
+   if(Math.hypot(p.x-site.x,p.y-site.y)>70){walkTo(p,{x:site.x-60,y:site.y+30},mins);return'moving_material'}
+   const load=Math.min(need,inv.Wood,Math.max(1,Math.floor(carryCapacity(p)*0.6)));
+   inv.Wood-=load;if(!inv.Wood)delete inv.Wood;
+   site.houseDeliveredWood+=load;site.houseLastDeliveryAt=totalGameMins;return'delivered'
+  }
+  const tr=trees.filter(t=>!t.sapling).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y)||a.y-b.y||a.x-b.x)[0];
+  if(tr){p.action='Gathering timber for our house upgrade';if(walkTo(p,{x:tr.x-35,y:tr.y},mins))fellTree(p,tr);return'gathering_material'}
+  p.action='Searching for timber for our house upgrade';return'waiting_material'
+ }
+ p.action='Building '+names[stage];
+ if(Math.hypot(p.x-site.x,p.y-site.y)>70){walkTo(p,{x:site.x-60,y:site.y+30},mins);return'moving_to_work'}
+ site.houseProgress=(site.houseProgress||0)+mins*2;
+ if(site.houseProgress>=[900,1200,1500][stage]){
+  site.houseProgress=0;site.houseDeliveredWood-=costs[stage];site.houseStage++;
+  blockedGrid=null;p.memories.push('Completed '+names[stage]+' at our family home');
+  if(site.houseStage===3)chronicleEvent((site.by||p.name)+' upgraded a family hut into a house');
+  return'completed_stage'
+ }
+ return'working'
+}
+window.__constructionHouseStep=constructionHouseStep;
 // Berry bushes provide three harvests per growth cycle. The third
 // harvest removes the shrub for three in-game days before it regrows.
 function plantSapling(p){
@@ -5578,7 +5610,7 @@ function npcTick(mins,onlyPerson,skipWorld){
     }
     continue
    }
-   if(totalGameMins>=30*1440&&p.age>=18&&p.inventory['Stone axe']&&hut&&hut.stage>=3&&
+   if(p.age>=18&&p.inventory['Stone axe']&&hut&&hut.stage>=3&&
     people.filter(q=>!q.dead).length>=6&&
     !extraHuts.some(h=>h.by===p.name&&h.stage>=3)&&extraHuts.length<6){
     let nh=extraHuts.find(h=>h.stage<3);
@@ -5592,6 +5624,15 @@ function npcTick(mins,onlyPerson,skipWorld){
      const result=constructionStep(p,nh,mins,'our family hut',600,2);
      if(result==='completed_stage'&&nh.stage>=3){p.speech='Our own hut is finished!';p.memories.push('Finished our family hut');chronicleEvent('New family hut finished by '+p.name+' — now a '+settlementStage())}
      continue
+    }
+   }
+   if(p.age>=18&&hut&&hut.stage>=3){
+    const sites=[hut,...extraHuts].filter(h=>h&&h.stage>=3&&(h.houseStage||0)<3&&
+     (h.ownerId===p.id||h.by===p.name||(p.partnerId&&h.ownerId===p.partnerId)));
+    if(sites.length){
+     sites.sort((a,b)=>(a.houseStage||0)-(b.houseStage||0)||Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
+     const result=constructionHouseStep(p,sites[0],mins);
+     if(result!=='done')continue
     }
    }
    if(p.age>=13){
@@ -8696,6 +8737,17 @@ function renderPeople(){ // population/settlement dashboard from live state
  const expecting=alive.filter(p=>p.pregnantUntil).length;
  const avgAge=alive.length?Math.round(alive.reduce((a,p)=>a+p.age,0)/alive.length):0;
  const hutsDone=(hut&&hut.stage>=3?1:0)+extraHuts.filter(h=>h.stage>=3).length;
+ const housingSites=[hut,...extraHuts].filter(h=>h&&h.stage>=3);
+ const houses=housingSites.filter(h=>(h.houseStage||0)>=3).length;
+ const housingFamilies=new Set(),housedFamilies=new Set();
+ for(const p of alive.filter(p=>p.age>=18)){
+  if(p.partnerId){const mate=alive.find(q=>q.id===p.partnerId&&q.age>=18);if(mate){housingFamilies.add([p.id,mate.id].sort().join(':'));continue}}
+  if(!(p.parentIds||[]).some(id=>alive.some(q=>q.id===id&&q.age>=18)))housingFamilies.add(String(p.id));
+ }
+ for(const h of housingSites){const owner=alive.find(p=>p.id===h.ownerId)||alive.find(p=>p.name===h.by);
+  if(owner){const mate=owner.partnerId&&alive.find(q=>q.id===owner.partnerId&&q.age>=18);housedFamilies.add(mate?[owner.id,mate.id].sort().join(':'):String(owner.id))}}
+ window.__housingAudit={huts:housingSites.length,houses,hutless:Math.max(0,housingFamilies.size-housedFamilies.size),families:housingFamilies.size,updatedAt:totalGameMins};
+
  const hutsBuilding=(hut&&hut.stage<3?1:0)+extraHuts.filter(h=>h.stage<3).length;
  const fires=campfires.filter(f=>f.burning).length;
  const kinds={};for(const a of animals)kinds[a.kind]=(kinds[a.kind]||0)+1;
@@ -8711,6 +8763,7 @@ function renderPeople(){ // population/settlement dashboard from live state
   '<p style="margin:0 0 8px">'+esc(stageLine||'No one alive')+
   (couples?' · '+couples+' couple'+(couples>1?'s':''):'')+
   (expecting?' · '+expecting+' expecting':'')+'</p>'+
+  '<p style="margin:0 0 8px">'+window.__housingAudit.huts+' huts · '+window.__housingAudit.houses+' houses · '+window.__housingAudit.hutless+' hutless families</p>'+
   '<p style="margin:0 0 8px">'+hutsDone+' hut'+(hutsDone===1?'':'s')+
   (hutsBuilding?' (+'+hutsBuilding+' building)':'')+' · '+fires+' fire'+(fires===1?'':'s')+' burning'+
   (crops.length?' · '+crops.length+' crop'+(crops.length===1?'':'s'):'')+
@@ -9586,8 +9639,8 @@ function animalTick(mins){
   a.x=Math.max(40,Math.min(WORLD.w-40,a.x));
   a.y=Math.max(40,Math.min(WORLD.h-40,a.y))}
  animals=animals.filter(a=>a.hp>0);
- // BUILD #1030: preserve species roster order while avoiding repeated full-array scans.
- // BUILD #1030: update roster counts in-place as births/recovery add animals.
+ // BUILD #1031: preserve species roster order while avoiding repeated full-array scans.
+ // BUILD #1031: update roster counts in-place as births/recovery add animals.
  const kindLists={rabbit:[],fox:[],wolf:[],horse:[]};
  for(const a of animals)if(kindLists[a.kind])kindLists[a.kind].push(a);
  // reproduction: fed adults of same kind nearby, capped
@@ -10680,7 +10733,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1030
+const MY_BUILD=1031
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
