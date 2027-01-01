@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1057</div>
+<div id="buildNumber">BUILD #1058</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1057 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1058 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -190,7 +190,7 @@ function drainNeeds(mins,forceStep){
    // timestamped events split the calendar interval before it is crossed.
    prof('familyTick',()=>familyTick(dt,true));
    plantAccum+=dt;
-   if(bushRegrowthDue||nextMidnight<=dt+0.0001||rem<=dt+0.0001){
+   if(bushRegrowthDue||plantAccum>=10080-0.0001||rem<=dt+0.0001){
     prof('wildPlantTick',()=>wildPlantTick(plantAccum));plantAccum=0;
     nextBushAt=nextYearfastBushRegrowthAt();
    }
@@ -340,9 +340,15 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
     const pendingYearMinutes=simRemainder;simRemainder=0;
     if(pendingYearMinutes>0.000001)drainNeeds(pendingYearMinutes,true);
     const endpointGap=window.__yearFastTarget-totalGameMins;
-    if(endpointGap>0.000001)drainNeeds(endpointGap,true);
+    if(endpointGap>0.0001)drainNeeds(endpointGap,true);
+    const finalGap=window.__yearFastTarget-totalGameMins;
+    if(Math.abs(finalGap)<=0.001){
+     totalGameMins=window.__yearFastTarget;
+     gameDay=Math.floor(totalGameMins/1440)+1;
+     gameMinutes=totalGameMins%1440;
+    }
     window.__simMode=endpointMode;
-    window.__yearFastEndpointAudit={requested:skipMins,advanced:+(totalGameMins-window.__yearFastRunStart).toFixed(6),target:skipMins,exact:Math.abs(totalGameMins-window.__yearFastTarget)<0.001};
+    window.__yearFastEndpointAudit={requested:skipMins,advanced:totalGameMins-window.__yearFastRunStart,target:skipMins,exact:totalGameMins===window.__yearFastTarget};
     window.__skippingNow=false;window.__simMode='realtime';window.__yearFastRunActive=false;window.__yearFastBatchEnabled=false;button.textContent=label;btns.forEach(b=>b.disabled=false);
     window.__saveDeferStats.yearFastFlushes=(window.__saveDeferStats.yearFastFlushes||0)+1;savePending=false;
     const yearSaveStarted=performance.now(),yearSaveResult=saveGame();
@@ -9828,8 +9834,8 @@ function animalTick(mins){
   a.y=Math.max(40,Math.min(WORLD.h-40,a.y))}
  if(!peopleHash)proximityStats.skippedAnimalTicks++;
  animals=animals.filter(a=>a.hp>0);
- // BUILD #1057: preserve species roster order while avoiding repeated full-array scans.
- // BUILD #1057: update roster counts in-place as births/recovery add animals.
+ // BUILD #1058: preserve species roster order while avoiding repeated full-array scans.
+ // BUILD #1058: update roster counts in-place as births/recovery add animals.
  const kindLists={rabbit:[],fox:[],wolf:[],horse:[]};
  for(const a of animals)if(kindLists[a.kind])kindLists[a.kind].push(a);
  // reproduction: fed adults of same kind nearby, capped
@@ -10934,7 +10940,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1057
+const MY_BUILD=1058
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
