@@ -1,8 +1,8 @@
 {
-  "build": 1126,
+  "build": 1127,
   "baseCommit": "479b5a5d1c6584844a5f0ab9357e9f250d7e5da1",
-  "indexBlob": "f0846997f90e529d8599d9378d87e3b0590cd550",
-  "factoryBlob": "df454a6b12d5002ec388c393b3334dec54470f7a",
+  "indexBlob": "8f2f34e7ba21eb9b86f5b5405ace46e4a752bbe6",
+  "factoryBlob": "33fd24c4e287bac174165b0141fe25b536a5ed1c",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
@@ -10,5 +10,6 @@
     "ESLint no-undef + no-use-before-define/TDZ",
     "served Pages raw=served"
   ],
-  "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE"
+  "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
+  "rollback": "Restored #1125 scheduler/survival implementation; retained verifier/factory infrastructure."
 }

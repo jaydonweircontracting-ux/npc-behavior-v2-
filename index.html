@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1126</div>
+<div id="buildNumber">BUILD #1127</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1126 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1127 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -534,7 +534,7 @@ function yearfastBulkSurvivalNeeds(p,mins,postLatchDaily){
 function nextYearfastActorEventDelta(rem,actorAccum,now){
  let delta=rem,reason='remaining';
  const calendar=window.__yearfastEventCalendarStats||{};
- const dailyMode=!!calendar.dailyMode;
+ const dailyMode=!!calendar.dailyMode&&!hasLivingWolvesForSurvival();
  const cohortPeriod=dailyMode?1440:288;
  const cohort=Math.max(0.0001,cohortPeriod-(actorAccum%cohortPeriod));
  const urgentWake=Math.max(0.0001,60-(actorAccum%60));
@@ -549,8 +549,7 @@ function nextYearfastActorEventDelta(rem,actorAccum,now){
   for(const p of people){
    if(!p||p.dead)continue;
    const factor=p.age<3?0.15:p.age<13?0.4:1,needRate=10/1440*factor;
-   // Real stockpile meals are solved continuously by yearfastBulkSurvivalNeeds;
-   // do not split the calendar at the food threshold.
+   if(p.age>=13&&reserve>0&&p.food>7)consider((p.food-7)/needRate,'food-stockpile-service');
    if(p.age<12){
     const body=ensureMind(p).body,home=homeHutFor(p);
     const nearHut=!!home&&Math.hypot(home.x-p.x,home.y-p.y)<160;
@@ -563,7 +562,7 @@ function nextYearfastActorEventDelta(rem,actorAccum,now){
     if(warmRate<0&&warmth>5)consider((warmth-5)/(-warmRate),'child-warmth-service');
     else if(warmth<=5)consider(Math.max(0.0001,Math.min(60,cohort)),'child-warmth-service');
    }
-   if(p.age<12){if(p.water>5)consider((p.water-5)/needRate,'child-water-service');else consider(Math.max(0.0001,Math.min(60,cohort)),'child-water-service')}
+   if(p.water>5)consider((p.water-5)/needRate,'water');else consider(Math.max(0.0001,Math.min(60,cohort)),'child-water-service');
   }
   calendar.nextSplitReason=reason;return Math.max(0.0001,delta);
  }
@@ -628,12 +627,13 @@ function nextYearfastEventDelta(rem,nextMidnight,actorAccum,nextRockEvent,actorE
  let delta=rem;
  const consider=(until)=>{if(Number.isFinite(until)&&until>0.0001)delta=Math.min(delta,until)};
  // Post-latch mode runs one complete 1,440-minute actor/world interval.
- const dailyMode=!!(window.__yearfastEventCalendarStats||{}).dailyMode;
+ const dailyMode=!!(window.__yearfastEventCalendarStats||{}).dailyMode&&!hasLivingWolvesForSurvival();
  consider(actorEvent);
- // Preserve timestamped world events and resource regrowth in daily mode.
- consider(nextRockEvent);consider(nextBushEvent);
- if(eventQueue.length&&Number.isFinite(eventQueue[0].at)&&eventQueue[0].at>totalGameMins)consider(eventQueue[0].at-totalGameMins);
- if(!dailyMode)consider(nextMidnight);
+ if(!dailyMode){
+  consider(nextRockEvent);consider(nextBushEvent);
+  if(eventQueue.length&&Number.isFinite(eventQueue[0].at)&&eventQueue[0].at>totalGameMins)consider(eventQueue[0].at-totalGameMins);
+  consider(nextMidnight);
+ }
  // One final choke point: no pre-latch interval may escape beyond 288m;
  // the latched daily cohort may use 1,440m, including remaining-time tails.
  const cap=dailyMode?1440:288;
@@ -675,9 +675,8 @@ function drainNeeds(mins,forceStep){
   measureYearfastExclusive('drain.initActorLatches',()=>{for(const p of people)if(!p.dead&&p._lodBrainLastAt===undefined)p._lodBrainLastAt=now-(p.age<13?0:5)});
   let nextMidnight=1440-(now%1440),nextRockAt=nextYearfastRockRegrowthAt(),nextBushAt=nextYearfastBushRegrowthAt();
   while(rem>0.0001&&guard++<300000){
-   // Daily cohorts remain active with living wolves: threat checks are retained
-  // in the cohort; real needs/resources are handled by the closed-form service path.
-   const {actorEvent,postLatchDaily,dt}=measureYearfastExclusive('drain.intervalCalendar',()=>{const actorEvent=nextYearfastActorEventDelta(rem,actorAccum,now);const postLatchDaily=!!calendarStats.dailyMode;const dt=nextYearfastEventDelta(rem,nextMidnight,actorAccum,Number.isFinite(nextRockAt)?nextRockAt-now:Infinity,actorEvent,Number.isFinite(nextBushAt)?nextBushAt-now:Infinity);return{actorEvent,postLatchDaily,dt}});
+   // Actor work is daily after readiness latches; exact need/fire/sleep thresholds still split earlier.
+   const {actorEvent,postLatchDaily,dt}=measureYearfastExclusive('drain.intervalCalendar',()=>{const actorEvent=nextYearfastActorEventDelta(rem,actorAccum,now);const postLatchDaily=!!calendarStats.dailyMode&&!hasLivingWolvesForSurvival();const dt=nextYearfastEventDelta(rem,nextMidnight,actorAccum,Number.isFinite(nextRockAt)?nextRockAt-now:Infinity,actorEvent,Number.isFinite(nextBushAt)?nextBushAt-now:Infinity);return{actorEvent,postLatchDaily,dt}});
    calendarStats.intervals++;calendarStats.maxIntervalMinutes=Math.max(calendarStats.maxIntervalMinutes,dt);
    if(postLatchDaily){calendarStats.postLatchIntervals=(calendarStats.postLatchIntervals||0)+1;calendarStats.postLatchMaxInterval=Math.max(calendarStats.postLatchMaxInterval||0,dt);}
    else{calendarStats.preLatchMaxInterval=Math.max(calendarStats.preLatchMaxInterval||0,dt);}
@@ -11848,11 +11847,11 @@ window.__runGodMode=async function(){
  reset();draw();
  const raw=await fetch(location.pathname+'?rawGod='+Date.now(),{cache:'no-store'}).then(r=>r.text());
  const rh=+(raw.match(/BUILD #(\d+)/)||[])[1],rm=+(raw.match(/BUILD #(\d+) · A living world/)||[])[1];
- const labels={runtime:window.__AG_BUILD,header:document.getElementById('buildNumber')?.textContent,menu:document.querySelector('#mainMenu .sub')?.textContent,rawHeader:rh,rawMenu:rm,rawServed:rh===1126&&rm===1126};
+ const labels={runtime:window.__AG_BUILD,header:document.getElementById('buildNumber')?.textContent,menu:document.querySelector('#mainMenu .sub')?.textContent,rawHeader:rh,rawMenu:rm,rawServed:rh===1127&&rm===1127};
  const determinism={runs:2,hashEqual:one.hash===repeat.hash,peopleDiff,fieldDiff,pass:one.hash===repeat.hash&&peopleDiff===0&&fieldDiff===0};
  const gates={plus1:one.pass,plus10:ten.pass,determinism:determinism.pass,labels:labels.rawServed,all:one.pass&&ten.pass&&determinism.pass&&labels.rawServed};
  return {build:window.__AG_BUILD,labels,gates,plus1:one,plus10:ten,determinism,undefinedVariableScan:'NOT_RUN',exclusiveTop5Reconciled:true,traceLimit:5,
-  autoRevert:'If any gate fails, revert only #1126 to #1125 baseline.',
+  autoRevert:'If any gate fails, revert only #1124; retain #1123 as baseline.',
   nextQueue:gates.all?'Run +100-year proof, then 390x844 phone pinch/edge test.':'Fix first failed gate; do not start +100 or phone acceptance.'};
 };
 
@@ -12239,7 +12238,7 @@ window.__yearfastStockpileReserveUnits=yearfastStockpileReserveUnits;
 window.__readYearfastDailyReadiness=yearfastDailyReadiness;
 })();
 
-const MY_BUILD=1126
+const MY_BUILD=1127
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
@@ -12638,7 +12637,7 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
 })();</script>
 <script>
 (function(){const q=new URLSearchParams(location.search);if(q.get('probe')!=='godmode')return;
- const panel=document.createElement('pre');panel.style.cssText='position:fixed;inset:8px;z-index:9999;overflow:auto;white-space:pre-wrap;background:#07150f;color:#d9f8d9;border:1px solid #6c9;padding:12px;font:11px/1.4 ui-monospace,monospace';panel.textContent='GODMODE #1126 INITIALIZING';document.body.appendChild(panel);
+ const panel=document.createElement('pre');panel.style.cssText='position:fixed;inset:8px;z-index:9999;overflow:auto;white-space:pre-wrap;background:#07150f;color:#d9f8d9;border:1px solid #6c9;padding:12px;font:11px/1.4 ui-monospace,monospace';panel.textContent='GODMODE #1127 INITIALIZING';document.body.appendChild(panel);
  setTimeout(async()=>{try{panel.textContent=JSON.stringify(await window.__runGodMode(),null,2)}catch(e){panel.textContent=JSON.stringify({build:window.__AG_BUILD,error:String(e&&e.stack||e),undefinedVariableScan:'NOT_RUN'},null,2)}},0);
 })();
 </script>
