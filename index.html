@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0821</div>
+<div id="buildNumber">BUILD #0822</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0821 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0822 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -9612,18 +9612,18 @@ window.__runLodComparison=async function(daysList){
  };
  const run=async(days,mode)=>{
   clone();window.__skippingNow=true;window.__skipQuantum=0;window.__lodStepMins=mode==='lod'?60:30;
-  const total=days*1440,started=performance.now();let done=0,lastYield=started;
+  const total=days*1440,started=performance.now();let done=0,lastYield=started,quanta=0,quantumMin=Infinity,quantumMax=0;
   try{while(done<total){
-   if(mode==='stepped'){advanceTime(5,'skip');done+=5}
-   else{const part=Math.min(window.__lodNextStepMinutes(),total-done);advanceTime(part,'lodprobe');done+=part}
+   const part=mode==='stepped'?5:Math.min(window.__lodNextStepMinutes(),total-done);
+   advanceTime(part,mode==='stepped'?'skip':'lodprobe');done+=part;quanta++;quantumMin=Math.min(quantumMin,part);quantumMax=Math.max(quantumMax,part);
    if(performance.now()-lastYield>=10){await new Promise(resolve=>requestAnimationFrame(resolve));lastYield=performance.now()}
   }}finally{window.__skippingNow=false;window.__lodStepMins=0}
   const simMs=performance.now()-started,saveStarted=performance.now(),save=saveGame(),saveMs=performance.now()-saveStarted;
-  return {mode,days,simWallMs:+simMs.toFixed(2),saveWallMs:+saveMs.toFixed(2),wallMs:+(simMs+saveMs).toFixed(2),saveStatus:save||window.__saveStatus||null,outcome:outcome()};
+  return {mode,days,quantumStats:{count:quanta,minMinutes:+quantumMin.toFixed(4),maxMinutes:+quantumMax.toFixed(4),meanMinutes:+(total/quanta).toFixed(4)},simWallMs:+simMs.toFixed(2),saveWallMs:+saveMs.toFixed(2),wallMs:+(simMs+saveMs).toFixed(2),saveStatus:save||window.__saveStatus||null,outcome:outcome()};
  };
  const compare=(a,b)=>{
   const sortObject=o=>Object.fromEntries(Object.entries(o).sort(([x],[y])=>x.localeCompare(y)));
-  const exact={alive:a.alive===b.alive,deathsByCause:JSON.stringify(sortObject(a.deathsByCause))===JSON.stringify(sortObject(b.deathsByCause)),births:a.births===b.births,discoveries:a.discoveries===b.discoveries,buildings:JSON.stringify(a.buildings)===JSON.stringify(b.buildings),animals:JSON.stringify(sortObject(a.animalsByKind))===JSON.stringify(sortObject(b.animalsByKind)),weather:JSON.stringify(a.weather)===JSON.stringify(b.weather),crops:JSON.stringify(a.crops)===JSON.stringify(b.crops),settlements:JSON.stringify(a.settlements)===JSON.stringify(b.settlements),chronicle:JSON.stringify(a.chronicle)===JSON.stringify(b.chronicle),memoryLog:JSON.stringify(a.memoryLog)===JSON.stringify(b.memoryLog),memoryCaps:a.caps.memoryMax<=200&&b.caps.memoryMax<=200&&a.caps.thoughtMax<=100&&b.caps.thoughtMax<=100&&a.caps.chronicle<=300&&b.caps.chronicle<=300};
+  const exact={actorIds:JSON.stringify(a.ages.map(x=>x.id).sort())===JSON.stringify(b.ages.map(x=>x.id).sort()),needsRoster:a.needs.length===b.needs.length,alive:a.alive===b.alive,deathsByCause:JSON.stringify(sortObject(a.deathsByCause))===JSON.stringify(sortObject(b.deathsByCause)),births:a.births===b.births,discoveries:a.discoveries===b.discoveries,buildings:JSON.stringify(a.buildings)===JSON.stringify(b.buildings),animals:JSON.stringify(sortObject(a.animalsByKind))===JSON.stringify(sortObject(b.animalsByKind)),weather:JSON.stringify(a.weather)===JSON.stringify(b.weather),crops:JSON.stringify(a.crops)===JSON.stringify(b.crops),settlements:JSON.stringify(a.settlements)===JSON.stringify(b.settlements),chronicle:JSON.stringify(a.chronicle)===JSON.stringify(b.chronicle),memoryLog:JSON.stringify(a.memoryLog)===JSON.stringify(b.memoryLog),memoryCaps:a.caps.memoryMax<=200&&b.caps.memoryMax<=200&&a.caps.thoughtMax<=100&&b.caps.thoughtMax<=100&&a.caps.chronicle<=300&&b.caps.chronicle<=300};
   const keys=new Set([...Object.keys(a.stockpiles),...Object.keys(b.stockpiles)]),stockDiff=[];
   keys.forEach(k=>{const d=Math.abs((a.stockpiles[k]||0)-(b.stockpiles[k]||0));if(d>1)stockDiff.push({item:k,delta:+d.toFixed(4)})});
   const bm=new Map(b.needs.map(n=>[n.id,n])),needDiff=[];let maxNeedDelta=0;
@@ -9638,7 +9638,7 @@ window.__runLodComparison=async function(daysList){
  try{for(const days of daysList){
   clone();const stepped=await run(days,'stepped');
   clone();const lod=await run(days,'lod');
-  results.push({days,stepped,lod,comparison:compare(stepped.outcome,lod.outcome)});
+  results.push({days,stepped,lod,quantumReduction:+(stepped.quantumStats.count/Math.max(1,lod.quantumStats.count)).toFixed(3),comparison:compare(stepped.outcome,lod.outcome)});
  }
  return {seed:seed,baselineMinutes:JSON.parse(baseline).totalGameMins||0,results,restoredOriginalWorld:true};
  }finally{localStorage.setItem(SAVE_KEY,baseline);loadGame();window.__skippingNow=originalSkip;window.__lodStepMins=originalLod||0;window.__skipQuantum=originalQuantum||0;window.__lodFarmAccum=originalFarm||0;draw()}
@@ -9673,7 +9673,7 @@ window.__runLodYear=async function(){
 
 })();
 
-const MY_BUILD=821
+const MY_BUILD=822
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
