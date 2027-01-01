@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1013</div>
+<div id="buildNumber">BUILD #1014</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1013 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1014 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -9394,6 +9394,9 @@ function animalTick(mins){
     else if(path.length===1)navStats.oneWaypointResults=(navStats.oneWaypointResults||0)+1;
     else navStats.multiWaypointResults=(navStats.multiWaypointResults||0)+1;
     a._navPath=path;a._navTarget={x:tx,y:ty};a._navAt=totalGameMins;
+    // findPath certifies route segments against this obstacle-grid generation.
+    // Recheck only after collision geometry changes.
+    a._navObstacleGeneration=obstacleGridGeneration;
    }else navStats.reuses++;
    let step=Math.max(0,mins*sp*(riverAt(a.x,a.y)?0.5:1)),guard=0,replans=0;
    const replan=()=>{
@@ -9403,15 +9406,17 @@ function animalTick(mins){
     navStats.blockedReplans=(navStats.blockedReplans||0)+1;
     if(!next.length){navStats.blockedReplanEmpty=(navStats.blockedReplanEmpty||0)+1;return false}
     const same=next.length===path.length&&next.every((q,i)=>Math.hypot(q.x-path[i].x,q.y-path[i].y)<1);
-    if(same)return false;
+    if(same){a._navObstacleGeneration=obstacleGridGeneration;return false}
     path=next;a._navPath=path;a._navTarget={x:tx,y:ty};
-    a._navAt=totalGameMins;return true;
+    a._navAt=totalGameMins;a._navObstacleGeneration=obstacleGridGeneration;return true;
    };
    while(step>0&&path.length&&guard++<256){
     const wp=path[0],dx=wp.x-a.x,dy=wp.y-a.y,d=Math.hypot(dx,dy);
     if(d<1){path.shift();continue}
-    if(!lineClear(a.x,a.y,wp.x,wp.y)){
-     if(!replan())break;continue}
+    if(a._navObstacleGeneration!==obstacleGridGeneration){
+     if(!lineClear(a.x,a.y,wp.x,wp.y)){
+      if(!replan())break;continue}
+     a._navObstacleGeneration=obstacleGridGeneration}
     const move=Math.min(step,d);let rem=move,blocked=false;
     while(rem>0){const inc=Math.min(8,rem),nx=a.x+dx/d*inc,ny=a.y+dy/d*inc;
      if(blockedAt(nx,ny)&&!blockedAt(a.x,a.y)){blocked=true;break}
@@ -9449,8 +9454,10 @@ function animalTick(mins){
     // Hand that exact route to moveTo instead of immediately running A* again.
     if(usePond&&pondPath.length){
      a._navPath=pondPath;a._navTarget={x:tp.x,y:tp.y};a._navAt=totalGameMins;
+     a._navObstacleGeneration=obstacleGridGeneration;
     }else if(!usePond&&rv&&rv.path&&rv.path.length){
      a._navPath=rv.path;a._navTarget={x:tp.x,y:tp.y};a._navAt=totalGameMins;
+     a._navObstacleGeneration=obstacleGridGeneration;
     }
     const waterRouteReady=usePond?!!(pondPath&&pondPath.length):!!(rv&&rv.path&&rv.path.length);
     a.waterRetryAt=totalGameMins+(window.__simMode==='yearfast'&&waterRouteReady?2880:180);
@@ -10610,7 +10617,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1013
+const MY_BUILD=1014
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
