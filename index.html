@@ -9716,7 +9716,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=828
+const MY_BUILD=829
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
@@ -9971,10 +9971,18 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
    render('PROBE-ONLY LOD +1 YEAR COMPLETE',await window.__runLodYear());
   }catch(e){fail(e)}
  },0);
+ if(mode==='lodyear-daily')setTimeout(async()=>{
+  try{
+   const enter=document.getElementById('menuContinue');if(enter)enter.click();
+   if(typeof window.__runLodYear!=='function')throw new Error('Daily LOD year probe missing');
+   render('PROBE-ONLY DAILY DECISION-CYCLE +1 YEAR STARTING',{simulation:'one NPC decision cycle per day; dated event boundaries; daily world systems',saveIncluded:true,realYearButtonUnchanged:true});
+   render('PROBE-ONLY DAILY DECISION-CYCLE +1 YEAR COMPLETE',await window.__runLodYear('daily'));
+  }catch(e){fail(e)}
+ },0);
  if(mode==='lodcompare')setTimeout(async()=>{
   try{const enter=document.getElementById('menuContinue');if(enter)enter.click();
    if(typeof window.__runLodComparison!=='function')throw new Error('Comparison harness missing');
-   render('STEPPED VS LOD COMPARISON STARTING',{durationsDays:[30,90],steppedQuantumMinutes:5,candidateQuantumMinutes:60,saveIncluded:true,restoresStartingWorld:true,tolerance:{counts:'exact',stockpile:1,needs:0.5,age:0.000001}});
+   render('STEPPED VS LOD COMPARISON STARTING',{durationsDays:[30,90],steppedQuantumMinutes:5,candidates:{eventMaxMinutes:60,dailyDecisionCycleMaxMinutes:1440},saveIncluded:true,restoresStartingWorld:true,tolerance:{counts:'exact',stockpile:1,needs:0.5,age:0.000001}});
    render('STEPPED VS LOD COMPARISON COMPLETE',await window.__runLodComparison([30,90]));
   }catch(e){fail(e)}
  },0);
