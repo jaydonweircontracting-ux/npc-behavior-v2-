@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1005</div>
+<div id="buildNumber">BUILD #1006</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1005 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1006 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -759,7 +759,7 @@ function reconcileSettlementDeath(deceased){
    q.settlement===st.name);
   const successor=members.slice().sort((a,b)=>
    ((b.traits8?b.traits8.genius+b.traits8.charm+b.traits8.loyalty/10:0)-
-    (a.traits8?a.traits8.genius+a.traits8.charm+a.traits8.loyalty/10:0)))[0]||null;
+    (a.traits8?a.traits8.genius+a.traits8.charm+a.traits8.loyalty/10:0))||String(a.id).localeCompare(String(b.id)))[0]||null;
   st.mayor=successor?successor.name:null;
   if(successor){
    const memory='I became Mayor of '+st.name;
@@ -1069,7 +1069,7 @@ function constructionStep(p,site,mins,label,workThreshold,workRate){
    p.memories.push('Carried '+load+' Wood to '+label+'; '+site.deliveredWood+'/'+cost+' delivered for the '+names[stage]);
    return'delivered'
   }
-  const tr=trees.filter(t=>!t.sapling).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+  const tr=trees.filter(t=>!t.sapling).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y)||a.y-b.y||a.x-b.x)[0];
   if(tr){
    p.action='Gathering timber for '+label;
    p.thought='We need more timber. I will fell a tree, carry the logs back, and add them to the pile.';
@@ -1141,7 +1141,7 @@ function gatherRock(p,r){
 window.__consumeBush=consumeBush;window.__gatherRock=gatherRock;
 function chopWoodFor(p,mins,why){
  const tr=trees.filter(t=>!t.sapling).sort((a,b)=>
-  Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+  Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y)||a.y-b.y||a.x-b.x)[0];
  if(!tr)return false;
  p.action='Chopping wood '+why;
  if(walkTo(p,{x:tr.x-35,y:tr.y},mins)){
@@ -1613,7 +1613,7 @@ function ensureMerchant(){
    const family=old?adults.filter(q=>q.id===old.partnerId||
     (old.childIds||[]).includes(q.id)||(old.parentIds||[]).includes(q.id)):[],
     pool=family.length?family:adults;
-   m=pool.slice().sort((a,b)=>wealth(b)-wealth(a))[0]||null;
+   m=pool.slice().sort((a,b)=>wealth(b)-wealth(a)||String(a.id).localeCompare(String(b.id)))[0]||null;
    if(m){m.job='Merchant';merchantShop.ownerId=m.id;
     merchantShop.ownerName=m.name;merchantShop.vacantSince=0;
     m.memories.push('I inherited the town shop from the previous merchant.');
@@ -1621,7 +1621,7 @@ function ensureMerchant(){
   }
  }
  if(!m&&!merchantShop){
-  m=adults.slice().sort((a,b)=>wealth(b)-wealth(a))[0];
+  m=adults.slice().sort((a,b)=>wealth(b)-wealth(a)||String(a.id).localeCompare(String(b.id)))[0];
   if(m&&wealth(m)>=10){
    m.job='Merchant';
    merchantShop={id:'town-market',name:'Town Market',ownerId:m.id,
@@ -1686,7 +1686,7 @@ function merchantSuccession(deceased){
  const pool=family.length?family:adults;
  const successor=pool.slice().sort((a,b)=>
   (wealth(b)+(b.job==='Merchant'?20:0)+(b.traits8?b.traits8.charm:0))-
-  (wealth(a)+(a.job==='Merchant'?20:0)+(a.traits8?a.traits8.charm:0)))[0]||null;
+  (wealth(a)+(a.job==='Merchant'?20:0)+(a.traits8?a.traits8.charm:0))||String(a.id).localeCompare(String(b.id)))[0]||null;
  deceased.job='Former Merchant';merchantShop.formerOwnerId=deceased.id;
  merchantShop.formerOwnerName=deceased.name;
  merchantShop.successionResolvedFromId=deceased.id;
@@ -4631,7 +4631,7 @@ function choosePastime(p){
  const b=ensureMind(p),hour=gameMinutes/60,dark=hour>=19||hour<6;
  const others=people.filter(q=>q!==p&&!q.dead&&q.age>=6);
  const near=others.slice().sort((x,y)=>
-  Math.hypot(x.x-p.x,x.y-p.y)-Math.hypot(y.x-p.x,y.y-p.y))[0];
+  Math.hypot(x.x-p.x,x.y-p.y)-Math.hypot(y.x-p.x,y.y-p.y)||String(x.id).localeCompare(String(y.id)))[0];
  const needy=others.find(q=>q.food<=5||q.water<=5||q.sick>0);
  const learner=others.find(q=>validTeachingPair(p,q)&&
   [...INSPECT_ORDER,'fire'].some(k=>p.known[k]&&!q.known[k]));
@@ -4907,7 +4907,7 @@ function idleRoutine(p,mins){
  const company=people.filter(q=>q!==p&&!q.dead&&!q.sleeping&&q.age>=13&&
   !convos.some(c=>c&&(c.a===q||c.b===q))&&
   !(group&&(group.a===q||group.b===q)))
-  .sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+  .sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y)||String(a.id).localeCompare(String(b.id)))[0];
  if(company){
   const d=Math.hypot(company.x-p.x,company.y-p.y);
   if(d>105){
@@ -6911,16 +6911,16 @@ function socialTickOne(mins,busyActors){
       pairs.push({a:adults[i],b:adults[j],score})}}
    })
   }
-  pairs.sort((x,y)=>y.score-x.score);
+  pairs.sort((x,y)=>y.score-x.score||String(x.a.id).localeCompare(String(y.a.id))||String(x.b.id).localeCompare(String(y.b.id)));
   if(pairs.length){a=pairs[0].a;b=pairs[0].b}
   else{
    // loneliest seeks company: walk toward nearest adult
    const seeker=adults.sort((x,y)=>
-    (y.traits.sociability-x.traits.sociability))[0];
+    (y.traits.sociability-x.traits.sociability)||String(x.id).localeCompare(String(y.id)))[0];
    if(seeker&&adults.length>1){
     const near=adults.filter(p=>p!==seeker).sort((x,y)=>
      Math.hypot(x.x-seeker.x,x.y-seeker.y)-
-     Math.hypot(y.x-seeker.x,y.y-seeker.y))[0];
+     Math.hypot(y.x-seeker.x,y.y-seeker.y)||String(x.id).localeCompare(String(y.id)))[0];
     if(near)walkTo(seeker,{x:near.x,y:near.y},mins)}
    return}}
  if(convo){
@@ -10554,7 +10554,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1005
+const MY_BUILD=1006
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
