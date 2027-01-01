@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0883</div>
+<div id="buildNumber">BUILD #0884</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0883 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0884 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -905,15 +905,20 @@ window.__farmEcologySnapshot=()=>({plots:crops.length,ripe:crops.filter(c=>(c.gr
 // recovered under viable moisture, nutrients and temperature.
 function wildPlantTick(mins){
  const days=Math.max(0,mins)/1440;
- const rain=weather&&weather.kind==='Rain';
+ const kind=weather&&weather.kind;
+ const precipitation=kind==='Rain'||kind==='Thunderstorm'||kind==='Snow'||kind==='Snowstorm';
  const temp=Number.isFinite(weather&&weather.temp)?weather.temp:15;
+ const winterDormancy=temp<4;
  for(const b of bushes){
   if(!Number.isFinite(b.soilMoisture))b.soilMoisture=0.58;
   if(!Number.isFinite(b.fertility))b.fertility=0.62;
   if(!Number.isFinite(b.biomass))b.biomass=b.berries?1:0.45;
   if(!Number.isFinite(b.health))b.health=1;
   if(!Number.isFinite(b.seedBank))b.seedBank=b.berries?0.65:0.25;
-  b.soilMoisture=Math.max(0,Math.min(1,b.soilMoisture+(rain?0.055:-0.012-Math.max(0,temp-24)*0.0005)*days));
+  // Rain and snow both recharge wild shrubs. A slower dry-season loss prevents
+  // one rainless fortnight from collapsing the entire wild-food reserve.
+  const moistureDelta=precipitation?0.035:-0.004-Math.max(0,temp-24)*0.00025;
+  b.soilMoisture=Math.max(0,Math.min(1,b.soilMoisture+moistureDelta*days));
   const moisture=Math.max(0,1-Math.abs(b.soilMoisture-0.58)/0.58);
   const nutrient=Math.max(0,Math.min(1,b.fertility/0.4));
   const thermal=temp< -2?0:temp<4?0.15:temp>40?0.2:1;
@@ -921,11 +926,13 @@ function wildPlantTick(mins){
   b.fertility=Math.max(0,Math.min(1,b.fertility+(0.0008*b.seedBank-0.0002)*days));
   if(!b.berries&&(!b.depleted||b.regrowAt)){
    b.biomass=Math.min(1,b.biomass+growth*0.12);
-   b.health=Math.max(0,Math.min(1,b.health+(moisture>0.25&&nutrient>0.2?0.004:-0.018)*days));
+   const healthDelta=winterDormancy?0:(moisture>0.18&&nutrient>0.12?0.004:-0.006);
+   b.health=Math.max(0,Math.min(1,b.health+healthDelta*days));
   }
   if(b.berries){
    b.biomass=Math.min(1,b.biomass+growth*0.02);
-   b.health=Math.max(0,Math.min(1,b.health+(moisture>0.2?0.001:-0.012)*days));
+   const healthDelta=winterDormancy?0:(moisture>0.12?0.001:-0.004);
+   b.health=Math.max(0,Math.min(1,b.health+healthDelta*days));
   }
   if(b.regrowAt&&totalGameMins>=b.regrowAt&&b.biomass>=0.72&&b.health>=0.25&&
      b.soilMoisture>=0.12&&b.fertility>=0.08){
@@ -9939,7 +9946,7 @@ window.__runLodComparison=async function(daysList){
   try{while(done<total){
    let part=mode==='stepped'?5:Math.min(mode==='daily'?window.__lodNextDayStepMinutes():window.__lodNextStepMinutes(),total-done);part=Math.min(part,nextCheckpoint-done);
    if(mode!=='stepped')window.__lodQuantumOverride=part;
-   advanceTime(part,mode==='stepped'?'skip':mode==='daily'?'loddayprobe':'yearfast');window.__lodQuantumOverride=0;done+=part;quanta++;quantumMin=Math.min(quantumMin,part);quantumMax=Math.max(quantumMax,part);if(done+1e-7>=nextCheckpoint){const actors=people.map(p=>({id:p.id,dead:!!p.dead,age:+Number(p.age||0).toFixed(6),food:+Number(p.food||0).toFixed(4),water:+Number(p.water||0).toFixed(4),hp:+Number(p.hp||0).toFixed(4),x:+Number(p.x||0).toFixed(3),y:+Number(p.y||0).toFixed(3),action:String(p.action||''),sleeping:!!p.sleeping,inventory:Object.fromEntries(Object.entries(p.inventory||{}).sort(([a],[b])=>a.localeCompare(b))),foodPhase:p.goapFood&&p.goapFood.phase||null})).sort((a,b)=>String(a.id).localeCompare(String(b.id)));checkpoints.push({minute:Math.round(done),actors,stockpile:Object.fromEntries(Object.entries(stockpile||{}).sort(([a],[b])=>a.localeCompare(b))),foodEconomy:{...(window.__foodEconomyStats||{})},animals:animals.map(a=>({id:a.id,kind:a.kind,hp:+Number(a.hp||0).toFixed(3),food:+Number(a.food||0).toFixed(3),water:+Number(a.water||0).toFixed(3),x:+Number(a.x||0).toFixed(2),y:+Number(a.y||0).toFixed(2)})).sort((a,b)=>String(a.id).localeCompare(String(b.id)))});nextCheckpoint+=60;}
+   advanceTime(part,mode==='stepped'?'skip':mode==='daily'?'loddayprobe':'yearfast');window.__lodQuantumOverride=0;done+=part;quanta++;quantumMin=Math.min(quantumMin,part);quantumMax=Math.max(quantumMax,part);if(done+1e-7>=nextCheckpoint){const actors=people.map(p=>({id:p.id,dead:!!p.dead,age:+Number(p.age||0).toFixed(6),food:+Number(p.food||0).toFixed(4),water:+Number(p.water||0).toFixed(4),hp:+Number(p.hp||0).toFixed(4),x:+Number(p.x||0).toFixed(3),y:+Number(p.y||0).toFixed(3),action:String(p.action||''),sleeping:!!p.sleeping,inventory:Object.fromEntries(Object.entries(p.inventory||{}).sort(([a],[b])=>a.localeCompare(b))),foodPhase:p.goapFood&&p.goapFood.phase||null})).sort((a,b)=>String(a.id).localeCompare(String(b.id)));checkpoints.push({minute:Math.round(done),actors,stockpile:Object.fromEntries(Object.entries(stockpile||{}).sort(([a],[b])=>a.localeCompare(b))),foodEconomy:{...(window.__foodEconomyStats||{})},ecology:{shrubs:bushes.length,fruiting:bushes.filter(b=>b.berries&&!b.depleted).length,dormant:bushes.filter(b=>!b.berries&&!b.depleted).length,dead:bushes.filter(b=>b.depleted&&!b.regrowAt).length,meanMoisture:+(bushes.reduce((n,b)=>n+(b.soilMoisture||0),0)/Math.max(1,bushes.length)).toFixed(4),meanHealth:+(bushes.reduce((n,b)=>n+(b.health||0),0)/Math.max(1,bushes.length)).toFixed(4)},animals:animals.map(a=>({id:a.id,kind:a.kind,hp:+Number(a.hp||0).toFixed(3),food:+Number(a.food||0).toFixed(3),water:+Number(a.water||0).toFixed(3),x:+Number(a.x||0).toFixed(2),y:+Number(a.y||0).toFixed(2)})).sort((a,b)=>String(a.id).localeCompare(String(b.id)))});nextCheckpoint+=60;}
    if(performance.now()-lastYield>=10){await new Promise(resolve=>requestAnimationFrame(resolve));lastYield=performance.now()}
   }}finally{window.__skippingNow=false;window.__lodStepMins=0}
   const simMs=performance.now()-started,saveStarted=performance.now(),save=saveGame(),saveMs=performance.now()-saveStarted;
@@ -10119,7 +10126,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=883
+const MY_BUILD=884
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
