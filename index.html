@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1077</div>
+<div id="buildNumber">BUILD #1078</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1077 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1078 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -1198,6 +1198,9 @@ window.__fellTree=fellTree;
 // site -> unload a visible pile -> build only from delivered materials.
 function constructionStep(p,site,mins,label,workThreshold,workRate){
  if(!p||!site||site.stage>=3)return'done';
+ // Shelter work is interruptible: once hunger reaches the survival threshold,
+ // leave the site untouched and let the food planner take the next cohort.
+ if(p.food<=5)return'yield_food';
  const costs=[6,8,8],names=['foundation','walls','roof'],stage=site.stage||0;
  const cost=costs[stage],inv=p.inventory||(p.inventory={});
  site.deliveredWood=Math.max(0,Math.floor(site.deliveredWood||0));
@@ -7789,7 +7792,12 @@ function goapFoodTick(p,mins,forceHunger){
  let plan=p.goapFood;
  if(plan&&plan.phase==='wait-regrowth'){
   if(bushes.some(b=>!b.depleted&&b.berries)){delete p.goapFood;plan=null}
-  else{
+  else if(p.food<=5){
+   // Do not camp a stale shrub target while critically hungry. Re-resolve a
+   // productive source on this cohort; if none is ripe, fail into normal
+   // source selection rather than sleeping through a long stale wait.
+   delete p.goapFood;plan=null;
+  }else{
    const waitTarget=Number.isFinite(plan.targetX)&&Number.isFinite(plan.targetY)?{x:plan.targetX,y:plan.targetY}:null;
    if(waitTarget&&Math.hypot(p.x-waitTarget.x,p.y-waitTarget.y)>48){
     p.action='Waiting near a berry shrub as it regrows';
@@ -7886,6 +7894,17 @@ function goapFoodTick(p,mins,forceHunger){
     if(!consumeBush(bush))return fail('berry source depleted on arrival');
     inv.Berries=(inv.Berries||0)+2;
     recordSurvivalAttempt(p,'gather-food-berries',target,true,{result:'gathered-berries',units:2});
+    // Gathering and the first meal are one atomic survival transaction. Do
+    // not leave a hungry actor waiting for another cohort/death check.
+    if(p.food<=7&&(inv.Berries||0)>0){
+     inv.Berries--;if(!inv.Berries)delete inv.Berries;
+     const beforeFood=p.food,gain=5;p.food=Math.min(10,p.food+gain);
+     const fs=window.__foodEconomyStats||(window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0,gatheredUnits:0});
+     fs.eatenUnits=(fs.eatenUnits||0)+1;fs.eatenFoodPoints=(fs.eatenFoodPoints||0)+gain;
+     p.action='Eating gathered berries';p.memories.push('Gathered and immediately ate berries; food '+beforeFood.toFixed(2)+' → '+p.food.toFixed(2));
+     recordSurvivalAttempt(p,'gather-eat-atomic-berries',target,true,{result:'gathered-and-ate-same-cohort',foodBefore:+beforeFood.toFixed(2),foodAfter:+p.food.toFixed(2),remainingBerries:inv.Berries||0});
+     delete p.goapFood;refreshTabs(p);return true;
+    }
     p.goapFood.phase='consume';p.goapFood.item='Berries';
     p.action='Gathered berries';
     p.thought='I picked real berries from the bush.';
@@ -11308,7 +11327,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1077
+const MY_BUILD=1078
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
