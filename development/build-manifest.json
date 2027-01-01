@@ -1,8 +1,8 @@
 {
-  "build": 1138,
-  "baseCommit": "3c64605ee7728db7b5a9d4ed194e7978fae2e686",
-  "indexBlob": "c5a854f78727fb0d35df04a15dab18aa86b384f4",
-  "factoryBlob": "28cd7e06715f669caab9cca232ab2c71de3881a2",
+  "build": 1139,
+  "baseCommit": "f82adfc3864da3f413d448e79de582f3c43cab3f",
+  "indexBlob": "272af472c65226252dad2d9ca9d2d8352f9b9629",
+  "factoryBlob": "7effcbe3739ac655beef1b612b484592d85e73a8",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
@@ -46,9 +46,16 @@
     "Remove #1137 exact segment cache after served no-hit evidence (26789 calls unchanged, 1680ms to 1722ms); restore direct exact lineClear implementation",
     "Survival/service ordering, child handling, water, berry geometry/ring order, scheduler cadence unchanged; route-selection outcome must be checked against #1137 served hash65c7332d",
     "Acceptance: +1 alive9/deaths0/hutless0/exact518400/save OK/reserve595/hash65c7332d; pathValidate <4000 calls, candidateSearch <400ms, wall <2000ms, intervals <600; +10 and determinism ×2 required",
-    "Phoneview bounded proof must complete within 30 seconds with timeout/fallback; independent undefined-variable and TDZ scan must run"
+    "Phoneview bounded proof must complete within 30 seconds with timeout/fallback; independent undefined-variable and TDZ scan must run",
+    "P0 restore exact pre-#1138 source ranking: yearfastBerryCandidates order is shrub-centre distance ascending, stable source index tie-break; do not re-sort by target-point distance",
+    "Lazy direct-approach proof validates first four candidates in original rank order and stops at first clear; only when none of first four clear does it validate remaining candidates in the same rank order",
+    "If no candidate has a direct base approach, preserve #1137 route fallback: shortest non-empty base route, original alternate-ring radii/angular order, direct alternate route immediate win",
+    "Revert #1138 surplus bush target memoization entirely; restore #1137 nearestObj lookup each surplus step because outcome equivalence was not proven",
+    "Preserve service-before-drain, child/water service, reserve gate, obstacle logic and scheduler cadence",
+    "Acceptance +1: alive9/deaths0/hutless0/exact518400/save OK/reserve595/meals4108/hash65c7332d; pathValidate calls <4000, candidateSearch <400ms, wall <2000ms, intervals <600",
+    "Acceptance +10 alive11/deaths0/hash659aef71, determinism ×2, phoneview watchdog/fallback completes; independent undefined-variable/TDZ scan must pass"
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
-  "rollback": "If survival, reserve, hash, determinism, or phone harness regresses, restore index.html to #1137 blob f692196088695609261ad77dd19c28b31605f7ab; retain verifier/manifest only if independently verified.",
+  "rollback": "If behavior regresses, restore index.html to #1138 blob c5a854f78727fb0d35df04a15dab18aa86b384f4 only for exact source comparison; preferred safe rollback is #1137 blob f692196088695609261ad77dd19c28b31605f7ab if #1139 behavior fails survival/hash gates.",
   "schedulerCadenceChanged": false
 }
