@@ -462,6 +462,14 @@ function nextYearfastEventDelta(rem,nextMidnight,actorAccum,nextRockEvent,actorE
   if(eventQueue.length&&Number.isFinite(eventQueue[0].at)&&eventQueue[0].at>totalGameMins)consider(eventQueue[0].at-totalGameMins);
   consider(nextMidnight);
  }
+ // One final choke point: no pre-latch interval may escape beyond 288m;
+ // the latched daily cohort may use 1,440m, including remaining-time tails.
+ const cap=dailyMode?1440:288;
+ if(delta>cap+0.0001){
+  const calendar=window.__yearfastEventCalendarStats||(window.__yearfastEventCalendarStats={});
+  calendar.clampCount=(calendar.clampCount||0)+1;
+  delta=cap;
+ }
  return delta;
 }
 function nextYearfastRockRegrowthAt(){
