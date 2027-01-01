@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0865</div>
+<div id="buildNumber">BUILD #0866</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0865 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0866 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -7613,12 +7613,14 @@ function populationFoodCapacity(){
  return Math.max(6,Math.min(MAX_HUMAN_POPULATION,Math.floor(availableFoodUnits/4)));
 }
 window.__populationGateSnapshot=()=>({...(window.__populationGateStats||{}),capacity:populationFoodCapacity(),reserveUnits:(stockpile.Berries||0)+(stockpile.Bread||0)+(stockpile.Meat||0),alive:people.filter(p=>!p.dead).length,healthy:people.filter(p=>!p.dead).every(p=>p.food>=7&&p.water>=7&&p.hp>=5),productiveBushes:bushes.filter(b=>!b.depleted).length});
-window.__birthsByPathSnapshot=()=>({paths:{...(window.__birthsByPath||{})},ledger:{...(window.__yearfastReproductionLedger||{})},newborns:people.filter(p=>!p.dead&&Array.isArray(p.parentIds)&&p.parentIds.length>0).map(p=>({id:p.id,name:p.name,age:+Number(p.age||0).toFixed(4),parents:p.parentIds||[]}))});
+window.__birthsByPathSnapshot=()=>{const children=people.filter(p=>Array.isArray(p.parentIds)&&p.parentIds.length>0).map(p=>({id:p.id,name:p.name,age:+Number(p.age||0).toFixed(4),dead:!!p.dead,parents:p.parentIds||[]}));return{paths:{...(window.__birthsByPath||{})},ledger:{...(window.__yearfastReproductionLedger||{})},children,newborns:children.filter(p=>!p.dead)}};
 function yearfastReproductionBudget(){
  if(!window.__yearFastRunActive)return{allowed:true,year:null,births:0,conceptions:0,limit:12};
- const year=Math.floor(Math.max(0,totalGameMins-window.__yearFastRunStart)/(YEAR_DAYS*1440));
+ // One hard budget for the entire requested skip. Do not roll over at a
+ // simulated year boundary: fractional LOD quanta must not reset the cap.
+ const year='run';
  const ledger=window.__yearfastReproductionLedger||(window.__yearfastReproductionLedger={});
- const entry=ledger[year]||(ledger[year]={births:0,conceptions:0,attempts:0,rejected:0});
+ const entry=ledger.run||(ledger.run={births:0,conceptions:0,attempts:0,rejected:0});
  return{allowed:entry.births<12&&entry.conceptions<12,year,births:entry.births,conceptions:entry.conceptions,attempts:entry.attempts,rejected:entry.rejected,limit:12};
 }
 function populationReproductionGate(aliveCount){
@@ -10043,7 +10045,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=865
+const MY_BUILD=866
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
