@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0842</div>
+<div id="buildNumber">BUILD #0843</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0842 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0843 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -9757,10 +9757,11 @@ window.__runLodYear=async function(candidateMode){
  try{
   localStorage.setItem(SAVE_KEY,baseline);loadGame();simRemainder=0;window.__skippingNow=true;window.__skipQuantum=0;window.__lodStepMins=daily?1440:60;window.__lodQuantumOverride=0;
   window.__populationPeak=people.filter(p=>!p.dead).length;
-  const before=people.map(p=>({id:p.id,age:p.age,dead:!!p.dead})),started=performance.now(),target=518400;let done=0,quanta=0,lastYield=started;window.__lodFarmAccum=0;
+  if(window.__resetLodCostProfile)window.__resetLodCostProfile();
+  const before=people.map(p=>({id:p.id,age:p.age,dead:!!p.dead})),started=performance.now(),target=518400;let done=0,quanta=0,quantumMin=Infinity,quantumMax=0,lastYield=started;window.__lodFarmAccum=0;
   while(done<target){
    const part=Math.min(daily?window.__lodNextDayStepMinutes():window.__lodNextStepMinutes(),target-done);
-   window.__lodQuantumOverride=part;advanceTime(part,daily?'loddayprobe':'lodprobe');window.__lodQuantumOverride=0;done+=part;quanta++;
+   window.__lodQuantumOverride=part;advanceTime(part,daily?'loddayprobe':'lodprobe');window.__lodQuantumOverride=0;done+=part;quanta++;quantumMin=Math.min(quantumMin,part);quantumMax=Math.max(quantumMax,part);
    if(performance.now()-lastYield>=10){await new Promise(resolve=>requestAnimationFrame(resolve));lastYield=performance.now()}
   }
   window.__skippingNow=false;window.__lodStepMins=0;
@@ -9773,6 +9774,9 @@ window.__runLodYear=async function(candidateMode){
    seed:seed,alive:people.filter(p=>!p.dead).length,deathsByCause,births:chronicle.filter(x=>/born|birth/i.test(typeof x==='string'?x:x.text||'')).length,
    discoveries:people.reduce((n,p)=>n+Object.keys(p.known||{}).length,0),buildings:{hut:hut?1:0,extraHuts:extraHuts.filter(h=>h&&h.stage>=3).length,beds:beds.length,campfires:campfires.length},
    stockpiles:{...stockpile},allSurvivorsExactlyOneYearOlder:survivors.every(x=>x.delta===1),survivors:survivors.length,ageDeltas,
+   quantumStats:{count:quanta,minMinutes:+quantumMin.toFixed(4),maxMinutes:+quantumMax.toFixed(4),meanMinutes:+(target/quanta).toFixed(4)},
+   survivalActions:{ate:people.reduce((n,p)=>n+(p.memories||[]).filter(m=>/^Ate |^Ate$|ate .* recovered food/i.test(String(m))).length,0),drank:people.reduce((n,p)=>n+(p.memories||[]).filter(m=>/Drank from|Drank .* recovered thirst/i.test(String(m))).length,0),foraged:people.reduce((n,p)=>n+(p.memories||[]).filter(m=>/Gathered berries from a bush|Picked real berries/i.test(String(m))).length,0),sleepSessions:people.filter(p=>Number(p.lastSleepHours)>0).length,sleepHours:+people.reduce((n,p)=>n+(Number(p.lastSleepHours)||0),0).toFixed(2),sleepingAtEnd:people.filter(p=>p.sleeping).length},
+   costProfile:window.__readLodCostProfile?window.__readLodCostProfile():null,
    caps:{memoryMax:Math.max(0,...people.map(p=>(p.memories||[]).length)),thoughtMax:Math.max(0,...people.map(p=>(p.thoughts||[]).length)),chronicle:chronicle.length}};
  }finally{
   localStorage.setItem(SAVE_KEY,baseline);loadGame();window.__skippingNow=oldSkip;window.__lodStepMins=oldLod||0;window.__skipQuantum=oldQuantum||0;window.__lodFarmAccum=0;window.__lodQuantumOverride=0;window.__lodProbeRunning=oldProbe||false;draw();
@@ -9806,7 +9810,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=842
+const MY_BUILD=843
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
