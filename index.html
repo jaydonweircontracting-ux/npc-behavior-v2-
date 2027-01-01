@@ -4153,6 +4153,9 @@ function targetPoint(p,t){
 // bound exceeds the current Nth-best distance. Same winner, same tie order
 // (original index breaks ties, as the stable sort did), far fewer probes.
 let nearestObjStats={calls:0,considered:0,targetPoints:0,eligibilityCacheHits:0};
+const nearestBerryDirectCache=new WeakMap();
+const nearestBerryStats={directChecks:0,cacheHits:0};
+window.__nearestBerryStats=()=>({...nearestBerryStats});
 window.__nearestObjStats=()=>({...nearestObjStats});
 // Resource eligibility depends only on seed, object position and pond geometry.
 // Cache it by object identity so repeated NPC target searches do not repeatedly
@@ -4163,6 +4166,21 @@ function nearestObjUncached(p,k){
  const entries=[],objs=k==='berry bush'?[]:objsOf(k);
  if(k==='berry bush')return measureYearfastExclusive('goap.candidateSearch',()=>{
   const candidates=yearfastBerryCandidates(p,true,2200,12);let best=null,bestLength=Infinity;
+  // Exact, revision-scoped direct-approach proof. A direct route for the
+  // nearest candidate is already the old algorithm's immediate winner, so
+  // this one-candidate fast path is outcome-identical and avoids every later
+  // candidate/path-validation attempt. Cache only positive proofs at the
+  // actor's exact position and exact target under the same obstacle/food rev.
+  const nearest=candidates[0];
+  if(nearest){
+   const shrub=nearest.b,wrapped={k:'berry bush',x:shrub.x,y:shrub.y,o:shrub},base=targetPoint(p,wrapped);
+   if(base){
+    const old=nearestBerryDirectCache.get(p),key={px:p.x,py:p.y,bx:shrub.x,by:shrub.y,tx:base.x,ty:base.y,obstacle:obstacleGridGeneration,pathWear:pathWearRev,food:yearfastFoodSourceRevision};
+    if(old&&old.px===key.px&&old.py===key.py&&old.bx===key.bx&&old.by===key.by&&old.tx===key.tx&&old.ty===key.ty&&old.obstacle===key.obstacle&&old.pathWear===key.pathWear&&old.food===key.food){nearestBerryStats.cacheHits++;return{t:wrapped,tp:base,d:nearest.d,pathLength:0}}
+    nearestBerryStats.directChecks++;
+    if(atApproach(p,base,30)){nearestBerryDirectCache.set(p,key);return{t:wrapped,tp:base,d:nearest.d,pathLength:0}}
+   }
+  }
   for(const candidate of candidates){
    const shrub=candidate.b,wrapped={k:'berry bush',x:shrub.x,y:shrub.y,o:shrub},base=targetPoint(p,wrapped);
    let route=base?measureYearfastExclusive('goap.pathValidate',()=>atApproach(p,base,30)?[]:findPath(p.x,p.y,base.x,base.y)):null;
