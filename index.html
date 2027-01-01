@@ -11894,7 +11894,7 @@ window.__yearfastStockpileReserveUnits=yearfastStockpileReserveUnits;
 window.__readYearfastDailyReadiness=yearfastDailyReadiness;
 })();
 
-const MY_BUILD=1109
+const MY_BUILD=1110
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
@@ -11933,7 +11933,7 @@ document.getElementById('menuSave').onclick=()=>{const r=saveGame();document.get
 document.getElementById('saveBtn').onclick=e=>{const r=saveGame();e.target.textContent=r&&r.deferred?'After skip':r&&r.ok?'Saved ✓':'Save failed';setTimeout(()=>e.target.textContent='Save',1500)};
 document.getElementById('menuBtn').onclick=()=>showMenu(true);
 
-/* BUILD #1110: install profilers after all helper bindings exist. */
+/* Build 1110: install profilers after all helper bindings exist. */
 (function installYearfastNeedProfilesLate(){
  const wrap=(name,fn)=>{const w=function(...args){
   if(!(window.__yearfastNeedProfileDepth>0))return fn.apply(this,args);
