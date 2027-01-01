@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1116</div>
+<div id="buildNumber">BUILD #1117</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1116 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1117 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -251,11 +251,12 @@ function yearfastPostLatchBodyFinalize(p,mins){
  if(!p||p.dead||!p._yearfastDailyBodyStart)return;
  const start=p._yearfastDailyBodyStart;delete p._yearfastDailyBodyStart;
  const elapsed=Math.max(0,Number(mins)||1440),body=ensureMind(p).body;
- const home=homeHutFor(p),nearHut=[hut,...extraHuts].some(h=>h&&h.stage>=3&&Math.hypot(h.x-start.x,h.y-start.y)<160);
- const nearFire=campfires.some(f=>f.burning&&Math.hypot(f.x-start.x,f.y-start.y)<260);
+ const home=homeHutFor(p),insideNow=!!p.inside;
+ const nearHut=[hut,...extraHuts].some(h=>h&&h.stage>=3&&Math.hypot(h.x-p.x,h.y-p.y)<160);
+ const nearFire=campfires.some(f=>f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<260);
  const wet=weather.kind==='Rain'||weather.kind==='Thunderstorm';
  const snowing=weather.kind==='Snow'||weather.kind==='Snowstorm';
- let warmDelta=start.inside?1.6:nearHut?0.8:nearFire?1.3:weather.temp>=15?0.35:weather.temp>=5?0:weather.temp>=-5?-0.35:-0.7;
+ let warmDelta=insideNow?1.6:nearHut?0.8:nearFire?1.3:weather.temp>=15?0.35:weather.temp>=5?0:weather.temp>=-5?-0.35:-0.7;
  if(p.age<3&&p.carriedBy)warmDelta+=0.8;
  if(wet&&!nearFire)warmDelta-=0.45;
  if(snowing&&!nearFire)warmDelta-=0.4;
@@ -263,13 +264,14 @@ function yearfastPostLatchBodyFinalize(p,mins){
  if(warmDelta<0)warmDelta*=Math.max(0.15,1-clothingWarmth(p)*0.18);
  const warmRatePerMinute=warmDelta*2/5,startWarmth=Math.max(0,Math.min(10,start.warmth));
  body.warmth=Math.max(0,Math.min(10,startWarmth+warmRatePerMinute*elapsed));
- const exposed=!start.inside&&!nearHut&&!nearFire&&p.age>=3;
+ if((insideNow||nearHut||nearFire)&&body.warmth<=0)body.warmth=Math.max(1,Math.min(10,startWarmth+1));
+ const exposed=!insideNow&&!nearHut&&!nearFire&&p.age>=3;
  const zeroAt=warmRatePerMinute<0?startWarmth/(-warmRatePerMinute):Infinity;
  const coldDamage=exposed&&body.warmth<=0?Math.max(0,elapsed-zeroAt)*0.04:0;
  p.hp=Math.max(0,p.hp-coldDamage);
  const awakeCost=/Walking|Heading|Exploring|Collecting|Going|Seeking/.test(start.action)?-0.32:
   /Picking|Gathering|Inspecting/.test(start.action)?-0.25:/Talking/.test(start.action)?-0.15:-0.12;
- const sleepHours=start.inside&&home?8:(nearFire?6:0),awakeHours=24-sleepHours,ageScale=p.age<13||p.age>=65?1.25:1;
+ const sleepHours=insideNow&&home?8:(nearFire?6:0),awakeHours=24-sleepHours,ageScale=p.age<13||p.age>=65?1.25:1;
  body.energy=Math.max(0,Math.min(10,start.energy+(0.45*12*sleepHours+awakeCost*12*awakeHours)*ageScale));
  if(sleepHours>0){
   const calendar=window.__yearfastEventCalendarStats||(window.__yearfastEventCalendarStats={});
@@ -315,12 +317,14 @@ function yearfastChildWarmthInterrupt(p,mins){
    const target={x:home.x+(parent.gender==='Female'?-25:25),y:home.y+10};
    parent.action='Returning home with '+p.name.split(' ')[0];
    parent.thought='My child is cold. I am bringing them into our shelter.';
-   walkTo(parent,target,Math.max(1,Number(mins)||60));
-   p.x=parent.x+16;p.y=parent.y+12;
+   const bx=parent.x,by=parent.y;walkTo(parent,target,Math.max(1,Number(mins)||60));
+   p.x=parent.x+16;p.y=parent.y+12;audit.movedDistance=(audit.movedDistance||0)+Math.hypot(parent.x-bx,parent.y-by);
+   if(Math.hypot(parent.x-target.x,parent.y-target.y)<=110){parent.inside=true;parent.insideHut=home;parent.sleeping=true;p.inside=true;p.insideHut=home;p.sleeping=true;p.action='Sleeping safely inside the family hut while carried';record('parent-arrived-home',target);audit.home++}
    record('parent-carry-return-home',target);audit.carry++;return true;
   }
   const parentFire=campfires.find(f=>f&&f.burning&&Math.hypot(f.x-parent.x,f.y-parent.y)<=150);
-  if(parent.inside&&home){p.inside=true;p.insideHut=parent.insideHut||home;p.sleeping=true;p.action='Sleeping safely while carried home';}
+  if(home&&Math.hypot(parent.x-home.x,parent.y-home.y)<=110){parent.inside=true;parent.insideHut=home;p.inside=true;p.insideHut=home;p.sleeping=true;parent.sleeping=true;p.action='Sleeping safely while carried home';audit.home++}
+  else if(parent.inside&&home){p.inside=true;p.insideHut=parent.insideHut||home;p.sleeping=true;p.action='Sleeping safely while carried home';}
   else if(parentFire){p.inside=false;p.insideHut=null;p.sleeping=true;p.action='Resting safely beside the carried parent at the fire';}
   else {p.sleeping=false;p.action='Being carried to warmth';}
   record('parent-carry-shelter',home||parentFire);audit.carry++;return true;
@@ -351,6 +355,20 @@ function yearfastChildWarmthInterrupt(p,mins){
  }
  record('no-real-shelter',null);return false;
 }
+function yearfastChildWaterInterrupt(p,mins){
+ if(!p||p.dead||p.age>=12||p.water>5)return false;
+ const audit=window.__yearfastChildWaterAudit||(window.__yearfastChildWaterAudit={attempts:0,drinks:0,carriedWater:0,movedDistance:0,trace:[]});audit.attempts++;
+ const rec=(action,target,extra={})=>{audit.trace.push({day:gameDay,id:p.id,age:+Number(p.age||0).toFixed(2),water:+Number(p.water||0).toFixed(2),action,target:target?{x:Math.round(target.x),y:Math.round(target.y)}:null,...extra});if(audit.trace.length>24)audit.trace.shift()};
+ const parent=(p.parentIds||[]).map(personById).filter(q=>q&&!q.dead).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]||null;
+ if(parent){const inv=parent.inventory||(parent.inventory={});if((Number(inv.Water)||0)>0){inv.Water--;if(!inv.Water)delete inv.Water;p.water=10;p.action='Drinking water carried by a parent';audit.drinks++;audit.carriedWater++;rec('drank-parent-carried-water',parent);return true}}
+ const carrier=parent||p,o=nearestObj(carrier,'pond'),pp=o&&o.tp?o.tp:null,rv=nearestRiver(carrier.x,carrier.y),pd=pp?Math.hypot(pp.x-carrier.x,pp.y-carrier.y):Infinity,rd=rv&&Number.isFinite(rv.d)?rv.d:Infinity,target=rd<pd&&rv?{x:rv.x,y:rv.y}:pp,kind=target===pp?'pond':'river';
+ if(!target){rec('no-water-source',null);return false}
+ const bx=carrier.x,by=carrier.y;carrier.action=parent?'Carrying a thirsty child to water':'Going to drink water';walkTo(carrier,target,Math.max(1,Number(mins)||60));
+ if(parent){p.x=parent.x+16;p.y=parent.y+12}else{p.x=carrier.x;p.y=carrier.y}
+ const moved=Math.hypot(carrier.x-bx,carrier.y-by);audit.movedDistance+=moved;
+ if(Math.hypot(carrier.x-target.x,carrier.y-target.y)<=64){p.water=10;const inv=carrier.inventory||(carrier.inventory={});inv.Water=Math.min(4,(Number(inv.Water)||0)+1);p.action='Drank water at the '+kind;audit.drinks++;rec('drank-at-'+kind,target,{movedDistance:+moved.toFixed(2)});return true}
+ rec('travel-to-'+kind,target,{movedDistance:+moved.toFixed(2)});return true;
+}
 function yearfastPostLatchSupplyStep(p,mins){
  if(!p||p.dead)return;
  const inv=p.inventory||(p.inventory={}),elapsed=Math.max(1,Number(mins)||1440);
@@ -358,8 +376,8 @@ function yearfastPostLatchSupplyStep(p,mins){
  const counts=calendar.dailyServiceCounts||(calendar.dailyServiceCounts={actors:0,foodUnits:0,waterUnits:0,pondServed:0,riverServed:0,reserveHarvestUnits:0,firewoodUnits:0,sleepHours:0});
  counts.actors++;
  if(p.dead)return;
- // Children receive a real shelter/caregiver intervention before the next
- // closed-form warmth interval can apply cold damage.
+ // Children receive a real water/shelter intervention before cold/need drain.
+ if(p.age<12&&p.water<=5)profSampled('postLatchChildWater',()=>yearfastChildWaterInterrupt(p,elapsed));
  if(p.age<12&&warmthOf(p)<=3)profSampled('postLatchChildWarmth',()=>yearfastChildWarmthInterrupt(p,elapsed));
  // A food-due actor consumes one real stockpile portion in this same service
  // cohort, before closed-form need drain; this is not a synthetic food grant.
@@ -396,7 +414,9 @@ function yearfastPostLatchSupplyStep(p,mins){
  if(warmthOf(p)<=3&&!(p.inside&&homeHutFor(p)))profSampled('postLatchWarmthService',()=>personWarmthInterrupt(p,elapsed));
 }
 function yearfastBulkSurvivalNeeds(p,mins,postLatchDaily){
- if(!p||p.dead||(!postLatchDaily&&(!yearfastBulkSurvivalReady()||warmthOf(p)<=3||p.hp<4)))return false;
+ if(!p||p.dead)return false;
+ const urgentAdultFood=p.age>=13&&p.food<=7&&yearfastStockpileReserveUnits()>0;
+ if(!postLatchDaily&&!urgentAdultFood&&(!yearfastBulkSurvivalReady()||warmthOf(p)<=3||p.hp<4))return false;
  const inv=p.inventory||(p.inventory={});
  const carriedFoodUnits=['Berries','Bread','Meat'].reduce((n,k)=>n+Math.max(0,Number(inv[k])||0),0);
  if(!postLatchDaily&&((p.water<=5&&!(inv.Water>0))||(p.food<=3&&yearfastStockpileReserveUnits()<=0&&carriedFoodUnits<=0)))return false;
@@ -429,8 +449,10 @@ function yearfastBulkSurvivalNeeds(p,mins,postLatchDaily){
   }
  };
  mealBatch(inv,p.age<13?5.2:7);
- const stockpileThreshold=yearfastStockpileReserveUnits()>=60?7:3;
+ const stockpileThreshold=yearfastStockpileReserveUnits()>0?7:3,stockBefore=yearfastStockpileReserveUnits(),stockEatenBefore=eaten;
  mealBatch(stockpile,stockpileThreshold);
+ const stockMeals=eaten-stockEatenBefore;
+ if(stockMeals>0){const audit=window.__yearfastFoodServiceAudit||(window.__yearfastFoodServiceAudit={meals:0,trace:[]});audit.meals+=stockMeals;audit.trace.push({day:gameDay,id:p.id,age:+Number(p.age||0).toFixed(2),foodAfter:+food.toFixed(2),portions:stockMeals,reserveBefore:stockBefore,reserveAfter:yearfastStockpileReserveUnits(),sameCohort:true});if(audit.trace.length>24)audit.trace.shift()}
  if(left>0.0001){const d=drain(food,left);food=d.value;foodAtZero+=d.zero}
  // Closed-form carried-water service: solve every threshold crossing
  // inside this elapsed interval; deduct one real unit per drink.
@@ -497,7 +519,7 @@ function nextYearfastActorEventDelta(rem,actorAccum,now){
     if(warmRate<0&&warmth>3)consider((warmth-3)/(-warmRate),'child-warmth-service');
     else if(warmth<=3)consider(Math.max(0.0001,Math.min(60,cohort)),'child-warmth-service');
    }
-   if(p.water>5)consider((p.water-5)/needRate,'water');
+   if(p.water>5)consider((p.water-5)/needRate,'water');else consider(Math.max(0.0001,Math.min(60,cohort)),'child-water-service');
   }
   calendar.nextSplitReason=reason;return Math.max(0.0001,delta);
  }
@@ -12064,7 +12086,7 @@ window.__yearfastStockpileReserveUnits=yearfastStockpileReserveUnits;
 window.__readYearfastDailyReadiness=yearfastDailyReadiness;
 })();
 
-const MY_BUILD=1116
+const MY_BUILD=1117
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
@@ -12448,7 +12470,14 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
     const outcomeFingerprint=window.__hashYearOutcome?window.__hashYearOutcome():null;
     const ageDeltas=before.ages.map(a=>{const b=after.ages.find(x=>x.id===a.id);return{id:a.id,delta:b?+(b.age-a.age).toFixed(6):null,stillAlive:!!b}});
     const survivors=ageDeltas.filter(x=>x.stillAlive);
-    const founderAudit=before.ages.map(a=>{const live=after.ages.find(x=>x.id===a.id),need=after.needs.find(x=>x.id===a.id),death=(window.__yearSkipDeaths||[]).find(x=>x.id===a.id),ctx=death&&death.context||null,trace=death&&death.audit&&death.audit.trace||[];return{id:a.id,dead:!live,cause:death&&death.cause||null,deathDay:death&&(death.day||ctx&&ctx.day)||null,deathMinute:death&&(death.totalMins||ctx&&ctx.totalMins)||null,food:death?death.food:need&&need.food,water:death?death.water:need&&need.water,hp:death&&death.hp,lastAction:death&&death.lastAction||null,attemptCount:death&&death.audit&&death.audit.attempts||0,lastAttempts:trace.slice(-12),foodEconomyAtDeath:death&&death.foodEconomy||null,stockpileAtDeath:death&&death.stockpile||null}});let firstDivergence=null;try{firstDivergence=JSON.parse(localStorage.getItem('npc-v2-lod-first-divergence')||'null')}catch(_){}render('YEAR SKIP REAL BUTTON COMPLETE',{summary:{buttonYears:requestedYears,requestedMinutes,minutesAdvanced:after.minutes-before.minutes,exactRequestedAdvance:after.minutes-before.minutes===requestedMinutes,alive:after.alive,deaths:after.deaths,births:after.births,wallMs:+wallMs.toFixed(2),saveWallMs:+saveWallMs.toFixed(2),saveCalls},firstDivergence,outcomeFingerprint,buttonYears:requestedYears,requestedMinutes,minutesAdvanced:after.minutes-before.minutes,exactRequestedAdvance:after.minutes-before.minutes===requestedMinutes,wallMs:+wallMs.toFixed(2),saveWallMs:+saveWallMs.toFixed(2),simulationWallMs:+Math.max(0,wallMs-saveWallMs).toFixed(2),saveCalls,alive:after.alive,deaths:after.deaths,births:after.births,frames:frames.length,frameMs:{p50:p(.5),p95:p(.95),max:+Math.max(...frames).toFixed(2)},before,after,ageDeltas,allSurvivorsExactlyOneYearOlder:survivors.every(x=>x.delta===1),founderAudit,deathSummary:(()=>{const ds=window.__yearSkipDeaths||[],byCause={},byDay={};for(const d of ds){const c=d.cause||'Unknown',day=Number.isFinite(d.day)?d.day:null;byCause[c]=(byCause[c]||0)+1;if(day!==null)byDay[day]=(byDay[day]||0)+1}return{total:ds.length,byCause,byDay,topCause:Object.entries(byCause).sort((a,b)=>b[1]-a[1])[0]||null,deaths:ds.map(d=>({id:d.id,name:d.name,cause:d.cause,day:d.day??null,totalMins:d.totalMins??null,age:d.age,food:d.food,water:d.water,lastAction:d.lastAction||'',attemptCount:d.audit&&d.audit.attempts||0,lastAttempts:d.audit&&d.audit.trace?d.audit.trace.slice(-12):[]}))}})(),warmthAudit:window.__yearfastWarmthAudit||{attempts:0,home:0,fire:0,carry:0,trace:[]},foodServiceAudit:window.__yearfastFoodServiceAudit||{meals:0,trace:[]},foodEconomy:{...(window.__foodEconomyStats||{})},populationGate:window.__populationGateSnapshot(),birthsByPath:window.__birthsByPathSnapshot(),runBirthSuccesses:Number((window.__yearfastReproductionLedger&&window.__yearfastReproductionLedger.run&&window.__yearfastReproductionLedger.run.successes)||0),runBirthAttempts:Number((window.__yearfastReproductionLedger&&window.__yearfastReproductionLedger.run&&window.__yearfastReproductionLedger.run.attempts)||0),childrenCreatedDuringRun:window.__birthsByPathSnapshot().children.filter(p=>!beforeChildIds.includes(p.id)),newborns:window.__birthsByPathSnapshot().newborns.filter(p=>!beforeChildIds.includes(p.id)),immigration:window.__immigrationStats||null,birthChronicleDelta:after.births-beforeBirthChronicle,housing:(()=>{const h=window.__readHousingAudit?window.__readHousingAudit():{huts:0,houses:0,hutless:0,families:0};window.__housingAudit=h;return h})(),huts:(window.__housingAudit||{}).huts||0,houses:(window.__housingAudit||{}).houses||0,hutless:(window.__housingAudit||{}).hutless||0,families:(window.__housingAudit||{}).families||0,campfires:(window.__readCampfireAudit?window.__readCampfireAudit().count:null),burningCampfires:(window.__readCampfireAudit?window.__readCampfireAudit().burning:null),settlementBootstrap:window.__settlementBootstrapAudit||null,eventCalendar:window.__yearfastEventCalendarStats||null,reserveUnits:window.__yearfastStockpileReserveUnits(),surplusAttempts:(window.__yearfastReserveAudit||{}).attempts||0,surplusDeposits:(window.__yearfastReserveAudit||{}).deposits||0,surplusTrace:(window.__yearfastReserveAudit||{}).trace||[],dailyIntervals:(window.__yearfastEventCalendarStats||{}).dailyIntervals||0,worldAnimalWork:window.__yearfastWorkStats||null,subsystemMs:{brain:+((window.__yearfastWorkStats?.brain||{}).totalMs||0).toFixed(2),path:+((window.__yearfastWorkStats?.path||{}).totalMs||0).toFixed(2),survival:+((window.__yearfastWorkStats?.survival||{}).totalMs||0).toFixed(2),surplus:+((window.__yearfastWorkStats?.surplus||{}).totalMs||0).toFixed(2),body:+((window.__yearfastWorkStats?.body||{}).totalMs||0).toFixed(2),world:+((window.__yearfastWorkStats?.worldTick||{}).totalMs||0).toFixed(2),animal:+((window.__yearfastWorkStats?.animalTick||{}).totalMs||0).toFixed(2),save:+((window.__yearfastWorkStats?.save||{}).totalMs||0).toFixed(2)},remainingWorkMs:Object.fromEntries(Object.entries(window.__yearfastWorkStats||{}).map(([k,v])=>[k,+Number(v.totalMs||0).toFixed(2)])),drainNeedsExclusive:Object.fromEntries(Object.entries(window.__yearfastExclusiveStats||{}).filter(([k])=>k.startsWith('drain.')||k.startsWith('actor.')||k.startsWith('need.')).map(([k,v])=>[k,{calls:v.calls,ms:+Number(v.totalMs||0).toFixed(2),maxMs:+Number(v.maxMs||0).toFixed(2)}])),yearFastTiming:window.__yearFastTiming||null,renderStats:window.__gestureRenderStats||null,probeOverhead:{renderCalls:window.__probeRenderCalls||0,renderMs:window.__probeRenderMs||0,frameCalls:window.__probeFrameStats?.calls||0,frameMs:+Number(window.__probeFrameStats?.totalMs||0).toFixed(3),maxFrameCallbackMs:+Number(window.__probeFrameStats?.maxMs||0).toFixed(3)},housingAudit:window.__readHousingAudit?window.__readHousingAudit():null,animalProximityHash:window.__animalProximityHashStats||null,worldTickCalls:(window.__yearfastWorkStats?.worldTick||{}).calls||0,worldTickMs:+((window.__yearfastWorkStats?.worldTick||{}).totalMs||0).toFixed(2),animalTickCalls:(window.__yearfastWorkStats?.animalTick||{}).calls||0,animalTickMs:+((window.__yearfastWorkStats?.animalTick||{}).totalMs||0).toFixed(2),saveStatus:yearSave?yearSave.status:(window.__saveStatus||null),storedBytes:yearSave?yearSave.storedBytes:0,saveFlushes:window.__saveDeferStats||null,lodCostProfiler:{enabled:!!window.__lodCostProfilerEnabled,profile:window.__readLodCostProfile?window.__readLodCostProfile():null}});window.__yearSkipAuditActive=false;
+    const founderAudit=before.ages.map(a=>{const live=after.ages.find(x=>x.id===a.id),need=after.needs.find(x=>x.id===a.id),death=(window.__yearSkipDeaths||[]).find(x=>x.id===a.id),ctx=death&&death.context||null,trace=death&&death.audit&&death.audit.trace||[];return{id:a.id,dead:!live,cause:death&&death.cause||null,deathDay:death&&(death.day||ctx&&ctx.day)||null,deathMinute:death&&(death.totalMins||ctx&&ctx.totalMins)||null,food:death?death.food:need&&need.food,water:death?death.water:need&&need.water,hp:death&&death.hp,lastAction:death&&death.lastAction||null,attemptCount:death&&death.audit&&death.audit.attempts||0,lastAttempts:trace.slice(-12),foodEconomyAtDeath:death&&death.foodEconomy||null,stockpileAtDeath:death&&death.stockpile||null}});let firstDivergence=null;try{firstDivergence=JSON.parse(localStorage.getItem('npc-v2-lod-first-divergence')||'null')}catch(_){}render('YEAR SKIP REAL BUTTON COMPLETE',{
+ summary:{buttonYears:requestedYears,requestedMinutes,minutesAdvanced:after.minutes-before.minutes,exactRequestedAdvance:after.minutes-before.minutes===requestedMinutes,alive:after.alive,deaths:after.deaths,births:after.births,wallMs:+wallMs.toFixed(2),saveWallMs:+saveWallMs.toFixed(2),saveCalls,saveStatus:yearSave?yearSave.status:(window.__saveStatus||null),reserveUnits:window.__yearfastStockpileReserveUnits(),dailyIntervals:(window.__yearfastEventCalendarStats||{}).dailyIntervals||0},
+ deaths:(()=>{const ds=window.__yearSkipDeaths||[],byCause={};for(const d of ds)byCause[d.cause||'Unknown']=(byCause[d.cause||'Unknown']||0)+1;return{total:ds.length,byCause,items:ds.map(d=>({id:d.id,age:d.age,cause:d.cause,day:d.day??null,food:d.food,water:d.water,lastAction:d.lastAction||'',lastAttempts:(d.audit&&d.audit.trace||[]).slice(-6)}))}})(),
+ housing:window.__readHousingAudit?window.__readHousingAudit():null,
+ intervals:(()=>{const a=window.__bodyTickAuditState&&window.__bodyTickAuditState.intervals;return a?{count:a.count,min:a.min,max:a.max,average:a.count?+(a.sum/a.count).toFixed(2):null}:null})(),
+ exclusive:Object.fromEntries(Object.entries(window.__yearfastExclusiveStats||{}).filter(([k])=>k.startsWith('drain.')||k.startsWith('actor.')).map(([k,v])=>[k,{calls:v.calls,ms:+Number(v.totalMs||0).toFixed(1)}])),
+ foodServiceAudit:window.__yearfastFoodServiceAudit||{meals:0,trace:[]},warmthAudit:window.__yearfastWarmthAudit||{attempts:0,home:0,fire:0,carry:0,movedDistance:0,trace:[]},childWaterAudit:window.__yearfastChildWaterAudit||{attempts:0,drinks:0,carriedWater:0,movedDistance:0,trace:[]},outcomeFingerprint:window.__hashYearOutcome?window.__hashYearOutcome():null
+});window.__yearSkipAuditActive=false;
    }else requestAnimationFrame(poll)};
    requestAnimationFrame(frame);btn.click();requestAnimationFrame(poll);
   }catch(e){fail(e)}
