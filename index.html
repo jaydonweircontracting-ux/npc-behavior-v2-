@@ -7871,14 +7871,14 @@ function goapFoodTick(p,mins,forceHunger){
    const at=atApproach(p,target,30),path=at?[]:findPath(p.x,p.y,target.x,target.y);
    return at||path.length?{...q,_foodPathLength:at?0:path.length}:null;
   }).filter(Boolean).sort((a,b)=>a._foodPathLength-b._foodPathLength);
- if(shopSeller&&preferBuy&&(!bush||shopPathLength<=bush.pathLength)){
+ if(shopSeller&&preferBuy&&!bush){
   plan={phase:'travel',source:'buy',shop:true,sellerId:shopSeller.id,
    shopTargetX:shopTarget.x,shopTargetY:shopTarget.y,
    failures,replans:replans+1,started:totalGameMins,lastX:p.x,lastY:p.y,
    lastProgressAt:totalGameMins};
   p.goapFood=plan;return goapFoodTick(p,mins)}
  // Prefer a nearby affordable individual seller; otherwise gather.
- if(sellers.length&&(!bush||sellers[0]._foodPathLength<=bush.pathLength)){
+ if(sellers.length&&!bush){
   plan={phase:'travel',source:'buy',sellerId:sellers[0].id,
    failures,replans:replans+1,started:totalGameMins,
    lastX:p.x,lastY:p.y,lastProgressAt:totalGameMins};
