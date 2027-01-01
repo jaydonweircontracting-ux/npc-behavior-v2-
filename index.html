@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1059</div>
+<div id="buildNumber">BUILD #1060</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1059 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1060 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -110,12 +110,16 @@ function nextYearfastActorEventDelta(rem,actorAccum,now){
  };
  if(hasLivingWolvesForSurvival())consider(cohort);
  const hour=((gameMinutes%1440)+1440)%1440/60;
+ // Staggered per-person brain timestamps fragmented the event calendar into
+ // near-one-actor intervals. A shared 90-minute boundary coalesces those
+ // decisions; each actor retains its own 90/180-minute eligibility below.
+ const brainCohort=90-(((now%90)+90)%90);
+ consider(brainCohort);
  for(const p of people){
   if(p.dead)continue;
   const child=p.age<13,brainElapsed=now-(Number(p._lodBrainLastAt)||now);
   const body=p.brain&&p.brain.body;
   const safe=!child&&p.food>=8&&p.water>=8&&p.hp>=8&&(!body||body.energy>=8);
-  consider((child?90:(safe?180:90))-brainElapsed);
   const factor=p.age<3?0.15:child?0.4:1,rate=10/1440*factor;
   const foodThreshold=child?5.2:7;
   consider(p.food<=foodThreshold?cohort:(p.food-foodThreshold)/rate);
@@ -5238,7 +5242,11 @@ function personNeedInterrupt(p,atMinute,mins){
    return true;
   }
  }
- // Continue only an existing cached target; leave new target selection to brainTick.
+ // Hunger owns the decision before cached water travel. Start the adult food
+ // plan at the safe threshold, not after food is nearly exhausted; the planner
+ // consumes carried/stockpiled food or begins a real berry-gathering trip.
+ if(p.age>=13&&p.food<=7&&goapFoodTick(p,mins))return true;
+ // Continue only an existing cached target after the food planner has had priority.
  if(cache&&p.water<=5&&p.water<=p.food&&cache.water&&cache.water.target){
   const w=cache.water,inv=p.inventory||(p.inventory={});
   if(w.kind==='pond'&&w.ref&&w.ref.o&&w.ref.o.depleted){
@@ -8939,6 +8947,23 @@ function readHousingAudit(){
    housedFamilies.add(chosen.key);
   }
  }
+ // Final deterministic reconciliation: pair any still-unmatched completed
+ // hut with any still-unhoused adult family. Recompute keys from the lead actor
+ // after writing IDs so the audit and homeHutFor() agree on the same owner.
+ let remainingFamilies=[...familyMembers.entries()].filter(([key])=>!housedFamilies.has(key));
+ let remainingSites=unmatchedSites.filter(h=>{
+  const owner=personByKey.get(idKey(h.ownerId));
+  return !owner||owner.dead||owner.age<18;
+ });
+ for(const h of remainingSites){
+  if(!remainingFamilies.length)break;
+  remainingFamilies.sort((a,b)=>String(a[1][0].id).localeCompare(String(b[1][0].id)));
+  const [oldKey,members]=remainingFamilies.shift();
+  const lead=members.slice().sort((a,b)=>String(a.id).localeCompare(String(b.id)))[0];
+  h.ownerId=lead.id;h.ownerName=lead.name;h.by=lead.name;
+  h.familyAccessIds=members.map(p=>p.id);
+  housedFamilies.add(familyKey(lead));
+ }
  const hutlessKeys=[...familyMembers.keys()].filter(key=>!housedFamilies.has(key));
  const hutlessAdults=adults.filter(p=>hutlessKeys.includes(familyKey(p))).map(p=>({id:p.id,name:p.name,partnerId:p.partnerId??null,parentIds:p.parentIds||[]}));
  return {huts:housingSites.length,houses,hutless:hutlessKeys.length,families:familyMembers.size,
@@ -9864,8 +9889,8 @@ function animalTick(mins){
   a.y=Math.max(40,Math.min(WORLD.h-40,a.y))}
  if(!peopleHash)proximityStats.skippedAnimalTicks++;
  animals=animals.filter(a=>a.hp>0);
- // BUILD #1059: preserve species roster order while avoiding repeated full-array scans.
- // BUILD #1059: update roster counts in-place as births/recovery add animals.
+ // BUILD #1060: preserve species roster order while avoiding repeated full-array scans.
+ // BUILD #1060: update roster counts in-place as births/recovery add animals.
  const kindLists={rabbit:[],fox:[],wolf:[],horse:[]};
  for(const a of animals)if(kindLists[a.kind])kindLists[a.kind].push(a);
  // reproduction: fed adults of same kind nearby, capped
@@ -10970,7 +10995,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1059
+const MY_BUILD=1060
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
