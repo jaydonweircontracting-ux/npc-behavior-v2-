@@ -41,7 +41,7 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0950</div>
+<div id="buildNumber">BUILD #0951</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
 <div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0950 · A living world</div>
 <button id="menuContinue">Enter World</button>
@@ -9295,7 +9295,7 @@ function animalTick(mins){
      a._navPath=rv.path;a._navTarget={x:tp.x,y:tp.y};a._navAt=totalGameMins;
     }
     const waterRouteReady=usePond?!!(pondPath&&pondPath.length):!!(rv&&rv.path&&rv.path.length);
-    a.waterRetryAt=totalGameMins+(window.__simMode==='yearfast'&&waterRouteReady?2880:180);
+    a.waterRetryAt=totalGameMins+(window.__simMode==='yearfast'&&waterRouteReady?8640:180);
    }
    tp=a.waterTarget;
    if(tp){
@@ -10403,7 +10403,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=950
+const MY_BUILD=951
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
