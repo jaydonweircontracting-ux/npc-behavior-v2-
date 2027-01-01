@@ -10093,7 +10093,8 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
    const btn=[...document.querySelectorAll('#timeSkips button[data-mins]')].find(b=>Number(b.dataset.mins)===518400);
    if(!btn)throw new Error('Missing real +1 Year button');
    const enter=document.getElementById('menuContinue');if(enter)enter.click();
-   if(simRemainder>0){const pending=simRemainder;simRemainder=0;drainNeeds(pending,true)}
+   // The real button handler flushes its own lexical simRemainder backlog.
+   // This probe is a separate script and must not reach into that binding.
    const before=api.snapshot(),started=performance.now(),frames=[];let last=started,finished=false,saveCalls=0,saveWallMs=0;
    const originalSaveGame=window.saveGame;if(typeof originalSaveGame!=='function')throw new Error('saveGame unavailable');
    window.saveGame=function(...args){const t=performance.now();saveCalls++;try{return originalSaveGame.apply(this,args)}finally{saveWallMs+=performance.now()-t}};
