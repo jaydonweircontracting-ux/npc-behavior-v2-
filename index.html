@@ -4830,10 +4830,10 @@ function worldTick(mins,skipAnimal){
  for(const r of rocks)if(r.depleted&&r.regrowAt&&totalGameMins>=r.regrowAt){r.depleted=false;r.regrowAt=0;blockedGrid=null}
 }
 function recordSurvivalAttempt(p,kind,target,walkResult,extra){if(!p)return;const a=p._survivalAudit||(p._survivalAudit={attempts:0,trace:[]});a.attempts++;const d=target?Math.hypot(target.x-p.x,target.y-p.y):null;a.trace.push({minute:Math.round(totalGameMins),kind,food:+Number(p.food||0).toFixed(2),water:+Number(p.water||0).toFixed(2),hp:+Number(p.hp||0).toFixed(2),x:Math.round(p.x),y:Math.round(p.y),target:target?{x:Math.round(target.x),y:Math.round(target.y)}:null,distance:d===null?null:Math.round(d),walkResult:walkResult===undefined?null:!!walkResult,pathLength:Array.isArray(p.path)?p.path.length:null,pathPending:!!p.pathPending,pathBlockedUntil:p.pathBlockedUntil||0,action:p.action||'',inventory:{...(p.inventory||{})},...(extra||{})});if(a.trace.length>24)a.trace.shift()}
-let survivalWolfPresenceMinute=-1,survivalHasLivingWolves=false;
+let survivalWolfPresenceDay=-1,survivalHasLivingWolves=false;
 function hasLivingWolvesForSurvival(){
- if(survivalWolfPresenceMinute!==totalGameMins){
-  survivalWolfPresenceMinute=totalGameMins;
+ if(survivalWolfPresenceDay!==gameDay){
+  survivalWolfPresenceDay=gameDay;
   survivalHasLivingWolves=animals.some(a=>a.kind==='wolf'&&a.hp>0);
  }
  return survivalHasLivingWolves;
