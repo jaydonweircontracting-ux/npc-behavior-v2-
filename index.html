@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0922</div>
+<div id="buildNumber">BUILD #0923</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0922 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0923 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3616,6 +3616,13 @@ function lineCellUniformlyClear(cx,cy){
 }
 const lineClearScratch=[];
 function lineClear(x1,y1,x2,y2){
+ // A segment whose endpoints lie in one proven-clear convex cell cannot
+ // cross an obstacle, terrain tile or pond. This is the common short-route
+ // case; preserve the sampled path for every other segment.
+ if(x1>=0&&y1>=0&&x2>=0&&y2>=0&&x1<WORLD.w&&x2<WORLD.w&&y1<WORLD.h&&y2<WORLD.h){
+  const cx=Math.floor(x1/CELL),cy=Math.floor(y1/CELL);
+  if(cx===Math.floor(x2/CELL)&&cy===Math.floor(y2/CELL)&&lineCellUniformlyClear(cx,cy))return true;
+ }
  const dx=x2-x1,dy=y2-y1,d=Math.hypot(dx,dy),n=Math.max(1,Math.ceil(d));
  // Reuse one candidate buffer across cells and calls (~953k calls per
  // 7-day skip). lineClear never re-enters itself: its callees
@@ -3987,7 +3994,14 @@ function findPath(sx,sy,tx,ty,owner){
  const key=[sx,sy,tx,ty,blockedSig,pathWearRev].join('|');
  const hit=exactPathCache.get(key);
  if(hit!==undefined)return hit.map(p=>({x:p.x,y:p.y}));
- const result=findPathUncached(sx,sy,tx,ty,owner);
+ // Same-cell direct travel is exact when the whole cell is proven clear.
+ // This bypasses biome lookup, sampled lineClear and A* setup without
+ // changing route choice or obstacle/terrain semantics.
+ let result;
+ if(sx>=0&&sy>=0&&tx>=0&&ty>=0&&sx<WORLD.w&&tx<WORLD.w&&sy<WORLD.h&&ty<WORLD.h&&
+    Math.floor(sx/CELL)===Math.floor(tx/CELL)&&Math.floor(sy/CELL)===Math.floor(ty/CELL)&&
+    lineCellUniformlyClear(Math.floor(sx/CELL),Math.floor(sy/CELL)))result=[{x:tx,y:ty}];
+ else result=findPathUncached(sx,sy,tx,ty,owner);
  if(result&&result.__pendingPathIterator){
   if(!owner)return fineGridPath(sx,sy,tx,ty,null);
   owner.pathPending=true;owner._pendingPathKey=key;owner.path=null;
@@ -10313,7 +10327,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=922
+const MY_BUILD=923
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
