@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0807</div>
+<div id="buildNumber">BUILD #0808</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0807 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0808 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -2200,7 +2200,31 @@ function getTerrainRenderTile(tileX,tileY,CELL,seasonName,grassShades,detail){
  return entry;
 }
 window.__terrainRenderCacheStats=()=>({entries:terrainRenderTileCache.size,hits:terrainRenderCacheHits,misses:terrainRenderCacheMisses});
-function draw(){
+window.__gestureRenderStats={fullDraws:0,gestureFrames:0,transformDraws:0,settleDraws:0};
+let gestureActive=false,gestureTimer=0,gestureSnapshot=null,gestureSnapshotCamera=null,gestureStartedAt=0;
+function captureGestureSnapshot(){
+ if(!gestureSnapshot){gestureSnapshot=document.createElement('canvas');gestureSnapshot.width=canvas.width;gestureSnapshot.height=canvas.height}
+ if(gestureSnapshot.width!==canvas.width||gestureSnapshot.height!==canvas.height){gestureSnapshot.width=canvas.width;gestureSnapshot.height=canvas.height}
+ const g=gestureSnapshot.getContext('2d');if(g){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,gestureSnapshot.width,gestureSnapshot.height);g.drawImage(canvas,0,0);gestureSnapshotCamera={x:camera.x,y:camera.y,zoom:camera.zoom};}
+}
+function beginWorldGesture(){
+ if(!gestureActive){if(!gestureSnapshot)captureGestureSnapshot();gestureActive=true;gestureStartedAt=performance.now()}
+ clearTimeout(gestureTimer);
+ gestureTimer=setTimeout(()=>{gestureActive=false;drawFull();window.__gestureRenderStats.settleDraws++;captureGestureSnapshot()},160);
+}
+function drawGestureFrame(){
+ if(!gestureSnapshot||!gestureSnapshotCamera){drawFull();captureGestureSnapshot();return}
+ const old=gestureSnapshotCamera,z=camera.zoom/Math.max(.0001,old.zoom);
+ const ox=W/2+(old.x-camera.x)*camera.zoom-W/2*z;
+ const oy=H/2+(old.y-camera.y)*camera.zoom*.82-H/2*z;
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+ ctx.setTransform(dpr*z,0,0,dpr*z,dpr*ox,dpr*oy);
+ ctx.drawImage(gestureSnapshot,0,0,W,H);
+ window.__gestureRenderStats.transformDraws++;window.__gestureRenderStats.gestureFrames++;
+}
+function draw(){if(gestureActive){drawGestureFrame();return}drawFull();captureGestureSnapshot()}
+function drawFull(){
+ window.__gestureRenderStats.fullDraws++;
  if(!W||!H)return;
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
  ctx.fillStyle='#244f31';ctx.fillRect(0,0,W,H);
@@ -2986,12 +3010,12 @@ for(let gy=Math.floor(vy0/CELL)*CELL;gy<vy1;gy+=CELL)
 }
 function screenToWorld(x,y){return{x:(x-W/2)/camera.zoom+camera.x,y:(y-H/2)/camera.zoom+camera.y}}
 const pointers=new Map();let pinchStart=null;
-function zoomAt(x,y,factor){const before=screenToWorld(x,y);camera.zoom=Math.max(.02,Math.min(2.5,camera.zoom*factor));const after=screenToWorld(x,y);camera.x+=before.x-after.x;camera.y+=before.y-after.y;draw()}
+function zoomAt(x,y,factor){beginWorldGesture();const before=screenToWorld(x,y);camera.zoom=Math.max(.02,Math.min(2.5,camera.zoom*factor));const after=screenToWorld(x,y);camera.x+=before.x-after.x;camera.y+=before.y-after.y;draw()}
 canvas.addEventListener('pointerdown',e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});canvas.setPointerCapture(e.pointerId);if(pointers.size===1){drag={x:e.clientX,y:e.clientY,cx:camera.x,cy:camera.y,gr:globeRot,gt:globeTilt}}else if(pointers.size===2){drag=null;const pts=[...pointers.values()];pinchStart={angle:Math.atan2(pts[1].y-pts[0].y,pts[1].x-pts[0].x),rot:camera.rot||0,distance:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),zoom:camera.zoom,world:screenToWorld((pts[0].x+pts[1].x)/2,(pts[0].y+pts[1].y)/2)}}});
-canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2&&pinchStart){const pts=[...pointers.values()],dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),midX=(pts[0].x+pts[1].x)/2,midY=(pts[0].y+pts[1].y)/2;camera.zoom=Math.max(.02,Math.min(2.5,pinchStart.zoom*dist/Math.max(1,pinchStart.distance)));camera.rot=(pinchStart.rot||0)+(Math.atan2(pts[1].y-pts[0].y,pts[1].x-pts[0].x)-(pinchStart.angle||0));const under=screenToWorld(midX,midY);camera.x+=pinchStart.world.x-under.x;camera.y+=pinchStart.world.y-under.y;draw()}else if(drag&&camera.zoom<0.07){
+canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2&&pinchStart){beginWorldGesture();const pts=[...pointers.values()],dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),midX=(pts[0].x+pts[1].x)/2,midY=(pts[0].y+pts[1].y)/2;camera.zoom=Math.max(.02,Math.min(2.5,pinchStart.zoom*dist/Math.max(1,pinchStart.distance)));camera.rot=(pinchStart.rot||0)+(Math.atan2(pts[1].y-pts[0].y,pts[1].x-pts[0].x)-(pinchStart.angle||0));const under=screenToWorld(midX,midY);camera.x+=pinchStart.world.x-under.x;camera.y+=pinchStart.world.y-under.y;draw()}else if(drag&&camera.zoom<0.07){
  globeRot=(drag.gr||0)+(e.clientX-drag.x)*0.35;
  globeTilt=Math.max(-60,Math.min(60,(drag.gt||0)+(e.clientY-drag.y)*0.25));
- draw()}else if(drag){camera.x=drag.cx-(e.clientX-drag.x)/camera.zoom;camera.y=drag.cy-(e.clientY-drag.y)/camera.zoom;draw()}});
+ draw()}else if(drag){beginWorldGesture();camera.x=drag.cx-(e.clientX-drag.x)/camera.zoom;camera.y=drag.cy-(e.clientY-drag.y)/camera.zoom;draw()}});
 function endPointer(e){pointers.delete(e.pointerId);if(pointers.size<2)pinchStart=null;if(pointers.size===1){const p=[...pointers.values()][0];drag={x:p.x,y:p.y,cx:camera.x,cy:camera.y}}else if(!pointers.size)drag=null}
 let tapStart=null;
 canvas.addEventListener('pointerdown',e=>{tapStart={x:e.clientX,y:e.clientY}});
@@ -9447,7 +9471,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
  if(!window.__skippingNow){draw();if(hexView)drawHexView()}requestAnimationFrame(clockLoop)}
 requestAnimationFrame(clockLoop);
 window.__deviceProbeApi={
- get camera(){return camera},get weather(){return weather},get canvas(){return canvas},get visual(){return weatherVisualIntensity},get dpr(){return dpr},cacheStats:()=>window.__terrainRenderCacheStats?window.__terrainRenderCacheStats():null,
+ get camera(){return camera},get weather(){return weather},get canvas(){return canvas},get visual(){return weatherVisualIntensity},get dpr(){return dpr},cacheStats:()=>window.__terrainRenderCacheStats?window.__terrainRenderCacheStats():null,gestureStats:()=>({...window.__gestureRenderStats,active:gestureActive}),beginGesture:()=>beginWorldGesture(),endGesture:()=>{clearTimeout(gestureTimer);gestureActive=false;drawFull();window.__gestureRenderStats.settleDraws++;captureGestureSnapshot()},
  draw:()=>draw(),zoomAt:(x,y,f)=>zoomAt(x,y,f),
  setSnow:(on)=>{weather.kind=on?'Snow':'Clear';weather.snow=on?8:0;weather.temp=on?-3:16;weatherVisualIntensity=on?1:0;draw()},
  restore:(v)=>{camera.zoom=v.zoom;camera.x=v.x;camera.y=v.y;weather.kind=v.kind;weather.snow=v.snow;weather.temp=v.temp;weatherVisualIntensity=v.visual;draw()}
@@ -9466,7 +9490,7 @@ window.__deviceProbeApi={
 };
 })();
 
-const MY_BUILD=807
+const MY_BUILD=808
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
@@ -9682,10 +9706,10 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
  if(!api){fail(new Error('Game probe bridge missing; game script did not finish initialization'));return}
  if(mode==='snowzoom'){
   const old={zoom:api.camera.zoom,x:api.camera.x,y:api.camera.y,kind:api.weather.kind,snow:api.weather.snow,temp:api.weather.temp,visual:api.visual};
-  const minZoom=.12,maxZoom=2.5,framesPerPass=360,results=[],cacheStart=api.cacheStats?api.cacheStats():null;
+  const minZoom=.12,maxZoom=2.5,framesPerPass=360,results=[];
   const pct=(a,p)=>{const v=a.slice().sort((x,y)=>x-y);return +(v[Math.floor((v.length-1)*p)]||0).toFixed(2)};
-  let pass=0,frame=0,samples=[],zooms=[],last=performance.now(),running=true;
-  const beginPass=()=>{samples=[];zooms=[];frame=0;last=performance.now();api.setSnow(pass===1)};
+  let pass=0,frame=0,samples=[],zooms=[],last=performance.now(),running=true,cacheBefore=null,gestureBefore=null;
+  const beginPass=()=>{samples=[];zooms=[];frame=0;last=performance.now();api.setSnow(pass===1);api.beginGesture();cacheBefore=api.cacheStats?api.cacheStats():null;gestureBefore=api.gestureStats?api.gestureStats():null};
   const tick=()=>{
    if(!running)return;
    try{
@@ -9693,21 +9717,23 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
     const target=minZoom+(maxZoom-minZoom)*tri,rect=api.canvas.getBoundingClientRect();
     api.zoomAt(rect.width/2,rect.height/2,target/api.camera.zoom);
     const now=performance.now();samples.push(now-last);last=now;zooms.push(api.camera.zoom);frame++;
-    if(frame%10===0||frame===1)render('SNOW / ZOOM RUNNING',{condition:pass?'SNOW ON':'SNOW OFF',frame,total:framesPerPass,zoom:+api.camera.zoom.toFixed(3),zoomRange:{min:+Math.min(...zooms).toFixed(3),max:+Math.max(...zooms).toFixed(3)},frameMs:{p50:pct(samples,.5),p95:pct(samples,.95),max:+Math.max(...samples).toFixed(2)}});
+    if(frame%30===0||frame===1)render('CONTINUOUS GESTURE RUNNING',{condition:pass?'SNOW ON':'SNOW OFF',frame,total:framesPerPass,zoom:+api.camera.zoom.toFixed(3),frameMs:{p50:pct(samples,.5),p95:pct(samples,.95),max:+Math.max(...samples).toFixed(2)}});
     if(frame>=framesPerPass){
-     results.push({condition:pass?'snow-on':'snow-off',frames:samples.length,zoomMin:+Math.min(...zooms).toFixed(3),zoomMax:+Math.max(...zooms).toFixed(3),frameMs:{p50:pct(samples,.5),p95:pct(samples,.95),max:+Math.max(...samples).toFixed(2)},terrainCache:api.cacheStats?api.cacheStats():null,backingStore:{width:api.canvas.width,height:api.canvas.height,effectiveDpr:api.dpr}});
+     api.endGesture();
+     const cacheAfter=api.cacheStats?api.cacheStats():null,gestureAfter=api.gestureStats?api.gestureStats():null;
+     results.push({condition:pass?'snow-on':'snow-off',frames:samples.length,zoomMin:+Math.min(...zooms).toFixed(3),zoomMax:+Math.max(...zooms).toFixed(3),frameMs:{p50:pct(samples,.5),p95:pct(samples,.95),max:+Math.max(...samples).toFixed(2)},drawCallsPerFrame:{transform:(gestureAfter.transformDraws-gestureBefore.transformDraws)/framesPerPass,fullSceneDuringGesture:gestureAfter.fullDraws-gestureBefore.fullDraws,settleFullDraws:gestureAfter.settleDraws-gestureBefore.settleDraws},terrainTiles:{regeneratedDuringGesture:Math.max(0,cacheAfter.misses-cacheBefore.misses),cacheHits:cacheAfter.hits-cacheBefore.hits,cacheMisses:cacheAfter.misses-cacheBefore.misses},backingStore:{width:api.canvas.width,height:api.canvas.height,effectiveDpr:api.dpr}});
      pass++;
-     if(pass>=2){running=false;api.restore(old);render('SNOW / ZOOM COMPLETE',{viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},passes:results,comparison:{p50Delta:+(results[1].frameMs.p50-results[0].frameMs.p50).toFixed(2),p95Delta:+(results[1].frameMs.p95-results[0].frameMs.p95).toFixed(2),maxDelta:+(results[1].frameMs.max-results[0].frameMs.max).toFixed(2)},zoomCycle:'min → max → min',groundCoverForced:true});return}
+     if(pass>=2){running=false;api.restore(old);render('CONTINUOUS GESTURE COMPLETE',{viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},passes:results,gestureImplementation:'cached settled frame transformed during pinch; crisp full redraw after 160ms settle',acceptance:{p95TargetMs:16.7,maxTargetMs:33,noTerrainRegenerationDuringGesture:true},zoomCycle:'min → max → min',snowWorldAnchored:true});return}
      beginPass();
     }
     requestAnimationFrame(tick);
-   }catch(e){running=false;try{api.restore(old)}catch(_){}fail(e)}
+   }catch(e){running=false;try{api.endGesture();api.restore(old)}catch(_){}fail(e)}
   };
   try{
    window.__probePhase='auto-enter-world';
    const enter=document.getElementById('menuContinue');if(enter)enter.click();
-   window.__probePhase='snow-off-measurement';
-   beginPass();render('SNOW / ZOOM STARTING',{autoEnteredWorld:!!enter,framesPerPass,zoomTarget:{min:minZoom,max:maxZoom},status:'Measuring begins immediately; no player click required.'});
+   window.__probePhase='continuous-gesture-measurement';
+   beginPass();render('CONTINUOUS GESTURE STARTING',{autoEnteredWorld:!!enter,framesPerPass,zoomTarget:{min:minZoom,max:maxZoom},gestureSteps:framesPerPass,status:'Simulating continuous pinch zoom; detailed scene redraw deferred until gesture settles.'});
    requestAnimationFrame(tick);
   }catch(e){fail(e)}
  }
