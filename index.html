@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1094</div>
+<div id="buildNumber">BUILD #1095</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1094 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1095 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -242,8 +242,89 @@ function yearfastBulkSurvivalReady(){
  return adults.length>0&&adults.every(p=>p.hp>=8&&warmthOf(p)>=5&&!!homeHutFor(p)&&p.inside);
 }
 // Closed-form daily food/water maintenance; all consumed portions are real.
-function yearfastBulkSurvivalNeeds(p,mins){
- if(!p||p.dead||!yearfastBulkSurvivalReady()||warmthOf(p)<=3||p.hp<4)return false;
+// Post-latch daily body, warmth, sleep and real-resource service.
+function yearfastPostLatchBodySnapshot(p){
+ const body=ensureMind(p).body;
+ p._yearfastDailyBodyStart={energy:Number(body.energy)||0,warmth:Number(body.warmth??8),inside:!!p.inside,
+  sleeping:!!p.sleeping,action:String(p.action||''),x:p.x,y:p.y};
+}
+function yearfastPostLatchBodyFinalize(p,mins){
+ if(!p||p.dead||!p._yearfastDailyBodyStart)return;
+ const start=p._yearfastDailyBodyStart;delete p._yearfastDailyBodyStart;
+ const elapsed=Math.max(0,Number(mins)||1440),body=ensureMind(p).body;
+ const home=homeHutFor(p),nearHut=[hut,...extraHuts].some(h=>h&&h.stage>=3&&Math.hypot(h.x-start.x,h.y-start.y)<160);
+ const nearFire=campfires.some(f=>f.burning&&Math.hypot(f.x-start.x,f.y-start.y)<260);
+ const wet=weather.kind==='Rain'||weather.kind==='Thunderstorm';
+ const snowing=weather.kind==='Snow'||weather.kind==='Snowstorm';
+ let warmDelta=start.inside?1.6:nearHut?0.8:nearFire?1.3:weather.temp>=15?0.35:weather.temp>=5?0:weather.temp>=-5?-0.35:-0.7;
+ if(p.age<3&&p.carriedBy)warmDelta+=0.8;
+ if(wet&&!nearFire)warmDelta-=0.45;
+ if(snowing&&!nearFire)warmDelta-=0.4;
+ if(start.sleeping&&beds.some(bd=>bd.owner===p.name))warmDelta+=0.3;
+ if(warmDelta<0)warmDelta*=Math.max(0.15,1-clothingWarmth(p)*0.18);
+ const warmRatePerMinute=warmDelta*2/5,startWarmth=Math.max(0,Math.min(10,start.warmth));
+ body.warmth=Math.max(0,Math.min(10,startWarmth+warmRatePerMinute*elapsed));
+ const exposed=!start.inside&&!nearHut&&!nearFire&&p.age>=3;
+ const zeroAt=warmRatePerMinute<0?startWarmth/(-warmRatePerMinute):Infinity;
+ const coldDamage=exposed&&body.warmth<=0?Math.max(0,elapsed-zeroAt)*0.04:0;
+ const hpAtCohort=Number.isFinite(p._yearfastDailyHpAtCohort)?p._yearfastDailyHpAtCohort:p.hp;
+ delete p._yearfastDailyHpAtCohort;p.hp=Math.max(0,hpAtCohort-coldDamage);
+ const awakeCost=/Walking|Heading|Exploring|Collecting|Going|Seeking/.test(start.action)?-0.32:
+  /Picking|Gathering|Inspecting/.test(start.action)?-0.25:/Talking/.test(start.action)?-0.15:-0.12;
+ const sleepHours=start.inside&&home?8:(nearFire?6:0),awakeHours=24-sleepHours,ageScale=p.age<13||p.age>=65?1.25:1;
+ body.energy=Math.max(0,Math.min(10,start.energy+(0.45*12*sleepHours+awakeCost*12*awakeHours)*ageScale));
+ if(sleepHours>0){p.lastSleepHours=sleepHours;p.sleepStart=totalGameMins-sleepHours*60;p.sleeping=false;p.sleepSpot=null;delete p.sleepSpotStartedAt;
+  p.memories=p.memories||[];p.memories.push('Slept safely for '+sleepHours+' hours')}
+}
+function yearfastPostLatchFireStep(p,mins){
+ if(!p||p.dead||p.age<13)return false;
+ let fire=campfires.find(f=>f&&f.burning)||campfires.find(f=>f&&!f.burning);
+ if(!fire&&hut&&hut.stage>=3){fire={x:hut.x+150,y:hut.y+35,burning:false,until:totalGameMins,by:'Settlement'};campfires.push(fire)}
+ if(!fire)return false;
+ const inv=p.inventory||(p.inventory={}),target={x:fire.x+35,y:fire.y+25};
+ const needed=Math.max(0,Math.ceil((totalGameMins+1440-(Number(fire.until)||0))/480));
+ if(needed<=0)return false;
+ if((inv.Wood||0)>0){
+  if(Math.hypot(p.x-target.x,p.y-target.y)>75){p.action='Hauling firewood to the communal campfire';walkTo(p,target,mins);return true}
+  const load=Math.min(needed,Math.max(0,Math.floor(inv.Wood)));
+  if(load>0){inv.Wood-=load;if(!inv.Wood)delete inv.Wood;fire.burning=true;
+   fire.until=Math.max(totalGameMins,Number(fire.until)||0)+load*480;
+   p.action='Added '+load+' real wood to the communal campfire';
+   p.memories=p.memories||[];p.memories.push('Maintained the communal campfire with '+load+' wood');return true}
+ }
+ const tree=trees.filter(t=>!t.sapling&&!t.depleted).sort((a,b)=>
+  Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+ if(!tree)return false;
+ p.action='Gathering real firewood for the communal campfire';
+ if(Math.hypot(p.x-tree.x,p.y-tree.y)>65)walkTo(p,{x:tree.x-35,y:tree.y},mins);
+ else fellTree(p,tree);
+ return true;
+}
+function yearfastPostLatchSupplyStep(p,mins){
+ if(!p||p.dead)return;
+ const inv=p.inventory||(p.inventory={}),elapsed=Math.max(1,Number(mins)||1440);
+ if(p.food<=7||p.water<=5){
+  profSampled('postLatchNeedService',()=>personNeedInterrupt(p,totalGameMins,elapsed));
+  if(!p.dead&&p.food<=7)profSampled('postLatchFoodPlan',()=>goapFoodTick(p,elapsed,true));
+ }
+ if(p.dead)return;
+ if((Number(inv.Water)||0)<4){
+  const pond=nearestObj(p,'pond');
+  if(pond&&pond.tp&&atApproach(p,pond.tp,30)){
+   const add=Math.min(4-(Number(inv.Water)||0),4);
+   if(add>0){inv.Water=(Number(inv.Water)||0)+add;p.action='Filling carried water at the pond'}
+  }else{
+   const river=nearestRiver(p.x,p.y);
+   if(river&&river.d<=64){const add=Math.min(4-(Number(inv.Water)||0),4);if(add>0){inv.Water=(Number(inv.Water)||0)+add;p.action='Filling carried water at the river'}}
+  }
+ }
+ if(p.age>=13&&yearfastStockpileReserveUnits()<120&&p.food>5&&warmthOf(p)>5)
+  profSampled('postLatchReserveHarvest',()=>yearfastSurplusBerryStep(p,elapsed));
+ if(p.age>=13)profSampled('postLatchFireMaintenance',()=>yearfastPostLatchFireStep(p,elapsed));
+ if(warmthOf(p)<=3)profSampled('postLatchWarmthService',()=>personWarmthInterrupt(p,elapsed));
+}
+function yearfastBulkSurvivalNeeds(p,mins,postLatchDaily){
+ if(!p||p.dead||(!postLatchDaily&&!yearfastBulkSurvivalReady())||warmthOf(p)<=3||p.hp<4)return false;
  const inv=p.inventory||(p.inventory={});
  const carriedFoodUnits=['Berries','Bread','Meat'].reduce((n,k)=>n+Math.max(0,Number(inv[k])||0),0);
  if((p.water<=5&&!(inv.Water>0))||(p.food<=3&&yearfastStockpileReserveUnits()<=0&&carriedFoodUnits<=0))return false;
@@ -312,6 +393,7 @@ function nextYearfastActorEventDelta(rem,actorAccum,now){
   if(eventDelta<delta-0.0001){delta=eventDelta;reason=why}
  };
  consider(cohort,'cohort/construction');
+ if(dailyMode){calendar.nextSplitReason='cohort/construction';return Math.max(0.0001,delta)}
  if(!dailyMode){
   const hour=((gameMinutes%1440)+1440)%1440/60;
   consider(1440-(((now%1440)+1440)%1440),'brain');
@@ -354,13 +436,14 @@ function nextYearfastActorEventDelta(rem,actorAccum,now){
 function nextYearfastEventDelta(rem,nextMidnight,actorAccum,nextRockEvent,actorEvent,nextBushEvent){
  let delta=rem;
  const consider=(until)=>{if(Number.isFinite(until)&&until>0.0001)delta=Math.min(delta,until)};
- // Exact actor need/brain/sleep boundaries; midnight world cadence and rock
- // regrowth remain unchanged. Safe actor-only intervals are coalesced.
+ // Post-latch mode runs one complete 1,440-minute actor/world interval.
+ const dailyMode=!!(window.__yearfastEventCalendarStats||{}).dailyMode&&!hasLivingWolvesForSurvival();
  consider(actorEvent);
- consider(nextRockEvent);
- consider(nextBushEvent);
- if(eventQueue.length&&Number.isFinite(eventQueue[0].at)&&eventQueue[0].at>totalGameMins)consider(eventQueue[0].at-totalGameMins);
- consider(nextMidnight);
+ if(!dailyMode){
+  consider(nextRockEvent);consider(nextBushEvent);
+  if(eventQueue.length&&Number.isFinite(eventQueue[0].at)&&eventQueue[0].at>totalGameMins)consider(eventQueue[0].at-totalGameMins);
+  consider(nextMidnight);
+ }
  return delta;
 }
 function nextYearfastRockRegrowthAt(){
@@ -396,15 +479,18 @@ function drainNeeds(mins,forceStep){
   while(rem>0.0001&&guard++<300000){
    // Actor work is daily after readiness latches; exact need/fire/sleep thresholds still split earlier.
    const actorEvent=nextYearfastActorEventDelta(rem,actorAccum,now);
+   const postLatchDaily=!!calendarStats.dailyMode&&!hasLivingWolvesForSurvival();
    const dt=nextYearfastEventDelta(rem,nextMidnight,actorAccum,Number.isFinite(nextRockAt)?nextRockAt-now:Infinity,actorEvent,Number.isFinite(nextBushAt)?nextBushAt-now:Infinity);
    calendarStats.intervals++;calendarStats.maxIntervalMinutes=Math.max(calendarStats.maxIntervalMinutes,dt);
-   const splitReason=dt>=actorEvent-0.0001?(calendarStats.nextSplitReason||"actor"):dt>=nextMidnight-0.0001?"midnight":Number.isFinite(nextRockAt)&&dt>=nextRockAt-now-0.0001?"rock-regrowth":Number.isFinite(nextBushAt)&&dt>=nextBushAt-now-0.0001?"bush-regrowth":"queued-event";
+   if(postLatchDaily){calendarStats.postLatchIntervals=(calendarStats.postLatchIntervals||0)+1;calendarStats.postLatchMaxInterval=Math.max(calendarStats.postLatchMaxInterval||0,dt);}
+   const splitReason=postLatchDaily?'daily-cohort':dt>=actorEvent-0.0001?(calendarStats.nextSplitReason||"actor"):dt>=nextMidnight-0.0001?"midnight":Number.isFinite(nextRockAt)&&dt>=nextRockAt-now-0.0001?"rock-regrowth":Number.isFinite(nextBushAt)&&dt>=nextBushAt-now-0.0001?"bush-regrowth":"queued-event";
    const splitCounts=calendarStats.splitReasons||(calendarStats.splitReasons={});splitCounts[splitReason]=(splitCounts[splitReason]||0)+1;
    calendarStats.lastSplit={reason:splitReason,minutes:+dt.toFixed(3),dailyMode:!!calendarStats.dailyMode};
    const d0=dt/1440*10;
    const fs=window.__foodEconomyStats||(window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0,gatheredUnits:0});
    for(const p of people){if(p.dead)continue;fs.needDrainPoints+=d0*(p.age<3?0.15:p.age<13?0.4:1);
-    const bulkDone=yearfastBulkSurvivalNeeds(p,dt);
+    if(postLatchDaily){yearfastPostLatchSupplyStep(p,dt);yearfastPostLatchBodySnapshot(p)}
+    const bulkDone=yearfastBulkSurvivalNeeds(p,dt,postLatchDaily);
     if(!bulkDone){const factor=p.age<3?0.15:p.age<13?0.4:1,rate=10/1440*factor;
      for(const k of ['food','water']){const atZero=p[k]<=0?dt:Math.max(0,dt-p[k]/rate);p[k]=Math.max(0,p[k]-d0*factor);p.hp=Math.max(0,p.hp-atZero/120*10)}
      if(p.food>3&&p.water>3&&p.hp>0)p.hp=Math.min(10,p.hp+dt/360);}
@@ -433,7 +519,7 @@ function drainNeeds(mins,forceStep){
     calendarStats.animalPasses=(calendarStats.animalPasses||0)+1;animalAccum=0;
    }
    if(nextMidnight<=0.0001){
-    nextMidnight=1440;
+    nextMidnight=postLatchDaily?1440-(now%1440):1440;
     for(const r of rocks)if(r.depleted&&r.regrowAt&&totalGameMins>=r.regrowAt){r.depleted=false;r.regrowAt=0;blockedGrid=null}
    }
    // Daily cohorts coalesce threat/brain work to 1440 minutes. Exact need
@@ -484,6 +570,7 @@ function drainNeeds(mins,forceStep){
     }).sort((a,b)=>a.urgency-b.urgency);
     for(const entry of cohortOrder){
      const p=entry.p;if(p.dead)continue;
+     if(postLatchDaily)p._yearfastDailyHpAtCohort=p.hp;
      const hour=(typeof gameMinutes!=='undefined'?gameMinutes:480)/60;
      const sleepDue=p.age>=3&&!p.sleeping&&(hour>=20||hour<2);
      if(runThreat){
@@ -536,6 +623,7 @@ function drainNeeds(mins,forceStep){
      }
     }
    }
+   if(postLatchDaily)for(const p of people)if(!p.dead)yearfastPostLatchBodyFinalize(p,dt);
    for(const p of people){if(!p.dead&&p.hp<=0){const nd=needsDeath(p);killPerson(p,nd.cause,nd.context)}}
   }
   scheduler.actor=actorAccum;scheduler.survival=survivalAccum;scheduler.world=worldAccum;scheduler.animal=animalAccum;scheduler.plant=plantAccum;
@@ -11666,7 +11754,7 @@ window.__yearfastStockpileReserveUnits=yearfastStockpileReserveUnits;
 window.__readYearfastDailyReadiness=yearfastDailyReadiness;
 })();
 
-const MY_BUILD=1094
+const MY_BUILD=1095
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
