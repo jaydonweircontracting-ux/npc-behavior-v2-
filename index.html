@@ -369,7 +369,7 @@ function yearfastBulkSurvivalNeeds(p,mins,postLatchDaily){
  let waterElapsed=elapsed;
  if(postLatchDaily&&availableWater<=0&&water>5&&water-rate*elapsed<=5){
   const thresholdAt=Math.max(0,(water-5)/rate);
-  water=Math.max(0,water-rate*thresholdAt);waterElapsed=Math.max(0,elapsed-thresholdAt);
+  water=Math.max(0,water-rate*thresholdAt);waterElapsed=Math.max(0,elapsed-thresholdAt);p.water=water;
   // Service thirst at its actual threshold, before any post-threshold drain.
   profSampled('postLatchWaterThresholdService',()=>personNeedInterrupt(p,totalGameMins+thresholdAt,waterElapsed));
   water=p.water;
