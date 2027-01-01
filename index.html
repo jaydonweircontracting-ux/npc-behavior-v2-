@@ -5216,7 +5216,7 @@ function hasLivingWolvesForSurvival(){
 }
 function personNeedInterrupt(p,atMinute,mins){
  if(!p||p.dead)return false;
- const inv=p.inventory||(p.inventory={}),cache=p._survivalTargetCache;
+ const inv=p.inventory||(p.inventory={}),cache=p._survivalTargetCache||(p._survivalTargetCache={});
  recordSurvivalAttempt(p,'need-interrupt',null,true,{foodThreshold:p.age<13?5.2:7,waterThreshold:5,
   foodDue:p.food<=(p.age<13?5.2:7),waterDue:p.water<=5});
  // Thirst is serviced before hunger planning: carried water is consumed
