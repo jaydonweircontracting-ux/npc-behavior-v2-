@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0987</div>
+<div id="buildNumber">BUILD #0988</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0987 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0988 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -8319,16 +8319,18 @@ function familyTick(mins,skipAnimal){prof('diseaseTick',()=>diseaseTick(mins));
  if(typeof people==='undefined')return;
  prof('weatherTick',()=>weatherTick());
  if(!skipAnimal){
-  if(window.__simMode==='yearfast'){
+  if(window.__simMode==='yearfast'||window.__simMode==='loddayprobe'){
    window.__yearfastAnimalAccum=(window.__yearfastAnimalAccum||0)+mins;
-   const animalDayBoundary=totalGameMins%1440<mins||window.__yearfastAnimalAccum>=1440-0.0001;
-   if(animalDayBoundary){
+   const animalDay=Math.floor((totalGameMins+0.0001)/1440);
+   if(window.__yearfastAnimalDay!==animalDay){
     const animalElapsed=window.__yearfastAnimalAccum;
     window.__yearfastAnimalAccum=0;
+    window.__yearfastAnimalDay=animalDay;
     prof('animalTick',()=>animalTick(animalElapsed));
    }
   }else{
    window.__yearfastAnimalAccum=0;
+   window.__yearfastAnimalDay=null;
    prof('animalTick',()=>animalTick(mins));
   }
  }
@@ -10481,7 +10483,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=987
+const MY_BUILD=988
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
