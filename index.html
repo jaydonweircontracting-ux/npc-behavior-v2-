@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0834</div>
+<div id="buildNumber">BUILD #0835</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0834 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0835 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -7458,6 +7458,7 @@ function birth(mother,father){
  child.pathAt=0;child.pathBlockedUntil=0;child.lastPos=null;child.lastPosAt=0;child.stuck=0;
  mother.childIds.push(child.id);father.childIds.push(child.id);mother.lastBirth=totalGameMins;
  people.push(child);
+ window.__populationPeak=Math.max(Number(window.__populationPeak)||0,people.filter(p=>!p.dead).length);
  for(const parent of[mother,father]){
   const r=relOf(parent,child);r.met=true;r.familiarity=10;r.friendship=20;r.trust=20;
   parent.memories.push('Our child '+child.name+' was born');
@@ -9634,7 +9635,7 @@ window.__runLodComparison=async function(daysList){
  const outcome=()=>{
   const dead=people.filter(p=>p.dead),alive=people.filter(p=>!p.dead),deathsByCause={};
   dead.forEach(p=>{const c=p.deathRecord?.cause||'Unknown';deathsByCause[c]=(deathsByCause[c]||0)+1});
-  return {minutes:totalGameMins,alive:alive.length,populationCap:MAX_HUMAN_POPULATION,capReached:alive.length>=MAX_HUMAN_POPULATION,deathsByCause,
+  return {minutes:totalGameMins,alive:alive.length,populationCap:MAX_HUMAN_POPULATION,peakPopulation:Number(window.__populationPeak)||alive.length,capReached:alive.length>=MAX_HUMAN_POPULATION,deathsByCause,
    births:chronicle.filter(x=>/born|birth/i.test(typeof x==='string'?x:x.text||'')).length,
    discoveries:people.reduce((n,p)=>n+Object.keys(p.known||{}).length,0),
    buildings:{hut:hut?1:0,extraHuts:extraHuts.filter(h=>h&&h.stage>=3).length,beds:beds.length,campfires:campfires.length},
@@ -9649,7 +9650,7 @@ window.__runLodComparison=async function(daysList){
    caps:{memoryMax:Math.max(0,...people.map(p=>(p.memories||[]).length)),thoughtMax:Math.max(0,...people.map(p=>(p.thoughts||[]).length)),chronicle:chronicle.length}};
  };
  const run=async(days,mode)=>{
-  clone();window.__skippingNow=true;window.__skipQuantum=0;window.__lodStepMins=mode==='daily'?1440:mode==='lod'?60:30;
+  clone();window.__populationPeak=people.filter(p=>!p.dead).length;window.__skippingNow=true;window.__skipQuantum=0;window.__lodStepMins=mode==='daily'?1440:mode==='lod'?60:30;
   window.__resetLodCostProfile();const total=days*1440,started=performance.now();let done=0,lastYield=started,quanta=0,quantumMin=Infinity,quantumMax=0;
   try{while(done<total){
    const part=mode==='stepped'?5:Math.min(mode==='daily'?window.__lodNextDayStepMinutes():window.__lodNextStepMinutes(),total-done);
@@ -9662,7 +9663,7 @@ window.__runLodComparison=async function(daysList){
  };
  const compare=(a,b)=>{
   const sortObject=o=>Object.fromEntries(Object.entries(o).sort(([x],[y])=>x.localeCompare(y)));
-  const exact={actorIds:JSON.stringify(a.ages.map(x=>x.id).sort())===JSON.stringify(b.ages.map(x=>x.id).sort()),needsRoster:a.needs.length===b.needs.length,alive:a.alive===b.alive,deathsByCause:JSON.stringify(sortObject(a.deathsByCause))===JSON.stringify(sortObject(b.deathsByCause)),births:a.births===b.births,discoveries:a.discoveries===b.discoveries,buildings:JSON.stringify(a.buildings)===JSON.stringify(b.buildings),animals:JSON.stringify(sortObject(a.animalsByKind))===JSON.stringify(sortObject(b.animalsByKind)),weather:JSON.stringify(a.weather)===JSON.stringify(b.weather),crops:JSON.stringify(a.crops)===JSON.stringify(b.crops),settlements:JSON.stringify(a.settlements)===JSON.stringify(b.settlements),chronicle:JSON.stringify(a.chronicle)===JSON.stringify(b.chronicle),memoryLog:JSON.stringify(a.memoryLog)===JSON.stringify(b.memoryLog),memoryCaps:a.caps.memoryMax<=200&&b.caps.memoryMax<=200&&a.caps.thoughtMax<=100&&b.caps.thoughtMax<=100&&a.caps.chronicle<=300&&b.caps.chronicle<=300};
+  const exact={populationCap:a.populationCap===b.populationCap,populationCapRespected:a.peakPopulation<=a.populationCap&&b.peakPopulation<=b.populationCap,actorIds:JSON.stringify(a.ages.map(x=>x.id).sort())===JSON.stringify(b.ages.map(x=>x.id).sort()),needsRoster:a.needs.length===b.needs.length,alive:a.alive===b.alive,deathsByCause:JSON.stringify(sortObject(a.deathsByCause))===JSON.stringify(sortObject(b.deathsByCause)),births:a.births===b.births,discoveries:a.discoveries===b.discoveries,buildings:JSON.stringify(a.buildings)===JSON.stringify(b.buildings),animals:JSON.stringify(sortObject(a.animalsByKind))===JSON.stringify(sortObject(b.animalsByKind)),weather:JSON.stringify(a.weather)===JSON.stringify(b.weather),crops:JSON.stringify(a.crops)===JSON.stringify(b.crops),settlements:JSON.stringify(a.settlements)===JSON.stringify(b.settlements),chronicle:JSON.stringify(a.chronicle)===JSON.stringify(b.chronicle),memoryLog:JSON.stringify(a.memoryLog)===JSON.stringify(b.memoryLog),memoryCaps:a.caps.memoryMax<=200&&b.caps.memoryMax<=200&&a.caps.thoughtMax<=100&&b.caps.thoughtMax<=100&&a.caps.chronicle<=300&&b.caps.chronicle<=300};
   const keys=new Set([...Object.keys(a.stockpiles),...Object.keys(b.stockpiles)]),stockDiff=[];
   keys.forEach(k=>{const d=Math.abs((a.stockpiles[k]||0)-(b.stockpiles[k]||0));if(d>1)stockDiff.push({item:k,delta:+d.toFixed(4)})});
   const bm=new Map(b.needs.map(n=>[n.id,n])),needDiff=[];let maxNeedDelta=0;
@@ -9719,7 +9720,11 @@ window.__runStarvationProbe=async function(days){
    births:chronicle.filter(x=>/born|birth/i.test(typeof x==='string'?x:x.text||'')).length,
    survivors:alive.map(p=>({id:p.id,food:p.food,water:p.water,hp:p.hp,action:p.action})),
    noFoodSourcesRemaining:animals.length===0&&crops.length===0&&
-    !bushes.some(b=>b.berries&&!b.depleted)&&!people.some(p=>!p.dead&&['Berries','Bread','Meat','Cooked Meat'].some(k=>(p.inventory||{})[k]>0))};
+    !bushes.some(b=>b.berries&&!b.depleted)&&
+    !people.some(p=>['Berries','Bread','Meat','Cooked Meat','Wheat'].some(k=>(p.inventory||{})[k]>0))&&
+    !foodKeys.some(k=>(stockpile[k]||0)>0)&&
+    !(merchantShop&&merchantShop.stock&&foodKeys.some(k=>(merchantShop.stock[k]||0)>0))&&
+    !(settlements||[]).some(st=>st.storage&&foodKeys.some(k=>(st.storage[k]||0)>0))};
  }finally{
   localStorage.setItem(SAVE_KEY,baseline);loadGame();simRemainder=0;
   window.__skippingNow=originalSkip;window.__skipQuantum=originalQuantum||0;
@@ -9733,6 +9738,7 @@ window.__runLodYear=async function(candidateMode){
  const baseline=buildSaveString(0),oldSkip=window.__skippingNow,oldLod=window.__lodStepMins,oldQuantum=window.__skipQuantum;
  try{
   localStorage.setItem(SAVE_KEY,baseline);loadGame();simRemainder=0;window.__skippingNow=true;window.__skipQuantum=0;window.__lodStepMins=daily?1440:60;window.__lodQuantumOverride=0;
+  window.__populationPeak=people.filter(p=>!p.dead).length;
   const before=people.map(p=>({id:p.id,age:p.age,dead:!!p.dead})),started=performance.now(),target=518400;let done=0,quanta=0,lastYield=started;window.__lodFarmAccum=0;
   while(done<target){
    const part=Math.min(daily?window.__lodNextDayStepMinutes():window.__lodNextStepMinutes(),target-done);
@@ -9782,7 +9788,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=834
+const MY_BUILD=835
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
