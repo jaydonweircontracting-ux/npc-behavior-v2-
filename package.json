@@ -1,0 +1,16 @@
+{
+  "name": "npc-behavior-v2-verification",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "verify": "node development/tools/verify.mjs",
+    "verify:served": "node development/tools/verify.mjs --served"
+  },
+  "devDependencies": {
+    "eslint": "^9.0.0",
+    "globals": "^15.0.0"
+  }
+}
