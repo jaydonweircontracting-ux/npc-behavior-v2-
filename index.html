@@ -3940,6 +3940,10 @@ function fineGridPathOrQueue(sx,sy,tx,ty,cacheKey,owner){
 // workspace at a time, including during offline and accelerated simulation.
 const PATH_NEIGHBORS=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],
  [1,1,Math.SQRT2],[1,-1,Math.SQRT2],[-1,1,Math.SQRT2],[-1,-1,Math.SQRT2]];
+// Flat immutable neighbour lanes avoid nested-array reads in the A* expansion loop.
+const PATH_DX=Int8Array.from(PATH_NEIGHBORS,n=>n[0]);
+const PATH_DY=Int8Array.from(PATH_NEIGHBORS,n=>n[1]);
+const PATH_STEP=Float64Array.from(PATH_NEIGHBORS,n=>n[2]);
 const PATH_SEARCH_SIZE=GW*GH;
 const pathGScore=new Float64Array(PATH_SEARCH_SIZE);
 const pathGStamp=new Uint32Array(PATH_SEARCH_SIZE);
@@ -4015,7 +4019,7 @@ function findPathUncached(sx,sy,tx,ty,owner){
    if(pathEdgeStamp[curId]!==edgeEpoch){
     let mask=0;
     for(let ei=0;ei<PATH_NEIGHBORS.length;ei++){
-     const ex=PATH_NEIGHBORS[ei][0],ey=PATH_NEIGHBORS[ei][1],nx=cx+ex,ny=cy+ey;
+     const ex=PATH_DX[ei],ey=PATH_DY[ei],nx=cx+ex,ny=cy+ey;
      if(nx<0||ny<0||nx>=GW||ny>=GH)continue;
      const px=nx*CELL+20,py=ny*CELL+20;
      // The generation-scoped centre mask stores the exact blockedAt
@@ -4030,7 +4034,7 @@ function findPathUncached(sx,sy,tx,ty,owner){
    edgeMask=pathEdgeMask[curId];
   }
   for(let ni=0;ni<PATH_NEIGHBORS.length;ni++){
-   const dx=PATH_NEIGHBORS[ni][0],dy=PATH_NEIGHBORS[ni][1],stepDistance=PATH_NEIGHBORS[ni][2];
+   const dx=PATH_DX[ni],dy=PATH_DY[ni],stepDistance=PATH_STEP[ni];
    const nx=cx+dx,ny=cy+dy;
    if(nx<0||ny<0||nx>=GW||ny>=GH)continue;
    const nextX=nx*CELL+20,nextY=ny*CELL+20;
@@ -10629,7 +10633,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1018
+const MY_BUILD=1019
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
