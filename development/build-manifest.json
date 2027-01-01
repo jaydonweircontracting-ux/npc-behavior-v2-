@@ -1,8 +1,8 @@
 {
-  "build": 1134,
-  "baseCommit": "2d4a830d528137c76a68f15df79b24416dc5f668",
-  "indexBlob": "01e201002b062bd76d26ce99df903d7e21cb9372",
-  "factoryBlob": "1d0a095067cd64ad6ba720a135e9bc0fd34c9236",
+  "build": 1135,
+  "baseCommit": "a7c41c0ac4647b240f9e52f3a51e53f95124ee06",
+  "indexBlob": "218652d4e14a992b6251b613a79b4e4a622abf32",
+  "factoryBlob": "1fb09b7e25f5bd1c6eea484ab8abfad50818b677",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
@@ -18,14 +18,17 @@
     "positive direct-approach cache keyed by exact actor position, bush/target coordinates, obstacle generation, path wear revision and food-source revision",
     "yearfast reserve meal present: skip GOAP preference BFS and disable shop-buy preference; normal non-yearfast GOAP planning unchanged",
     "existing first-screen nested drain profile, inclusive top buckets, timing reconciliation, bounded traces and phoneview watchdog retained",
-    "Yearfast adult food planner bypass: when real stockpile reserve >0, skip goapFoodTick entirely and count skipped calls; cohort bulk-needs remains responsible for real carried/stockpile meal service before drain",
     "Yearfast adult personNeedInterrupt: suppress redundant food-source search while reserve >0; retain water service and child handling",
-    "Surplus reserve gathering: select nearest fruiting shrub through yearfast berry spatial index and targetPoint only; no candidate path validation during selection; walkTo performs movement route handling",
-    "First-screen probe reports foodPlannerSkips: goapCallsSkipped, needFoodSearchesSkipped, surplusIndexCalls, surplusCandidates, surplusNoTarget",
     "Preserve +1 hash49ca143b, alive9/deaths0/hutless0, exact518400, save ok, meals2790 and reserve behavior; +10 hash659aef71, determinism ×2 required",
-    "Service-before-drain assertion remains mandatory; scheduler cadence unchanged"
+    "Service-before-drain assertion remains mandatory; scheduler cadence unchanged",
+    "Adult GOAP food planner bypass is permitted only when yearfast is active, actor is adult with food <=7, stockpile reserve exceeds 600 real food units, and yearfast farm audit confirms food production has run at least once (farm days >0)",
+    "Otherwise original GOAP food planning and personNeedInterrupt carried/stored food service execute unchanged",
+    "Restore original #1133 surplus-berry target selection; #1134 spatial-only surplus selection was not proven outcome-identical and is reverted",
+    "Audit goapCallsSkipped and needFoodSearchesSkipped only when the stricter gate actually defers work; reset counters per run",
+    "Preserve +1 #1134 target alive9/deaths0/hutless0/exact518400/save OK/reserve3009/hash49ca143b; +10 #1133 reference hash659aef71 and determinism ×2 required",
+    "Service-before-drain assertion retained; scheduler cadence unchanged"
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
-  "rollback": "If +1 outcome hash, survival, deaths, reserve consumption or service-before-drain regresses, restore index.html to #1133 blob c6b26421dc8bb161552fb2c112524de0a98f9e40; retain tools/manifest only if independently verified.",
+  "rollback": "If +1 survival/hash/reserve/meal service regresses, restore index.html to #1134 blob 01e201002b062bd76d26ce99df903d7e21cb9372.",
   "schedulerCadenceChanged": false
 }
