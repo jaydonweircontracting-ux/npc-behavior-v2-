@@ -3949,28 +3949,6 @@ const pathClosedStamp=new Uint32Array(PATH_SEARCH_SIZE);
 let pathSearchGeneration=0;
 const pathHeapNodes=[],pathHeapF=[];
 let pathHeapSize=0;
-function pathHeapPush(node,f){
- let i=pathHeapSize++;pathHeapNodes[i]=node;pathHeapF[i]=f;
- while(i>0){const parent=(i-1)>>1;if(pathHeapF[parent]<=pathHeapF[i])break;
-  let n=pathHeapNodes[parent],v=pathHeapF[parent];
-  pathHeapNodes[parent]=pathHeapNodes[i];pathHeapF[parent]=pathHeapF[i];
-  pathHeapNodes[i]=n;pathHeapF[i]=v;i=parent}
-}
-function pathHeapPop(){
- const top=pathHeapNodes[0],last=--pathHeapSize;
- if(pathHeapSize){
-  pathHeapNodes[0]=pathHeapNodes[last];pathHeapF[0]=pathHeapF[last];
-  let i=0;
-  for(;;){let l=2*i+1,r=l+1,m=i;
-   if(l<pathHeapSize&&pathHeapF[l]<pathHeapF[m])m=l;
-   if(r<pathHeapSize&&pathHeapF[r]<pathHeapF[m])m=r;
-   if(m===i)break;
-   let n=pathHeapNodes[m],v=pathHeapF[m];
-   pathHeapNodes[m]=pathHeapNodes[i];pathHeapF[m]=pathHeapF[i];
-   pathHeapNodes[i]=n;pathHeapF[i]=v;i=m}
- }
- return top;
-}
 // Cache exact grid-centre edge validity for the current obstacle-grid generation.
 // findPath refreshes the grid before A*, so one stamp tracks obstacle changes and minute changes.
 const pathEdgeStamp=new Uint32Array(PATH_SEARCH_SIZE),pathEdgeMask=new Uint8Array(PATH_SEARCH_SIZE);
@@ -4007,11 +3985,24 @@ function findPathUncached(sx,sy,tx,ty,owner){
  const generation=pathSearchGeneration,startId=start.cy*GW+start.cx,
   goalId=goal.cy*GW+goal.cx;
  pathGStamp[startId]=generation;pathGScore[startId]=0;
- pathHeapSize=0;
- pathHeapPush(startId,Math.hypot(start.cx-goal.cx,start.cy-goal.cy));
+ pathHeapSize=1;
+ pathHeapNodes[0]=startId;
+ pathHeapF[0]=Math.hypot(start.cx-goal.cx,start.cy-goal.cy);
  let found=null,guard=0;
  while(pathHeapSize&&guard++<20000){
-  const curId=pathHeapPop();
+  // Inline the same binary-heap pop to avoid a helper call for every A* node.
+  const curId=pathHeapNodes[0],heapLast=--pathHeapSize;
+  if(pathHeapSize){
+   pathHeapNodes[0]=pathHeapNodes[heapLast];pathHeapF[0]=pathHeapF[heapLast];
+   let hi=0;
+   for(;;){let hl=2*hi+1,hr=hl+1,hm=hi;
+    if(hl<pathHeapSize&&pathHeapF[hl]<pathHeapF[hm])hm=hl;
+    if(hr<pathHeapSize&&pathHeapF[hr]<pathHeapF[hm])hm=hr;
+    if(hm===hi)break;
+    let hn=pathHeapNodes[hm],hf=pathHeapF[hm];
+    pathHeapNodes[hm]=pathHeapNodes[hi];pathHeapF[hm]=pathHeapF[hi];
+    pathHeapNodes[hi]=hn;pathHeapF[hi]=hf;hi=hm}
+  }
   if(pathClosedStamp[curId]===generation)continue;
   pathClosedStamp[curId]=generation;
   const cx=curId%GW,cy=(curId/GW)|0;
@@ -4061,7 +4052,13 @@ function findPathUncached(sx,sy,tx,ty,owner){
    if(ng<previous){
     pathGStamp[nk]=generation;pathGScore[nk]=ng;
     pathParentStamp[nk]=generation;pathParent[nk]=curId;
-    pathHeapPush(nk,ng+Math.hypot(nx-goal.cx,ny-goal.cy));
+    // Inline the same binary-heap push; preserve <= tie handling exactly.
+    let hi=pathHeapSize++;pathHeapNodes[hi]=nk;
+    pathHeapF[hi]=ng+Math.hypot(nx-goal.cx,ny-goal.cy);
+    while(hi>0){const hp=(hi-1)>>1;if(pathHeapF[hp]<=pathHeapF[hi])break;
+     let hn=pathHeapNodes[hp],hf=pathHeapF[hp];
+     pathHeapNodes[hp]=pathHeapNodes[hi];pathHeapF[hp]=pathHeapF[hi];
+     pathHeapNodes[hi]=hn;pathHeapF[hi]=hf;hi=hp}
    }
   }
  }
@@ -10632,7 +10629,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1017
+const MY_BUILD=1018
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
