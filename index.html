@@ -967,6 +967,7 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
   if(skipMins<=60){window.__lastSkipQuantum=5;advanceTime(skipMins,'skip');while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}
    updateClock(lastClockTick);draw();return}
   if(skipMins>=518400){
+   window.__yearfastExclusiveStats={};window.__yearfastWorkStats={};yearfastExclusiveStack.length=0;
    window.__yearfastFamilyTickAccum=0;window.__yearfastDailySystemAccum=0;
    window.__yearFastRunActive=true;window.__yearFastRunStart=totalGameMins;window.__yearFastTarget=totalGameMins+skipMins;if(window.__resetLodCostProfile)window.__resetLodCostProfile();window.__yearFastBatchEnabled=skipMins>=5184000;
    window.__yearfastReproductionLedger={run:{births:0,successes:0,conceptions:0,attempts:0,rejected:0}};window.__birthsByPath={};window.__immigrationStats={attempts:0,blocked:0,successes:0};
@@ -5856,11 +5857,11 @@ function idleRoutine(p,mins){
 const yearfastExclusiveStack=[];
 function measureYearfastExclusive(name,fn){
  const stats=window.__yearfastExclusiveStats||(window.__yearfastExclusiveStats={});
- const entry=stats[name]||(stats[name]={calls:0,totalMs:0,maxMs:0});
+ const entry=stats[name]||(stats[name]={calls:0,totalMs:0,maxMs:0,inclusiveMs:0,maxInclusiveMs:0});
  const frame={name,childMs:0,start:performance.now()};yearfastExclusiveStack.push(frame);entry.calls++;
  try{return fn()}finally{
   const elapsed=performance.now()-frame.start,exclusive=Math.max(0,elapsed-frame.childMs);
-  entry.totalMs+=exclusive;entry.maxMs=Math.max(entry.maxMs,exclusive);
+  entry.totalMs+=exclusive;entry.maxMs=Math.max(entry.maxMs,exclusive);entry.inclusiveMs=(entry.inclusiveMs||0)+elapsed;entry.maxInclusiveMs=Math.max(entry.maxInclusiveMs||0,elapsed);
   yearfastExclusiveStack.pop();
   if(yearfastExclusiveStack.length)yearfastExclusiveStack[yearfastExclusiveStack.length-1].childMs+=elapsed;
  }
@@ -5922,7 +5923,7 @@ bodyTick=wrapYearfastWork('body',bodyTick);
 saveGame=wrapYearfastWork('save',saveGame);
 const __advanceTimeUnprofiled=advanceTime;
 advanceTime=function(...args){if(args[1]==='yearfast')instrumentYearfastMemoryArrays();return measureYearfastWork('advanceTime',()=>__advanceTimeUnprofiled.apply(this,args))};
-drainNeeds=wrapYearfastWork('drainNeeds',drainNeeds);
+const __drainNeedsUnprofiled=drainNeeds;drainNeeds=function(...args){return measureYearfastExclusive('drain.total',()=>measureYearfastWork('drainNeeds',()=>__drainNeedsUnprofiled.apply(this,args)))};
 familyTick=wrapYearfastWork('npcTick',familyTick);
 socialTick=wrapYearfastWork('social',socialTick);
 groupTick=wrapYearfastWork('group',groupTick);
@@ -12647,10 +12648,11 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
     finished=true;window.saveGame=originalSaveGame;const after=api.snapshot(),wallMs=performance.now()-started,v=frames.slice().sort((a,b)=>a-b),p=x=>+(v[Math.floor((v.length-1)*x)]||0).toFixed(2),yearSave=window.__yearFastSaveStats||null;
     if(yearSave){saveCalls=yearSave.calls;saveWallMs=yearSave.wallMs}
     const fingerprintStarted=performance.now(),outcomeFingerprint=window.__hashYearOutcome?window.__hashYearOutcome():null,fingerprintMs=performance.now()-fingerprintStarted;const yearTiming=window.__yearFastTiming||{},exclusiveTotal=Object.values(window.__yearfastExclusiveStats||{}).reduce((n,v)=>n+Number(v.totalMs||0),0),setupMs=Number(window.__yearSkipProbeSetupMs)||0,gapMs=Number(yearTiming.sliceGapMs)||0,otherMs=Math.max(0,wallMs-exclusiveTotal-gapMs),reconciliation={wall:+wallMs.toFixed(2),exclusiveTotal:+exclusiveTotal.toFixed(2),other:+otherMs.toFixed(2),gap:+gapMs.toFixed(2),sliceCount:yearTiming.sliceCount||0,sliceWork:+Number(yearTiming.sliceWorkMs||0).toFixed(2),sliceGap:+gapMs.toFixed(2),render:+Number(yearTiming.renderMs||0).toFixed(2),fingerprint:+fingerprintMs.toFixed(2),setup:+setupMs.toFixed(2)};
+    const inclusiveTop10=Object.entries(window.__yearfastExclusiveStats||{}).map(([name,v])=>({name,calls:v.calls||0,inclusiveMs:+Number(v.inclusiveMs||0).toFixed(2),exclusiveMs:+Number(v.totalMs||0).toFixed(2)})).sort((a,b)=>b.inclusiveMs-a.inclusiveMs).slice(0,10);const workInclusiveTop10=Object.entries(window.__yearfastWorkStats||{}).map(([name,v])=>({name,calls:v.calls||0,totalMs:+Number(v.totalMs||0).toFixed(2),maxMs:+Number(v.maxMs||0).toFixed(2)})).sort((a,b)=>b.totalMs-a.totalMs).slice(0,10);const drainStats=(window.__yearfastExclusiveStats||{})['drain.total']||{},drainWork=(window.__yearfastWorkStats||{}).drainNeeds||{},drainChildExclusive=Object.entries(window.__yearfastExclusiveStats||{}).filter(([name])=>name.startsWith('drain.')&&name!=='drain.total').reduce((n,[,v])=>n+Number(v.totalMs||0),0),drainNeedsProfile={calls:drainWork.calls||0,totalMs:+Number(drainWork.totalMs||0).toFixed(2),inclusiveMs:+Number(drainStats.inclusiveMs||0).toFixed(2),rootExclusiveMs:+Number(drainStats.totalMs||0).toFixed(2),instrumentedChildrenExclusiveMs:+drainChildExclusive.toFixed(2),unattributedInsideDrainMs:+Math.max(0,Number(drainStats.totalMs||0)-drainChildExclusive).toFixed(2),bulkNeedsMs:+Number((window.__yearfastWorkStats||{}).drainNeedsInner?.totalMs||0).toFixed(2)};
     const ageDeltas=before.ages.map(a=>{const b=after.ages.find(x=>x.id===a.id);return{id:a.id,delta:b?+(b.age-a.age).toFixed(6):null,stillAlive:!!b}});
     const survivors=ageDeltas.filter(x=>x.stillAlive);
     const founderAudit=before.ages.map(a=>{const live=after.ages.find(x=>x.id===a.id),need=after.needs.find(x=>x.id===a.id),death=(window.__yearSkipDeaths||[]).find(x=>x.id===a.id),ctx=death&&death.context||null,trace=death&&death.audit&&death.audit.trace||[];return{id:a.id,dead:!live,cause:death&&death.cause||null,deathDay:death&&(death.day||ctx&&ctx.day)||null,deathMinute:death&&(death.totalMins||ctx&&ctx.totalMins)||null,food:death?death.food:need&&need.food,water:death?death.water:need&&need.water,hp:death&&death.hp,lastAction:death&&death.lastAction||null,attemptCount:death&&death.audit&&death.audit.attempts||0,lastAttempts:trace.slice(-5),foodEconomyAtDeath:death&&death.foodEconomy||null,stockpileAtDeath:death&&death.stockpile||null}});let firstDivergence=null;try{firstDivergence=JSON.parse(localStorage.getItem('npc-v2-lod-first-divergence')||'null')}catch(_){}render('YEAR SKIP REAL BUTTON COMPLETE',{
- summary:{reconciliation,buttonYears:requestedYears,requestedMinutes,minutesAdvanced:after.minutes-before.minutes,exactRequestedAdvance:after.minutes-before.minutes===requestedMinutes,alive:after.alive,deaths:after.deaths,births:after.births,wallMs:+wallMs.toFixed(2),saveWallMs:+saveWallMs.toFixed(2),saveCalls,saveStatus:yearSave?yearSave.status:(window.__saveStatus||null),reserveUnits:window.__yearfastStockpileReserveUnits(),dailyIntervals:(window.__yearfastEventCalendarStats||{}).intervals||0},
+ summary:{reconciliation,drainNeedsProfile,inclusiveTop10,workInclusiveTop10,buttonYears:requestedYears,requestedMinutes,minutesAdvanced:after.minutes-before.minutes,exactRequestedAdvance:after.minutes-before.minutes===requestedMinutes,alive:after.alive,deaths:after.deaths,births:after.births,wallMs:+wallMs.toFixed(2),saveWallMs:+saveWallMs.toFixed(2),saveCalls,saveStatus:yearSave?yearSave.status:(window.__saveStatus||null),reserveUnits:window.__yearfastStockpileReserveUnits(),dailyIntervals:(window.__yearfastEventCalendarStats||{}).intervals||0},
  deaths:(()=>{const ds=window.__yearSkipDeaths||[],byCause={};for(const d of ds)byCause[d.cause||'Unknown']=(byCause[d.cause||'Unknown']||0)+1;return{total:ds.length,byCause,items:ds.map(d=>({id:d.id,age:d.age,cause:d.cause,day:d.day??null,food:d.food,water:d.water,lastAction:d.lastAction||'',lastAttempts:(d.audit&&d.audit.trace||[]).slice(-5)}))}})(),
  housing:window.__readHousingAudit?window.__readHousingAudit():null,
  intervals:(()=>{const a=window.__bodyTickAuditState&&window.__bodyTickAuditState.intervals,c=window.__yearfastEventCalendarStats||{};return a&&a.count?{source:'bodyTick',count:a.count,min:a.min,max:a.max,average:+(a.sum/a.count).toFixed(2)}:{source:'event-calendar',count:c.intervals||0,min:null,max:c.maxIntervalMinutes||null,average:c.intervals?+(518400*requestedYears/c.intervals).toFixed(2):null}})(),
