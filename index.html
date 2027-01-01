@@ -9614,7 +9614,7 @@ window.__runLodComparison=async function(daysList){
  };
  const run=async(days,mode)=>{
   clone();window.__skippingNow=true;window.__skipQuantum=0;window.__lodStepMins=mode==='lod'?60:30;
-  const total=days*1440,started=performance.now();let done=0,lastYield=started,quanta=0,quantumMin=Infinity,quantumMax=0;
+  window.__resetLodCostProfile();const total=days*1440,started=performance.now();let done=0,lastYield=started,quanta=0,quantumMin=Infinity,quantumMax=0;
   try{while(done<total){
    const part=mode==='stepped'?5:Math.min(window.__lodNextStepMinutes(),total-done);
    if(mode==='lod')window.__lodQuantumOverride=part;
@@ -9622,7 +9622,7 @@ window.__runLodComparison=async function(daysList){
    if(performance.now()-lastYield>=10){await new Promise(resolve=>requestAnimationFrame(resolve));lastYield=performance.now()}
   }}finally{window.__skippingNow=false;window.__lodStepMins=0}
   const simMs=performance.now()-started,saveStarted=performance.now(),save=saveGame(),saveMs=performance.now()-saveStarted;
-  return {mode,days,quantumStats:{count:quanta,minMinutes:+quantumMin.toFixed(4),maxMinutes:+quantumMax.toFixed(4),meanMinutes:+(total/quanta).toFixed(4)},simWallMs:+simMs.toFixed(2),saveWallMs:+saveMs.toFixed(2),wallMs:+(simMs+saveMs).toFixed(2),saveStatus:save||window.__saveStatus||null,outcome:outcome()};
+  return {mode,days,quantumStats:{count:quanta,minMinutes:+quantumMin.toFixed(4),maxMinutes:+quantumMax.toFixed(4),meanMinutes:+(total/quanta).toFixed(4)},simWallMs:+simMs.toFixed(2),saveWallMs:+saveMs.toFixed(2),wallMs:+(simMs+saveMs).toFixed(2),saveStatus:save||window.__saveStatus||null,costProfile:window.__readLodCostProfile(),outcome:outcome()};
  };
  const compare=(a,b)=>{
   const sortObject=o=>Object.fromEntries(Object.entries(o).sort(([x],[y])=>x.localeCompare(y)));
@@ -9675,9 +9675,34 @@ window.__runLodYear=async function(){
  }
 };
 
+// BUILD #0825: nested per-quantum cost instrumentation. Timings are diagnostic,
+// not simulation inputs; wrappers preserve arguments, return values and errors.
+window.__lodCostProfile={};
+window.__resetLodCostProfile=function(){window.__lodCostProfile={};return true};
+window.__readLodCostProfile=function(){
+ const rows=Object.entries(window.__lodCostProfile).map(([name,v])=>({name,calls:v.calls,totalMs:+v.totalMs.toFixed(2),meanMs:+(v.totalMs/Math.max(1,v.calls)).toFixed(4),maxMs:+v.maxMs.toFixed(3)})).sort((a,b)=>b.totalMs-a.totalMs);
+ return {totalMs:+rows.reduce((n,x)=>n+x.totalMs,0).toFixed(2),rows};
+};
+(function installLodCostInstrumentation(){
+ const names=['npcTick','brainTick','familyTick','socialTick','groupTick','waterCollision',
+ 'wildPlantTick','animalTick','diseaseTick','disasterTick','furnaceTick','technologyTick',
+ 'civTick','farmTick','growSaplings','findPath','walkTo','ensureMind','chronicleEvent',
+ 'runEvents','drainNeeds','saveGame'];
+ for(const name of names){
+  const original=window[name];if(typeof original!=='function'||original.__lodProfileWrapped)continue;
+  const wrapped=function(...args){
+   const started=performance.now();try{return original.apply(this,args)}
+   finally{const elapsed=performance.now()-started;
+    const row=window.__lodCostProfile[name]||(window.__lodCostProfile[name]={calls:0,totalMs:0,maxMs:0});
+    row.calls++;row.totalMs+=elapsed;if(elapsed>row.maxMs)row.maxMs=elapsed}
+  };
+  wrapped.__lodProfileWrapped=true;window[name]=wrapped;
+ }
 })();
 
-const MY_BUILD=824
+})();
+
+const MY_BUILD=825
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
