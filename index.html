@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0800</div>
+<div id="buildNumber">BUILD #0801</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0800 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0801 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -2251,12 +2251,14 @@ function draw(){
   seasonName==='Summer'?['#4e6e2a','#5a7c32','#688a3c']:
   seasonName==='Autumn'?['#8a6e34','#9a7c3e','#7a622c']:
   ['#8a9478','#949e84','#7c886c'];
- const terrainCacheEligible=camera.zoom===1&&CELL===32;
+ // Cache procedural terrain at every map zoom; cache keys include CELL and detail LOD.
+  const terrainCacheEligible=true;
+  const terrainCacheDetail=camera.zoom>0.35;
  if(terrainCacheEligible){
   const oldSmoothing=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=false;
   for(let ty=Math.floor(vy0/256);ty<=Math.floor(vy1/256);ty++)
    for(let tx=Math.floor(vx0/256);tx<=Math.floor(vx1/256);tx++){
-    const tile=getTerrainRenderTile(tx,ty,CELL,seasonName,grassShades,true);
+    const tile=getTerrainRenderTile(tx,ty,CELL,seasonName,grassShades,terrainCacheDetail);
     if(tile)ctx.drawImage(tile.canvas,tx*256,ty*256);
    }
   ctx.imageSmoothingEnabled=oldSmoothing;
@@ -9439,7 +9441,7 @@ function clockLoop(now){window.__realtimeFrame=true;try{updateClock(now)}finally
 requestAnimationFrame(clockLoop);
 })();
 
-const MY_BUILD=800
+const MY_BUILD=801
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
