@@ -3948,6 +3948,29 @@ const pathParentStamp=new Uint32Array(PATH_SEARCH_SIZE);
 const pathClosedStamp=new Uint32Array(PATH_SEARCH_SIZE);
 let pathSearchGeneration=0;
 const pathHeapNodes=[],pathHeapF=[];
+let pathHeapSize=0;
+function pathHeapPush(node,f){
+ let i=pathHeapSize++;pathHeapNodes[i]=node;pathHeapF[i]=f;
+ while(i>0){const parent=(i-1)>>1;if(pathHeapF[parent]<=pathHeapF[i])break;
+  let n=pathHeapNodes[parent],v=pathHeapF[parent];
+  pathHeapNodes[parent]=pathHeapNodes[i];pathHeapF[parent]=pathHeapF[i];
+  pathHeapNodes[i]=n;pathHeapF[i]=v;i=parent}
+}
+function pathHeapPop(){
+ const top=pathHeapNodes[0],last=--pathHeapSize;
+ if(pathHeapSize){
+  pathHeapNodes[0]=pathHeapNodes[last];pathHeapF[0]=pathHeapF[last];
+  let i=0;
+  for(;;){let l=2*i+1,r=l+1,m=i;
+   if(l<pathHeapSize&&pathHeapF[l]<pathHeapF[m])m=l;
+   if(r<pathHeapSize&&pathHeapF[r]<pathHeapF[m])m=r;
+   if(m===i)break;
+   let n=pathHeapNodes[m],v=pathHeapF[m];
+   pathHeapNodes[m]=pathHeapNodes[i];pathHeapF[m]=pathHeapF[i];
+   pathHeapNodes[i]=n;pathHeapF[i]=v;i=m}
+ }
+ return top;
+}
 // Cache exact grid-centre edge validity for the current obstacle-grid generation.
 // findPath refreshes the grid before A*, so one stamp tracks obstacle changes and minute changes.
 const pathEdgeStamp=new Uint32Array(PATH_SEARCH_SIZE),pathEdgeMask=new Uint8Array(PATH_SEARCH_SIZE);
@@ -3976,43 +3999,19 @@ function findPathUncached(sx,sy,tx,ty,owner){
  const cached=pathCache.get(cacheKey),cachedMeta=pathCacheMeta.get(cacheKey);
  const exactEndpoints=!!cachedMeta&&sx===cachedMeta.sx&&sy===cachedMeta.sy&&tx===cachedMeta.tx&&ty===cachedMeta.ty;
  if(cached!==undefined&&exactEndpoints&&!cached.length)return[];
-const key=(x,y)=>y*GW+x;
  pathSearchGeneration=(pathSearchGeneration+1)>>>0;
  if(!pathSearchGeneration){
   pathGStamp.fill(0);pathParentStamp.fill(0);pathClosedStamp.fill(0);
   pathSearchGeneration=1;
  }
- const generation=pathSearchGeneration,startId=key(start.cx,start.cy),
-  goalId=key(goal.cx,goal.cy);
+ const generation=pathSearchGeneration,startId=start.cy*GW+start.cx,
+  goalId=goal.cy*GW+goal.cx;
  pathGStamp[startId]=generation;pathGScore[startId]=0;
- let heapSize=0;
- const push=(node,f)=>{
-  let i=heapSize++;pathHeapNodes[i]=node;pathHeapF[i]=f;
-  while(i>0){const parent=(i-1)>>1;if(pathHeapF[parent]<=pathHeapF[i])break;
-   let n=pathHeapNodes[parent],v=pathHeapF[parent];
-   pathHeapNodes[parent]=pathHeapNodes[i];pathHeapF[parent]=pathHeapF[i];
-   pathHeapNodes[i]=n;pathHeapF[i]=v;i=parent}
- };
- const pop=()=>{
-  const top=pathHeapNodes[0],last=--heapSize;
-  if(heapSize){
-   pathHeapNodes[0]=pathHeapNodes[last];pathHeapF[0]=pathHeapF[last];
-   let i=0;
-   for(;;){let l=2*i+1,r=l+1,m=i;
-    if(l<heapSize&&pathHeapF[l]<pathHeapF[m])m=l;
-    if(r<heapSize&&pathHeapF[r]<pathHeapF[m])m=r;
-    if(m===i)break;
-    let n=pathHeapNodes[m],v=pathHeapF[m];
-    pathHeapNodes[m]=pathHeapNodes[i];pathHeapF[m]=pathHeapF[i];
-    pathHeapNodes[i]=n;pathHeapF[i]=v;i=m}
-  }
-  return top;
- };
- const h=(x,y)=>Math.hypot(x-goal.cx,y-goal.cy);
- push(startId,h(start.cx,start.cy));
+ pathHeapSize=0;
+ pathHeapPush(startId,Math.hypot(start.cx-goal.cx,start.cy-goal.cy));
  let found=null,guard=0;
- while(heapSize&&guard++<20000){
-  const curId=pop();
+ while(pathHeapSize&&guard++<20000){
+  const curId=pathHeapPop();
   if(pathClosedStamp[curId]===generation)continue;
   pathClosedStamp[curId]=generation;
   const cx=curId%GW,cy=(curId/GW)|0;
@@ -4057,12 +4056,12 @@ const key=(x,y)=>y*GW+x;
    const wear=wearAt(nextX,nextY);
    const roadMul=wear>=6?0.55:wear>=3?0.75:wear>=1?0.9:1;
    const ng=pathGScore[curId]+stepDistance*roadMul*
-    (riverAt(nx*CELL+20,ny*CELL+20)?2.2:1),nk=key(nx,ny);
+    (riverAt(nx*CELL+20,ny*CELL+20)?2.2:1),nk=ny*GW+nx;
    const previous=pathGStamp[nk]===generation?pathGScore[nk]:1e9;
    if(ng<previous){
     pathGStamp[nk]=generation;pathGScore[nk]=ng;
     pathParentStamp[nk]=generation;pathParent[nk]=curId;
-    push(nk,ng+h(nx,ny));
+    pathHeapPush(nk,ng+Math.hypot(nx-goal.cx,ny-goal.cy));
    }
   }
  }
@@ -10633,7 +10632,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1016
+const MY_BUILD=1017
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
