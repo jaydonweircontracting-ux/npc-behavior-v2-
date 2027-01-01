@@ -221,8 +221,20 @@ function yearfastSurplusBerryStep(p,mins){
   if(audit.trace.length>24)audit.trace.shift();
   p.action='Depositing surplus berries in the communal reserve';return true;
  }
- const target=nearestObj(p,'berry bush');
+ // Surplus harvesting needs only a spatially-nearest productive shrub.
+ // Route validation belongs to walkTo after selection, not to candidate search.
+ const skipAudit=window.__yearfastFoodPlannerSkipStats||(window.__yearfastFoodPlannerSkipStats={goapCallsSkipped:0,needFoodSearchesSkipped:0,surplusIndexCalls:0,surplusCandidates:0,surplusNoTarget:0});
+ skipAudit.surplusIndexCalls++;
+ const nearby=yearfastBerryCandidates(p,true,2200,12);
+ skipAudit.surplusCandidates+=nearby.length;
+ let target=null;
+ for(const candidate of nearby){
+  const shrub=candidate.b,wrapped={k:'berry bush',x:shrub.x,y:shrub.y,o:shrub};
+  const tp=targetPoint(p,wrapped);
+  if(tp){target={t:wrapped,tp,d:candidate.d};break}
+ }
  if(!target||!target.t||!target.t.o||!target.t.o.berries||target.t.o.depleted){
+  skipAudit.surplusNoTarget++;
   audit.trace.push({day:gameDay,id:p.id,action:'no-fruiting-target',reserve});if(audit.trace.length>24)audit.trace.shift();
   return false;
  }
@@ -6055,7 +6067,7 @@ function personNeedInterrupt(p,atMinute,mins){
   profileYearfastNeedInvoke('recordSurvivalAttempt',recordSurvivalAttempt,p,'no-water-target',null,false,{pondAvailable:!!(w&&w.pondAvailable),riverAvailable:!!(w&&w.riverAvailable),priority:'thirst-first'});
  }
  // Consume food already carried after urgent thirst has been serviced.
- if(!ateFoodThisInterrupt&&p.food<=(p.age<13?5.2:7)){
+ if(!ateFoodThisInterrupt&&p.food<=(p.age<13?5.2:7)&&!(p.age>=13&&window.__yearFastRunActive&&yearfastStockpileReserveUnits()>0)){
   const item=['Berries','Bread','Meat'].find(k=>(inv[k]||0)>0);
   if(item){inv[item]--;if(!inv[item])delete inv[item];
    const gain=item==='Berries'?5:6;
@@ -8562,6 +8574,13 @@ function yearfastFoodSourceStamp(){
  return yearfastFoodSourceRevision+':'+(stockpile.Berries||0)+':'+(stockpile.Bread||0)+':'+(stockpile.Meat||0);
 }
 function goapFoodTick(p,mins,forceHunger){
+ // In yearfast, the cohort's exact bulk-needs pass already consumes carried
+ // food and real stockpile meals before hunger drain. Do not run a second
+ // GOAP/source-search path while that communal reserve can serve the actor.
+ if(p&& !p.dead && p.age>=13 && window.__yearFastRunActive && yearfastStockpileReserveUnits()>0){
+  const audit=window.__yearfastFoodPlannerSkipStats||(window.__yearfastFoodPlannerSkipStats={goapCallsSkipped:0,needFoodSearchesSkipped:0,surplusIndexCalls:0,surplusCandidates:0,surplusNoTarget:0});
+  audit.goapCallsSkipped++;return false;
+ }
  if(!p||p.dead||p.age<13)return false;
  if(p.food>7){if(p.goapFood)delete p.goapFood;return false}
  const inv=p.inventory||(p.inventory={});
