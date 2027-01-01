@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0887</div>
+<div id="buildNumber">BUILD #0888</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0887 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0888 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -3364,7 +3364,22 @@ function nearestObj(p,k){
   while(next<entries.length){
    if(candidates.length>=need&&entries[next].lb>candidates[need-1].d)break;
    const e=entries[next++];nearestObjStats.targetPoints++;
-   const tp=targetPoint(p,e.t);if(!tp)continue;
+   let tp=targetPoint(p,e.t);
+   if(!tp&&k==='berry bush'){
+    // targetPoint's compact 24-angle ring can be fully obstructed even when
+    // a wider, pathable standing position exists around the same shrub.
+    const radius=targetRadius(e.t),bush=e.t.o;let nearest=null,nearestD=Infinity;
+    for(const extra of[16,36,56,80])for(let n=0;n<24;n++){
+     const a=n*Math.PI/12,pt={x:bush.x+Math.cos(a)*(radius+extra),y:bush.y+Math.sin(a)*(radius+extra)};
+     if(pt.x<0||pt.y<0||pt.x>=WORLD.w||pt.y>=WORLD.h)continue;
+     const biome=biomeAt(pt.x,pt.y);
+     if(biome==='water'||biome==='mountain'||blockedAt(pt.x,pt.y))continue;
+     const d=Math.hypot(pt.x-p.x,pt.y-p.y);
+     if(d<nearestD){nearest=pt;nearestD=d}
+    }
+    tp=nearest;
+   }
+   if(!tp)continue;
    const candidate={t:e.t,tp,d:Math.hypot(tp.x-p.x,tp.y-p.y),idx:e.idx};
    let at=0;while(at<candidates.length&&byDist(candidates[at],candidate)<=0)at++;
    candidates.splice(at,0,candidate)}
@@ -10167,7 +10182,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=887
+const MY_BUILD=888
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
