@@ -9494,10 +9494,14 @@ function animalTick(mins){
   a.x=Math.max(40,Math.min(WORLD.w-40,a.x));
   a.y=Math.max(40,Math.min(WORLD.h-40,a.y))}
  animals=animals.filter(a=>a.hp>0);
+ // BUILD #1009: preserve species roster order while avoiding repeated full-array scans.
+ // BUILD #1009: update roster counts in-place as births/recovery add animals.
+ const kindLists={rabbit:[],fox:[],wolf:[],horse:[]};
+ for(const a of animals)if(kindLists[a.kind])kindLists[a.kind].push(a);
  // reproduction: fed adults of same kind nearby, capped
  const caps={rabbit:28,fox:14,wolf:10,horse:12};
  for(const kind of['rabbit','fox','wolf','horse']){
-  const list=animals.filter(a=>a.kind===kind&&a.hp>0);
+  const list=kindLists[kind];
   const rate=kind==='rabbit'?0.25:kind==='fox'?0.10:kind==='wolf'?0.08:0.06;
   const cooldown=kind==='rabbit'?7:kind==='fox'?14:kind==='wolf'?21:30;
   const eligible=list.filter(a=>a.food>5&&a.water>5&&(a.age||1)>=1&&
@@ -9507,13 +9511,13 @@ function animalTick(mins){
    simRandom('animalTick')<quantumHazard(rate*pressure,mins)){
    const mom=eligible[Math.floor(simRandom('animalTick')*eligible.length)];
    const spawn=findWorldSpawn(mom.x+20,mom.y+14,mom,mom,20);
-   if(spawn){mom.reproCooldown=cooldown*1440;animals.push({kind,...spawn,waterHome:nearestAnimalWaterAnchor(spawn.x,spawn.y),
+   if(spawn){mom.reproCooldown=cooldown*1440;const baby={kind,...spawn,waterHome:nearestAnimalWaterAnchor(spawn.x,spawn.y),
     hp:kind==='wolf'?12:kind==='fox'?5:kind==='horse'?20:3,
-    tx:0,ty:0,food:8,water:8,age:0,reproCooldown:0});
+    tx:0,ty:0,food:8,water:8,age:0,reproCooldown:0};animals.push(baby);list.push(baby);
     chronicleEvent('A baby '+kind+' was born')}}}
  // Restore a missing species immediately; a lone survivor can restore its pair.
  for(const kind of['rabbit','fox','wolf','horse']){
-  const count=animals.filter(a=>a.kind===kind&&a.hp>0).length;
+  const count=kindLists[kind].length;
   if(count===0||(count===1&&simRandom('animalTick')<quantumHazard(1.0,mins))){
    const anchors=animalWaterAnchors(),start=Math.floor(simRandom('animalTick')*anchors.length);
    let spawn=null;
@@ -9524,9 +9528,9 @@ function animalTick(mins){
     const anchor=anchors[(start+n)%anchors.length];
     spawn=findWorldSpawn(anchor.x,anchor.y,null,null,20);
    }
-   if(spawn){animals.push({kind,...spawn,waterHome:nearestAnimalWaterAnchor(spawn.x,spawn.y),
+   if(spawn){const newcomer={kind,...spawn,waterHome:nearestAnimalWaterAnchor(spawn.x,spawn.y),
     hp:kind==='wolf'?12:kind==='fox'?5:kind==='horse'?20:3,
-    tx:0,ty:0,food:8,water:8,age:2});
+    tx:0,ty:0,food:8,water:8,age:2};animals.push(newcomer);kindLists[kind].push(newcomer);
     chronicleEvent('A wild '+kind+' wandered into the area')}}}}
 function wander(a,mins,home){
  const h=home&&Number.isFinite(home.x)&&Number.isFinite(home.y)?home:null;
@@ -10581,7 +10585,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1008
+const MY_BUILD=1009
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
