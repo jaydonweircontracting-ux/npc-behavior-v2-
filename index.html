@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0903</div>
+<div id="buildNumber">BUILD #0904</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0903 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0904 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -10189,31 +10189,61 @@ window.__readLodCostProfile=function(){
  return {totalExclusiveMs:+rows.reduce((n,x)=>n+x.exclusiveMs,0).toFixed(2),rows};
 };
 (function installLodCostInstrumentation(){
- // Profiling is opt-in only: ordinary gameplay/year skips have zero wrapper
- // overhead. Add &profile=1 to an explicit diagnostic probe URL to enable it.
+ // All game functions live inside this IIFE, not on window. Wrap their
+ // lexical bindings directly; the probe reads the published accumulator.
+ // This entire path is absent from ordinary gameplay unless profile=1.
  const enabled=new URLSearchParams(location.search).get('profile')==='1';
  window.__lodCostProfilerEnabled=enabled;
  if(!enabled)return;
- const names=['npcTick','brainTick','worldTick','familyTick','socialTick','groupTick','waterCollision','governmentTick','weatherTick',
- 'wildPlantTick','animalTick','diseaseTick','disasterTick','furnaceTick','technologyTick',
- 'civTick','farmTick','growSaplings','findPath','walkTo','ensureMind','chronicleEvent',
- 'runEvents','drainNeeds','saveGame','lineClear','blockedAt','biomeAt','nearestObj','targetPoint'];
- for(const name of names){
-  const original=window[name];if(typeof original!=='function'||original.__lodProfileWrapped)continue;
+ function wrap(name,original){
+  if(typeof original!=='function'||original.__lodProfileWrapped)return original;
   const wrapped=function(...args){
    const parent=__lodProfileStack[__lodProfileStack.length-1],frame={childMs:0};__lodProfileStack.push(frame);
-   const started=performance.now();try{return original.apply(this,args)}
-   finally{const elapsed=performance.now()-started;__lodProfileStack.pop();if(parent)parent.childMs+=elapsed;
+   const started=performance.now();
+   try{return original.apply(this,args)}
+   finally{
+    const elapsed=performance.now()-started;__lodProfileStack.pop();if(parent)parent.childMs+=elapsed;
     const row=window.__lodCostProfile[name]||(window.__lodCostProfile[name]={calls:0,totalMs:0,exclusiveMs:0,maxMs:0});
-    row.calls++;row.totalMs+=elapsed;row.exclusiveMs+=Math.max(0,elapsed-frame.childMs);if(elapsed>row.maxMs)row.maxMs=elapsed}
+    row.calls++;row.totalMs+=elapsed;row.exclusiveMs+=Math.max(0,elapsed-frame.childMs);if(elapsed>row.maxMs)row.maxMs=elapsed;
+   }
   };
-  wrapped.__lodProfileWrapped=true;window[name]=wrapped;
+  wrapped.__lodProfileWrapped=true;return wrapped;
  }
-})();
+ npcTick=wrap('npcTick',npcTick);
+ brainTick=wrap('brainTick',brainTick);
+ worldTick=wrap('worldTick',worldTick);
+ familyTick=wrap('familyTick',familyTick);
+ socialTick=wrap('socialTick',socialTick);
+ groupTick=wrap('groupTick',groupTick);
+ waterCollision=wrap('waterCollision',waterCollision);
+ governmentTick=wrap('governmentTick',governmentTick);
+ weatherTick=wrap('weatherTick',weatherTick);
+ wildPlantTick=wrap('wildPlantTick',wildPlantTick);
+ animalTick=wrap('animalTick',animalTick);
+ diseaseTick=wrap('diseaseTick',diseaseTick);
+ disasterTick=wrap('disasterTick',disasterTick);
+ furnaceTick=wrap('furnaceTick',furnaceTick);
+ technologyTick=wrap('technologyTick',technologyTick);
+ civTick=wrap('civTick',civTick);
+ farmTick=wrap('farmTick',farmTick);
+ growSaplings=wrap('growSaplings',growSaplings);
+ findPath=wrap('findPath',findPath);
+ walkTo=wrap('walkTo',walkTo);
+ ensureMind=wrap('ensureMind',ensureMind);
+ chronicleEvent=wrap('chronicleEvent',chronicleEvent);
+ runEvents=wrap('runEvents',runEvents);
+ drainNeeds=wrap('drainNeeds',drainNeeds);
+ saveGame=wrap('saveGame',saveGame);
+ lineClear=wrap('lineClear',lineClear);
+ blockedAt=wrap('blockedAt',blockedAt);
+ biomeAt=wrap('biomeAt',biomeAt);
+ nearestObj=wrap('nearestObj',nearestObj);
+ targetPoint=wrap('targetPoint',targetPoint);
+})();;
 
 })();
 
-const MY_BUILD=903
+const MY_BUILD=904
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
