@@ -27,12 +27,12 @@ for(let i=0;i<scripts.length;i++){try{new vm.Script(scripts[i],{filename:'inline
 check('JavaScript syntax',syntax,syntaxCount+'/'+scripts.length+' scripts');
 const combined=scripts.join('\n;\n');
 const eslint=path.join(root,'node_modules','.bin',process.platform==='win32'?'eslint.cmd':'eslint');
-let undefinedScan={status:'NOT_RUN',reason:'Run npm ci to install parser-backed ESLint.'};
+let undefinedScan={status:'NOT_RUN',reason:'Run npm install to install parser-backed ESLint.'};
 if(fs.existsSync(eslint)){
  const run=spawnSync(eslint,['--stdin','--stdin-filename','npc-combined.js'],{cwd:root,input:combined,encoding:'utf8',shell:process.platform==='win32'});
  undefinedScan={status:run.status===0?'PASS':'FAIL',exitCode:run.status,output:(run.stdout+'\n'+run.stderr).trim().slice(0,12000)};
  check('undefined / TDZ scan',run.status===0,undefinedScan.output);
-}else check('undefined / TDZ scan',false,'NOT_RUN: npm ci required');
+}else check('undefined / TDZ scan',false,'NOT_RUN: npm install required');
 if(process.argv.includes('--served')){
  const base='https://jaydonweircontracting-ux.github.io/npc-behavior-v2-/';
  const [page,script]=await Promise.all([fetch(base+'?verify='+Date.now()),fetch(base+'development/tools/godmode.js?verify='+Date.now())]);

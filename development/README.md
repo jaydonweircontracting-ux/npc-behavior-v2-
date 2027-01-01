@@ -8,7 +8,7 @@ Phone proof: `http://localhost:4173/?probe=phoneview`.
 ## Independent verification
 Install Node.js 20+ then run:
 ```sh
-npm ci
+npm install
 npm run verify
 ```
 The independent verifier checks Git blob SHA-1 values against `development/build-manifest.json`, raw header/menu/runtime build labels, JavaScript syntax, and parser-backed ESLint undefined-identifier and use-before-definition/TDZ hazards. Add `--served` to compare the published Pages HTML and factory script against the same manifest. A served check is valid only after Pages publishes this commit.

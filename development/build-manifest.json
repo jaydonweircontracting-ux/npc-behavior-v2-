@@ -2,7 +2,7 @@
   "build": 1126,
   "baseCommit": "479b5a5d1c6584844a5f0ab9357e9f250d7e5da1",
   "indexBlob": "f0846997f90e529d8599d9378d87e3b0590cd550",
-  "factoryBlob": "a11033b7618d7135426626644587006a8fe2e46c",
+  "factoryBlob": "df454a6b12d5002ec388c393b3334dec54470f7a",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
