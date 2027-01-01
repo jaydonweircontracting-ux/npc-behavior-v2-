@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0847</div>
+<div id="buildNumber">BUILD #0848</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0847 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0848 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -69,7 +69,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 <div id='npcUi'><button id='npcClose'>✕</button><canvas id='portrait' width='72' height='72' style='float:left;margin-right:8px;border-radius:8px;background:#2a3a2a'></canvas><b id='npcName'></b><div class='tabs'><button id='tabStats'>Stats</button><button id='tabInv'>Inventory</button><button id='tabMem'>Memory</button><button id='tabDisc'>Discovery</button><button id='tabThought'>Thoughts</button><button id='tabFeel'>Feelings</button><button id='tabBrain'>Brain</button><button id='tabRel'>Relationship</button><button id='tabConv'>Conversation</button><button id='tabGoals'>Goals</button><button id='tabPri'>Priority</button><button id='tabCraft'>Crafting</button><button id='tabStudy'>Study</button><button id='tabCombat'>Combat</button><button id='tabSkills'>Skills</button><button id='tabStatPts'>Stat Points</button><button id='tabDeath'>Death</button><button id='tabEquip'>Equipment</button></div><div id='npcInfo'></div><div id='npcInv' style='display:none'>Empty</div><div id='npcMem' style='display:none'>No memories</div><div id='npcDisc' style='display:none'>No discoveries</div><div id='npcThought' style='display:none'>—</div><div id='npcFeel' style='display:none'>—</div><div id='npcBrain' style='display:none'>—</div><div id='npcRel' style='display:none'>No relationships</div><div id='npcConv' style='display:none'>No conversation</div><div id='npcGoals' style='display:none'>No goals</div><div id='npcPri' style='display:none'>1. Stay alive — HP not hitting 0</div><div id='npcCraft' style='display:none'>Nothing to craft</div><div id='npcStudy' style='display:none'>Nothing studied</div><div id='npcCombat' style='display:none'>Combat Level 1</div><div id='npcSkills' style='display:none'>No skills yet</div><div id='npcStatPts' style='display:none'>—</div><div id='npcDeath' style='display:none'>Alive</div><div id='npcEquip' style='display:none'>-</div></div><script>
 (()=>{
 const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
-let W=0,H=0,dpr=1,seed=(()=>{try{const sv=JSON.parse(localStorage.getItem('npc-behavior-v2-save')||'null');
+let W=0,H=0,dpr=1,seed=(()=>{const clean=new URLSearchParams(location.search).get('cleanSeed');
+ if(clean!==null&&Number.isFinite(Number(clean))){const fixed=Number(clean)>>>0;window.__cleanSeedProbe={seed:fixed,ignoredSavedWorld:true};return fixed}
+ try{const sv=JSON.parse(localStorage.getItem('npc-behavior-v2-save')||'null');
  if(sv&&isFinite(sv.seed))return sv.seed|0;
  const st=parseInt(localStorage.getItem('npcWorldSeed'),10);
  if(isFinite(st))return st|0}catch(e){}return 73421})(),camera={x:1100,y:760,zoom:1,rot:0},drag=null,globeRot=0,globeTilt=0;
@@ -9455,7 +9457,7 @@ function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
  deathSeq=isFinite(s.deathSeq)?s.deathSeq:0;
  reconcileAllDeaths(); // after people+chronicle restore, before offline progression
 }catch(e){}}
-generate();loadGame();
+generate();if(!window.__cleanSeedProbe)loadGame();
 // Preserve established saves. Only a pristine six-founder, day-one world gets
 // the one-time opening formation migration; ordinary NPC movement is untouched.
 const pristineFounderStart=!window.__loadedExistingSave&&
@@ -9800,10 +9802,11 @@ window.__runLodYear=async function(candidateMode){
 // BUILD #0825: nested per-quantum cost instrumentation. Timings are diagnostic,
 // not simulation inputs; wrappers preserve arguments, return values and errors.
 window.__lodCostProfile={};
+const __lodProfileStack=[];
 window.__resetLodCostProfile=function(){window.__lodCostProfile={};return true};
 window.__readLodCostProfile=function(){
- const rows=Object.entries(window.__lodCostProfile).map(([name,v])=>({name,calls:v.calls,totalMs:+v.totalMs.toFixed(2),meanMs:+(v.totalMs/Math.max(1,v.calls)).toFixed(4),maxMs:+v.maxMs.toFixed(3)})).sort((a,b)=>b.totalMs-a.totalMs);
- return {totalMs:+rows.reduce((n,x)=>n+x.totalMs,0).toFixed(2),rows};
+ const rows=Object.entries(window.__lodCostProfile).map(([name,v])=>({name,calls:v.calls,totalMs:+v.totalMs.toFixed(2),exclusiveMs:+v.exclusiveMs.toFixed(2),meanExclusiveMs:+(v.exclusiveMs/Math.max(1,v.calls)).toFixed(4),maxMs:+v.maxMs.toFixed(3)})).sort((a,b)=>b.exclusiveMs-a.exclusiveMs);
+ return {totalExclusiveMs:+rows.reduce((n,x)=>n+x.exclusiveMs,0).toFixed(2),rows};
 };
 (function installLodCostInstrumentation(){
  const names=['npcTick','brainTick','familyTick','socialTick','groupTick','waterCollision',
@@ -9813,10 +9816,11 @@ window.__readLodCostProfile=function(){
  for(const name of names){
   const original=window[name];if(typeof original!=='function'||original.__lodProfileWrapped)continue;
   const wrapped=function(...args){
+   const parent=__lodProfileStack[__lodProfileStack.length-1],frame={childMs:0};__lodProfileStack.push(frame);
    const started=performance.now();try{return original.apply(this,args)}
-   finally{const elapsed=performance.now()-started;
-    const row=window.__lodCostProfile[name]||(window.__lodCostProfile[name]={calls:0,totalMs:0,maxMs:0});
-    row.calls++;row.totalMs+=elapsed;if(elapsed>row.maxMs)row.maxMs=elapsed}
+   finally{const elapsed=performance.now()-started;__lodProfileStack.pop();if(parent)parent.childMs+=elapsed;
+    const row=window.__lodCostProfile[name]||(window.__lodCostProfile[name]={calls:0,totalMs:0,exclusiveMs:0,maxMs:0});
+    row.calls++;row.totalMs+=elapsed;row.exclusiveMs+=Math.max(0,elapsed-frame.childMs);if(elapsed>row.maxMs)row.maxMs=elapsed}
   };
   wrapped.__lodProfileWrapped=true;window[name]=wrapped;
  }
@@ -9824,7 +9828,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=847
+const MY_BUILD=848
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
@@ -10038,6 +10042,24 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
  window.addEventListener('unhandledrejection',e=>fail(e.reason));
  const api=window.__deviceProbeApi;
  if(!api){fail(new Error('Game probe bridge missing; game script did not finish initialization'));return}
+ if(mode==='determinism'){
+  setTimeout(()=>{
+   try{
+    const clean=window.__cleanSeedProbe||null,seedValue=clean?clean.seed:null;
+    if(!clean)throw new Error('Use ?probe=determinism&cleanSeed=73421 to isolate from saved worlds');
+    if(typeof window.__townWorldAudit!=='function')throw new Error('Seeded world generator audit unavailable');
+    const audit=window.__townWorldAudit([seedValue,seedValue]),a=audit.results[0],b=audit.results[1];
+    const hash=v=>{let h=2166136261;for(let i=0;i<v.length;i++){h^=v.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(16).padStart(8,'0')};
+    const hashA=hash(a.fingerprint),hashB=hash(b.fingerprint),snap=api.snapshot();
+    render('CLEAN-SEED DETERMINISM FOUNDATION',{build:window.__AG_BUILD,seed:seedValue,cleanStart:true,ignoredSavedWorld:clean.ignoredSavedWorld,
+     baseline:{minutes:snap.minutes,day:snap.day,alive:snap.alive,people:snap.ages.length},
+     generationRuns:2,worldHashA:hashA,worldHashB:hashB,hashEqual:hashA===hashB,
+     worldGenerationPass:audit.pass,worldAuditPasses:[a.pass,b.pass],
+     scope:'seeded terrain/resource/site generation only; full simulation hash and +1/+10/+100y harness are next architecture stages',
+     systems:{terrain:'SIMULATED deterministic seed generation',resources:'SIMULATED deterministic seed generation',founders:'INITIAL STATE ONLY',needs:'NOT SIMULATED in BUILD 0848','NPC decisions':'NOT SIMULATED in BUILD 0848',animals:'NOT SIMULATED in BUILD 0848',settlement:'INITIAL STATE ONLY',weather:'NOT SIMULATED in BUILD 0848',save:'NOT SIMULATED in BUILD 0848'}});
+   }catch(e){fail(e)}
+  },0);return;
+ }
  if(mode==='snowzoom'){
   const old={zoom:api.camera.zoom,x:api.camera.x,y:api.camera.y,kind:api.weather.kind,snow:api.weather.snow,temp:api.weather.temp,visual:api.visual};
   const minZoom=.12,maxZoom=2.5,framesPerPass=360,results=[];
