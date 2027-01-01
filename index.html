@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1075</div>
+<div id="buildNumber">BUILD #1076</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1075 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1076 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -95,12 +95,14 @@ function applyDisplaySettings(){document.body.classList.toggle('text-large',disp
 applyDisplaySettings();
 function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp,'#e74c3c'],['Hunger',p.food,'#e67e22'],['Thirst',p.water,'#3498db'],['Energy',(p.brain&&p.brain.body?p.brain.body.energy:10),'#3ddc84'],['Light',(p.brain&&p.brain.body&&p.brain.body.light!==undefined?p.brain.body.light:10),'#ffd94d'],['Warmth',(p.brain&&p.brain.body&&p.brain.body.warmth!==undefined?p.brain.body.warmth:8),'#ff7a45'],['Experience',p.xp||0,'#9b59b6']].map(b=>b[0]+' '+(Math.round(b[1]*10)/10)+'/10<div style="background:#333;height:12px"><div style="background:'+b[2]+';height:12px;width:'+Math.max(0,Math.min(100,b[1]*10))+'%"></div></div>').join('')+'<br>'+(p.sleeping?'Sleeping':'Awake')+' · '+(p.action||'')}
 // Explicit event calendar for the long-horizon scheduler.
-// Actor needs are integrated only up to the next 15-minute cohort; the shared
-// world, family, animal, ecology, discovery and construction systems remain
-// attached to the exact existing midnight boundary. No random roll is moved.
+// Safe, housed adult cohorts can wait one full day between genuine decisions;
+// unsafe, child, exposed, or wolf-threatened actors retain 360-minute service.
 function nextYearfastActorEventDelta(rem,actorAccum,now){
  let delta=rem;
- const cohort=actorAccum>=360?360:360-actorAccum;
+ const living=people.filter(p=>!p.dead);
+ const allSafeAdults=living.length>0&&living.every(p=>p.age>=13&&p.food>=8&&p.water>=8&&p.hp>=8&&warmthOf(p)>=5&&!!homeHutFor(p)&&p.inside);
+ const cohortPeriod=allSafeAdults&&!hasLivingWolvesForSurvival()?1440:360;
+ const cohort=Math.max(0.0001,cohortPeriod-(actorAccum%cohortPeriod));
  const consider=(until)=>{
   if(!Number.isFinite(until))return;
   // Stop at the actual threshold/brain timestamp rather than rounding every
@@ -113,10 +115,6 @@ function nextYearfastActorEventDelta(rem,actorAccum,now){
  // Staggered per-person brain timestamps fragmented the event calendar into
  // near-one-actor intervals. A shared 90-minute boundary coalesces those
  // decisions; each actor retains its own 90/180-minute eligibility below.
- const living=people.filter(p=>!p.dead);
- const allHealthyAdults=living.length>0&&living.every(p=>
-  p.age>=13&&p.food>=8&&p.water>=8&&p.hp>=8
- );
  const brainPeriod=1440;
  const brainCohort=brainPeriod-(((now%brainPeriod)+brainPeriod)%brainPeriod);
  consider(brainCohort);
@@ -129,8 +127,10 @@ function nextYearfastActorEventDelta(rem,actorAccum,now){
   const foodThreshold=child?5.2:7;
   // If a need is already urgent, retry it at most every 60 minutes;
   // otherwise split the interval at the exact point it crosses its threshold.
-  consider(p.food<=foodThreshold?Math.min(cohort,60):(p.food-foodThreshold)/rate);
-  consider(p.water<=5?Math.min(cohort,60):(p.water-5)/rate);
+  // An already-urgent need retries at the next genuine actor cohort,
+  // rather than causing an artificial 60-minute polling loop.
+  consider(p.food<=foodThreshold?cohort:(p.food-foodThreshold)/rate);
+  consider(p.water<=5?cohort:(p.water-5)/rate);
   if(p.age>=3&&!p.sleeping){
    if(hour>=20||hour<2)consider(cohort);
    else if(hour<20)consider(1200-hour*60);
@@ -11292,7 +11292,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=1075
+const MY_BUILD=1076
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
