@@ -9893,7 +9893,7 @@ window.__runLodComparison=async function(daysList){
  window.__lodCalibration={reference:'same saved clean-seed baseline; stepped 5-minute vs aggregated candidate',durationsDays:[...(Array.isArray(daysList)?daysList:[30,90,365])],survivalThreshold:40,waterReserveUnits:4,resourceCacheMinutes:720};
  daysList=Array.isArray(daysList)?daysList:[30,90,365];
  const originalProbe=window.__lodProbeRunning;window.__lodProbeRunning=true;
- const baseline=buildSaveString(0),originalSkip=window.__skippingNow,originalLod=window.__lodStepMins,originalQuantum=window.__skipQuantum,originalFarm=window.__lodFarmAccum;
+ const baseline=buildSaveString(0),originalSkip=window.__skippingNow,originalLod=window.__lodStepMins,originalQuantum=window.__skipQuantum,originalFarm=window.__lodFarmAccum,originalYearBatch=window.__yearFastBatchEnabled;
  const clone=()=>{window.__skipQuantum=0;window.__lodStepMins=0;window.__lodFarmAccum=0;window.__lodQuantumOverride=0;simRemainder=0;localStorage.setItem(SAVE_KEY,baseline);loadGame();simRemainder=0};
  const outcome=()=>{
   const dead=people.filter(p=>p.dead),alive=people.filter(p=>!p.dead),deathsByCause={};
@@ -9916,12 +9916,12 @@ window.__runLodComparison=async function(daysList){
    caps:{memoryMax:Math.max(0,...people.map(p=>(p.memories||[]).length)),thoughtMax:Math.max(0,...people.map(p=>(p.thoughts||[]).length)),chronicle:chronicle.length}};
  };
  const run=async(days,mode)=>{
-  clone();window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0};window.__populationPeak=people.filter(p=>!p.dead).length;window.__skippingNow=true;window.__skipQuantum=0;window.__lodStepMins=mode==='daily'?1440:mode==='lod'?60:30;
+  clone();window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0};window.__populationPeak=people.filter(p=>!p.dead).length;window.__skippingNow=true;window.__skipQuantum=0;window.__yearFastBatchEnabled=false;window.__lodStepMins=mode==='daily'?1440:mode==='lod'?60:30;
   window.__resetLodCostProfile();const total=days*1440,started=performance.now();let done=0,lastYield=started,quanta=0,quantumMin=Infinity,quantumMax=0;
   try{while(done<total){
    const part=mode==='stepped'?5:Math.min(mode==='daily'?window.__lodNextDayStepMinutes():window.__lodNextStepMinutes(),total-done);
    if(mode!=='stepped')window.__lodQuantumOverride=part;
-   advanceTime(part,mode==='stepped'?'skip':mode==='daily'?'loddayprobe':'lodprobe');window.__lodQuantumOverride=0;done+=part;quanta++;quantumMin=Math.min(quantumMin,part);quantumMax=Math.max(quantumMax,part);
+   advanceTime(part,mode==='stepped'?'skip':mode==='daily'?'loddayprobe':'yearfast');window.__lodQuantumOverride=0;done+=part;quanta++;quantumMin=Math.min(quantumMin,part);quantumMax=Math.max(quantumMax,part);
    if(performance.now()-lastYield>=10){await new Promise(resolve=>requestAnimationFrame(resolve));lastYield=performance.now()}
   }}finally{window.__skippingNow=false;window.__lodStepMins=0}
   const simMs=performance.now()-started,saveStarted=performance.now(),save=saveGame(),saveMs=performance.now()-saveStarted;
@@ -9948,7 +9948,7 @@ window.__runLodComparison=async function(daysList){
   results.push({days,stepped,lod,daily,quantumReduction:{event:+(stepped.quantumStats.count/Math.max(1,lod.quantumStats.count)).toFixed(3),daily:+(stepped.quantumStats.count/Math.max(1,daily.quantumStats.count)).toFixed(3)},comparison:{event:compare(stepped.outcome,lod.outcome),daily:compare(stepped.outcome,daily.outcome)}});
  }
  return {seed:seed,baselineMinutes:JSON.parse(baseline).totalGameMins||0,results,restoredOriginalWorld:true};
- }finally{localStorage.setItem(SAVE_KEY,baseline);loadGame();window.__skippingNow=originalSkip;window.__lodStepMins=originalLod||0;window.__skipQuantum=originalQuantum||0;window.__lodFarmAccum=originalFarm||0;window.__lodQuantumOverride=0;window.__lodProbeRunning=originalProbe||false;draw()}
+ }finally{localStorage.setItem(SAVE_KEY,baseline);loadGame();window.__skippingNow=originalSkip;window.__lodStepMins=originalLod||0;window.__skipQuantum=originalQuantum||0;window.__lodFarmAccum=originalFarm||0;window.__lodQuantumOverride=0;window.__lodProbeRunning=originalProbe||false;window.__yearFastBatchEnabled=originalYearBatch||false;draw()}
 };
 
 
