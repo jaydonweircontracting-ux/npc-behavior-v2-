@@ -113,7 +113,13 @@ function nextYearfastActorEventDelta(rem,actorAccum,now){
  // Staggered per-person brain timestamps fragmented the event calendar into
  // near-one-actor intervals. A shared 90-minute boundary coalesces those
  // decisions; each actor retains its own 90/180-minute eligibility below.
- const brainCohort=90-(((now%90)+90)%90);
+ const living=people.filter(p=>!p.dead);
+ const allHealthyAdults=living.length>0&&living.every(p=>{
+  const body=p.brain&&p.brain.body;
+  return p.age>=13&&p.food>=8&&p.water>=8&&p.hp>=8&&(!body||body.energy>=8);
+ });
+ const brainPeriod=allHealthyAdults?180:90;
+ const brainCohort=brainPeriod-(((now%brainPeriod)+brainPeriod)%brainPeriod);
  consider(brainCohort);
  for(const p of people){
   if(p.dead)continue;
@@ -5215,10 +5221,6 @@ function personNeedInterrupt(p,atMinute,mins){
  if(!p||p.dead)return false;
  const inv=p.inventory||(p.inventory={}),cache=p._survivalTargetCache;
  // Consume supplies already carried; no full planner or resource search.
- if(p.water<=5&&p.water<=p.food&&(inv.Water||0)>0){
-  inv.Water--;if(!inv.Water)delete inv.Water;p.water=Math.min(10,p.water+5);
-  p.action='Drinking carried water';return true;
- }
  if(p.food<=(p.age<13?5.2:7)){
   const item=['Berries','Bread','Meat'].find(k=>(inv[k]||0)>0);
   if(item){inv[item]--;if(!inv[item])delete inv[item];
@@ -5242,10 +5244,13 @@ function personNeedInterrupt(p,atMinute,mins){
    return true;
   }
  }
- // Hunger owns the decision before cached water travel. Start the adult food
- // plan at the safe threshold, not after food is nearly exhausted; the planner
- // consumes carried/stockpiled food or begins a real berry-gathering trip.
- if(p.age>=13&&p.food<=7&&goapFoodTick(p,mins))return true;
+ // Hunger owns the decision before any water detour. Force the food planner
+ // through its food-source branch whenever an adult reaches the threshold.
+ if(p.age>=13&&p.food<=7&&goapFoodTick(p,mins,true))return true;
+ if(p.water<=5&&p.water<=p.food&&(inv.Water||0)>0){
+  inv.Water--;if(!inv.Water)delete inv.Water;p.water=Math.min(10,p.water+5);
+  p.action='Drinking carried water';return true;
+ }
  // Continue only an existing cached target after the food planner has had priority.
  if(cache&&p.water<=5&&p.water<=p.food&&cache.water&&cache.water.target){
   const w=cache.water,inv=p.inventory||(p.inventory={});
@@ -7636,7 +7641,7 @@ function foodShopApproach(p){
  if(!merchantShop||!Number.isFinite(merchantShop.x)||!Number.isFinite(merchantShop.y))return null;
  return targetPoint(p,{...merchantShop,s:52});
 }
-function goapFoodTick(p,mins){
+function goapFoodTick(p,mins,forceHunger){
  if(!p||p.dead||p.age<13)return false;
  if(p.food>7){if(p.goapFood)delete p.goapFood;return false}
  const inv=p.inventory||(p.inventory={});
@@ -7652,6 +7657,7 @@ function goapFoodTick(p,mins){
   p.action='Eating '+item.toLowerCase();
   p.thought='I found food and ate it. That helps.';
   p.memories.push('Ate '+item.toLowerCase()+' and recovered food');
+  recordSurvivalAttempt(p,'eat-carried-'+item.toLowerCase(),null,true,{result:'ate-carried',foodGain:gain});
   delete p.goapFood;refreshTabs(p);return true};
  if(eatCarried())return true;
  // Water may take priority over gathering food, but never over food already
@@ -7661,7 +7667,7 @@ function goapFoodTick(p,mins){
   findPath(p.x,p.y,pondTarget.x,pondTarget.y).length>0);
  const riverTarget=p.water<=5?nearestRiver(p.x,p.y):null;
  const riverReachable=!!riverTarget&&riverTarget.d<420;
- if(p.food>2&&p.water<=5&&p.water<=p.food&&
+ if(!forceHunger&&p.food>2&&p.water<=5&&p.water<=p.food&&
     (pondReachable||riverReachable)){if(p.goapFood)delete p.goapFood;return false}
  let plan=p.goapFood;
  const fail=(why)=>{
@@ -7732,6 +7738,7 @@ function goapFoodTick(p,mins){
    if(atApproach(p,target,30)||withinGatherRange){
     if(!consumeBush(bush))return fail('berry source depleted on arrival');
     inv.Berries=(inv.Berries||0)+2;
+    recordSurvivalAttempt(p,'gather-food-berries',target,true,{result:'gathered-berries',units:2});
     p.goapFood.phase='consume';p.goapFood.item='Berries';
     p.action='Gathered berries';
     p.thought='I picked real berries from the bush.';
@@ -7801,6 +7808,7 @@ function goapFoodTick(p,mins){
    lastX:p.x,lastY:p.y,lastProgressAt:totalGameMins};
   p.goapFood=plan;return goapFoodTick(p,mins)}
  if(bush&&bush.t&&bush.t.o&&bush.t.o.berries){
+  recordSurvivalAttempt(p,'gather-food-target',{x:bush.tp.x,y:bush.tp.y},true,{result:'selected-berry-bush'});
   plan={phase:'travel',source:'gather',bushX:bush.t.o.x,bushY:bush.t.o.y,
    targetX:bush.tp.x,targetY:bush.tp.y,
    failures,replans:replans+1,started:totalGameMins,
@@ -8966,8 +8974,13 @@ function readHousingAudit(){
  }
  const hutlessKeys=[...familyMembers.keys()].filter(key=>!housedFamilies.has(key));
  const hutlessAdults=adults.filter(p=>hutlessKeys.includes(familyKey(p))).map(p=>({id:p.id,name:p.name,partnerId:p.partnerId??null,parentIds:p.parentIds||[]}));
+ const unmatchedHuts=housingSites.filter(h=>{
+  const owner=personByKey.get(idKey(h.ownerId));
+  const access=(h.familyAccessIds||[]).some(id=>adultById.has(idKey(id)));
+  return !(owner&&!owner.dead&&owner.age>=18)&&!access;
+ }).length;
  return {huts:housingSites.length,houses,hutless:hutlessKeys.length,families:familyMembers.size,
-  hutlessFamilyKeys:hutlessKeys,hutlessAdults,unmatchedHuts:unmatchedSites.length,updatedAt:totalGameMins};
+  hutlessFamilyKeys:hutlessKeys,hutlessAdults,unmatchedHuts,updatedAt:totalGameMins};
 }
 window.__readHousingAudit=readHousingAudit;
 function renderPeople(){ // population/settlement dashboard from live state
