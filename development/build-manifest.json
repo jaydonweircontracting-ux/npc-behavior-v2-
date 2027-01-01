@@ -1,8 +1,8 @@
 {
-  "build": 1135,
-  "baseCommit": "a7c41c0ac4647b240f9e52f3a51e53f95124ee06",
-  "indexBlob": "218652d4e14a992b6251b613a79b4e4a622abf32",
-  "factoryBlob": "1fb09b7e25f5bd1c6eea484ab8abfad50818b677",
+  "build": 1136,
+  "baseCommit": "43a628732abf2ac5aa55ddb8af93ebec86beae23",
+  "indexBlob": "31ed2796473f95337e71ce17c92b4646c77aa037",
+  "factoryBlob": "b2099620c74da48cdc8510146dcdbf03393ce64f",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
@@ -26,9 +26,15 @@
     "Restore original #1133 surplus-berry target selection; #1134 spatial-only surplus selection was not proven outcome-identical and is reverted",
     "Audit goapCallsSkipped and needFoodSearchesSkipped only when the stricter gate actually defers work; reset counters per run",
     "Preserve +1 #1134 target alive9/deaths0/hutless0/exact518400/save OK/reserve3009/hash49ca143b; +10 #1133 reference hash659aef71 and determinism ×2 required",
-    "Service-before-drain assertion retained; scheduler cadence unchanged"
+    "Service-before-drain assertion retained; scheduler cadence unchanged",
+    "P0 adult food planner deferral requires yearfast active, actor adult with food <=7, farm audit days >0 and edible reserve >2000; otherwise original GOAP planner and need food search remain active",
+    "GOAP reserve-meal preference suppression uses the same strict reserve/production gate; children, water service, bulk meal service and service-before-drain ordering unchanged",
+    "Nearest berry route memoization is actor-identity scoped and keyed by exact actor/target coordinates plus obstacle generation, path-wear revision and food-source revision; exact-key route results only, max 48 entries per actor",
+    "Berry candidate ordering, targetPoint selection, fallback candidate expansion, alternate approach rings and route result semantics unchanged; scheduler cadence unchanged",
+    "Preserve #1135 served survival baseline alive9/deaths0/hutless0/exact518400/save OK; target reserve >2000 and +1 hash49ca143b, +10 hash659aef71 with determinism ×2 required",
+    "Target pathValidate reduction from #1135 served 26789 calls / 1680ms; runtime proof required before accepting performance gain"
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
-  "rollback": "If +1 survival/hash/reserve/meal service regresses, restore index.html to #1134 blob 01e201002b062bd76d26ce99df903d7e21cb9372.",
+  "rollback": "If +1 survival, food service, reserve, outcome hash or determinism regresses, restore index.html to #1135 blob 218652d4e14a992b6251b613a79b4e4a622abf32; retain factory/manifest only if independently verified.",
   "schedulerCadenceChanged": false
 }
