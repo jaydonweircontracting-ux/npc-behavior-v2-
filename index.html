@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0832</div>
+<div id="buildNumber">BUILD #0833</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0832 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0833 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -8606,7 +8606,7 @@ function nearestAnimalWaterAnchor(x,y){
  return{x,y};
 }
 function spawnAnimals(){
- if(animals.length||totalGameMins>5)return;
+ if(window.__starvationProbe||animals.length||totalGameMins>5)return;
  const wildPoint=minRadius=>{
   const all=animalWaterAnchors();
   const anchors=all.filter(w=>Math.hypot(w.x-1100,w.y-770)+520>=minRadius);
@@ -9688,13 +9688,13 @@ window.__runStarvationProbe=async function(days){
  days=Math.max(2,Math.min(7,Number(days)||3));
  const originalProbe=window.__lodProbeRunning,originalSkip=window.__skippingNow,originalQuantum=window.__skipQuantum;
  const baseline=buildSaveString(0),start=performance.now();
- window.__lodProbeRunning=true;
+ window.__lodProbeRunning=true;window.__starvationProbe=true;
  try{
   localStorage.setItem(SAVE_KEY,baseline);loadGame();simRemainder=0;
   window.__skippingNow=true;window.__skipQuantum=5;window.__lodStepMins=5;
   // Controlled famine: remove every existing food route without altering
   // the production starvation/death code or the water supply.
-  const foodKeys=['Berries','Bread','Meat','Cooked Meat','Food','Grain'];
+  const foodKeys=['Berries','Bread','Meat','Cooked Meat','Food','Grain','Wheat'];
   for(const key of foodKeys)if(Object.prototype.hasOwnProperty.call(stockpile,key))stockpile[key]=0;
   if(typeof merchantShop!=='undefined'&&merchantShop&&merchantShop.stock)
    for(const key of foodKeys)merchantShop.stock[key]=0;
@@ -9705,6 +9705,7 @@ window.__runStarvationProbe=async function(days){
    if(!p.dead){p.food=10;p.water=10;p.hp=10;p.goapFood=null}
   }
   for(const b of bushes){b.berries=false;b.depleted=true;b.regrowAt=0}
+  animals=[];crops=[];
   const target=days*1440;let done=0,quanta=0,lastYield=performance.now();
   while(done<target){
    advanceTime(5,'skip');done+=5;quanta++;
@@ -9716,13 +9717,13 @@ window.__runStarvationProbe=async function(days){
    wallMs:+(performance.now()-start).toFixed(2),alive:alive.length,deaths:dead.length,deathsByCause,
    births:chronicle.filter(x=>/born|birth/i.test(typeof x==='string'?x:x.text||'')).length,
    survivors:alive.map(p=>({id:p.id,food:p.food,water:p.water,hp:p.hp,action:p.action})),
-   noFoodSourcesRemaining:!bushes.some(b=>b.berries&&!b.depleted)&&
-    !people.some(p=>!p.dead&&['Berries','Bread','Meat','Cooked Meat'].some(k=>(p.inventory||{})[k]>0))};
+   noFoodSourcesRemaining:animals.length===0&&crops.length===0&&
+    !bushes.some(b=>b.berries&&!b.depleted)&&!people.some(p=>!p.dead&&['Berries','Bread','Meat','Cooked Meat'].some(k=>(p.inventory||{})[k]>0))};
  }finally{
   localStorage.setItem(SAVE_KEY,baseline);loadGame();simRemainder=0;
   window.__skippingNow=originalSkip;window.__skipQuantum=originalQuantum||0;
   window.__lodStepMins=0;window.__lodQuantumOverride=0;
-  window.__lodProbeRunning=originalProbe||false;draw();
+  window.__lodProbeRunning=originalProbe||false;window.__starvationProbe=false;draw();
  }
 };
 window.__runLodYear=async function(candidateMode){
@@ -9780,7 +9781,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=832
+const MY_BUILD=833
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
