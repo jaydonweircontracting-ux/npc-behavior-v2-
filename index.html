@@ -4178,7 +4178,7 @@ function nearestObjUncached(p,k){
     const old=nearestBerryDirectCache.get(p),key={px:p.x,py:p.y,bx:shrub.x,by:shrub.y,tx:base.x,ty:base.y,obstacle:obstacleGridGeneration,pathWear:pathWearRev,food:yearfastFoodSourceRevision};
     if(old&&old.px===key.px&&old.py===key.py&&old.bx===key.bx&&old.by===key.by&&old.tx===key.tx&&old.ty===key.ty&&old.obstacle===key.obstacle&&old.pathWear===key.pathWear&&old.food===key.food){nearestBerryStats.cacheHits++;return{t:wrapped,tp:base,d:nearest.d,pathLength:0}}
     nearestBerryStats.directChecks++;
-    if(atApproach(p,base,30)){nearestBerryDirectCache.set(p,key);return{t:wrapped,tp:base,d:nearest.d,pathLength:0}}
+    if(measureYearfastExclusive('goap.pathValidate',()=>atApproach(p,base,30))){nearestBerryDirectCache.set(p,key);return{t:wrapped,tp:base,d:nearest.d,pathLength:0}}
    }
   }
   for(const candidate of candidates){
@@ -8752,8 +8752,9 @@ function goapFoodTick(p,mins,forceHunger){
   p.action='Looking for another food source';
   return true}
  const failures=plan&&plan.failures||0,replans=plan&&plan.replans||0;
- const goapSteps=goapPlan(p)||[];
- const preferBuy=goapSteps[0]==='buy food';
+ const reserveMealAvailable=!!window.__yearFastRunActive&&yearfastStockpileReserveUnits()>0;
+ const goapSteps=reserveMealAvailable?[]:(goapPlan(p)||[]);
+ const preferBuy=!reserveMealAvailable&&goapSteps[0]==='buy food';
  // Egress must happen before resource selection: an actor inside a hut has a
  // blocked pathfinding start cell, so shrub reachability cannot be evaluated
  // until they leave through the actual south doorway.
