@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #0830</div>
+<div id="buildNumber">BUILD #0831</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0830 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #0831 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -7412,7 +7412,9 @@ function romanceSegment(a,b,ra,rb,lines,firstA,firstB){
   lines.push({who:b,text:'Careful, '+firstA+', keep talking like that and I will never leave your side.'});
  }
  return{romance:true}}
+const MAX_HUMAN_POPULATION=32;
 function birth(mother,father){
+ if(people.filter(p=>!p.dead).length>=MAX_HUMAN_POPULATION)return null;
  const female=simRandom('birth')<0.5;
  const childSpawn=findWorldSpawn(mother.x+15,mother.y+10,mother,mother,24);
  if(!childSpawn)return null;
@@ -7775,7 +7777,7 @@ function familyTick(mins){prof('diseaseTick',()=>diseaseTick(mins));
       partner.speech='I am here. Breathe. Our child is almost here.';
      }
     }
-    else if(!p.pregnantUntil&&hut&&hut.stage>=3&&(p.childIds||[]).length<4&&
+    else if(!p.pregnantUntil&&people.filter(q=>!q.dead).length<MAX_HUMAN_POPULATION&&hut&&hut.stage>=3&&(p.childIds||[]).length<4&&
      (!p.lastBirth||totalGameMins-p.lastBirth>YEAR_DAYS*1440*2)&&
      simRandom('reproduction')<quantumHazard(0.2*
       ((ensureMind(p).hormones.familyDesire+3)/7)*
@@ -9560,6 +9562,21 @@ window.__lodNextDayStepMinutes=function(){
  if(eventQueue.length&&Number.isFinite(eventQueue[0].at)&&eventQueue[0].at>now)take(eventQueue[0].at-now);
  if(disaster&&Number.isFinite(disaster.left)&&disaster.left>0)take(disaster.left);
  for(const p of people){if(p.dead)continue;
+  // Daily decision cycles still interrupt at survival thresholds. The
+  // interruption invokes the existing full NPC survival/foraging logic;
+  // it never lets an entire day of hunger or thirst pass unchecked.
+  const factor=p.age<3?0.15:p.age<13?0.4:1,rate=10/1440*factor;
+  for(const k of ['food','water']){
+   const v=Number(p[k]);
+   if(Number.isFinite(v)&&v>5)take((v-5)/rate);
+   else if(Number.isFinite(v)&&v>0)take(v/rate);
+  }
+  const energy=Number(p.brain&&p.brain.body&&p.brain.body.energy);
+  if(Number.isFinite(energy)&&energy>2.5){
+   const act=p.action||'',cost=p.sleeping?0.45:/Walking|Heading|Exploring|Collecting|Going|Seeking/.test(act)?-0.32:/Picking|Gathering|Inspecting/.test(act)?-0.25:/Talking/.test(act)?-0.15:-0.12;
+   const drain=Math.abs(Math.min(0,cost))*12*(p.age<13||p.age>=65?1.25:1)/(p.age<13?5:60);
+   if(drain>0)take((energy-2.5)/drain);
+  }
   if(Number.isFinite(p.pregnantUntil)&&p.pregnantUntil>now)take(p.pregnantUntil-now);
   const life=(Number(p.lifespan)||80)-Number(p.age||0);
   if(life>0)take(life*YEAR_DAYS*1440);
@@ -9610,7 +9627,7 @@ window.__runLodComparison=async function(daysList){
  const outcome=()=>{
   const dead=people.filter(p=>p.dead),alive=people.filter(p=>!p.dead),deathsByCause={};
   dead.forEach(p=>{const c=p.deathRecord?.cause||'Unknown';deathsByCause[c]=(deathsByCause[c]||0)+1});
-  return {minutes:totalGameMins,alive:alive.length,deathsByCause,
+  return {minutes:totalGameMins,alive:alive.length,populationCap:MAX_HUMAN_POPULATION,capReached:alive.length>=MAX_HUMAN_POPULATION,deathsByCause,
    births:chronicle.filter(x=>/born|birth/i.test(typeof x==='string'?x:x.text||'')).length,
    discoveries:people.reduce((n,p)=>n+Object.keys(p.known||{}).length,0),
    buildings:{hut:hut?1:0,extraHuts:extraHuts.filter(h=>h&&h.stage>=3).length,beds:beds.length,campfires:campfires.length},
@@ -9716,7 +9733,7 @@ window.__readLodCostProfile=function(){
 
 })();
 
-const MY_BUILD=830
+const MY_BUILD=831
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
