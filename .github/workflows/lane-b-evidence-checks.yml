@@ -86,7 +86,7 @@ jobs:
             test -f "$file"
             node --check "$file"
           done
-      - name: Run deterministic Phase63–129 self-tests
+      - name: Run deterministic Phase63–130 self-tests
         shell: bash
         run: |
           set -euo pipefail
@@ -161,3 +161,4 @@ jobs:
           node scripts/phase128-change-freeze-watch-audit.mjs --self-test
           node scripts/phase128-release-decision-audit.mjs --self-test
           node scripts/phase129-evidence-chain-seal.mjs --self-test
+          node scripts/phase130-retention-manifest-audit.mjs --self-test
