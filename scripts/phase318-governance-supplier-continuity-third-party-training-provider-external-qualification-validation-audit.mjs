@@ -95,9 +95,9 @@ export function evaluate(input={},nowValue=Date.now()){
   if(!s(p.role))add(issues,"PROVIDER_PERSON_ROLE_MISSING","ERROR","Provider personnel role is missing.",id||null);
   if(p.credentialId&&!qualificationMap.has(s(p.credentialId)))add(issues,"PERSON_CREDENTIAL_DANGLING","ERROR","Provider personnel credential reference is unresolved.",id||null);
  }
- const errors=issues.filter(x=>x.severity==="ERROR").length,reviews=issues.filter(x=>x.severity==="REVIEW").length;
- return {schemaVersion:1,readOnly:true,mutated:false,status:errors?"BLOCKED":reviews?"REVIEW":"PASS",issues,
- summary:{providers:providers.length,qualifications:qualifications.length,verifications:verifications.length,courses:courses.length,deliveries:deliveries.length,contracts:contracts.length,providerReviews:providerReviews.length,personnel:personnel.length,errors,reviewItems:reviews}};
+ const errors=issues.filter(x=>x.severity==="ERROR").length,reviewCount=issues.filter(x=>x.severity==="REVIEW").length;
+ return {schemaVersion:1,readOnly:true,mutated:false,status:errors?"BLOCKED":reviewCount?"REVIEW":"PASS",issues,
+ summary:{providers:providers.length,qualifications:qualifications.length,verifications:verifications.length,courses:courses.length,deliveries:deliveries.length,contracts:contracts.length,providerReviews:providerReviews.length,personnel:personnel.length,errors,reviewItems:reviewCount}};
 }
 function selfTest(){
  const r=evaluate({providers:[{id:"p1",name:"Training Partner",owner:"Internal Lead",status:"active",scope:"Continuity training",riskTier:"medium"}],
