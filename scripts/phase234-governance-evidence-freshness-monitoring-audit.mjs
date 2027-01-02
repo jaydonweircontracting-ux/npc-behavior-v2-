@@ -24,7 +24,7 @@ export function evaluate({controls,evidence,policy,now=new Date().toISOString()}
   for(const evidenceId of required){
    const e=evidenceMap.get(evidenceId);if(!e){local.push('REQUIRED_EVIDENCE_MISSING:'+evidenceId);continue;}
    if(e.controlId!==id)local.push('EVIDENCE_CONTROL_LINK_MISMATCH:'+evidenceId);
-   if(!e.sourceRef||!digest(e.sourceDigest)||!validDate(e.observedAt)||!e.observedBy)local local.push('EVIDENCE_METADATA_INVALID:'+evidenceId);
+   if(!e.sourceRef||!digest(e.sourceDigest)||!validDate(e.observedAt)||!e.observedBy)local.push('EVIDENCE_METADATA_INVALID:'+evidenceId);
    if(validDate(e.observedAt)){const age=(nowMs-Date.parse(e.observedAt))/86400000;if(age<0)local.push('EVIDENCE_FROM_FUTURE:'+evidenceId);else if(age>maxAge)local.push('EVIDENCE_STALE:'+evidenceId);}
    if(e.status!=='VERIFIED')local.push('EVIDENCE_NOT_VERIFIED:'+evidenceId);
    if(c.controlOwnerId&&e.observedBy===c.controlOwnerId)local.push('EVIDENCE_OBSERVER_NOT_INDEPENDENT:'+evidenceId);
