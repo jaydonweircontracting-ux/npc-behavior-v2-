@@ -16,7 +16,7 @@ The adapter requires a Phase63 `LANE_B_SOURCE_INTAKE_VERIFIED` receipt. It reche
   "phase44": {
     "baseline": { "file": "determinism/cross-build.json", "pointer": "/baseline" },
     "candidate": { "file": "determinism/cross-build.json", "pointer": "/candidate" },
-    "inventory": { "file": "extractor/reset-inventory.json", "pointer": "/reviewedInventory" }
+    "inventory": { "file": "extractor/reset-inventory.json", "pointer": "/symbols" }
   },
   "phase45": {
     "runs": { "file": "gates-1169/population-ledgers.json", "pointer": "/runs" }
@@ -24,13 +24,13 @@ The adapter requires a Phase63 `LANE_B_SOURCE_INTAKE_VERIFIED` receipt. It reche
 }
 ```
 
-Every mapped file must appear in the Phase63 manifest and have a matching VERIFIED intake entry. JSON Pointer follows RFC 6901 escaping (`~1` for slash and `~0` for tilde). The adapter records the source path, hash, pointer and byte length for each output field.
+Every mapped file must appear in the Phase63 manifest and have a matching VERIFIED intake entry. JSON Pointer follows RFC 6901 escaping (`~1` for slash and `~0` for tilde). The adapter records the source path, hash, pointer and byte length for each output field. Phase64 also binds the exact serialized Phase44/45 output byte lengths and SHA-256 hashes into its report for Phase65 to recheck.
 
 ## Required output shape
 
 Phase44 input must contain:
 - `baseline` and `candidate`, each with `build`, `seed`, `horizonMinutes`, `scenarioHash`, and exactly three `runs`.
-- `inventory` as an array. Extractor-only heuristic rows remain unreviewed; do not map them as verified owner records.
+- `inventory` as an array. The Phase38 extractor's actual output array is `symbols`; its rows are `MANUAL_CALLGRAPH_REQUIRED` candidates and remain unreviewed. Do not map them as verified owner records or promote them to `reviewed: true`.
 
 Phase45 input must contain exactly three `runs`, each with the complete identity, initial/final person sets, and population events required by the Phase45 auditor. Phase64 checks the run count; Phase45 performs the actual identity and lifecycle reconciliation.
 
