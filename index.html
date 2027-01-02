@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1239</div>
+<div id="buildNumber">BUILD #1240</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1239 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1240 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -4977,6 +4977,24 @@ function pathEdgeClear(ax,ay,bx,by){
 }
 const lineClearScratch=[];
 let lineClearSpatialShadowOrdinal=0;
+// BUILD 1240: shadow-first proof for the exact same-cell empty-space batch.
+// The legacy supercover is used for the first 64 eligible calls; only after
+// every observed result agrees may the equivalent same-cell shortcut run.
+const lineClearSameCellShadow={eligible:0,checked:0,mismatches:0,enabled:false,disabled:false,last:null};
+window.__lineClearSameCellShadow=()=>({...lineClearSameCellShadow});
+function lineClearSameCellBatchProof(x1,y1,x2,y2,dx,dy){
+ const proposed=true;
+ const reference=lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy,true,true);
+ lineClearSameCellShadow.eligible++;
+ lineClearSameCellShadow.checked++;
+ const same=proposed===reference;
+ if(!same){lineClearSameCellShadow.mismatches++;lineClearSameCellShadow.disabled=true;lineClearSameCellShadow.enabled=false;}
+ else if(lineClearSameCellShadow.checked>=64&&!lineClearSameCellShadow.disabled)lineClearSameCellShadow.enabled=true;
+ lineClearSameCellShadow.last={eligible:lineClearSameCellShadow.eligible,checked:lineClearSameCellShadow.checked,wouldChange:proposed,actual:reference,mismatch:!same,enabled:lineClearSameCellShadow.enabled};
+ // Serialize the differential BEFORE the caller can take the optimized return.
+ window.__lineClearSameCellShadowLast=lineClearSameCellShadow.last;
+ return same;
+}
 function lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy,skipFastPath=false,gridReady=false){
  // Conservative supercover walk: only certify segments whose touched cells
  // contain no terrain, obstacle candidates, or pond envelope.
@@ -5078,7 +5096,14 @@ function lineClear(x1,y1,x2,y2){
   if(!(terrainGrid&&terrainGrid[fastCell])&&
      !(obstacleBuckets&&obstacleBuckets[fastCell]&&obstacleBuckets[fastCell].length)&&
      !(fastMaxX>=fastPx-fastPrx&&fastMinX<=fastPx+fastPrx&&
-       fastMaxY>=fastPy-fastPry&&fastMinY<=fastPy+fastPry))return true;
+       fastMaxY>=fastPy-fastPry&&fastMinY<=fastPy+fastPry)){
+   if(lineClearSameCellShadow.disabled)return false;
+   if(!lineClearSameCellShadow.enabled){
+    if(!lineClearSameCellBatchProof(x1,y1,x2,y2,dx,dy))return false;
+    if(!lineClearSameCellShadow.enabled)return lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy,true,true);
+   }
+   return true;
+  }
  }
  if(lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy,true,true))return true;
  // Most segment lengths are not near an integer. sqrt gives the same
@@ -12963,7 +12988,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1239
+const MY_BUILD=1240
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
