@@ -99,3 +99,7 @@ The post-release monitoring chain is exposed through package commands and CI:
 - Phase88 post-recovery stability observation monitor — `npm run verify:lane-b:post-recovery-stability`
 
 These phases consume supplied receipts and probes only. They do not send alerts, open tickets, deploy, roll back, execute recovery or make live probes. Phase87 verifies a separately supplied execution receipt; Phase88 evaluates a supplied observation bundle.
+
+## Phase89 release re-entry
+
+Phase89 requires a distinct authorization before a verified recovery can re-enter release review. It binds the Phase87 recovery verification, Phase88 stability report and a separate re-entry authorization. It does not authorize deployment or perform it. See [Phase89](PHASE-89-RELEASE-REENTRY-GATE.md) and run `npm run verify:lane-b:release-reentry` with the exact evidence paths.
