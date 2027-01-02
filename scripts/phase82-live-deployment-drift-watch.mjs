@@ -33,8 +33,8 @@ function evaluate({audit,probes,auditSha,probesSha,now=Date.now(),maxAgeMs=15*60
   add(prefix+'rollback_readiness',p.rollbackAvailable===true&&text(p.rollbackCommitSha)&&hash(p.rollbackArtifactSha256),{rollbackAvailable:p.rollbackAvailable??false,rollbackCommitSha:p.rollbackCommitSha??null,rollbackArtifactSha256:p.rollbackArtifactSha256??null});
   add(prefix+'probe_provenance',text(p.source)&&hash(p.rawEvidenceSha256),{source:p.source??null,rawEvidenceSha256:p.rawEvidenceSha256??null});
  }
- const sorted=observed.map(p=>Date.parse(p.observedAt)).filter(Number.isFinite).sort((x,y)=>x-y);
- add('observation_window_ordered',sorted.length===observed.length&&sorted.every((v,i)=>i===0||v>=sorted[i-1]),{timestamps:observed.map(p=>p.observedAt??null)});
+ const timestamps=observed.map(p=>Date.parse(p.observedAt));
+ add('observation_window_ordered',timestamps.length===observed.length&&timestamps.every((v,i)=>Number.isFinite(v)&&(i===0||v>=timestamps[i-1])),{timestamps:observed.map(p=>p.observedAt??null)});
  const pass=findings.length===0;
  return{schemaVersion:1,status:pass?'LIVE_DEPLOYMENT_IDENTITY_STABLE':'LIVE_DEPLOYMENT_DRIFT_DETECTED',generatedAt:new Date(now).toISOString(),baseline:identity,sourceHashes:{phase81AuditSha256:auditSha,probeBundleSha256:probesSha},probeCount:observed.length,checks,findings,summary:{checks:Object.keys(checks).length,passed:Object.values(checks).filter(x=>x.pass).length,failed:findings.length},authority:{readOnly:true,liveProbePerformedByAuditor:false,deploymentPerformed:false,rollbackPerformed:false,runtimeMutationAllowed:false,commitAllowed:false,mergeAllowed:false},interpretation:pass?'Every supplied fresh probe agrees with the Phase81-audited served identity and reports endpoint, browser, smoke and rollback health. This report does not independently contact the live endpoint.':'At least one baseline, freshness, endpoint, identity, health, rollback or evidence check failed. Treat the deployment as drifted or unverified; investigate evidence and follow the separately authorized incident/rollback process.'};
 }
