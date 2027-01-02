@@ -3908,10 +3908,10 @@ for(let gy=Math.floor(vy0/CELL)*CELL;gy<vy1;gy+=CELL)
    const armSwing=pose?pose.armSwing*sc:walk*0.7;
    ctx.moveTo(x-7*sc*bw,y-6*sc+stoop);
    ctx.lineTo(x-11*sc,y+(hug?-4:3)*sc-armSwing+stoop);
-   ctx.moveTo(x+7*sc*bw,y-6*sc+stoop-torsoBob);
-   ctx.lineTo(x+11*sc,y+(hug?-4:3)*sc+armSwing+stoop-torsoBob);ctx.stroke();
+   ctx.moveTo(x+7*sc*bw,y-6*sc+stoop);
+   ctx.lineTo(x+11*sc,y+(hug?-4:3)*sc+armSwing+stoop);ctx.stroke();
    ellipse(x-11*sc,y+4*sc-armSwing+stoop,2.2*sc,2.2*sc,L.skin);
-   ellipse(x+11*sc,y+4*sc+armSwing+stoop-torsoBob,2.2*sc,2.2*sc,L.skin);
+   ellipse(x+11*sc,y+4*sc+armSwing+stoop,2.2*sc,2.2*sc,L.skin);
    // neck + head
    ctx.fillStyle=L.skin;ctx.fillRect(x-2*sc,y-13*sc+stoop,4*sc,4*sc);
    const hy=y-17*sc+stoop;
