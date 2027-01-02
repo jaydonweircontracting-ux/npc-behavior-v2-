@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1247</div>
+<div id="buildNumber">BUILD #1248</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1247 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1248 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -5362,8 +5362,37 @@ function lineClear(x1,y1,x2,y2){
  return true}
 
 const pathCache=new Map(),pathCacheMeta=new Map();
+// BUILD 1248: ordered perimeter offsets for nearest-free-cell search.
+const yearfastNearestFreeOffsets=[];
+for(let r=1;r<15;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)
+ if(Math.max(Math.abs(dx),Math.abs(dy))===r)yearfastNearestFreeOffsets.push({dx,dy,r});
+const yearfastNearestFreeShadow={checked:0,mismatches:0,enabled:false,disabled:false,last:null};
+window.__yearfastNearestFreeShadow=()=>({...yearfastNearestFreeShadow});
 function nearestFreeCell(cx,cy){
  if(!pathCellBlocked(cx,cy))return{cx,cy};
+ if(!yearfastNearestFreeShadow.checked&&!yearfastNearestFreeShadow.disabled){
+  let index=0,same=true;
+  for(let r=1;r<15;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)
+   if(Math.max(Math.abs(dx),Math.abs(dy))===r){
+    const candidate=yearfastNearestFreeOffsets[index++];
+    if(!candidate||candidate.dx!==dx||candidate.dy!==dy||candidate.r!==r)same=false;
+   }
+  same=same&&index===yearfastNearestFreeOffsets.length;
+  yearfastNearestFreeShadow.checked=index;
+  if(!same){yearfastNearestFreeShadow.mismatches++;yearfastNearestFreeShadow.disabled=true;}
+  else yearfastNearestFreeShadow.enabled=true;
+  yearfastNearestFreeShadow.last={checked:index,mismatches:yearfastNearestFreeShadow.mismatches,compared:index,identical:same,enabled:yearfastNearestFreeShadow.enabled,disabled:yearfastNearestFreeShadow.disabled};
+  // Publish the full ordered-offset proof before using the candidate batch.
+  window.__yearfastNearestFreeShadowLast=yearfastNearestFreeShadow.last;
+ }
+ if(yearfastNearestFreeShadow.enabled){
+  for(let i=0;i<yearfastNearestFreeOffsets.length;i++){
+   const offset=yearfastNearestFreeOffsets[i],nx=cx+offset.dx,ny=cy+offset.dy;
+   if(nx<0||ny<0||nx>=GW||ny>=GH)continue;
+   if(!pathCellBlocked(nx,ny))return{cx:nx,cy:ny};
+  }
+  return null;
+ }
  for(let r=1;r<15;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
   if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
   const nx=cx+dx,ny=cy+dy;
@@ -13085,7 +13114,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1247
+const MY_BUILD=1248
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
