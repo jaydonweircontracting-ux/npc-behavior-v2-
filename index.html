@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1187</div>
+<div id="buildNumber">BUILD #1188</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1187 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1188 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -838,8 +838,21 @@ function nextYearfastActorEventDelta(rem,actorAccum,now){
       else consider(dailyRetry,'child-warmth-service');
      }else if(warmth<=5)consider(dailyRetry,'child-warmth-service');
     }
-   else if(warmth<=3)consider(dailyRetry,'warmth');
-   else consider((warmth-3)/0.004,'warmth');
+   else{
+    const home=homeHutFor(p),inside=!!(home&&p.inside&&Math.hypot(p.x-home.x,p.y-home.y)<180);
+    const fire=campfires.some(f=>f&&f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<=150);
+    if(!inside&&!fire){
+     let delta=weather.temp>=15?0.35:weather.temp>=5?0:weather.temp>=-5?-0.35:-0.7;
+     if(weather.kind==='Rain'||weather.kind==='Thunderstorm')delta-=0.45;
+     if(weather.kind==='Snow'||weather.kind==='Snowstorm')delta-=0.4;
+     if(delta<0)delta*=Math.max(0.15,1-clothingWarmth(p)*0.18);
+     const rate=delta*0.4;
+     if(warmth>5&&rate<0)consider((warmth-5)/(-rate),'adult-warmth-threshold');
+     else if(warmth<=5)consider(dailyRetry,'adult-warmth-service');
+     else consider(dailyRetry,'adult-exposure-service');
+    }else if(warmth<=5)consider(dailyRetry,'adult-warmth-service');
+    if(p.hp<=10&&!inside&&!fire)consider(dailyRetry,'adult-hp-exposure-service');
+   }
    if(p.hp<2)consider(dailyRetry,'hp');
   }
  }
@@ -12761,7 +12774,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1187
+const MY_BUILD=1188
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
