@@ -33,7 +33,7 @@ export function evaluate({current,previous,impact={},migration={},now=Date.now()
  }
  add('superseded_references_and_deprecations_are_resolved',arr(c.supersededReferences).every(x=>txt(obj(x).reference)&&txt(obj(x).replacement)&&obj(x).resolved===true)&&arr(c.deprecations).every(x=>txt(obj(x).reference)&&Number.isFinite(Date.parse(obj(x).sunsetAt))&&Date.parse(obj(x).sunsetAt)>now&&txt(obj(x).replacement)),{superseded:arr(c.supersededReferences).length,deprecations:arr(c.deprecations).length});
  add('change_package_is_complete_and_read_only',i.missingImpactCount===0&&arr(i.missingImpactIds).length===0&&m.missingMigrationCount===0&&arr(m.missingMigrationIds).length===0&&i.mutated===false&&m.mutated===false&&c.mutated===false&&p.mutated===false,{missingImpact:i.missingImpactIds??[],missingMigrations:m.missingMigrationIds??[]});
- const pass=findings.length===0;
+ add('all_declared_sha256_digests_are_well_formed',oldReq.every(x=>sha(obj(x).contentDigest))&&newReq.every(x=>sha(obj(x).contentDigest))&&Object.values(controlMap).every(x=>sha(obj(x).assessmentSha256))&&Object.values(testMap).every(x=>sha(obj(x).assessmentSha256))&&Object.values(evidenceMap).every(x=>sha(obj(x).assessmentSha256))&&migrations.every(x=>sha(obj(x).planSha256)&&sha(obj(x).resultSha256)&&sha(obj(x).rollbackSha256))&&Object.values(obj(m.observed)).every(x=>sha(obj(x).resultSha256)),{digestValidation:'strict-64-hex'});\n const pass=findings.length===0;
  return {schemaVersion:1,status:pass?'GOVERNANCE_POLICY_CHANGE_MIGRATION_VERIFIED_READ_ONLY':'GOVERNANCE_POLICY_CHANGE_MIGRATION_BLOCKED',generatedAt:new Date(now).toISOString(),policyId:c.policyId??null,fromRevision:p.revision??null,toRevision:c.revision??null,requirementsChanged:removed.length+added.length,findings,summary:{failed:findings.length},authority:{auditOnly:true,policyMutated:false,impactMutated:false,migrationMutated:false,productionWritten:false,runtimeMutationAllowed:false}};
 }
 async function selfTest(){
@@ -44,7 +44,7 @@ async function selfTest(){
  const migration={schemaVersion:1,requiredMigrations:['M1'],missingMigrationCount:0,missingMigrationIds:[],mutated:false,migrations:[{migrationId:'M1',fromRevision:'r1',toRevision:'r2',owner:'team-a',status:'COMPLETE',planRef:'migration/plan.json',planSha256:'f'.repeat(64),resultSha256:'1'.repeat(64),rollbackRef:'migration/rollback.json',rollbackSha256:'2'.repeat(64)}],observed:{M1:{completed:true,fromRevision:'r1',toRevision:'r2',resultSha256:'1'.repeat(64),verifier:'independent-reviewer',rollbackVerified:true,compatibilityVerified:true,dataLossDetected:false}}};
  const base={current,previous,impact,migration,now},good=evaluate(base);
  const missingImpact=evaluate({...base,impact:{...impact,removedRequirementIds:[]}});
- const badDigest=evaluate({...base,current:{...current,requirements:[{requirementId:'R1',contentDigest:'c'.repeat(64)},{requirementId:'R3',contentDigest:'d'.repeat(64)}]},impact:{...impact,requirementControlImpact:{...impact.requirementControlImpact,R2:{...assessment,assessmentSha256:'not-a-sha'}}}});
+ const badDigest=evaluate({...base,current:{...current,requirements:[{requirementId:'R1',contentDigest:'not-a-sha'},{requirementId:'R3',contentDigest:'d'.repeat(64)}]}});
  const missingMigration=evaluate({...base,migration:{...migration,requiredMigrations:['M1','M2']}});
  const selfVerify=evaluate({...base,migration:{...migration,observed:{M1:{...migration.observed.M1,verifier:'team-a'}}}});
  const rollback=evaluate({...base,migration:{...migration,observed:{M1:{...migration.observed.M1,rollbackVerified:false}}}});
