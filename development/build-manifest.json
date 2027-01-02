@@ -1,7 +1,7 @@
 {
-  "build": 1199,
+  "build": 1200,
   "baseCommit": "4bb056988c7540dc695b1d0a51bd94d54e9ff7ad",
-  "indexBlob": "4b5f6bfcda3ccc62eb73b7b76b96da5db1a4c75f",
+  "indexBlob": "7f2d1c3d78619eb05ef20fa2563e70d30c9d5d88",
   "factoryBlob": "a831230bbb2bd5aa96d21c3e083ee1b1c226b2bf",
   "checks": [
     "raw header/menu/runtime labels",
@@ -189,5 +189,5 @@
     "Performance changes are hypotheses until served. Sampling reduces timer overhead; supply gating skips the existing service only when each of its effect predicates is false. No survival resource is fabricated or withheld when a predicate is true.",
     "Exact-position path memo bypasses the per-actor segment scan only when actor coordinates, target coordinates and obstacle generation exactly match a previously proven clear segment; every 64th hit is checked against authoritative lineClear."
   ],
-  "labels": "HEADER_MENU_MY_BUILD_FACTORY_1199"
+  "labels": "HEADER_MENU_MY_BUILD_FACTORY_1200"
 }
