@@ -16,7 +16,8 @@ const fixtureTests=[
   'phase51-population-regression-decision-gate.mjs',
   'phase52-repair-proposal-contract.mjs',
   'phase53-independent-review-receipt.mjs',
-  'phase54-implementation-change-set-gate.mjs'
+  'phase54-implementation-change-set-gate.mjs',
+  'phase55-execution-evidence-verifier.mjs'
 ];
 const checks=[];
 const add=(name,pass,detail='')=>checks.push({name,pass:!!pass,detail});
