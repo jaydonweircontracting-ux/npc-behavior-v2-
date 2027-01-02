@@ -5,7 +5,7 @@ Obtain a bounded, two-role independent review of the Phase115 rehearsal evidence
 
 ## Inputs and checks
 - Exact SHA-256 binding to a clean Phase115 report with all five evidence steps verified.
-- At least two distinct reviewers with separate governance and risk-review roles.
+- At least two distinct reviewers with separate governance and risk-review roles, neither of whom participated as the Phase115 rehearsal operator or reviewer.
 - Explicit independence and evidence-review attestations.
 - A current review window no longer than seven days.
 - Scope, residual risks, and source limitations explicitly acknowledged.
