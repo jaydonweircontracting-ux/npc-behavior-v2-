@@ -9,9 +9,9 @@ import process from 'node:process';
 
 const argv=process.argv.slice(2),args=Object.fromEntries(argv.reduce((a,v,i,x)=>{if(v.startsWith('--'))a.push([v.slice(2),x[i+1]&&!x[i+1].startsWith('--')?x[++i]:true]);return a},[]));
 const finite=v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))?Number(v):null;
-const checks={};
-const add=(name,pass,available,detail)=>checks[name]={verdict:!available?'NOT_RUN':pass?'PASS':'FAIL',detail:detail??null};
 const audit=(report,evidence)=>{
+  const checks={};
+  const add=(name,pass,available,detail)=>checks[name]={verdict:!available?'NOT_RUN':pass?'PASS':'FAIL',detail:detail??null};
   const identity=report?.identity||{};
   const idAvailable=identity.expectedBuild!==undefined&&identity.expectedIndexBlob&&identity.servedIndexBlob;
   add('servedIdentity',idAvailable&&identity.status==='PASS'&&identity.rawServedMatch===true&&
@@ -51,11 +51,17 @@ const audit=(report,evidence)=>{
   };
   checks.dialogueRealtime=dialogue('realtime');
   checks.dialogueSkip=dialogue('skip');
-  const det=evidence?.determinism||{},ha=det.runA?.hash,hb=det.runB?.hash;
-  const pd=finite(det.peopleDiff),fd=finite(det.fieldDiff);
+  const god=report?.probes?.godmode||{},godResult=god.godmode||{},godDet=godResult.determinism||{};
+  const det=evidence?.determinism||god.determinismEvidence||{};
+  const calls=Array.isArray(god.hashCalls)?god.hashCalls:[];
+  const hashA=det.runA?.hash??calls[0]?.result?.hash??godDet.hashA??godDet.firstHash;
+  const hashB=det.runB?.hash??calls[2]?.result?.hash??godDet.hashB??godDet.repeatHash;
+  const ha=hashA,hb=hashB;
+  const pd=finite(det.peopleDiff??godDet.peopleDiff??godResult.peopleDiff);
+  const fd=finite(det.fieldDiff??godDet.fieldDiff??godResult.fieldDiff);
   const detAvailable=ha!==undefined&&ha!==null&&hb!==undefined&&hb!==null&&pd!==null&&fd!==null;
   add('determinism',detAvailable&&String(ha)===String(hb)&&pd===0&&fd===0,detAvailable,
-    {hashA:ha??null,hashB:hb??null,peopleDiff:pd,fieldDiff:fd});
+    {hashA:ha??null,hashB:hb??null,peopleDiff:pd,fieldDiff:fd,source:det.runA||det.runB?'normalized-evidence':'godmode-fallback'});
   const verdicts=Object.values(checks).map(x=>x.verdict);
   const overall=verdicts.some(x=>x==='FAIL')?'FAIL':verdicts.every(x=>x==='PASS')?'PASS':'PARTIAL_UNVERIFIABLE';
   return{schemaVersion:1,auditedAt:new Date().toISOString(),build:report?.identity?.expectedBuild??evidence?.build??null,
@@ -74,10 +80,15 @@ const selfTest=()=>{
     determinism:{runA:{hash:'abc'},runB:{hash:'abc'},peopleDiff:0,fieldDiff:0}};
   const good=audit(fixtureReport,fixtureEvidence);
   const bad=audit({...fixtureReport,probes:{...fixtureReport.probes,year100:{verdict:'NOT_RUN'}}},fixtureEvidence);
+  const godmodeFallback=audit({...fixtureReport,probes:{...fixtureReport.probes,godmode:{determinismEvidence:{runA:{hash:'z'},runB:{hash:'z'},peopleDiff:0,fieldDiff:0}}}},
+    {...fixtureEvidence,determinism:null});
+  const missingDiff=audit(fixtureReport,{...fixtureEvidence,determinism:{runA:{hash:'abc'},runB:{hash:'abc'}}});
   const pass=good.overall==='PASS'&&bad.overall==='PARTIAL_UNVERIFIABLE'&&
-    Object.values(bad.checks).some(x=>x.verdict==='NOT_RUN');
+    Object.values(bad.checks).some(x=>x.verdict==='NOT_RUN')&&godmodeFallback.checks.determinism.verdict==='PASS'&&
+    missingDiff.checks.determinism.verdict==='NOT_RUN';
   console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',completeFixture:good.overall,missingProbeFixture:bad.overall,
-    missingProbeNeverPass:Object.values(bad.checks).some(x=>x.verdict==='NOT_RUN')},null,2));
+    missingProbeNeverPass:Object.values(bad.checks).some(x=>x.verdict==='NOT_RUN'),godmodeFallback:godmodeFallback.checks.determinism.verdict,
+    missingDiffNeverPass:missingDiff.checks.determinism.verdict},null,2));
   process.exitCode=pass?0:1;
 };
 if(args['self-test'])selfTest();

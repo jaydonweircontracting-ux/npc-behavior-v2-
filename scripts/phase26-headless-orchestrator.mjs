@@ -15,6 +15,7 @@ const seed=Number(args.seed||73421),realtimeMs=Math.max(5000,Math.min(180000,Num
 const timeoutMs=Math.max(30000,Math.min(7200000,Number(args['probe-timeout-ms']||2700000)));
 const outPath=String(args.out||'artifacts/phase26-orchestrator-report.json');
 const evidencePath=String(args.evidence||'artifacts/phase26-muse-evidence.json');
+const archiveDir=String(args['archive-dir']||'artifacts/phase26-raw-archive');
 const sha1=b=>crypto.createHash('sha1').update(Buffer.concat([Buffer.from('blob '+b.length+'\0'),b])).digest('hex');
 const report={schemaVersion:1,startedAt:new Date().toISOString(),finishedAt:null,requestedUrl:baseUrl,seed,
  limits:{realtimeMs,perProbeTimeoutMs:timeoutMs,stopOnStartupPageError:true},
@@ -61,7 +62,16 @@ const selfTest=()=>{
  process.exitCode=pass?0:1;
 };
 if(args['self-test']){selfTest()}else{
- let browser=null,finalExit=2;
+ if(args.replay){
+ try{
+  const replayReport=JSON.parse(await fs.readFile(String(args.replay),'utf8'));
+  const replayEvidencePath=String(args.evidence||replayReport.archive?.evidencePath||'artifacts/phase26-muse-evidence.json');
+  const replayAudit=spawnSync(process.execPath,['scripts/phase26-evidence-auditor.mjs','--report',String(args.replay),'--evidence',replayEvidencePath,'--out',String(args['audit-out']||'artifacts/phase26-independent-audit.json')],{encoding:'utf8'});
+  console.log(JSON.stringify({mode:'REPLAY_NO_SIMULATION',report:String(args.replay),evidence:replayEvidencePath,auditExitCode:replayAudit.status,stdout:replayAudit.stdout,stderr:replayAudit.stderr},null,2));
+  process.exitCode=replayAudit.status===0?0:replayAudit.status===1?1:2;
+ }catch(e){console.error(String(e?.stack||e));process.exitCode=2}
+}else{
+ let browser=null,finalExit=2,evidence=null;
  try{
   let pw;try{pw=await import('playwright')}catch{throw Error('PLAYWRIGHT_NOT_INSTALLED: npm install --no-save playwright && npx playwright install chromium')}
   browser=await pw.chromium.launch({headless:true});
@@ -97,7 +107,7 @@ if(args['self-test']){selfTest()}else{
    const x=await makePage(label),response=await timeout(x.page.goto(url,{waitUntil:'domcontentloaded',timeout:60000}),65000,label+'_NAV');
    if(!response?.ok())throw Error(label+'_HTTP_'+(response?.status()??'NO_RESPONSE'));
    await x.page.waitForTimeout(900);
-   if(errors.some(e=>e.type==='pageerror'))throw Error('FATAL_STARTUP_PAGEERROR_ABORTED_'+label);
+   if(allErrors.some(e=>e.type==='pageerror'))throw Error('FATAL_STARTUP_PAGEERROR_ABORTED_'+label);
    const id=await x.page.evaluate(()=>({build:window.__AG_BUILD??null,bridge:typeof window.__deviceProbeApi==='object',
     continue:!!document.getElementById('menuContinue'),yearButton:!!document.querySelector('#timeSkips button[data-mins]')}));
    return{...x,identity:id};
@@ -179,7 +189,7 @@ if(args['self-test']){selfTest()}else{
   const plus10=yearEvidence(report.probes.year10),plus100=yearEvidence(report.probes.year100);
   const rt=report.probes.realtimeDialogue,sk=report.probes.year1?.dialogue?.verdict==='CAPTURED'?report.probes.year1.dialogue:report.probes.godmode?.dialogue;
   const de=report.probes.godmode?.determinismEvidence||{};
-  const evidence={build:manifest.build,url:baseUrl,pageErrors:allErrors,
+  evidence={build:manifest.build,url:baseUrl,pageErrors:allErrors,
    runs:{plus10,plus100},dialogue:{realtime:rt?.verdict==='CAPTURED'?rt:null,skip:sk?.verdict==='CAPTURED'?sk:null},
    determinism:{runA:de.runA,runB:de.runB,peopleDiff:de.peopleDiff,fieldDiff:de.fieldDiff,
     differingPeopleFields:de.differingPeopleFields,differingTopLevelFields:de.differingTopLevelFields}};
@@ -194,6 +204,8 @@ if(args['self-test']){selfTest()}else{
   await fs.writeFile('artifacts/phase26-differential-input.json',JSON.stringify(diffInput,null,2)+'\n');
   const diff=spawnSync(process.execPath,['scripts/phase26-differential-recorder.mjs','--input','artifacts/phase26-differential-input.json','--out','artifacts/phase26-differential-report.json'],{encoding:'utf8'});
   report.evaluators.differentialRecorder={status:diff.status===0?'PASS':diff.status===1?'DIFFERENCES_FOUND':'NOT_RUN',exitCode:diff.status,stdout:diff.stdout,stderr:diff.stderr};
+  const audit=spawnSync(process.execPath,['scripts/phase26-evidence-auditor.mjs','--report',outPath,'--evidence',evidencePath,'--out','artifacts/phase26-independent-audit.json'],{encoding:'utf8'});
+  report.evaluators.independentAudit={status:audit.status===0?'PASS':audit.status===1?'FAIL':'NOT_RUN',exitCode:audit.status,stdout:audit.stdout,stderr:audit.stderr};
  }catch(e){report.fatalError=String(e?.stack||e)}
  finally{
   if(browser)await browser.close().catch(()=>{});
@@ -203,9 +215,31 @@ if(args['self-test']){selfTest()}else{
   report.overall=failed?'FAIL':statuses.every(x=>x==='PASS'||x==='CAPTURED')&&report.evaluators.liveRegression.status==='PASS'?'PASS':'PARTIAL_UNVERIFIABLE';
   await fs.mkdir('artifacts',{recursive:true}).catch(()=>{});
   await fs.writeFile(outPath,JSON.stringify(report,null,2)+'\n');
-  console.log(JSON.stringify({overall:report.overall,report:outPath,evidence:evidencePath,identity:report.identity,
+  // Preserve every raw capture and evaluator result as independently addressable files.
+  await fs.mkdir(archiveDir,{recursive:true});
+  const archiveFiles={
+   'identity.json':report.identity,'page-errors.json':report.pageErrors,
+   'probe-realtime-dialogue.json':report.probes.realtimeDialogue,'probe-year-1.json':report.probes.year1,
+   'probe-year-10.json':report.probes.year10,'probe-year-100.json':report.probes.year100,
+   'probe-godmode.json':report.probes.godmode,'evidence-normalized.json':evidence,
+   'evaluator-live-regression.json':report.evaluators.liveRegression,
+   'evaluator-differential-recorder.json':report.evaluators.differentialRecorder,
+   'evaluator-independent-audit.json':report.evaluators.independentAudit||{status:'NOT_RUN'}
+  };
+  for(const [name,value] of Object.entries(archiveFiles))await fs.writeFile(`${archiveDir}/${name}`,JSON.stringify(value,null,2)+'\n');
+  report.archive={directory:archiveDir,evidencePath,files:Object.keys(archiveFiles),complete:Object.values(report.probes).every(p=>p.verdict!=='NOT_RUN')};
+  await fs.writeFile(outPath,JSON.stringify(report,null,2)+'\n');
+  const finalAudit=spawnSync(process.execPath,['scripts/phase26-evidence-auditor.mjs','--report',outPath,'--evidence',evidencePath,'--out','artifacts/phase26-independent-audit.json'],{encoding:'utf8'});
+  report.evaluators.independentAudit={status:finalAudit.status===0?'PASS':finalAudit.status===1?'FAIL':'NOT_RUN',exitCode:finalAudit.status,stdout:finalAudit.stdout,stderr:finalAudit.stderr};
+  await fs.writeFile(`${archiveDir}/evaluator-independent-audit.json`,JSON.stringify(report.evaluators.independentAudit,null,2)+'\n');
+  await fs.writeFile(outPath,JSON.stringify(report,null,2)+'\n');
+  console.log(JSON.stringify({overall:report.overall,report:outPath,evidence:evidencePath,archive:report.archive,identity:report.identity,
    pageErrorCount:allErrors.length,probes:Object.fromEntries(Object.entries(report.probes).map(([k,v])=>[k,{verdict:v.verdict,error:v.error||null}])),
    evaluators:report.evaluators,fatalError:report.fatalError||null},null,2));
+  if(report.evaluators.independentAudit?.status==='FAIL')report.overall='FAIL';
+  else if(report.evaluators.independentAudit?.status!=='PASS'&&report.overall==='PASS')report.overall='PARTIAL_UNVERIFIABLE';
+  await fs.writeFile(outPath,JSON.stringify(report,null,2)+'\n');
   process.exitCode=report.overall==='PASS'?0:report.overall==='FAIL'?1:2;
  }
+}
 }
