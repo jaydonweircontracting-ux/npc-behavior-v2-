@@ -26,7 +26,7 @@ function scanSource(source,file='<fixture>'){
    const prev=source.slice(0,i).match(/\\S(?=\\s*$)/)?.[0]??'';
    if(!prev||'=(:,[!&|?{};'.includes(prev)){
     advance();let inClass=false,rxEscaped=false;
-    while(i<source.length){const r=source[i];if(rxEscaped){rxEscaped=false;advance();continue;}if(r==='\\\\'){rxEscaped=true;advance();continue;}if(r==='['){inClass=true;advance();continue;}if(r===']'){inClass=false;advance();continue;}if(r==='/'&&!inClass){advance();while(/[a-z]/i.test(source[i]??''))advance();break;}if(r==='\\n')break;advance();}
+    while(i<source.length){const r=source[i];if(rxEscaped){rxEscaped=false;advance();continue;}if(r.charCodeAt(0)===10)break;advance();}
     continue;
    }
   }
