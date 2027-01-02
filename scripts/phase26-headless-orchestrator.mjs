@@ -27,6 +27,14 @@ const report={schemaVersion:1,startedAt:new Date().toISOString(),finishedAt:null
 const allErrors=[];
 const timeout=(p,ms,label)=>{let t;return Promise.race([p,new Promise((_,rej)=>t=setTimeout(()=>rej(Error(label+'_TIMEOUT_'+ms+'MS')),ms))]).finally(()=>clearTimeout(t))};
 const fatalPageError=(label,root,secondary='')=>Error('FATAL_STARTUP_PAGEERROR_ABORTED_'+label+'\\nROOT_PAGEERROR: '+root.message+'\\n'+(root.stack||'')+(secondary?'\\nNAVIGATION_SECONDARY: '+secondary:''));
+const godmodeRawServedCheck=(labels,expectedBuild,identity={})=>{
+ const rawServed=labels.rawServed??labels.served??null;
+ const rawHeader=labels.rawHeader??identity.observedHeader??null;
+ const rawMenu=labels.rawMenu??identity.observedMenu??null;
+ const runtimeBuild=labels.runtime??labels.runtimeBuild??identity.observedHeader??null;
+ return{expectedBuild,rawServed,rawHeader,rawMenu,runtimeBuild,
+  matches:rawServed===true&&Number(rawHeader)===Number(expectedBuild)&&Number(rawMenu)===Number(expectedBuild)&&Number(runtimeBuild)===Number(expectedBuild)};
+};
 const addError=(list,type,message,stack)=>{const e={at:new Date().toISOString(),type,message:String(message),stack:stack||null};list.push(e);allErrors.push(e)};
 const withParams=(url,params)=>{const u=new URL(url);for(const [k,v]of Object.entries(params))u.searchParams.set(k,String(v));return u.toString()};
 const captureDialogue=async page=>page.evaluate(()=>({conversations:typeof window.__conversationLog==='function'?window.__conversationLog():null,
@@ -59,8 +67,10 @@ const selfTest=()=>{
   transcript:{sameSpeakerConsecutive:0,duplicateConsecutive:0,emptyLines:0,directionFailures:0}},'fixture');
  const y=yearEvidence({summary:{births:2,alive:5,deaths:1,exactRequestedAdvance:true},population:{ledger:{conceptions:3}}});
  const fatal=fatalPageError('FIXTURE',{message:'goapFoodTick is not defined',stack:'at installYearfastNeedProfilesLate (index.html:12657:35)'},'page.goto target closed');
- const pass=d.verdict==='CAPTURED'&&d.totalLines===3&&d.uniqueLinePct===66.67&&y?.births===2&&y?.conceptions===3&&sha1(Buffer.from('test'))==='30d74d258442c7c65512eafab474568dd706c430'&&fatal.message.includes('goapFoodTick is not defined')&&fatal.message.includes('index.html:12657:35')&&fatal.message.includes('page.goto target closed');
- console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',dialogue:{verdict:d.verdict,total:d.totalLines,uniquePct:d.uniqueLinePct},yearEvidence:y&&{births:y.births,conceptions:y.conceptions,exact:y.exact},gitBlobSha1:sha1(Buffer.from('test')),fatalRootStack:pass?'PRESERVED':'FAILED'},null,2));
+ const rawGood=godmodeRawServedCheck({rawServed:true,rawHeader:1161,rawMenu:1161,runtime:1161},1161);
+ const rawStale=godmodeRawServedCheck({rawServed:false,rawHeader:1157,rawMenu:1157,runtime:1157},1161);
+ const pass=d.verdict==='CAPTURED'&&d.totalLines===3&&d.uniqueLinePct===66.67&&y?.births===2&&y?.conceptions===3&&sha1(Buffer.from('test'))==='30d74d258442c7c65512eafab474568dd706c430'&&fatal.message.includes('goapFoodTick is not defined')&&fatal.message.includes('index.html:12657:35')&&fatal.message.includes('page.goto target closed')&&rawGood.matches&&!rawStale.matches;
+ console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',dialogue:{verdict:d.verdict,total:d.totalLines,uniquePct:d.uniqueLinePct},yearEvidence:y&&{births:y.births,conceptions:y.conceptions,exact:y.exact},gitBlobSha1:sha1(Buffer.from('test')),fatalRootStack:pass?'PRESERVED':'FAILED',godmodeRawServed:{current:rawGood.matches,stale1157Rejected:!rawStale.matches}},null,2));
  process.exitCode=pass?0:1;
 };
 if(args['self-test']){selfTest()}else{
@@ -175,13 +185,7 @@ if(args['self-test']){selfTest()}else{
       analysis:typeof window.__conversationAnalysis==='function'?window.__conversationAnalysis():null,
       transcript:typeof window.__transcriptCheck==='function'?window.__transcriptCheck():null}});
     r.godmode=data.result;r.hashCalls=data.calls;
-    const reportedLabels=data.result?.labels||{};
-    const rawServed=reportedLabels.rawServed??reportedLabels.served??null;
-    r.godmodeRawServed={expectedBuild:manifest.build,rawServed,
-     rawHeader:reportedLabels.rawHeader??report.identity.observedHeader??null,rawMenu:reportedLabels.rawMenu??report.identity.observedMenu??null,
-     runtimeBuild:reportedLabels.runtime??data.result?.build??report.identity.observedHeader??null,
-     matches:reportedLabels.rawServed===true&&Number(reportedLabels.rawHeader)===Number(manifest.build)&&
-      Number(reportedLabels.rawMenu)===Number(manifest.build)&&Number(reportedLabels.runtime)===Number(manifest.build)};
+    r.godmodeRawServed=godmodeRawServedCheck(data.result?.labels||{},manifest.build,report.identity);
     r.dialogue=dialogueMetrics({conversations:data.conversations,analysis:data.analysis,transcript:data.transcript},'godmode');
     const dm=data.result?.determinism,calls=data.calls;
     const first=calls[0]?.result,repeat=calls.length>=3?calls[2]?.result:null;
