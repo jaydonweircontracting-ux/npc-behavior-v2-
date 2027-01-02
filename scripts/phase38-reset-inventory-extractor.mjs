@@ -85,3 +85,13 @@ function selfTest(){
  const pass=expected.every(n=>names.includes(n))&&by('pathValidationMemo').writes.some(x=>x.kind==='collection-mutation')&&by('eventSeq').writes.some(x=>x.kind==='assignment')&&rows.every(x=>x.review==='MANUAL_CALLGRAPH_REQUIRED');
  console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',symbols:names,expected},null,2));process.exitCode=pass?0:1;
 }
+
+if(args['self-test'])selfTest();
+else{
+ const sourcePath=String(args.source||'index.html'),out=String(args.out||'artifacts/phase38-reset-inventory.json');
+ try{
+  const source=await fs.readFile(sourcePath,'utf8'),report={status:'STATIC_CANDIDATES_ONLY',source:sourcePath,sourceBytes:source.length,symbols:inventory(source),policy:'Heuristic static inventory only; manually verify owners, aliases, writes and complete callgraph.'};
+  const dir=out.includes('/')?out.slice(0,out.lastIndexOf('/')):'.';await fs.mkdir(dir,{recursive:true});
+  await fs.writeFile(out,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report,null,2));process.exitCode=0;
+ }catch(e){console.error(JSON.stringify({status:'PARTIAL_UNVERIFIABLE',source:sourcePath,error:String(e?.message||e)},null,2));process.exitCode=2;}
+}
