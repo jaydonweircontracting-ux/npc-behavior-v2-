@@ -17,5 +17,7 @@ node scripts/phase212-governance-change-approval-audit.mjs --changes <changes.js
 
 All paths must remain inside the repository. Self-tests cover valid evidence, missing approval, self-approval, malformed digest, failed required tests, missing rollback readiness, expired authorization window, and mutation.
 
+Approval windows must be valid, contain the approval timestamp, and remain unexpired at audit time. Expired windows are blocked even when the recorded approval timestamp falls inside the historical window.
+
 ## Authority boundary
 This audit is read-only. It does not approve or execute changes, mutate approval records, modify production, or alter runtime state. Success is GOVERNANCE_CHANGE_APPROVAL_VERIFIED_READ_ONLY; failures are blocked.
