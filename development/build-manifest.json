@@ -1,8 +1,8 @@
 {
-  "build": 1153,
-  "baseCommit": "e68719301a00b0dfbab8f112f5285585e82e450d",
-  "indexBlob": "aa9d55460f200d6200d8f34de5219f52690831fd",
-  "factoryBlob": "a29b03cd836eff219bddf9879808d31a03ef9774",
+  "build": 1154,
+  "baseCommit": "a0a51810b7f41aca8afaf71d679f99a2ebcddd39",
+  "indexBlob": "46537aaddc5d7229837273a4e83e7b91f342ea5b",
+  "factoryBlob": "240edf1245ddd1ab747ee12b3f1db6af34a0411d",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
@@ -103,24 +103,22 @@
     "#1152: analyticNeedService audit reports cohort, food, water, child-water, sleep service counts and failures.",
     "Acceptance +1 deaths0 alive>=6 hutless0 reserve>800 intervals<1000 average>500 wall<2000 exact518400 save OK max720 cohort720 passRatio>0.5 service-order failures0 phone harness completes.",
     "Full undefined-variable/TDZ parser scan must execute and pass before claiming acceptance; remains NOT RUN if dependencies unavailable.",
-    "#1153 syntax correction: restore the dailyServiceCounts assignment in analytic audit block; child water service is skipped when no interval time remains; 720 service invariant increments analyticNeedService.failures before throwing."
+    "#1153 syntax correction: restore the dailyServiceCounts assignment in analytic audit block; child water service is skipped when no interval time remains; 720 service invariant increments analyticNeedService.failures before throwing.",
+    "P0 #1154: adult and child water-source threshold service is attempted inside the 720-minute cohort; failures record actor, minute, needs and resources, never throw, immediately service and force 288-minute fallback.",
+    "P0 #1154: persist splitReasons, needThresholdCandidates, analyticNeedService, cohort720 and fallback288 diagnostics in save/load without serializing transient caches."
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
-  "rollback": "Use #1152 baseline commit e68719301a00b0dfbab8f112f5285585e82e450d.",
+  "rollback": "Use #1153 baseline commit a0a51810b7f41aca8afaf71d679f99a2ebcddd39.",
   "schedulerCadenceChanged": true,
   "undefinedVariableScan": "NOT RUN: parser-backed ESLint no-undef/no-use-before-define remains pending; NOT RUN is not PASS.",
   "farmStagesChanged": false,
   "acceptance": [
-    "Expose splitReasons and need threshold candidates in the first-screen summary.",
-    "Compute food/drink threshold service inside 720-minute cohorts; retain closed-form resource-backed food and carried-water service.",
-    "Service child thirst internally at threshold and continue remaining cohort without splitting world interval.",
-    "Compute sleep overlap inside cohort from 20:00-04:00 home / 20:00-02:00 fire schedule; do not split interval for sleep.",
-    "Analytic need service audit failures=0; service-before-drain failures=0.",
-    "Acceptance +1 deaths0 alive>=6 hutless0 exact518400 save OK reserve>800 intervals<1000 average>500 wall<2000 max720 cohort720 passRatio>0.5 phone harness completes.",
-    "Keep water-target cache, supply batch 720, cohort720 gate and 288 fallback.",
-    "Labels/header/menu/MY_BUILD/factory/harness 1152 synchronized; JavaScript syntax passes; full undefined/TDZ scan must be explicitly run and pass.",
-    "Actions and Pages manual-only.",
-    "Syntax correction #1153: all inline scripts and factory parse; exact-threshold child water service must never consume a synthetic extra minute."
+    "No YEARFAST_720_SERVICE_INVARIANT exception in game or probe; service gaps increment failures, record exact actor/need/minute/resource state, attempt immediate service and force 288-minute fallback.",
+    "Adult and child water thresholds are serviced inside the cohort; no resource is conjured and carried-water accounting remains exact.",
+    "splitReasons, needThresholdCandidates, analyticNeedService, cohort720 and fallback288 diagnostics serialize and restore.",
+    "Acceptance +1 deaths0 alive>=6 hutless0 exact518400 save OK reserve>800 intervals<1000 average>500 wall<2000 max<=720; cohort720 passRatio>0.5; analytic failures0; no fallback; phone harness completes.",
+    "Full undefined-variable/TDZ scan must execute and pass before acceptance; NOT RUN is not PASS.",
+    "Labels/header/menu/MY_BUILD/factory/harness 1154 synchronized. Actions and Pages manual-only."
   ],
   "cachePersistence": "External Map only; excluded from save payload and deterministic state.",
   "supplyBatching": "Per actor, one service call per 720 game-minute cohort; service-before-drain assertion retained via explicit cohort-reuse service marker.",
