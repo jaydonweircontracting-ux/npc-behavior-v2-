@@ -12,7 +12,10 @@
     "verify:lane-b:auditors": "node scripts/phase66-run-phase44-45-auditors.mjs",
     "verify:lane-b:decision": "node scripts/phase67-evidence-chain-decision-audit.mjs",
     "verify:lane-b:freeze": "node scripts/phase68-freeze-evidence-package.mjs",
-    "verify:lane-b:replay": "node scripts/phase69-replay-frozen-evidence.mjs"
+    "verify:lane-b:replay": "node scripts/phase69-replay-frozen-evidence.mjs",
+    "verify:lane-b:relocate": "node scripts/phase70-relocate-frozen-evidence.mjs",
+    "verify:lane-b:relocation-check": "node scripts/phase71-relocation-replay-equivalence.mjs",
+    "verify:lane-b:proposal-packet": "node scripts/phase72-repair-proposal-packet-gate.mjs"
   },
   "devDependencies": {
     "eslint": "^9.0.0",
