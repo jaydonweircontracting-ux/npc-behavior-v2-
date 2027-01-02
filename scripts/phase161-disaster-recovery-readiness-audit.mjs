@@ -29,6 +29,6 @@ async function main(){
  if(!args.restoreReport||!args.recoveryPlan||!args.out){console.error('Usage: node scripts/phase161-disaster-recovery-readiness-audit.mjs --restoreReport artifacts/phase160/evidence-archive-restore-report.json --recoveryPlan artifacts/phase161/disaster-recovery-readiness-plan.json --out artifacts/phase161/disaster-recovery-readiness-report.json');process.exitCode=2;return;}
  const rp=file(String(args.restoreReport)),pp=file(String(args.recoveryPlan)),[restoreReport,recoveryPlan]=await Promise.all([read(rp),read(pp)]),hashes={restoreReport:sha(await fs.readFile(rp)),recoveryPlan:sha(await fs.readFile(pp))},report=evaluate({restoreReport,recoveryPlan,hashes}),out=file(String(args.out));
  if(!inside(ROOT,out))throw new Error('output_path_outside_repository');
- await fs.mkdir(path.dirname(out),{recursive:true});await fs.writeFile(out,JSON.stringify(report,null,2)+'\\n');console.log(JSON.stringify(report,null,2));process.exitCode=report.status==='GOVERNANCE_DISASTER_RECOVERY_READINESS_VERIFIED_READ_ONLY'?0:2;
+ await fs.mkdir(path.dirname(out),{recursive:true});await fs.writeFile(out,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report,null,2));process.exitCode=report.status==='GOVERNANCE_DISASTER_RECOVERY_READINESS_VERIFIED_READ_ONLY'?0:2;
 }
 main().catch(e=>{console.error(JSON.stringify({status:'GOVERNANCE_DISASTER_RECOVERY_READINESS_BLOCKED',error:String(e?.stack||e)},null,2));process.exitCode=2;});
