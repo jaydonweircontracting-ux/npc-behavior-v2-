@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1274</div>
+<div id="buildNumber">BUILD #1275</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1274 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1275 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -7018,11 +7018,13 @@ function personSurvivalEvent(p,eventType,atMinute,dtMinutes,threatOnly){
   threat=cache.threat={at:atMinute,px:p.x,py:p.y,wolf:null,d:Infinity};
  }else if(!threat||atMinute-(threat.at||0)>=180||moved(threat)){
   let wolf=null,wd=Infinity;
-  // Reference result remains authoritative; this candidate is diagnostic only.
-  for(const a of animals){if(a.kind!=='wolf'||a.hp<=0)continue;const d=Math.hypot(a.x-p.x,a.y-p.y);if(d<wd){wd=d;wolf=a}}
   if(yearfastThreatWolfListGeneration===yearfastThreatWolfListMutation){
+   // Shadow candidate FIRST; the full reference scan below remains the verifier
+   // and authoritative fallback until exact identity and distance are confirmed.
    let candidateWolf=null,candidateD=Infinity;
    for(const a of yearfastThreatWolfList){if(a.hp<=0)continue;const d=Math.hypot(a.x-p.x,a.y-p.y);if(d<candidateD){candidateD=d;candidateWolf=a}}
+   // Keep the proven activation threshold at 32 exact comparisons or fewer.
+   for(const a of animals){if(a.kind!=='wolf'||a.hp<=0)continue;const d=Math.hypot(a.x-p.x,a.y-p.y);if(d<wd){wd=d;wolf=a}}
    const identical=candidateWolf===wolf&&Object.is(candidateD,wd);
    yearfastThreatWolfListShadow.checked++;
    if(!identical){
@@ -13470,7 +13472,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1274
+const MY_BUILD=1275
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
