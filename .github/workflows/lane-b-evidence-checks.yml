@@ -86,7 +86,7 @@ jobs:
             test -f "$file"
             node --check "$file"
           done
-      - name: Run deterministic Phase63–112 self-tests
+      - name: Run deterministic Phase63–125 self-tests
         shell: bash
         run: |
           set -euo pipefail
@@ -141,3 +141,16 @@ jobs:
           node scripts/phase110-governance-ledger-seal.mjs --self-test
           node scripts/phase111-governance-retention-manifest.mjs --self-test
           node scripts/phase112-governance-artifact-byte-audit.mjs --self-test
+          node scripts/phase113-cross-archive-consistency-audit.mjs --self-test
+          node scripts/phase114-archive-rehearsal-readiness.mjs --self-test
+          node scripts/phase115-rehearsal-evidence-audit.mjs --self-test
+          node scripts/phase116-governance-closure-review.mjs --self-test
+          node scripts/phase117-closure-retention-continuity.mjs --self-test
+          node scripts/phase118-retention-continuity-checkpoint.mjs --self-test
+          node scripts/phase119-retention-renewal-monitor.mjs --self-test
+          node scripts/phase120-retention-renewal-handoff.mjs --self-test
+          node scripts/phase121-renewal-decision-audit.mjs --self-test
+          node scripts/phase122-renewal-governance-review.mjs --self-test
+          node scripts/phase123-renewal-authorization-packet.mjs --self-test
+          node scripts/phase124-authorization-boundary-audit.mjs --self-test
+          node scripts/phase125-change-control-plan-audit.mjs --self-test
