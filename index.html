@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1219</div>
+<div id="buildNumber">BUILD #1220</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1219 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1220 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -5076,6 +5076,13 @@ function lineClear(x1,y1,x2,y2){
  // refetched only when the sample crosses into a new cell. Test order and
  // arithmetic are identical to blockedAt: bounds, terrain, pond, then
  // bucket candidates in bucket order.
+ // The obstacle generation and these backing arrays are stable for this
+ // synchronous walk. Capture them once instead of reloading global bindings
+ // for every crossed cell; no traversal, predicate, or short-circuit changes.
+ const uniformBlockedGrid=blockedGrid,uniformObstacleBuckets=obstacleBuckets,
+  uniformStampGrid=uniformClearStamp,uniformValueGrid=uniformClearValue,
+  uniformGeneration=obstacleGridGeneration,uniformPondX=pond.x,uniformPondY=pond.y,
+  uniformPondRx=pond.rx,uniformPondRy=pond.ry;
  let lastCx=null,lastCy=null,lastClear=false,hoisted=false;
  let buckets=null,objects=null,terrain=null,cands=null,cellTerrain=false;
  let pondX=0,pondY=0,pondRx=1,pondRy=1,pondBoxX=0,pondBoxY=0,pondCellNear=true,pondSegNear=true,cellJumpable=false;
@@ -5088,15 +5095,15 @@ function lineClear(x1,y1,x2,y2){
    // blocked-grid, obstacle bucket and pond envelope tests unchanged.
    if(cx<0||cy<0||cx>=GW||cy>=GH)lastClear=false;
    else{
-    const uniformCell=cy*GW+cx,generation=obstacleGridGeneration;
-    if(uniformClearStamp[uniformCell]===generation)lastClear=uniformClearValue[uniformCell]===1;
+    const uniformCell=cy*GW+cx,generation=uniformGeneration;
+    if(uniformStampGrid[uniformCell]===generation)lastClear=uniformValueGrid[uniformCell]===1;
     else{
      const cellX0=cx*CELL,cellY0=cy*CELL,cellX1=cellX0+CELL,cellY1=cellY0+CELL;
-     let clear=!(cellX1>WORLD.w||cellY1>WORLD.h||blockedGrid[uniformCell]);
-     if(clear){const candidates=obstacleBuckets&&obstacleBuckets[uniformCell];if(candidates&&candidates.length)clear=false}
-     if(clear){const px=pond.x,py=pond.y,rx=pond.rx*1.08,ry=pond.ry*1.08;
+     let clear=!(cellX1>WORLD.w||cellY1>WORLD.h||uniformBlockedGrid[uniformCell]);
+     if(clear){const candidates=uniformObstacleBuckets&&uniformObstacleBuckets[uniformCell];if(candidates&&candidates.length)clear=false}
+     if(clear){const px=uniformPondX,py=uniformPondY,rx=uniformPondRx*1.08,ry=uniformPondRy*1.08;
       if(cellX0<=px+rx&&cellX1>=px-rx&&cellY0<=py+ry&&cellY1>=py-ry)clear=false}
-     uniformClearStamp[uniformCell]=generation;uniformClearValue[uniformCell]=clear?1:2;lastClear=clear;
+     uniformStampGrid[uniformCell]=generation;uniformValueGrid[uniformCell]=clear?1:2;lastClear=clear;
     }
    }
    if(!lastClear){
@@ -12904,7 +12911,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1219
+const MY_BUILD=1220
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
