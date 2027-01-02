@@ -68,11 +68,13 @@ function validate(d){
 }
 function selfTest(){
  const snap={people:[{id:1,food:3}],rng:{food:8},clock:{minute:60}};
- const good={build:1164,seed:42,determinism:{runA:{hash:'h',state:snap,seed:42,build:1164,simulationMinutes:60},runB:{hash:'h',state:snap,seed:42,build:1164,simulationMinutes:60},mutationEvents:[]},reserve:{writerInventory:[{symbol:'childMeal',instrumented:true}],initialBalances:{Berries:2},finalBalances:{Berries:1},events:[{sequence:1,minute:60,item:'Berries',delta:-1,before:2,after:1,reason:'childReserveFood',callsite:'childMeal'}]}};
+ const snapA=structuredClone(snap),snapB=structuredClone(snap);
+ const good={build:1164,seed:42,determinism:{runA:{hash:'h',state:snapA,seed:42,build:1164,simulationMinutes:60},runB:{hash:'h',state:snapB,seed:42,build:1164,simulationMinutes:60},mutationEvents:[]},reserve:{writerInventory:[{symbol:'childMeal',instrumented:true}],initialBalances:{Berries:2},finalBalances:{Berries:1},events:[{sequence:1,minute:60,item:'Berries',delta:-1,before:2,after:1,reason:'childReserveFood',callsite:'childMeal'}]}};
  const bad=structuredClone(good);bad.determinism.runB.state.people[0].food=2;bad.reserve.writerInventory[0].instrumented=false;
+ const fixtureIsolation=good.determinism.runA.state!==good.determinism.runB.state&&good.determinism.runA.state.people!==good.determinism.runB.state.people;
  const a=validate(good),b=validate(bad),missing=validate({});
- const pass=a.overall==='CAPTURE_COMPLETE'&&a.determinism.changedPathCount===0&&b.determinism.status==='DIVERGED'&&b.determinism.changedPaths[0].path==='people[0].food'&&b.reserve.status==='INCOMPLETE'&&missing.overall==='PARTIAL_UNVERIFIABLE';
- console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',complete:a.overall,divergentPath:b.determinism.changedPaths[0]?.path,uncoveredWriter:b.reserve.uncoveredWriters.length,missing:missing.overall},null,2));process.exitCode=pass?0:1;
+ const pass=fixtureIsolation&&a.overall==='CAPTURE_COMPLETE'&&a.determinism.changedPathCount===0&&b.determinism.status==='DIVERGED'&&b.determinism.changedPaths[0].path==='people[0].food'&&b.reserve.status==='INCOMPLETE'&&missing.overall==='PARTIAL_UNVERIFIABLE';
+ console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',fixtureIsolation,complete:a.overall,divergentPath:b.determinism.changedPaths[0]?.path,uncoveredWriter:b.reserve.uncoveredWriters.length,missing:missing.overall},null,2));process.exitCode=pass?0:1;
 }
 if(args['self-test'])selfTest();
 else if(!args.input){console.error('Usage: node scripts/phase32-evidence-contract.mjs --input artifacts/phase32-capture.json [--out artifacts/phase32-validation.json]');process.exitCode=2}
