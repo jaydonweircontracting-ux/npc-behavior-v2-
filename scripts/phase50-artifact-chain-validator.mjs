@@ -59,7 +59,7 @@ function selfTest(){
  const p48={status:'PHASE46_COMPLETED_REVIEW_REQUIRED',sourceHashes:{'phase44-input':'h1','phase44-report':'h2','phase45-input':'h3','phase45-report':'h4'},adapter:{exitCode:0,status:'ADAPTER_READY',reportSha256:'h5',gate:{pass:true}},phase46:{invoked:true,status:'POPULATION_CAUSAL_CANDIDATE',reportSha256:'h6'}};
  const input={phase44Input:{baseline:{build:1162,runs:baseRuns},candidate:{build:1169,runs:candRuns}},phase44Report:p44,phase45Input:{runs:ledgerRuns},phase45Report:p45,phase47Report:p47,phase46Report:p46,phase48Receipt:p48,hashes};
  const good=inspectChain(input),tampered=inspectChain({...input,hashes:{...hashes,'phase47-report':'wrong'}});
- const swapped=inspectChain({...input,phase46Report:{...p46,replicates:p46.replicates.map((r,i)=>i===1?{...r,identity:ident(1168,'bX')}:r)}});
+ const swapped=inspectChain({...input,phase46Report:{...p46,replicates:p46.replicates.map((r,i)=>i===1?{...r,replicate:3}:i===2?{...r,replicate:2}:r)}});
  const blocked=inspectChain({...input,phase48Receipt:{...p48,status:'PHASE46_BLOCKED_ADAPTER_NOT_READY'}});
  const pass=good.status==='ARTIFACT_CHAIN_VALIDATED'&&tampered.status==='ARTIFACT_CHAIN_REJECTED'&&swapped.status==='ARTIFACT_CHAIN_REJECTED'&&blocked.status==='ARTIFACT_CHAIN_REJECTED';
  console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',good:good.status,tamperedHash:tampered.status,swappedReplicate:swapped.status,blockedReceipt:blocked.status},null,2));process.exitCode=pass?0:1;
