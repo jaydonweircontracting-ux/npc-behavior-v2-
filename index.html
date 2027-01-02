@@ -10760,21 +10760,31 @@ function familyTick(mins,skipAnimal){
  campfires=campfires.filter(f=>{if(f.burning&&totalGameMins>f.until)f.burning=false;
   return totalGameMins<f.until+7*1440});
  if(campfires.length>1)campfires=[campfires[0]];
- const familySnapshotCandidate=people.slice();
- let familySnapshotLiving=0;
- for(let familyIndex=0;familyIndex<familySnapshotCandidate.length;familyIndex++)
-  if(!familySnapshotCandidate[familyIndex].dead)familySnapshotLiving++;
- const familySnapshotReference=people.reduce((n,p)=>n+(!p.dead?1:0),0);
- const familySnapshotSame=familySnapshotCandidate.length===people.length&&familySnapshotLiving===familySnapshotReference;
- yearfastFamilySnapshotShadow.checked++;
- if(!familySnapshotSame){yearfastFamilySnapshotShadow.mismatches++;yearfastFamilySnapshotShadow.disabled=true;yearfastFamilySnapshotShadow.enabled=false;}
- else if(yearfastFamilySnapshotShadow.checked>=64&&!yearfastFamilySnapshotShadow.disabled)yearfastFamilySnapshotShadow.enabled=true;
- yearfastFamilySnapshotShadow.last={checked:yearfastFamilySnapshotShadow.checked,mismatches:yearfastFamilySnapshotShadow.mismatches,
-  candidateLength:familySnapshotCandidate.length,referenceLength:people.length,candidateLiving:familySnapshotLiving,
-  referenceLiving:familySnapshotReference,identical:familySnapshotSame,enabled:yearfastFamilySnapshotShadow.enabled,disabled:yearfastFamilySnapshotShadow.disabled};
- window.__yearfastFamilySnapshotShadowLast=yearfastFamilySnapshotShadow.last;
- const familySnapshot=yearfastFamilySnapshotShadow.enabled?familySnapshotCandidate:[...people];
- let livingPopulationCount=yearfastFamilySnapshotShadow.enabled?familySnapshotLiving:familySnapshotReference;
+ let familySnapshot,livingPopulationCount;
+ if(yearfastFamilySnapshotShadow.enabled){
+  familySnapshot=people.slice();livingPopulationCount=0;
+  for(let familyIndex=0;familyIndex<familySnapshot.length;familyIndex++)
+   if(!familySnapshot[familyIndex].dead)livingPopulationCount++;
+ }else if(!yearfastFamilySnapshotShadow.disabled){
+  const familySnapshotCandidate=people.slice();
+  let familySnapshotLiving=0;
+  for(let familyIndex=0;familyIndex<familySnapshotCandidate.length;familyIndex++)
+   if(!familySnapshotCandidate[familyIndex].dead)familySnapshotLiving++;
+  const familySnapshotReference=people.reduce((n,p)=>n+(!p.dead?1:0),0);
+  const familySnapshotSame=familySnapshotCandidate.length===people.length&&familySnapshotLiving===familySnapshotReference;
+  yearfastFamilySnapshotShadow.checked++;
+  if(!familySnapshotSame){yearfastFamilySnapshotShadow.mismatches++;yearfastFamilySnapshotShadow.disabled=true;yearfastFamilySnapshotShadow.enabled=false;}
+  else if(yearfastFamilySnapshotShadow.checked>=64)yearfastFamilySnapshotShadow.enabled=true;
+  yearfastFamilySnapshotShadow.last={checked:yearfastFamilySnapshotShadow.checked,mismatches:yearfastFamilySnapshotShadow.mismatches,
+   candidateLength:familySnapshotCandidate.length,referenceLength:people.length,candidateLiving:familySnapshotLiving,
+   referenceLiving:familySnapshotReference,identical:familySnapshotSame,enabled:yearfastFamilySnapshotShadow.enabled,disabled:yearfastFamilySnapshotShadow.disabled};
+  window.__yearfastFamilySnapshotShadowLast=yearfastFamilySnapshotShadow.last;
+  familySnapshot=yearfastFamilySnapshotShadow.enabled?familySnapshotCandidate:[...people];
+  livingPopulationCount=yearfastFamilySnapshotShadow.enabled?familySnapshotLiving:familySnapshotReference;
+ }else{
+  familySnapshot=[...people];
+  livingPopulationCount=people.reduce((n,p)=>n+(!p.dead?1:0),0);
+ }
  for(const p of familySnapshot){
   if(p.dead)continue;
   ensureSocial(p);
