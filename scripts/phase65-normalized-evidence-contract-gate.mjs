@@ -9,7 +9,8 @@ const argv=process.argv.slice(2),args=Object.fromEntries(argv.reduce((o,v,i,a)=>
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const arr=v=>Array.isArray(v)?v:[];
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
-const same=(a,b)=>a!==undefined&&a!==null&&b!==undefined&&b!==null&&String(a)===String(b);\nconst present=v=>v!==undefined&&v!==null&&String(v).trim().length>0;
+const same=(a,b)=>a!==undefined&&a!==null&&b!==undefined&&b!==null&&String(a)===String(b);
+const present=v=>v!==undefined&&v!==null&&String(v).trim().length>0;
 async function verify(phase64Path,p44Path,p45Path){
  const p64=JSON.parse(await fs.readFile(phase64Path,'utf8'));
  const [b44,b45]=await Promise.all([fs.readFile(p44Path),fs.readFile(p45Path)]);
@@ -39,7 +40,9 @@ async function verify(phase64Path,p44Path,p45Path){
   rows.push(row);
   add('replicate_'+(i+1),baselineOk&&candidateOk&&ledgerOk&&runIdMatch&&ledgerCandidateBuild&&ledgerShape,row);
  }
- const replicateIds=rows.map(x=>x.replicateId).filter(Boolean);\n add('unique_replicate_ids',replicateIds.length===3&&new Set(replicateIds).size===3,replicateIds);\n const status=findings.length?'NORMALIZED_EVIDENCE_REJECTED':'NORMALIZED_EVIDENCE_READY';
+ const replicateIds=rows.map(x=>x.replicateId).filter(Boolean);
+ add('unique_replicate_ids',replicateIds.length===3&&new Set(replicateIds).size===3,replicateIds);
+ const status=findings.length?'NORMALIZED_EVIDENCE_REJECTED':'NORMALIZED_EVIDENCE_READY';
  return{schemaVersion:1,status,source:{phase64Report:path.resolve(phase64Path),phase44Input:path.resolve(p44Path),phase45Input:path.resolve(p45Path)},checks,findings,replicates:rows,summary:{checks:Object.keys(checks).length,passed:Object.values(checks).filter(x=>x.pass).length,failed:findings.length},next:status==='NORMALIZED_EVIDENCE_READY'?['Run Phase44 first-divergence auditor on the verified Phase44 input.','Run Phase45 population-ledger auditor on the verified Phase45 input.','Pass only actual accepted reports into Phase47.']:['Do not run Phase44/45 as accepted evidence until all output bindings and run identities pass.'],safety:{readOnly:true,sourceFilesModified:false,runtimeMutationAllowed:false,simulationExecuted:false,causalClaimAllowed:false}};
 }
 async function selfTest(){
