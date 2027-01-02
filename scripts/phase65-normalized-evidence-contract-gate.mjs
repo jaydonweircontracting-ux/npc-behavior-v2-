@@ -5,6 +5,10 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import os from 'node:os';
 import process from 'node:process';
+import {fileURLToPath} from 'node:url';
+const SCRIPT_DIR=path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT=path.resolve(SCRIPT_DIR,'..');
+const repoPath=v=>path.isAbsolute(v)?v:path.resolve(REPO_ROOT,v);
 const argv=process.argv.slice(2),args=Object.fromEntries(argv.reduce((o,v,i,a)=>{if(v.startsWith('--'))o.push([v.slice(2),a[i+1]&&!a[i+1].startsWith('--')?a[++i]:true]);return o;},[]));
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const arr=v=>Array.isArray(v)?v:[];
@@ -66,7 +70,7 @@ async function main(){
  if(args['self-test'])return selfTest();
  const required=['phase64-report','phase44-input','phase45-input','out'],missing=required.filter(k=>!args[k]);
  if(missing.length){console.error('Usage: node scripts/phase65-normalized-evidence-contract-gate.mjs --phase64-report <report.json> --phase44-input <input.json> --phase45-input <input.json> --out <gate-report.json>');process.exitCode=2;return;}
- const report=await verify(String(args['phase64-report']),String(args['phase44-input']),String(args['phase45-input']));
- const out=String(args.out);await fs.mkdir(path.dirname(path.resolve(out)),{recursive:true});await fs.writeFile(out,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report,null,2));process.exitCode=report.status==='NORMALIZED_EVIDENCE_READY'?0:2;
+ const report=await verify(repoPath(String(args['phase64-report'])),repoPath(String(args['phase44-input'])),repoPath(String(args['phase45-input'])));
+ const out=repoPath(String(args.out));await fs.mkdir(path.dirname(path.resolve(out)),{recursive:true});await fs.writeFile(out,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report,null,2));process.exitCode=report.status==='NORMALIZED_EVIDENCE_READY'?0:2;
 }
 main().catch(e=>{console.error(JSON.stringify({status:'NORMALIZED_EVIDENCE_REJECTED',error:String(e?.stack||e)},null,2));process.exitCode=2;});
