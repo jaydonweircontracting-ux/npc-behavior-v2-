@@ -41,7 +41,7 @@ function scanSource(source,file='<fixture>'){
  }
  return hits;
 }
-function walk(dir,out=[]){
+async function walk(dir,out=[]){
  for(const ent of (await fs.readdir(dir,{withFileTypes:true})).sort((a,b)=>a.name.localeCompare(b.name))){
   if(SKIP.has(ent.name))continue;
   const full=path.join(dir,ent.name);
