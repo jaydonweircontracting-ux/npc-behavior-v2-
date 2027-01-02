@@ -4442,8 +4442,11 @@ function yearfastBerryApproachPoints(shrub,wrapped){
 }
 function nearestObjUncached(p,k,purposeArg){
  nearestObjStats.calls++;
+ // Count the eligibility gate at the shared target-search boundary. The
+ // shortcut itself remains restricted to berry-bush enumeration below.
+ const berrySkipEligible=yearfastCanSkipBerryCandidateSearch(p);
  const entries=[],objs=k==='berry bush'?[]:objsOf(k);
- if(k==='berry bush'&&yearfastCanSkipBerryCandidateSearch(p)){
+ if(k==='berry bush'&&berrySkipEligible){
   const audit=window.__yearfastAnalyticNeedServiceAudit||(window.__yearfastAnalyticNeedServiceAudit={cohorts:0,foodCandidates:0,foodServed:0,waterCandidates:0,waterServed:0,childWaterCandidates:0,childWaterServed:0,sleepCohorts:0,sleepHours:0,batchActors:0,batchMeals:0,batchWater:0,candidateSearchCohortsSkipped:0,pathSearchCohortsSkipped:0,supplyCallsSkipped:0,gateChecks:0,gateRejects:{actor:0,run:0,reserve:0,farm:0,home:0,water:0,warmth:0,fire:0},failures:0,last:null});
   audit.candidateSearchCohortsSkipped++;audit.pathSearchCohortsSkipped++;return null;
  }
