@@ -37,7 +37,10 @@
     "verify:lane-b:release-reentry": "node scripts/phase89-release-reentry-gate.mjs",
     "verify:lane-b:release-execution": "node scripts/phase90-release-execution-verifier.mjs",
     "verify:lane-b:post-release-stability": "node scripts/phase91-post-release-stability-monitor.mjs",
-    "verify:lane-b:operational-closure": "node scripts/phase92-operational-closure-gate.mjs"
+    "verify:lane-b:operational-closure": "node scripts/phase92-operational-closure-gate.mjs",
+    "verify:lane-b:final-closure-receipt": "node scripts/phase93-final-operational-closure-receipt.mjs",
+    "verify:lane-b:archive-integrity": "node scripts/phase94-evidence-archive-integrity-audit.mjs",
+    "verify:lane-b:archive-continuity": "node scripts/phase95-archive-continuity-audit.mjs"
   },
   "devDependencies": {
     "eslint": "^9.0.0",
