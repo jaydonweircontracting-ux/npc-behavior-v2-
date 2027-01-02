@@ -86,14 +86,15 @@ function audit(input){
  const inventory=arr(obj(input.inventory).symbols);
  const unreviewed=inventory.filter(x=>x.reviewed!==true||x.writeSitesVerified!==true||!x.ownerScope);
  const invNames=new Set(inventory.map(x=>x.symbol));
- const fingerprints=compareFingerprints(runs),firstWrites=firstWriteDivergences(runs);
+ const fingerprints=compareFingerprints(runs),firstWrites=firstWriteDivergences(runs),fingerprintCoverageMissing=[];
+ for(const arm of required)for(let i=0;i<runs[arm].length;i++){const keys=new Set(arr(runs[arm][i].fingerprints).map(x=>x.symbol+'|'+x.checkpoint));for(const row of inventory){if(!keys.has(row.symbol+'|beforeTickOne'))fingerprintCoverageMissing.push({arm,replicate:i+1,symbol:row.symbol,checkpoint:'beforeTickOne'});if(resetArms.has(arm)&&!keys.has(row.symbol+'|postReset'))fingerprintCoverageMissing.push({arm,replicate:i+1,symbol:row.symbol,checkpoint:'postReset'});}}
  const badIdentity=identity.filter(x=>x.status!=='PASS'),badLifecycle=lifecycle.filter(x=>x.status!=='COMPLETE');
  const requiredHooks=['resetEnter','resetExit','worldConstructEnter','worldConstructExit','firstSimulationTick'];
- const status=missing.length||badIdentity.length||badLifecycle.length||!inventory.length||unreviewed.length?'PARTIAL_UNVERIFIABLE':
+ const status=missing.length||badIdentity.length||badLifecycle.length||!inventory.length||unreviewed.length||fingerprintCoverageMissing.length?'PARTIAL_UNVERIFIABLE':
   fingerprints.length||firstWrites.length?'LIFECYCLE_OR_TRANSIENT_MISMATCH_CANDIDATE':'LIFECYCLE_MATCH_NO_CAUSAL_CLAIM';
  return{status,requiredArms:required,missingArmsOrReplicates:missing,identityFailures:badIdentity,lifecycleFailures:badLifecycle,
   inventory:{count:inventory.length,reviewed:inventory.length-unreviewed.length,unreviewed:unreviewed.map(x=>x.symbol),symbols:inventory.map(x=>x.symbol)},
-  fingerprintMismatches:fingerprints,firstWriteDivergences:firstWrites,
+  fingerprintMismatches:fingerprints,fingerprintCoverageMissing,firstWriteDivergences:firstWrites,
   interpretation:'This is a differential locator, not causal proof. A mismatch identifies an arm/symbol/checkpoint candidate. Confirm exact writer, owner scope, reset omission and reproduce the disappearance in at least three controlled trials before changing runtime behavior.',
   safety:{requiredHooks,readOnly:true,rngConsumptionAllowed:false,schedulerMutationAllowed:false,runtimeMutationAllowed:false}};
 }
@@ -102,7 +103,7 @@ function selfTest(){
  const run=(arm)=>({identity,pageErrors:[],unhandledRejections:[],lifecycleEvents:[
   ...(resetArms.has(arm)?[{type:'resetEnter',sequence:1},{type:'resetExit',sequence:2}]:[]),
   {type:'worldConstructEnter',sequence:3},{type:'worldConstructExit',sequence:4},{type:'firstSimulationTick',sequence:5}],
-  fingerprints:[{symbol:'priceCache',checkpoint:'beforeTickOne',digest:'empty'}],firstWrites:[]});
+  fingerprints:[{symbol:'priceCache',checkpoint:'beforeTickOne',digest:'empty'},...(resetArms.has(arm)?[{symbol:'priceCache',checkpoint:'postReset',digest:'empty'}]:[])],firstWrites:[]});
  const arms={};for(const arm of required)arms[arm]=[run(arm),run(arm),run(arm)];
  const inventory={symbols:[{symbol:'priceCache',reviewed:true,writeSitesVerified:true,ownerScope:'world'}]};
  const good=audit({arms,inventory});
