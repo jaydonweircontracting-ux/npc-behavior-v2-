@@ -8,7 +8,8 @@ const argv=process.argv.slice(2),args=Object.fromEntries(argv.reduce((o,v,i,a)=>
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const arr=v=>Array.isArray(v)?v:[];
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
-const has=(v)=>v!==undefined&&v!==null;\nconst hasText=(v)=>has(v)&&String(v).trim().length>0;
+const has=(v)=>v!==undefined&&v!==null;
+const hasText=(v)=>has(v)&&String(v).trim().length>0;
 function pointer(root,p){
  if(p==='')return root;
  if(typeof p!=='string'||!p.startsWith('/'))throw new Error('JSON pointer must be empty or begin with /');
@@ -60,7 +61,7 @@ async function normalize({mappingPath,intakePath,manifestPath,rootPath,out44,out
  add('three_phase45_runs',runs45.length===3,{count:runs45.length});
  add('phase44_inventory_present',Array.isArray(p44.inventory),{type:Array.isArray(p44.inventory)?'array':typeof p44.inventory});
  const status=findings.length?'NORMALIZATION_REJECTED':'NORMALIZED_READY';
- const phase44Text=JSON.stringify(p44,null,2)+'\n',phase45Text=JSON.stringify(p45,null,2)+'\\n';
+ const phase44Text=JSON.stringify(p44,null,2)+'\n',phase45Text=JSON.stringify(p45,null,2)+'\n';
  const report={schemaVersion:1,status,sourceIntakeStatus:intake.status??null,outputs:{phase44Input:out44,phase45Input:out45,phase44Sha256:sha(Buffer.from(phase44Text)),phase45Sha256:sha(Buffer.from(phase45Text)),phase44Bytes:Buffer.byteLength(phase44Text),phase45Bytes:Buffer.byteLength(phase45Text)},provenance,findings,summary:{mappedFields:provenance.length,failedChecks:findings.length,sourceFilesRehashed:sourceCache.size},contract:{mappingIsExplicit:true,jsonPointerOnly:true,missingFieldsInvented:false,exactlyThreeReplicatesRequired:true,downstreamAuditorsRequired:['phase44-first-divergence-owner','phase45-population-ledger-auditor','phase47-population-regression-evidence-adapter']},safety:{sourceFilesModified:false,sourceFilesRewritten:false,runtimeMutationAllowed:false,simulationExecuted:false,causalClaimAllowed:false}};
  if(status==='NORMALIZED_READY'){
   await fs.mkdir(path.dirname(path.resolve(out44)),{recursive:true});await fs.mkdir(path.dirname(path.resolve(out45)),{recursive:true});
@@ -81,7 +82,8 @@ async function selfTest(){
   const ok=await normalize({mappingPath:map,intakePath:ip,manifestPath:mp,rootPath:root,out44:path.join(dir,'out44.json'),out45:path.join(dir,'out45.json')});
   const badMap={...mappings,phase45:{runs:{file:'bundle.json',pointer:'/missing'}}};await fs.writeFile(map,JSON.stringify(badMap));
   const bad=await normalize({mappingPath:map,intakePath:ip,manifestPath:mp,rootPath:root,out44:path.join(dir,'bad44.json'),out45:path.join(dir,'bad45.json')});
-  await fs.writeFile(map,JSON.stringify(mappings));\n  const tamper=Buffer.from(JSON.stringify(src)+' ');await fs.writeFile(path.join(root,'bundle.json'),tamper);
+  await fs.writeFile(map,JSON.stringify(mappings));
+  const tamper=Buffer.from(JSON.stringify(src)+' ');await fs.writeFile(path.join(root,'bundle.json'),tamper);
   const drift=await normalize({mappingPath:path.join(dir,'mapping.json'),intakePath:ip,manifestPath:mp,rootPath:root,out44:path.join(dir,'drift44.json'),out45:path.join(dir,'drift45.json')});
   const pass=ok.status==='NORMALIZED_READY'&&bad.status==='NORMALIZATION_REJECTED'&&drift.status==='NORMALIZATION_REJECTED';
   console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',valid:ok.status,missingPointer:bad.status,sourceDrift:drift.status},null,2));process.exitCode=pass?0:1;
