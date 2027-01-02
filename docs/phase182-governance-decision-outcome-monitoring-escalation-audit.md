@@ -5,7 +5,7 @@ Independently inspect the observed outcomes of an already implemented governance
 
 ## Inputs and evidence
 The audit consumes:
-- A Phase181 report with status `GOVERNANCE_DECISION_IMPLEMENTATION_VERIFIED_READ_ONLY`, no findings, and a report SHA-256.
+- The execution record carries the SHA-256 of the actual Phase181 report file; the audit recomputes that digest and requires an exact match. A Phase181 report with status `GOVERNANCE_DECISION_IMPLEMENTATION_VERIFIED_READ_ONLY`, no findings, and a report SHA-256.
 - The approved decision record (`decisionId`, `status: APPROVED`, and outcome).
 - The implementation execution record, bound to the exact decision ID and Phase181 report digest, with its own record digest and result status.
 - An outcome register with a unique register ID, recent review timestamp, read-only attestation, ordered observations, and exception records.
