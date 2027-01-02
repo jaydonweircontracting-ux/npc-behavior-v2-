@@ -1,8 +1,8 @@
 {
   "build": 1161,
   "baseCommit": "a8d81953af7d23632bac9bac73e7e8c97cbe64be",
-  "indexBlob": "533955c39b38f2f66890899cc67b0b64bea1266a",
-  "factoryBlob": "d70f2c4e661125bd0e219aa4e9ded4a2219f6dcf",
+  "indexBlob": "6fde6e6024fe83581646c9d0de8e1cdaaf9ed95d",
+  "factoryBlob": "eea572f72f3ede7b190321bf9f458b1856d149a6",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
@@ -133,7 +133,9 @@
     "#1161: both godmode and real +1 year-skip probe serialize exact root and summary keys reserveMin, reproduction, reproductionAudit, reproductionLedger, births, birthsByPath and birthTerms.",
     "#1161: expose the wrapped lexical goapFoodTick as window.goapFoodTick and publish scope audit for external probes.",
     "#1161: install early pageerror/unhandled-rejection capture before game scripts; include captured errors in +1 and factory reports.",
-    "#1161: factory requires explicit determinism peopleDiff=0 and fieldDiff=0; missing values fail closed."
+    "#1161: factory requires explicit determinism peopleDiff=0 and fieldDiff=0; missing values fail closed.",
+    "#1161 correction: preserve ledger births as summary.births and rename chronicle-derived count summary.chronicleBirths to eliminate duplicate-key overwrite.",
+    "#1161 correction: expose candidateSearchMs/pathValidateMs separately from call counts and enforce <400ms/<300ms factory gates."
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
   "rollback": "Use verified #1160 baseline commit a8d81953af7d23632bac9bac73e7e8c97cbe64be.",
@@ -158,7 +160,9 @@
     "Added birth-term blocker and spawn diagnostics to distinguish no conception, blocked term, and unavailable spawn.",
     "Added explicit summary serialization to both godmode and real year-skip probe paths.",
     "Exposed lexical goapFoodTick to window probes and added early pageerror/unhandled-rejection capture.",
-    "Factory determinism gate now fails closed if peopleDiff or fieldDiff is missing."
+    "Factory determinism gate now fails closed if peopleDiff or fieldDiff is missing.",
+    "Corrected duplicate summary.births key so ledger birth count is not overwritten by chronicle count; chronicle count is summary.chronicleBirths.",
+    "Factory performance gates now compare measured milliseconds, while retaining call counts as diagnostics."
   ],
   "labels": "HEADER_MENU_MY_BUILD_FACTORY_1160"
 }
