@@ -36,7 +36,8 @@
     "verify:lane-b:post-recovery-stability": "node scripts/phase88-post-recovery-stability-monitor.mjs",
     "verify:lane-b:release-reentry": "node scripts/phase89-release-reentry-gate.mjs",
     "verify:lane-b:release-execution": "node scripts/phase90-release-execution-verifier.mjs",
-    "verify:lane-b:post-release-stability": "node scripts/phase91-post-release-stability-monitor.mjs"
+    "verify:lane-b:post-release-stability": "node scripts/phase91-post-release-stability-monitor.mjs",
+    "verify:lane-b:operational-closure": "node scripts/phase92-operational-closure-gate.mjs"
   },
   "devDependencies": {
     "eslint": "^9.0.0",
