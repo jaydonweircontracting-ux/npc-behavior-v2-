@@ -15,7 +15,7 @@ Audited phase scripts for the failure mode where incomplete sample counts or mis
 
 ## Reviewed; no same masking defect found in inspected logic
 
-- Phase26 evidence auditor: explicit FAIL checks outrank PARTIAL_UNVERIFIABLE; absent checks remain NOT_RUN.
+- Phase26 evidence auditor: explicit FAIL checks outrank PARTIAL_UNVERIFIABLE; absent checks remain NOT_RUN. The Phase26 differential recorder only records inputs and has no result-precedence classifier; the Phase26 headless orchestrator is an execution harness, not a differential status auditor.
 - Phase29 determinism localizer: changed snapshots are FAIL; absent snapshots remain NOT_RUN.
 - Phase30 mutation trace: TRACE_MAPPED is retained when a changed path has writer evidence; unresolved writers are explicitly PARTIAL_TRACE.
 - Phase31 reserve ledger: invalid balances are FAIL; missing required evidence is NOT_RUN/INCOMPLETE.
