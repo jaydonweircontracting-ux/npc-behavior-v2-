@@ -5,6 +5,7 @@
 <script>window.__earlyPageErrors=[];window.__earlyUnhandledRejections=[];window.addEventListener("error",function(e){const a=window.__earlyPageErrors;a.push({message:String(e.message||e.error||"pageerror"),source:e.filename||"",line:e.lineno||0,column:e.colno||0});if(a.length>20)a.shift()});window.addEventListener("unhandledrejection",function(e){const a=window.__earlyUnhandledRejections;a.push({reason:String(e.reason&&e.reason.stack||e.reason||"unhandledrejection")});if(a.length>20)a.shift()});</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>NPC World — Green World</title>
+<script type="module" src="./src/character-pose-resolver.mjs"></script>
 <style>
 :root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 *{box-sizing:border-box}html,body{position:fixed;inset:0;margin:0;width:100%;height:100%;min-height:100%;overflow:hidden;background:#244f31;color:#f4f7ef}
@@ -3867,8 +3868,9 @@ for(let gy=Math.floor(vy0/CELL)*CELL;gy<vy1;gy+=CELL)
    const sc=ageSc*L.height;
    const bw=L.build;
    const moved=p._renderMoved||0;
-   const walking=!p.sleeping&&moved>=0.01;
-   const walk=walking?Math.sin((p._walkDistance||0)*0.16)*3.4*sc:0;
+   const pose=window.CharacterPoseResolver?.resolveCharacterPose(p,{dx:moved,dy:0,phase:(p._walkDistance||0)*0.16})||null;
+   const walking=pose?pose.moving:(!p.sleeping&&moved>=0.01);
+   const walk=pose?pose.gait*3.4*sc:(walking?Math.sin((p._walkDistance||0)*0.16)*3.4*sc:0);
    const cold=p.brain&&p.brain.body&&p.brain.body.warmth<=3;
    const shiver=cold?Math.sin(performance.now()/40)*0.8:0;
    const elder=p.age>=65;
@@ -3904,12 +3906,13 @@ for(let gy=Math.floor(vy0/CELL)*CELL;gy<vy1;gy+=CELL)
    ctx.strokeStyle=winter?'#5a4a6e':L.shirt;ctx.lineWidth=3.8*sc;
    ctx.beginPath();
    const hug=p.hugUntil&&totalGameMins<p.hugUntil;
+   const armSwing=pose?pose.armSwing*sc:armSwing;
    ctx.moveTo(x-7*sc*bw,y-6*sc+stoop);
-   ctx.lineTo(x-11*sc,y+(hug?-4:3)*sc-walk*0.7+stoop);
+   ctx.lineTo(x-11*sc,y+(hug?-4:3)*sc-armSwing+stoop);
    ctx.moveTo(x+7*sc*bw,y-6*sc+stoop);
-   ctx.lineTo(x+11*sc,y+(hug?-4:3)*sc+walk*0.7+stoop);ctx.stroke();
-   ellipse(x-11*sc,y+4*sc-walk*0.7+stoop,2.2*sc,2.2*sc,L.skin);
-   ellipse(x+11*sc,y+4*sc+walk*0.7+stoop,2.2*sc,2.2*sc,L.skin);
+   ctx.lineTo(x+11*sc,y+(hug?-4:3)*sc+armSwing+stoop);ctx.stroke();
+   ellipse(x-11*sc,y+4*sc-armSwing+stoop,2.2*sc,2.2*sc,L.skin);
+   ellipse(x+11*sc,y+4*sc+armSwing+stoop,2.2*sc,2.2*sc,L.skin);
    // neck + head
    ctx.fillStyle=L.skin;ctx.fillRect(x-2*sc,y-13*sc+stoop,4*sc,4*sc);
    const hy=y-17*sc+stoop;
@@ -3966,12 +3969,12 @@ for(let gy=Math.floor(vy0/CELL)*CELL;gy<vy1;gy+=CELL)
    if(elder){ctx.strokeStyle='rgba(0,0,0,0.25)';ctx.lineWidth=0.8*sc;
     ctx.beginPath();ctx.moveTo(x-4*sc,hy-4*sc);ctx.lineTo(x+4*sc,hy-4*sc);
     ctx.stroke()}
-   if(p.inventory&&p.inventory['Stone sword']){
-    ctx.strokeStyle='#9aa294';ctx.lineWidth=3*sc;ctx.beginPath();
-    ctx.moveTo(x+11*sc,y+3*sc);ctx.lineTo(x+20*sc,y-9*sc);ctx.stroke()}
-   else if(p.inventory&&p.inventory['Stone axe']){
-    ctx.strokeStyle='#7a5a36';ctx.lineWidth=3*sc;ctx.beginPath();
-    ctx.moveTo(x+11*sc,y+3*sc);ctx.lineTo(x+18*sc,y-7*sc);ctx.stroke()}
+   // Only explicit hand attachment data can produce a held-item visual.
+   if(pose&&pose.heldItem&&pose.heldItem.item){
+    const hx=x+pose.hand.x*sc,hy=y+pose.hand.y*sc;
+    ctx.strokeStyle='#7a5a36';ctx.lineWidth=2.8*sc;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(hx+pose.facing*7*sc,hy-9*sc);ctx.stroke();
+   }
    if(p.pregnantUntil){const mo=(totalGameMins-(p.pregnantSince||totalGameMins))/(30*1440);
     if(mo>3)ellipse(x,y+2*sc,Math.min(10,4+mo*0.6)*sc,Math.min(10,4+mo*0.6)*sc,'#f2a7c3')}}
   if((displaySettings.labels||p0===followPerson)&&(camera.zoom>=0.35||p0===followPerson)){ctx.font='600 '+(13*displaySettings.textScale)+'px system-ui';ctx.textAlign='center';
@@ -3984,11 +3987,18 @@ for(let gy=Math.floor(vy0/CELL)*CELL;gy<vy1;gy+=CELL)
     ctx.strokeStyle=displaySettings.contrast?'#000':'#315c38';ctx.strokeText(nLabel,chosen.x,chosen.y);
     ctx.fillStyle=p0===followPerson?'#ffd91a':'#fff';ctx.fillText(nLabel,chosen.x,chosen.y)}}
   if(!p.dead){let ly=p.y-34;
-   const wrap=t=>{const words=String(t).split(' '),lines=[];let cur='';
-    for(const w of words){if((cur+' '+w).trim().length>26){lines.push(cur.trim());cur=w}else cur+=' '+w}
-    if(cur.trim())lines.push(cur.trim());return lines};
+   const wrap=(t,maxWidth)=>{const words=String(t).trim().split(/\s+/),lines=[];let cur='';
+    const pushWord=word=>{let rest=word;
+     while(rest&&ctx.measureText(rest).width>maxWidth){let cut=1;
+      while(cut<rest.length&&ctx.measureText(rest.slice(0,cut+1)).width<=maxWidth)cut++;
+      if(cur){lines.push(cur);cur=''}lines.push(rest.slice(0,cut));rest=rest.slice(cut)}
+     if(rest){cur=cur?cur+' '+rest:rest}};
+    for(const word of words){const candidate=cur?cur+' '+word:word;
+     if(ctx.measureText(candidate).width<=maxWidth)cur=candidate;
+     else{if(cur)lines.push(cur);cur='';pushWord(word)}}
+    if(cur)lines.push(cur);return lines};
    const box=(text,color)=>{if(!text)return;const _fs=11*displaySettings.textScale,_lh=14*displaySettings.textScale;ctx.font='600 '+_fs+'px system-ui';
-    const lines=wrap(text),w=Math.max(...lines.map(l=>ctx.measureText(l).width))+14,h=lines.length*_lh+8;
+    const lines=wrap(text,190*displaySettings.textScale),w=Math.max(...lines.map(l=>ctx.measureText(l).width))+14,h=lines.length*_lh+8;
     let bx=p.x-w/2,by=ly-h,placed=false;
     for(let guard=0;guard<18;guard++){const hit=placedBoxes.find(r=>bx<r.x+r.w&&bx+w>r.x&&by<r.y+r.h&&by+h>r.y);
      if(!hit){placed=true;break}by=hit.y-h-5;if(guard%3===2)bx=p.x-w/2+(guard%2?1:-1)*Math.ceil(guard/3)*24}
