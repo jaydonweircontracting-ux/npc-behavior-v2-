@@ -28,3 +28,5 @@ Globs, traversal, absolute paths, duplicate paths, scope expansion, stale hashes
 
 ## Authority boundary
 Even a passing report does not automatically execute or apply code. Runtime edits, patch application, commits, deployment, RNG consumption changes and scheduler mutations remain blocked by this tool and require a distinct execution step under the project's explicit authorization protocol.
+
+The gate report includes the authorized change-set scope and test contract so downstream handoff checks can compare exact file/function scope against the Phase54 receipt.
