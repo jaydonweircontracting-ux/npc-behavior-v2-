@@ -26,7 +26,7 @@ node scripts/phase48-population-closure-integration-gate.mjs \
 ## Receipt statuses
 - `PHASE46_BLOCKED_ADAPTER_NOT_READY`: Phase46 was not invoked.
 - `PHASE46_CONFIRMED_PATH_REVIEW_REQUIRED`: Phase46 confirms a repeated owner path; this is not permission to patch runtime.
-- `PHASE46_COMPLETED_NO_CONFIRMED_OWNER_PATH`: Phase46 completed without the repeated-owner confirmation.
+- `PHASE46_COMPLETED_REVIEW_REQUIRED`: Phase46 returned a readable candidate, partial, or no-path result; inspect its report and evidence completeness.
 - `PHASE46_EXECUTION_OR_EVIDENCE_FAILURE`: Phase46 failed to execute or produce a valid completion.
 
 ## Self-test
