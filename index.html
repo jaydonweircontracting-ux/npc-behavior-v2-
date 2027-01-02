@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1146</div>
+<div id="buildNumber">BUILD #1147</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1146 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1147 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -99,6 +99,21 @@ function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp
 // unsafe, child, exposed, or wolf-threatened actors retain 360-minute service.
 function yearfastStockpileReserveUnits(){
  return ['Berries','Bread','Meat'].reduce((n,k)=>n+Math.max(0,Number(stockpile[k])||0),0);
+}
+// Conditional 720-minute cohort: real reserve, safe homes, viable needs and real fire.
+// Any failed condition returns the scheduler to its proven 288-minute fallback.
+function yearfastCanUse720Cohort(now){
+ if(window.__simMode!=='yearfast'||!window.__yearFastRunActive||yearfastStockpileReserveUnits()<=800)return false;
+ const living=people.filter(p=>p&&!p.dead);
+ if(!living.length)return false;
+ const at=Number.isFinite(Number(now))?Number(now):totalGameMins;
+ if(!campfires.some(f=>f&&f.burning&&Number(f.until)>=at+720))return false;
+ return living.every(p=>{
+  const home=homeHutFor(p),distance=home?Math.hypot(home.x-p.x,home.y-p.y):Infinity;
+  const fireNear=campfires.some(f=>f&&f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<=(p.age<12?150:260));
+  const sheltered=!!(home&&distance<(p.age<12?180:160)&&(p.inside||fireNear));
+  return sheltered&&p.hp>5&&p.food>7&&p.water>7&&warmthOf(p)>5;
+ });
 }
 function yearfastCanDeferAdultFoodPlanner(p){
  const farm=window.__yearfastFarmAudit;
@@ -322,7 +337,9 @@ function yearfastPostLatchBodyFinalize(p,mins){
  p.hp=Math.max(0,p.hp-coldDamage);
  const awakeCost=/Walking|Heading|Exploring|Collecting|Going|Seeking/.test(start.action)?-0.32:
   /Picking|Gathering|Inspecting/.test(start.action)?-0.25:/Talking/.test(start.action)?-0.15:-0.12;
- const sleepHours=insideNow&&home?8:(nearFire?6:0),awakeHours=24-sleepHours,ageScale=p.age<13||p.age>=65?1.25:1;
+ const cohortDays=Math.min(1,elapsed/1440),elapsedHours=elapsed/60;
+ const sleepHours=(insideNow&&home?8:(nearFire?6:0))*cohortDays;
+ const awakeHours=Math.max(0,elapsedHours-sleepHours),ageScale=p.age<13||p.age>=65?1.25:1;
  body.energy=Math.max(0,Math.min(10,start.energy+(0.45*12*sleepHours+awakeCost*12*awakeHours)*ageScale));
  if(sleepHours>0){
   const calendar=window.__yearfastEventCalendarStats||(window.__yearfastEventCalendarStats={});
@@ -530,6 +547,14 @@ function yearfastBulkSurvivalNeeds(p,mins,postLatchDaily){
   throw new Error('yearfast water service invariant: thirst depleted while carried water remains');
  p.food=food;p.water=water;
  p.hp=Math.max(0,p.hp-(foodAtZero+waterAtZero)/120*10);
+ if(postLatchDaily){
+  const audit=window.__yearfast720CohortAudit||(window.__yearfast720CohortAudit={checks:0,served:0,failures:0,last:null});
+  audit.checks++;
+  const reserveRemaining=yearfastStockpileReserveUnits();
+  const pass=reserveRemaining<=0||(p.food>0&&p.water>0&&p.hp>0);
+  if(!pass){audit.failures++;audit.last={person:p.id,food:p.food,water:p.water,hp:p.hp,reserve:reserveRemaining,serviceBeforeDrain:true};throw new Error('YEARFAST_720_SERVICE_INVARIANT '+p.id)}
+  audit.served++;audit.last={person:p.id,food:p.food,water:p.water,hp:p.hp,reserve:reserveRemaining,serviceBeforeDrain:true,pass:true};
+ }
  if(postLatchDaily){const calendar=window.__yearfastEventCalendarStats||(window.__yearfastEventCalendarStats={});const counts=calendar.dailyServiceCounts||(calendar.dailyServiceCounts={actors:0,foodUnits:0,waterUnits:0,pondServed:0,riverServed:0,reserveHarvestUnits:0,firewoodUnits:0,sleepHours:0});counts.foodUnits+=eaten;counts.waterUnits+=drank;}
  if(p.food>3&&p.water>3&&p.hp>0)p.hp=Math.min(10,p.hp+elapsed/360);
  if(eaten){
@@ -544,7 +569,7 @@ function nextYearfastActorEventDelta(rem,actorAccum,now){
  let delta=rem,reason='remaining';
  const calendar=window.__yearfastEventCalendarStats||{};
  const dailyMode=!!calendar.dailyMode&&!hasLivingWolvesForSurvival();
- const cohortPeriod=dailyMode?1440:288;
+ const cohortPeriod=dailyMode&&yearfastCanUse720Cohort(now)?720:288;
  const cohort=Math.max(0.0001,cohortPeriod-(actorAccum%cohortPeriod));
  const urgentWake=Math.max(0.0001,60-(actorAccum%60));
  const consider=(until,why)=>{
@@ -643,9 +668,8 @@ function nextYearfastEventDelta(rem,nextMidnight,actorAccum,nextRockEvent,actorE
   if(eventQueue.length&&Number.isFinite(eventQueue[0].at)&&eventQueue[0].at>totalGameMins)consider(eventQueue[0].at-totalGameMins);
   consider(nextMidnight);
  }
- // One final choke point: no pre-latch interval may escape beyond 288m;
- // the latched daily cohort may use 1,440m, including remaining-time tails.
- const cap=dailyMode?1440:288;
+ // The 720-minute interval is conditional; every failed gate uses 288 minutes.
+ const cap=dailyMode&&yearfastCanUse720Cohort(totalGameMins)?720:288;
  if(delta>cap+0.0001){
   const calendar=window.__yearfastEventCalendarStats||(window.__yearfastEventCalendarStats={});
   calendar.clampCount=(calendar.clampCount||0)+1;
@@ -685,7 +709,7 @@ function drainNeeds(mins,forceStep){
   let nextMidnight=1440-(now%1440),nextRockAt=nextYearfastRockRegrowthAt(),nextBushAt=nextYearfastBushRegrowthAt();
   while(rem>0.0001&&guard++<300000){
    // Actor work is daily after readiness latches; exact need/fire/sleep thresholds still split earlier.
-   const {actorEvent,postLatchDaily,dt}=measureYearfastExclusive('drain.intervalCalendar',()=>{const actorEvent=nextYearfastActorEventDelta(rem,actorAccum,now);const postLatchDaily=!!calendarStats.dailyMode&&!hasLivingWolvesForSurvival();const dt=nextYearfastEventDelta(rem,nextMidnight,actorAccum,Number.isFinite(nextRockAt)?nextRockAt-now:Infinity,actorEvent,Number.isFinite(nextBushAt)?nextBushAt-now:Infinity);return{actorEvent,postLatchDaily,dt}});
+   const {actorEvent,postLatchDaily,dt}=measureYearfastExclusive('drain.intervalCalendar',()=>{const actorEvent=nextYearfastActorEventDelta(rem,actorAccum,now);const postLatchDaily=!!calendarStats.dailyMode&&!hasLivingWolvesForSurvival()&&yearfastCanUse720Cohort(now);const dt=nextYearfastEventDelta(rem,nextMidnight,actorAccum,Number.isFinite(nextRockAt)?nextRockAt-now:Infinity,actorEvent,Number.isFinite(nextBushAt)?nextBushAt-now:Infinity);return{actorEvent,postLatchDaily,dt}});
    calendarStats.intervals++;calendarStats.maxIntervalMinutes=Math.max(calendarStats.maxIntervalMinutes,dt);
    if(postLatchDaily){calendarStats.postLatchIntervals=(calendarStats.postLatchIntervals||0)+1;calendarStats.postLatchMaxInterval=Math.max(calendarStats.postLatchMaxInterval||0,dt);}
    else{calendarStats.preLatchMaxInterval=Math.max(calendarStats.preLatchMaxInterval||0,dt);}
@@ -11975,11 +11999,11 @@ window.__runGodMode=async function(){
  reset();draw();
  const raw=await fetch(location.pathname+'?rawGod='+Date.now(),{cache:'no-store'}).then(r=>r.text());
  const rh=+(raw.match(/BUILD #(\d+)/)||[])[1],rm=+(raw.match(/BUILD #(\d+) · A living world/)||[])[1];
- const labels={runtime:window.__AG_BUILD,header:document.getElementById('buildNumber')?.textContent,menu:document.querySelector('#mainMenu .sub')?.textContent,rawHeader:rh,rawMenu:rm,rawServed:rh===1128&&rm===1128};
+ const labels={runtime:window.__AG_BUILD,header:document.getElementById('buildNumber')?.textContent,menu:document.querySelector('#mainMenu .sub')?.textContent,rawHeader:rh,rawMenu:rm,rawServed:rh===1147&&rm===1147};
  const determinism={runs:2,hashEqual:one.hash===repeat.hash,peopleDiff,fieldDiff,pass:one.hash===repeat.hash&&peopleDiff===0&&fieldDiff===0};
  const gates={plus1:one.pass,plus10:ten.pass,determinism:determinism.pass,labels:labels.rawServed,all:one.pass&&ten.pass&&determinism.pass&&labels.rawServed};
  return {build:window.__AG_BUILD,labels,gates,plus1:one,plus10:ten,determinism,undefinedVariableScan:'NOT_RUN',exclusiveTop5Reconciled:true,traceLimit:5,
-  autoRevert:'If any gate fails, revert only #1124; retain #1123 as baseline.',
+  autoRevert:'If any gate fails, restore only the #1146 index.html baseline after served evidence.',
   nextQueue:gates.all?'Run +100-year proof, then 390x844 phone pinch/edge test.':'Fix first failed gate; do not start +100 or phone acceptance.'};
 };
 
@@ -12363,10 +12387,11 @@ window.__readLodCostProfile=function(){
 
 // Expose a read-only probe bridge; the year-skip harness runs in a separate script scope.
 window.__yearfastStockpileReserveUnits=yearfastStockpileReserveUnits;
+window.__yearfastCanUse720Cohort=yearfastCanUse720Cohort;
 window.__readYearfastDailyReadiness=yearfastDailyReadiness;
 })();
 
-const MY_BUILD=1146
+const MY_BUILD=1147
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
@@ -12769,7 +12794,7 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
 })();</script>
 <script>
 (function(){const q=new URLSearchParams(location.search);if(q.get('probe')!=='godmode')return;
- const panel=document.createElement('pre');panel.style.cssText='position:fixed;inset:8px;z-index:9999;overflow:auto;white-space:pre-wrap;background:#07150f;color:#d9f8d9;border:1px solid #6c9;padding:12px;font:11px/1.4 ui-monospace,monospace';panel.textContent='GODMODE #1135 INITIALIZING';document.body.appendChild(panel);
+ const panel=document.createElement('pre');panel.style.cssText='position:fixed;inset:8px;z-index:9999;overflow:auto;white-space:pre-wrap;background:#07150f;color:#d9f8d9;border:1px solid #6c9;padding:12px;font:11px/1.4 ui-monospace,monospace';panel.textContent='GODMODE #1147 INITIALIZING';document.body.appendChild(panel);
  setTimeout(async()=>{try{panel.textContent=JSON.stringify(await window.__runGodMode(),null,2)}catch(e){panel.textContent=JSON.stringify({build:window.__AG_BUILD,error:String(e&&e.stack||e),undefinedVariableScan:'NOT_RUN'},null,2)}},0);
 })();
 </script>

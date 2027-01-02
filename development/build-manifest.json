@@ -1,8 +1,8 @@
 {
-  "build": 1146,
-  "baseCommit": "5e077377cae8cd929e1f7a2d58cd8d611b440a72",
-  "indexBlob": "2c7ecff0add7833a6c110b487f32e1388c674260",
-  "factoryBlob": "308427752315cffda7588187ec82016a9e2ba78a",
+  "build": 1147,
+  "baseCommit": "673f8b0c59c1f484e64e19d864b4e897f4852799",
+  "indexBlob": "0645490d4bf0d925337031e3fdeb86365d5378f7",
+  "factoryBlob": "a3be94c90d123ab7e6c6f2c779d6239832cbcdd5",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
@@ -93,8 +93,17 @@
     "Acceptance +1 deaths0/alive>=6/hutless0/exact518400/save OK/reserve>1000/surplus<150/surplusSkipped>0/candidateSearch calls<800/wall<3000ms (stretch <2000)/intervals<600/phone harness completes; +10 and determinism ×2; undefined-variable/TDZ scan PASS"
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
-  "rollback": "#1142 commit 285e2c63e7bb7dec798a0253c584dd3a59689bdd (exact pre-result-cache source selection baseline); #1139 survival reference hash65c7332d commit e42fb1ebd5b31e4dd7788439f48a2e0289242c99.",
-  "schedulerCadenceChanged": false,
+  "rollback": "#1146 baseline commit 673f8b0c59c1f484e64e19d864b4e897f4852799.",
+  "schedulerCadenceChanged": true,
   "undefinedVariableScan": "NOT RUN: parser-backed undefined-variable/TDZ scan not executed in this build",
-  "farmStagesChanged": false
+  "farmStagesChanged": false,
+  "acceptance": [
+    "P0 720-minute actor cohort only in yearfast mode when real edible reserve >800, every living actor is housed (children sheltered), food/water/HP/warmth are viable, and a real campfire remains burning for at least 720 minutes.",
+    "Any failed 720-minute gate condition immediately restores the 288-minute actor/interval fallback; no need freeze, invulnerability, synthetic food/water, or counter-only success.",
+    "Real-resource analytic food and carried-water service runs before need drain; runtime assertion requires food>0, water>0, and HP>0 whenever edible reserve remains during the 720-minute cohort.",
+    "Existing service-before-drain ordering assertion remains mandatory; sleep/body service is scaled to actual elapsed cohort duration.",
+    "Acceptance +1 deaths0, alive>=6, hutless0, exact518400, save OK, reserve>1000, intervals<1500, wall<2000ms including save, 720 cohort checks>0, failures0.",
+    "Acceptance +10 deaths0, alive>=6, hutless0, exact5184000, save OK, intervals<6000, wall<2000ms including save, determinism x2 peopleDiff0.",
+    "Independent undefined-variable/TDZ scan PASS; phoneview bounded harness completes with timeout/fallback. Actions and Pages deployment remain manual-only."
+  ]
 }
