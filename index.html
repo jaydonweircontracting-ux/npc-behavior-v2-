@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1199</div>
+<div id="buildNumber">BUILD #1200</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1199 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1200 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -8958,7 +8958,9 @@ function goapPlan(p){
   knowsPond:!!p.known.pond,hasWealth:wealth(p)>=1};
  const goal=s=>!s.hungry&&!s.thirsty&&!s.tired;
  if(goal(st))return[];
- // BFS forward search, cheapest first
+ // BFS forward search, cheapest first. Build each depth as a bounded batch:
+ // Stable upper-bound insertion preserves Array.sort's original tie order while
+ // retaining only the same cheapest 40 frontier nodes.
  const seen=new Set([JSON.stringify(st)]);
  let frontier=[{st,plan:[],cost:0}];
  for(let depth=0;depth<5;depth++){
@@ -8969,8 +8971,11 @@ function goapPlan(p){
    if(seen.has(k))continue;seen.add(k);
    const cand={st:ns,plan:[...node.plan,a.name],cost:node.cost+a.cost};
    if(goal(ns))return cand.plan;
-   next.push(cand)}
-  frontier=next.sort((x,y)=>x.cost-y.cost).slice(0,40);
+   let lo=0,hi=next.length;
+   while(lo<hi){const mid=(lo+hi)>>1;if(next[mid].cost<=cand.cost)lo=mid+1;else hi=mid}
+   if(lo<40){next.splice(lo,0,cand);if(next.length>40)next.pop()}
+  }
+  frontier=next;
   if(!frontier.length)break}
  return null}
 window.__goap=goapPlan;
@@ -12817,7 +12822,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1199
+const MY_BUILD=1200
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
