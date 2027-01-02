@@ -8,7 +8,7 @@ const argv=process.argv.slice(2),args=Object.fromEntries(argv.reduce((o,v,i,a)=>
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const arr=v=>Array.isArray(v)?v:[];
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
-const has=(v)=>v!==undefined&&v!==null;
+const has=(v)=>v!==undefined&&v!==null;\nconst hasText=(v)=>has(v)&&String(v).trim().length>0;
 function pointer(root,p){
  if(p==='')return root;
  if(typeof p!=='string'||!p.startsWith('/'))throw new Error('JSON pointer must be empty or begin with /');
@@ -53,7 +53,7 @@ async function normalize({mappingPath,intakePath,manifestPath,rootPath,out44,out
  }
  const p44=phase44,p45=phase45;
  const base=obj(p44.baseline),candidate=obj(p44.candidate),runs45=arr(p45.runs);
- for(const [name,v] of Object.entries({baselineBuild:base.build,baselineSeed:base.seed,baselineHorizon:base.horizonMinutes,baselineScenario:base.scenarioHash,candidateBuild:candidate.build,candidateSeed:candidate.seed,candidateHorizon:candidate.horizonMinutes,candidateScenario:candidate.scenarioHash}))add('required_phase44_'+name,has(v),{value:v??null});
+ for(const [name,v] of Object.entries({baselineBuild:base.build,baselineSeed:base.seed,baselineHorizon:base.horizonMinutes,baselineScenario:base.scenarioHash,candidateBuild:candidate.build,candidateSeed:candidate.seed,candidateHorizon:candidate.horizonMinutes,candidateScenario:candidate.scenarioHash}))add('required_phase44_'+name,hasText(v),{value:v??null});
  add('matched_phase44_conditions',String(base.seed)===String(candidate.seed)&&String(base.horizonMinutes)===String(candidate.horizonMinutes)&&String(base.scenarioHash)===String(candidate.scenarioHash)&&String(base.build)!==String(candidate.build),{baseline:{build:base.build,seed:base.seed,horizonMinutes:base.horizonMinutes,scenarioHash:base.scenarioHash},candidate:{build:candidate.build,seed:candidate.seed,horizonMinutes:candidate.horizonMinutes,scenarioHash:candidate.scenarioHash}});
  add('three_baseline_runs',arr(base.runs).length===3,{count:arr(base.runs).length});
  add('three_candidate_runs',arr(candidate.runs).length===3,{count:arr(candidate.runs).length});
@@ -81,7 +81,7 @@ async function selfTest(){
   const ok=await normalize({mappingPath:map,intakePath:ip,manifestPath:mp,rootPath:root,out44:path.join(dir,'out44.json'),out45:path.join(dir,'out45.json')});
   const badMap={...mappings,phase45:{runs:{file:'bundle.json',pointer:'/missing'}}};await fs.writeFile(map,JSON.stringify(badMap));
   const bad=await normalize({mappingPath:map,intakePath:ip,manifestPath:mp,rootPath:root,out44:path.join(dir,'bad44.json'),out45:path.join(dir,'bad45.json')});
-  const tamper=Buffer.from(JSON.stringify(src)+' ');await fs.writeFile(path.join(root,'bundle.json'),tamper);
+  await fs.writeFile(map,JSON.stringify(mappings));\n  const tamper=Buffer.from(JSON.stringify(src)+' ');await fs.writeFile(path.join(root,'bundle.json'),tamper);
   const drift=await normalize({mappingPath:path.join(dir,'mapping.json'),intakePath:ip,manifestPath:mp,rootPath:root,out44:path.join(dir,'drift44.json'),out45:path.join(dir,'drift45.json')});
   const pass=ok.status==='NORMALIZED_READY'&&bad.status==='NORMALIZATION_REJECTED'&&drift.status==='NORMALIZATION_REJECTED';
   console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',valid:ok.status,missingPointer:bad.status,sourceDrift:drift.status},null,2));process.exitCode=pass?0:1;
