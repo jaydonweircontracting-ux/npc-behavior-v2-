@@ -25,3 +25,8 @@ Only `PHASE44_45_AUDITORS_ACCEPTED` is a valid handoff to Phase47. The receipt's
 ## Safety
 
 This runner executes only the existing read-only evidence auditors. It does not launch a simulation, modify runtime, alter RNG/scheduler state, infer causal ownership, repair code, commit evidence artifacts, or deploy.
+
+
+## Working-directory independence
+
+Phase44 and Phase45 auditor scripts are resolved as sibling files of this runner using `import.meta.url`. The runner no longer assumes the caller's current working directory is the repository root.
