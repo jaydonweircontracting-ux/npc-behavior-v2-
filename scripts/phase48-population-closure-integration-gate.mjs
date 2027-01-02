@@ -5,6 +5,9 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import process from 'node:process';
 import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+const SCRIPT_DIR=path.dirname(fileURLToPath(import.meta.url));
+const sibling=name=>path.join(SCRIPT_DIR,name);
 const argv=process.argv.slice(2),args=Object.fromEntries(argv.reduce((o,v,i,a)=>{if(v.startsWith('--'))o.push([v.slice(2),a[i+1]&&!a[i+1].startsWith('--')?a[++i]:true]);return o;},[]));
 const required=['phase44-input','phase44-report','phase45-input','phase45-report'];
 const sha256=async file=>crypto.createHash('sha256').update(await fs.readFile(file)).digest('hex');
@@ -42,14 +45,14 @@ async function main(){
  const sourceHashes={};for(const key of required)sourceHashes[key]=await sha256(String(args[key]));
  await fs.rm(adapterOut,{force:true});
  const adapterArgs=['--phase44-input',String(args['phase44-input']),'--phase44-report',String(args['phase44-report']),'--phase45-input',String(args['phase45-input']),'--phase45-report',String(args['phase45-report']),'--out',adapterOut];
- const adapterRun=runNode('scripts/phase47-population-regression-evidence-adapter.mjs',adapterArgs);
+ const adapterRun=runNode(sibling('phase47-population-regression-evidence-adapter.mjs'),adapterArgs);
  let adapter=null,gate={pass:false,errors:['Phase47 did not produce a readable report']},phase46Run=null,phase46=null;
  try{adapter=await readJson(adapterOut);gate=validateAdapter(adapter);if(adapterRun.status!==0||adapterRun.error){gate.pass=false;gate.errors.push('Phase47 process did not exit successfully');}}catch(e){gate={pass:false,errors:[String(e?.message||e)]};}
  const receipt={schemaVersion:1,status:null,sourceHashes,adapter:{exitCode:adapterRun.status,signal:adapterRun.signal,error:adapterRun.error,status:adapter?.status??null,gate,reportPath:adapterOut,reportSha256:adapter?await sha256(adapterOut):null},phase46:{invoked:false,exitCode:null,status:null,reportPath:phase46Out,reportSha256:null},safety:{phase46InvokedOnlyAfterAdapterReady:true,runtimeMutationAllowed:false,rngConsumptionAllowed:false,schedulerMutationAllowed:false,automaticFixAllowed:false}};
  if(!gate.pass){receipt.status='PHASE46_BLOCKED_ADAPTER_NOT_READY';await writeJson(receiptOut,receipt);console.log(JSON.stringify(receipt,null,2));process.exitCode=2;return;}
  await fs.rm(phase46Out,{force:true});
  const p46Args=['--input',adapterOut,'--out',phase46Out];
- phase46Run=runNode('scripts/phase46-population-causal-closure.mjs',p46Args);
+ phase46Run=runNode(sibling('phase46-population-causal-closure.mjs'),p46Args);
  try{phase46=await readJson(phase46Out);}catch(e){phase46={status:'REPORT_UNREADABLE',error:String(e?.message||e)};}
  receipt.phase46={invoked:true,exitCode:phase46Run.status,signal:phase46Run.signal,error:phase46Run.error,status:phase46.status??null,reportPath:phase46Out,reportSha256:await sha256(phase46Out).catch(()=>null),stdout:phase46Run.stdout.slice(-12000),stderr:phase46Run.stderr.slice(-12000)};
  const knownPhase46Statuses=['REPEATED_POPULATION_OWNER_PATH_CONFIRMED','POPULATION_CAUSAL_CANDIDATE','PARTIAL_UNVERIFIABLE','NO_POPULATION_CAUSAL_PATH_ESTABLISHED'];
