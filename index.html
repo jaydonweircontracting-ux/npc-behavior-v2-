@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1189</div>
+<div id="buildNumber">BUILD #1190</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1189 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1190 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -149,15 +149,9 @@ function yearfast720Summary(){
   fallback288:!!a.force288,fallbacks:a.fallbacks||0,lastFailure:a.lastFailure||null,
   blockers:{reserve:b.reserve||0,housed:b.housed||0,fire:b.fire||0,warmth:b.warmth||0,needs:b.needs||0}};
 }
-function yearfastEdibleStockpileUnits(){
- return ['Berries','Bread','Meat'].reduce((n,k)=>n+Math.max(0,Number(stockpile[k])||0),0);
-}
-const yearfastBulkFoodServiceAt=new WeakMap();
 function yearfastCanDeferAdultFoodPlanner(p){
  const farm=window.__yearfastFarmAudit;
- // Defer individual food GOAP only while real edible portions remain above
- // the same 60-unit safety floor; Wheat alone never qualifies as a meal.
- return !!(p&&!p.dead&&p.age>=13&&window.__yearFastRunActive&&yearfastEdibleStockpileUnits()>60&&farm&&Number(farm.days)>0);
+ return !!(p&&!p.dead&&p.age>=13&&window.__yearFastRunActive&&yearfastStockpileReserveUnits()>600&&farm&&Number(farm.days)>0);
 }
 // Safe housed adults with a deep real reserve and carried water are serviced
 // by the exact bulk meal/water solver; avoid duplicate berry and path searches.
@@ -650,8 +644,6 @@ function yearfastBulkSurvivalNeeds(p,mins,postLatchDaily){
  const reserveForAdults=yearfastStockpileReserveUnits();
  const stockpileThreshold=p.age<13?5.2:(reserveForAdults>60?7:3),stockBefore=reserveForAdults,stockEatenBefore=eaten;
  mealBatch(stockpile,stockpileThreshold);
- if(p.age>=13&&eaten>0&&yearfastEdibleStockpileUnits()>60)yearfastBulkFoodServiceAt.set(p,totalGameMins);
- else yearfastBulkFoodServiceAt.delete(p);
  const stockMeals=eaten-stockEatenBefore;
  if(stockMeals>0){const audit=window.__yearfastFoodServiceAudit||(window.__yearfastFoodServiceAudit={meals:0,trace:[]});audit.meals+=stockMeals;audit.trace.push({day:gameDay,id:p.id,age:+Number(p.age||0).toFixed(2),foodAfter:+food.toFixed(2),portions:stockMeals,reserveBefore:stockBefore,reserveAfter:yearfastStockpileReserveUnits(),sameCohort:true});if(audit.trace.length>24)audit.trace.shift()}
  if(left>0.0001){const d=drain(food,left);food=d.value;foodAtZero+=d.zero}
@@ -904,7 +896,7 @@ function drainNeeds(mins,forceStep){
     const postLatchDaily=!!calendarStats.dailyMode&&gate.pass;
     if(calendarStats.dailyMode){
      cohortIntervals.checks++;
-     if(gate.reserve>60){
+     if(gate.reserve>800){
       cohortIntervals.attempts++;
       if(gate.pass)cohortIntervals.passed++;
       else for(const reason of gate.blockers)cohortIntervals.blockers[reason]=(cohortIntervals.blockers[reason]||0)+1;
@@ -1073,10 +1065,8 @@ if(window.__simMode==='yearfast'){
      }
      if(p.dead)continue;
      const foodDue=p.age>=13&&p.food<=7;
-     const bulkFoodCovered=foodDue&&p.food>5.2&&p.water>5&&yearfastBulkFoodServiceAt.get(p)===now&&yearfastEdibleStockpileUnits()>60;
-     if(!bulkFoodCovered&&(foodDue||p.food<=5.2||p.water<=5))
+     if(foodDue||p.food<=5.2||p.water<=5)
       measureYearfastExclusive('actor.need',()=>{window.__yearfastNeedProfileDepth=(window.__yearfastNeedProfileDepth||0)+1;try{return profSampled('actorNeedInterrupt',()=>personNeedInterrupt(p,now,cohortMins))}finally{window.__yearfastNeedProfileDepth--}});
-     else if(bulkFoodCovered){const audit=window.__yearfastFoodPlannerSkipStats||(window.__yearfastFoodPlannerSkipStats={goapCallsSkipped:0,needFoodSearchesSkipped:0,surplusIndexCalls:0,surplusCandidates:0,surplusNoTarget:0});audit.actorNeedCallsSkipped=(audit.actorNeedCallsSkipped||0)+1;}
      if(p.dead)continue;
      // Hunger owns this actor's cohort until food is actually restored. Never
      // let optional firewood or reserve work consume the same survival turn.
@@ -4473,7 +4463,7 @@ function yearfastBerryApproachPoints(shrub,wrapped){
  if(cached)yearfastBerryApproachCacheStats.invalidations++;
  yearfastBerryApproachCacheStats.misses++;
  const points=[];
- for(const extra of[16,36,56,80])for(let n=0;n<16;n+=2){
+ for(const extra of[16,36,56,80])for(let n=0;n<16;n++){
   const a=n*Math.PI/8,pt={x:shrub.x+Math.cos(a)*(radius+extra),y:shrub.y+Math.sin(a)*(radius+extra)};
   if(pt.x<0||pt.y<0||pt.x>=WORLD.w||pt.y>=WORLD.h)continue;
   if(['water','mountain'].includes(biomeAt(pt.x,pt.y))||blockedAt(pt.x,pt.y))continue;
@@ -4495,7 +4485,7 @@ function nearestObjUncached(p,k,purposeArg){
  }
  if(k==='berry bush')return measureYearfastExclusive('goap.candidateSearch',()=>{
   // Exact #1139 ranking: shrub-centre distance, then stable source index.
-  const candidates=yearfastBerryCandidates(p,true,2200,8),ranked=[];
+  const candidates=yearfastBerryCandidates(p,true,2200,purposeArg==='surplus'?8:12),ranked=[];
   const stats=window.__berryLazyValidationStats||(window.__berryLazyValidationStats={
    searches:0,totalValidations:0,maxValidations:0,firstClearRanks:[],histogram:{},
    byPurpose:{food:{searches:0,validations:0},surplus:{searches:0,validations:0},other:{searches:0,validations:0}}
@@ -9205,7 +9195,7 @@ function goapFoodTick(p,mins,forceHunger){
  // inspect productive shrubs and validate reachable approach rings. A ripe
  // bush in the world must not be invisible to the survival planner.
  if(!bush){
-  const candidates=yearfastBerryCandidates(p,true,MAX_FOOD_BUSH_DISTANCE,12);
+  const candidates=yearfastBerryCandidates(p,true,MAX_FOOD_BUSH_DISTANCE,24);
   let best=null,bestLength=Infinity;
   for(const candidate of candidates){
    const shrub=candidate.b,wrapped={k:'berry bush',x:shrub.x,y:shrub.y,o:shrub},base=targetPoint(p,wrapped);
@@ -9213,7 +9203,7 @@ function goapFoodTick(p,mins,forceHunger){
    if(route){if(!route.length){best={t:wrapped,tp:base,d:candidate.d,pathLength:0};break}
     if(route.length<bestLength){best={t:wrapped,tp:base,d:candidate.d,pathLength:route.length};bestLength=route.length}continue}
    const radius=targetRadius(wrapped);
-   for(const extra of[16,36,56,80])for(let n=0;n<16;n+=2){
+   for(const extra of[16,36,56,80])for(let n=0;n<16;n++){
     const a=n*Math.PI/8,pt={x:shrub.x+Math.cos(a)*(radius+extra),y:shrub.y+Math.sin(a)*(radius+extra)};
     if(pt.x<0||pt.y<0||pt.x>=WORLD.w||pt.y>=WORLD.h||['water','mountain'].includes(biomeAt(pt.x,pt.y))||blockedAt(pt.x,pt.y))continue;
     const alt=measureYearfastExclusive('goap.pathValidate',()=>atApproach(p,pt,30)?[]:findPath(p.x,p.y,pt.x,pt.y));
@@ -9272,13 +9262,13 @@ function goapFoodTick(p,mins,forceHunger){
  if(p.known&&p.known['berry bush']){
   if(replans>=3){
    let fallback=null,fallbackScore=Infinity;
-   const dormantCandidates=yearfastBerryCandidates(p,false,MAX_FOOD_BUSH_DISTANCE,8);
+   const dormantCandidates=yearfastBerryCandidates(p,false,MAX_FOOD_BUSH_DISTANCE,12);
    for(const candidate of dormantCandidates){
     const shrub=candidate.b,wrapped={k:'berry bush',x:shrub.x,y:shrub.y,o:shrub},base=targetPoint(p,wrapped);
     let route=base?measureYearfastExclusive('goap.pathValidate',()=>atApproach(p,base,30)?[]:findPath(p.x,p.y,base.x,base.y)):null;
     let chosen=route?base:null;
     if(!chosen){const radius=targetRadius(wrapped);
-     for(const extra of[16,36,56,80])for(let n=0;n<16;n+=2){
+     for(const extra of[16,36,56,80])for(let n=0;n<16;n++){
       const a=n*Math.PI/8,pt={x:shrub.x+Math.cos(a)*(radius+extra),y:shrub.y+Math.sin(a)*(radius+extra)};
       if(pt.x<0||pt.y<0||pt.x>=WORLD.w||pt.y>=WORLD.h||['water','mountain'].includes(biomeAt(pt.x,pt.y))||blockedAt(pt.x,pt.y))continue;
       const alt=measureYearfastExclusive('goap.pathValidate',()=>atApproach(p,pt,30)?[]:findPath(p.x,p.y,pt.x,pt.y));
@@ -12751,7 +12741,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1189
+const MY_BUILD=1190
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
