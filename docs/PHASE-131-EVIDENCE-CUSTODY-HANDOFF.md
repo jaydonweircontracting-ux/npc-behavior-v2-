@@ -4,7 +4,8 @@
 Verify a two-person custody receipt for the Phase130 evidence inventory. Check exact manifest and Phase129 report hashes, inventory identity, distinct releasing and receiving custodians, integrity acknowledgements, a bounded retention period, and metadata-only transfer claims. This phase does not copy, upload, archive, delete, or mutate evidence.
 
 ## Inputs
-- Phase130 manifest-audit report, original manifest, and Phase129 chain report.
+- Phase130 retention-manifest audit report, original manifest, and Phase129 seal report.
+- Exact Phase129 sealed status carried unchanged through the Phase130 report, custody receipt, and Phase131 audit output.
 - Custody receipt bound to the exact report, manifest, and chain-report SHA-256 values.
 - Two distinct parties with EVIDENCE_CUSTODIAN and INDEPENDENT_RECEIVING_CUSTODIAN roles, both acknowledging integrity checks.
 - Receipt ID, storage locator, receipt time, and retention deadline no more than ten years ahead.
