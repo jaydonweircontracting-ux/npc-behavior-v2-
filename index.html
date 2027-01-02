@@ -9215,36 +9215,49 @@ function updateThoughts(p,elapsedMins){
   elapsedMins=b._thoughtAt===undefined?30:
    Math.max(0,totalGameMins-b._thoughtAt)}
  b._thoughtAt=totalGameMins;
- const thoughtModsSource=b.thoughtMods;
- const thoughtModsCandidate=[],thoughtAggregateCandidate={mood:0,negative:0,positive:0};
- for(let thoughtIndex=0;thoughtIndex<thoughtModsSource.length;thoughtIndex++){
-  const thought=thoughtModsSource[thoughtIndex];
-  if(totalGameMins>=thought.until)continue;
-  thoughtModsCandidate.push(thought);
-  thoughtAggregateCandidate.mood+=thought.mood;
-  if(thought.mood<0)thoughtAggregateCandidate.negative-=thought.mood;
-  else if(thought.mood>0)thoughtAggregateCandidate.positive+=thought.mood;
+ let thoughtAggregateCandidate={mood:0,negative:0,positive:0};
+ if(yearfastThoughtAggregateShadow.enabled){
+  const thoughtModsCandidate=[];
+  for(let thoughtIndex=0;thoughtIndex<b.thoughtMods.length;thoughtIndex++){
+   const thought=b.thoughtMods[thoughtIndex];
+   if(totalGameMins>=thought.until)continue;
+   thoughtModsCandidate.push(thought);
+   thoughtAggregateCandidate.mood+=thought.mood;
+   if(thought.mood<0)thoughtAggregateCandidate.negative-=thought.mood;
+   else if(thought.mood>0)thoughtAggregateCandidate.positive+=thought.mood;
+  }
+  b.thoughtMods=thoughtModsCandidate;
+ }else{
+  const thoughtModsSource=b.thoughtMods,thoughtModsCandidate=[];
+  for(let thoughtIndex=0;thoughtIndex<thoughtModsSource.length;thoughtIndex++){
+   const thought=thoughtModsSource[thoughtIndex];
+   if(totalGameMins>=thought.until)continue;
+   thoughtModsCandidate.push(thought);
+   thoughtAggregateCandidate.mood+=thought.mood;
+   if(thought.mood<0)thoughtAggregateCandidate.negative-=thought.mood;
+   else if(thought.mood>0)thoughtAggregateCandidate.positive+=thought.mood;
+  }
+  const thoughtModsReference=thoughtModsSource.filter(t=>totalGameMins<t.until);
+  const thoughtMoodReference=thoughtModsReference.reduce((sum,t)=>sum+t.mood,0);
+  const thoughtNegativeReference=thoughtModsReference.filter(t=>t.mood<0).reduce((sum,t)=>sum-t.mood,0);
+  const thoughtPositiveReference=thoughtModsReference.filter(t=>t.mood>0).reduce((sum,t)=>sum+t.mood,0);
+  const thoughtAggregateSame=thoughtModsCandidate.length===thoughtModsReference.length&&
+   thoughtModsCandidate.every((t,i)=>t===thoughtModsReference[i])&&
+   thoughtAggregateCandidate.mood===thoughtMoodReference&&
+   thoughtAggregateCandidate.negative===thoughtNegativeReference&&
+   thoughtAggregateCandidate.positive===thoughtPositiveReference;
+  yearfastThoughtAggregateShadow.checked++;
+  if(!thoughtAggregateSame){yearfastThoughtAggregateShadow.mismatches++;yearfastThoughtAggregateShadow.disabled=true;yearfastThoughtAggregateShadow.enabled=false;}
+  else if(yearfastThoughtAggregateShadow.checked>=64&&!yearfastThoughtAggregateShadow.disabled)yearfastThoughtAggregateShadow.enabled=true;
+  yearfastThoughtAggregateShadow.last={checked:yearfastThoughtAggregateShadow.checked,mismatches:yearfastThoughtAggregateShadow.mismatches,
+   candidateLength:thoughtModsCandidate.length,referenceLength:thoughtModsReference.length,
+   candidateMood:thoughtAggregateCandidate.mood,referenceMood:thoughtMoodReference,
+   candidateNegative:thoughtAggregateCandidate.negative,referenceNegative:thoughtNegativeReference,
+   candidatePositive:thoughtAggregateCandidate.positive,referencePositive:thoughtPositiveReference,
+   identical:thoughtAggregateSame,enabled:yearfastThoughtAggregateShadow.enabled,disabled:yearfastThoughtAggregateShadow.disabled};
+  window.__yearfastThoughtAggregateShadowLast=yearfastThoughtAggregateShadow.last;
+  b.thoughtMods=yearfastThoughtAggregateShadow.enabled?thoughtModsCandidate:thoughtModsReference;
  }
- const thoughtModsReference=thoughtModsSource.filter(t=>totalGameMins<t.until);
- const thoughtMoodReference=thoughtModsReference.reduce((sum,t)=>sum+t.mood,0);
- const thoughtNegativeReference=thoughtModsReference.filter(t=>t.mood<0).reduce((sum,t)=>sum-t.mood,0);
- const thoughtPositiveReference=thoughtModsReference.filter(t=>t.mood>0).reduce((sum,t)=>sum+t.mood,0);
- const thoughtAggregateSame=thoughtModsCandidate.length===thoughtModsReference.length&&
-  thoughtModsCandidate.every((t,i)=>t===thoughtModsReference[i])&&
-  thoughtAggregateCandidate.mood===thoughtMoodReference&&
-  thoughtAggregateCandidate.negative===thoughtNegativeReference&&
-  thoughtAggregateCandidate.positive===thoughtPositiveReference;
- yearfastThoughtAggregateShadow.checked++;
- if(!thoughtAggregateSame){yearfastThoughtAggregateShadow.mismatches++;yearfastThoughtAggregateShadow.disabled=true;yearfastThoughtAggregateShadow.enabled=false;}
- else if(yearfastThoughtAggregateShadow.checked>=64&&!yearfastThoughtAggregateShadow.disabled)yearfastThoughtAggregateShadow.enabled=true;
- yearfastThoughtAggregateShadow.last={checked:yearfastThoughtAggregateShadow.checked,mismatches:yearfastThoughtAggregateShadow.mismatches,
-  candidateLength:thoughtModsCandidate.length,referenceLength:thoughtModsReference.length,
-  candidateMood:thoughtAggregateCandidate.mood,referenceMood:thoughtMoodReference,
-  candidateNegative:thoughtAggregateCandidate.negative,referenceNegative:thoughtNegativeReference,
-  candidatePositive:thoughtAggregateCandidate.positive,referencePositive:thoughtPositiveReference,
-  identical:thoughtAggregateSame,enabled:yearfastThoughtAggregateShadow.enabled,disabled:yearfastThoughtAggregateShadow.disabled};
- window.__yearfastThoughtAggregateShadowLast=yearfastThoughtAggregateShadow.last;
- b.thoughtMods=yearfastThoughtAggregateShadow.enabled?thoughtModsCandidate:thoughtModsReference;
  // situational thoughts from current state
  const situ=[];
  if(p.food<=3)situ.push(['Hungry',-2]);
