@@ -15,6 +15,8 @@ Independently re-open Phase64's two normalized files and verify their exact byte
 - Candidate and ledger runs share replicate IDs and build/blob identity.
 - Ledger runs contain initial people, final people and population-event arrays.
 
+Relative input and output paths are resolved from the repository root derived from this script's own `import.meta.url`, not from the shell's current working directory. Absolute paths remain absolute. This keeps the Phase65 chain stable when invoked by an external runner from an isolated working directory.
+
 The gate does not interpret event semantics, review extractor candidates, or establish causality. Phase44 and Phase45 remain responsible for their own comparisons and reconciliation.
 
 ## Run
