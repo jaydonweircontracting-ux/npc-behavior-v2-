@@ -159,9 +159,15 @@ function yearfast720Summary(){
   fallback288:!!a.force288,fallbacks:a.fallbacks||0,lastFailure:a.lastFailure||null,
   blockers:{reserve:b.reserve||0,housed:b.housed||0,fire:b.fire||0,warmth:b.warmth||0,needs:b.needs||0}};
 }
+function yearfastEdibleStockpileUnits(){
+ return ['Berries','Bread','Meat'].reduce((n,k)=>n+Math.max(0,Number(stockpile[k])||0),0);
+}
+const yearfastBulkFoodServiceAt=new WeakMap();
 function yearfastCanDeferAdultFoodPlanner(p){
  const farm=window.__yearfastFarmAudit;
- return !!(p&&!p.dead&&p.age>=13&&window.__yearFastRunActive&&yearfastStockpileReserveUnits()>600&&farm&&Number(farm.days)>0);
+ // Defer individual food GOAP only while real edible portions remain above
+ // the same 60-unit safety floor; Wheat alone never qualifies as a meal.
+ return !!(p&&!p.dead&&p.age>=13&&window.__yearFastRunActive&&yearfastEdibleStockpileUnits()>60&&farm&&Number(farm.days)>0);
 }
 // Safe housed adults with a deep real reserve and carried water are serviced
 // by the exact bulk meal/water solver; avoid duplicate berry and path searches.
@@ -654,6 +660,8 @@ function yearfastBulkSurvivalNeeds(p,mins,postLatchDaily){
  const reserveForAdults=yearfastStockpileReserveUnits();
  const stockpileThreshold=p.age<13?5.2:(reserveForAdults>60?7:3),stockBefore=reserveForAdults,stockEatenBefore=eaten;
  mealBatch(stockpile,stockpileThreshold);
+ if(p.age>=13&&eaten>0&&yearfastEdibleStockpileUnits()>60)yearfastBulkFoodServiceAt.set(p,totalGameMins);
+ else yearfastBulkFoodServiceAt.delete(p);
  const stockMeals=eaten-stockEatenBefore;
  if(stockMeals>0){const audit=window.__yearfastFoodServiceAudit||(window.__yearfastFoodServiceAudit={meals:0,trace:[]});audit.meals+=stockMeals;audit.trace.push({day:gameDay,id:p.id,age:+Number(p.age||0).toFixed(2),foodAfter:+food.toFixed(2),portions:stockMeals,reserveBefore:stockBefore,reserveAfter:yearfastStockpileReserveUnits(),sameCohort:true});if(audit.trace.length>24)audit.trace.shift()}
  if(left>0.0001){const d=drain(food,left);food=d.value;foodAtZero+=d.zero}
@@ -1075,8 +1083,10 @@ if(window.__simMode==='yearfast'){
      }
      if(p.dead)continue;
      const foodDue=p.age>=13&&p.food<=7;
-     if(foodDue||p.food<=5.2||p.water<=5)
+     const bulkFoodCovered=foodDue&&p.food>5.2&&p.water>5&&yearfastBulkFoodServiceAt.get(p)===now&&yearfastEdibleStockpileUnits()>60;
+     if(!bulkFoodCovered&&(foodDue||p.food<=5.2||p.water<=5))
       measureYearfastExclusive('actor.need',()=>{window.__yearfastNeedProfileDepth=(window.__yearfastNeedProfileDepth||0)+1;try{return profSampled('actorNeedInterrupt',()=>personNeedInterrupt(p,now,cohortMins))}finally{window.__yearfastNeedProfileDepth--}});
+     else if(bulkFoodCovered){const audit=window.__yearfastFoodPlannerSkipStats||(window.__yearfastFoodPlannerSkipStats={goapCallsSkipped:0,needFoodSearchesSkipped:0,surplusIndexCalls:0,surplusCandidates:0,surplusNoTarget:0});audit.actorNeedCallsSkipped=(audit.actorNeedCallsSkipped||0)+1;}
      if(p.dead)continue;
      // Hunger owns this actor's cohort until food is actually restored. Never
      // let optional firewood or reserve work consume the same survival turn.
