@@ -8,7 +8,8 @@
   "scripts": {
     "verify": "node development/tools/verify.mjs",
     "verify:served": "node development/tools/verify.mjs --served",
-    "verify:lane-b": "node scripts/phase65-lane-b-chain-runner.mjs"
+    "verify:lane-b": "node scripts/phase65-lane-b-chain-runner.mjs",
+    "verify:lane-b:auditors": "node scripts/phase66-run-phase44-45-auditors.mjs"
   },
   "devDependencies": {
     "eslint": "^9.0.0",
