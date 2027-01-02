@@ -97,6 +97,7 @@ if(args['self-test']){selfTest()}else{
    const x=await makePage(label),response=await timeout(x.page.goto(url,{waitUntil:'domcontentloaded',timeout:60000}),65000,label+'_NAV');
    if(!response?.ok())throw Error(label+'_HTTP_'+(response?.status()??'NO_RESPONSE'));
    await x.page.waitForTimeout(900);
+   if(errors.some(e=>e.type==='pageerror'))throw Error('FATAL_STARTUP_PAGEERROR_ABORTED_'+label);
    const id=await x.page.evaluate(()=>({build:window.__AG_BUILD??null,bridge:typeof window.__deviceProbeApi==='object',
     continue:!!document.getElementById('menuContinue'),yearButton:!!document.querySelector('#timeSkips button[data-mins]')}));
    return{...x,identity:id};
@@ -106,22 +107,23 @@ if(args['self-test']){selfTest()}else{
   {
    const x=await fresh('REALTIME',withParams(baseUrl,{cleanSeed:seed})),r={verdict:'NOT_RUN',build:x.identity.build};
    try{
-    if(x.errors.length)throw Error('FATAL_STARTUP_PAGEERROR_ABORTED_REALTIME');
+    if(x.errors.some(e=>e.type==='pageerror'))throw Error('FATAL_STARTUP_PAGEERROR_ABORTED_REALTIME');
     if(!x.identity.bridge)throw Error('DEVICE_PROBE_BRIDGE_MISSING');
     await x.page.evaluate(()=>document.getElementById('menuContinue')?.click());
     await x.page.waitForTimeout(realtimeMs);
-    if(x.errors.length)throw Error('PAGEERROR_DURING_REALTIME_CAPTURE');
+    if(x.errors.some(e=>e.type==='pageerror'))throw Error('PAGEERROR_DURING_REALTIME_CAPTURE');
     Object.assign(r,dialogueMetrics(await captureDialogue(x.page),'realtime'));
    }catch(e){r.error=String(e?.stack||e)}finally{report.probes.realtimeDialogue=r;await x.page.close().catch(()=>{})}
   }
 
+  if(allErrors.some(e=>e.type==='pageerror'))throw Error('FATAL_STARTUP_PAGEERROR_ABORTED_YEAR_PROBES');
   // Run the real +1/+10/+100-year skip button probes independently.
   for(const years of [1,10,100]){
    const r={verdict:'NOT_RUN',build:null};
    try{
     const x=await fresh('YEAR_'+years,withParams(baseUrl,{probe:'yearskip',years,cleanSeed:seed}));
     r.build=x.identity.build;r.pageErrorsAtStartup=x.errors.length;
-    if(x.errors.length)throw Error('FATAL_STARTUP_PAGEERROR_ABORTED_YEAR_'+years);
+    if(x.errors.some(e=>e.type==='pageerror'))throw Error('FATAL_STARTUP_PAGEERROR_ABORTED_YEAR_'+years);
     if(!x.identity.bridge||!x.identity.yearButton)throw Error('YEAR_PROBE_BRIDGE_OR_BUTTON_MISSING');
     await timeout(x.page.waitForFunction(()=>{const p=window.__probeResult;return!!p&&(/COMPLETE|PROBE ERROR/.test(String(p.label||'')))},null,{timeout:timeoutMs,polling:500}),timeoutMs+1500,'YEAR_'+years);
     const data=await x.page.evaluate(()=>({probe:window.__probeResult||null,
@@ -138,16 +140,17 @@ if(args['self-test']){selfTest()}else{
     await x.page.close().catch(()=>{});
    }catch(e){r.error=String(e?.stack||e);r.verdict='NOT_RUN'}
    report.probes['year'+years]=r;
-   if(r.error?.includes('FATAL_STARTUP_PAGEERROR'))break;
+   if(r.error?.includes('FATAL_STARTUP_PAGEERROR')||allErrors.some(e=>e.type==='pageerror'))break;
   }
 
+  if(allErrors.some(e=>e.type==='pageerror'))throw Error('FATAL_STARTUP_PAGEERROR_ABORTED_GODMODE_AND_REMAINING_PROBES');
   // Existing godmode runs +1, +10, then repeats +1; hash hook intercepts each actual run.
   {
    const r={verdict:'NOT_RUN'};
    try{
     const x=await fresh('GODMODE',withParams(baseUrl,{probe:'godmode',cleanSeed:seed}));
     r.build=x.identity.build;r.pageErrorsAtStartup=x.errors.length;
-    if(x.errors.length)throw Error('FATAL_STARTUP_PAGEERROR_ABORTED_GODMODE');
+    if(x.errors.some(e=>e.type==='pageerror'))throw Error('FATAL_STARTUP_PAGEERROR_ABORTED_GODMODE');
     await timeout(x.page.waitForFunction(()=>{const p=[...document.querySelectorAll('pre')].find(n=>n.textContent.includes('"build"'));
      return!!p&&!p.textContent.includes('INITIALIZING')&&(p.textContent.includes('"plus10"')||p.textContent.includes('"error"'))},null,
      {timeout:timeoutMs,polling:500}),timeoutMs+1500,'GODMODE');
