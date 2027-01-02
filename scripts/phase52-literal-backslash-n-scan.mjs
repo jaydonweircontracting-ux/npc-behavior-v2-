@@ -58,7 +58,7 @@ async function main(){
   const fixture=scanSource(malformed,'phase52-pre-fix-fixture');
   const validHits=scanSource(valid,'valid-escape-fixture');
   const pass=fixture.length===1&&fixture[0].line===1&&validHits.length===0;
-  console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',preFixPatternHits:fixture,validEscapesIgnored:validHits.length===0},null,2));
+  console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',preFixPatternCaught:fixture.length===1,preFixPatternHits:fixture,validEscapesIgnored:validHits.length===0},null,2));
   process.exitCode=pass?0:1;return;
  }
  const files=await walk(ROOT);
