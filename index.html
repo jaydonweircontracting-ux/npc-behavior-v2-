@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1228</div>
+<div id="buildNumber">BUILD #1229</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1228 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1229 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -226,7 +226,7 @@ function yearfastFoodProductionStep(mins){
  const audit=window.__yearfastFarmAudit||(window.__yearfastFarmAudit={days:0,harvests:0,wheat:0,bread:0,seedsGathered:0,seedsPlanted:0,shortageChecks:0,shortages:0,trace:[]});audit.days++;
  const adults=people.filter(p=>p&&!p.dead&&p.age>=13).sort((a,b)=>(Number(b.food)||0)-(Number(a.food)||0));if(!adults.length)return false;
  const farmer=adults[0],inv=farmer.inventory||(farmer.inventory={});
- for(const item of ['Wheat','Bread','Seeds']){const held=Math.max(0,Math.floor(Number(inv[item])||0));if(held){stockpile[item]=(Number(stockpile[item])||0)+held;delete inv[item]}}
+ for(const item of YEARFAST_FARM_INVENTORY_KEYS){const held=Math.max(0,Math.floor(Number(inv[item])||0));if(held){stockpile[item]=(Number(stockpile[item])||0)+held;delete inv[item]}}
  const bake=()=>{const loaves=Math.floor(Math.max(0,Number(stockpile.Wheat)||0)/2);if(loaves){stockpile.Wheat-=loaves*2;if(!stockpile.Wheat)delete stockpile.Wheat;stockpile.Bread=(Number(stockpile.Bread)||0)+loaves;audit.bread+=loaves}};bake();
  const ripe=crops.filter(c=>c&&(Number(c.growth??Math.min(2,(now-(c.plantedAt||now))/1440))>=2)&&Number(c.health??1)>0.15).sort((a,b)=>Math.hypot(a.x-farmer.x,a.y-farmer.y)-Math.hypot(b.x-farmer.x,b.y-farmer.y));
  let harvested=0,changed=false;
@@ -240,7 +240,7 @@ function yearfastChildReserveFoodStep(p,mins){
  if(!p||p.dead||p.age>=12||p.food>7)return false;
  const home=homeHutFor(p);
  if(!home||!p.inside||Math.hypot(home.x-p.x,home.y-p.y)>=180)return false;
- const item=['Berries','Bread','Meat'].find(k=>(Number(stockpile[k])||0)>0);
+ const item=YEARFAST_BULK_FOOD_KEYS.find(k=>(Number(stockpile[k])||0)>0);
  if(!item)return false;
  const before=p.food,reserveBefore=yearfastStockpileReserveUnits(),gain=item==='Berries'?5:6;
  stockpile[item]=Math.max(0,(Number(stockpile[item])||0)-1);if(!stockpile[item])delete stockpile[item];
@@ -422,7 +422,7 @@ function yearfastPostLatchBodyFinalize(p,mins){
  const childSafeHome=p.age<12&&!!(home&&p.inside&&homeDistance<180);
  const childSafeFire=p.age<12&&campfires.some(f=>f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<=150);
  const insideNow=p.age<12?childSafeHome:!!p.inside;
- const nearHut=p.age<12?false:[hut,...extraHuts].some(h=>h&&h.stage>=3&&Math.hypot(h.x-p.x,h.y-p.y)<160);
+ const nearHut=p.age<12?false:!!yearfastFindCompletedHutWithin(p.x,p.y,160);
  const nearFire=campfires.some(f=>f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<(p.age<12?150:260));
  const wet=weather.kind==='Rain'||weather.kind==='Thunderstorm';
  const snowing=weather.kind==='Snow'||weather.kind==='Snowstorm';
@@ -580,7 +580,7 @@ function yearfastPostLatchSupplyStep(p,mins){
  // A food-due actor consumes one real stockpile portion in this same service
  // cohort, before closed-form need drain; this is not a synthetic food grant.
  if(p.age>=13&&p.food<=7){
-  const stored=['Berries','Bread','Meat'].find(k=>(stockpile[k]||0)>0);
+  const stored=YEARFAST_BULK_FOOD_KEYS.find(k=>(stockpile[k]||0)>0);
   if(stored){
    stockpile[stored]--;if(!stockpile[stored])delete stockpile[stored];
    const gain=stored==='Berries'?5:6,before=p.food;p.food=Math.min(10,p.food+gain);
@@ -611,7 +611,14 @@ function yearfastPostLatchSupplyStep(p,mins){
  if(p.age>=13&&!campfires.some(f=>f&&f.burning&&Number(f.until)>totalGameMins+1440)){const woodBefore=Number(inv.Wood)||0;profSampled('postLatchFireMaintenance',()=>yearfastPostLatchFireStep(p,elapsed));counts.firewoodUnits+=Math.max(0,woodBefore-(Number(inv.Wood)||0));}
  if(warmthOf(p)<=3&&!(p.inside&&homeHutFor(p)))profSampled('postLatchWarmthService',()=>personWarmthInterrupt(p,elapsed));
 }
+
 const YEARFAST_BULK_FOOD_KEYS=['Berries','Bread','Meat'];
+const YEARFAST_FARM_INVENTORY_KEYS=['Wheat','Bread','Seeds'];
+function yearfastFindCompletedHutWithin(x,y,r){
+ let h=hut;if(h&&h.stage>=3&&Math.hypot(h.x-x,h.y-y)<r)return h;
+ for(let i=0;i<extraHuts.length;i++){h=extraHuts[i];if(h&&h.stage>=3&&Math.hypot(h.x-x,h.y-y)<r)return h}
+ return null;
+}
 function yearfastBulkSurvivalNeeds(p,mins,postLatchDaily){
  if(!p||p.dead)return false;
  const urgentAdultFood=p.age>=13&&p.food<=7&&yearfastStockpileReserveUnits()>0;
@@ -807,7 +814,7 @@ function nextYearfastActorEventDelta(rem,actorAccum,now){
   for(const p of people){
    if(p.dead)continue;
    const factor=p.age<3?0.15:p.age<13?0.4:1,rate=10/1440*factor;
-   const carriedFood=['Berries','Bread','Meat'].reduce((n,k)=>n+Math.max(0,Number(p.inventory&&p.inventory[k])||0),0);
+   const carriedFood=YEARFAST_BULK_FOOD_KEYS.reduce((n,k)=>n+Math.max(0,Number(p.inventory&&p.inventory[k])||0),0);
    if(reserve<=0&&carriedFood<=0)consider(p.food<=3?dailyRetry:(p.food-3)/rate,'food');
    const carriedWater=Math.max(0,Number(p.inventory&&p.inventory.Water)||0);
    const waterAfterSupplies=p.water+5*carriedWater;
@@ -6553,7 +6560,7 @@ function personNeedInterrupt(p,atMinute,mins){
   foodDue:p.food<=(p.age<13?5.2:7),waterDue:p.water<=5});
  // Critical hunger consumes carried food before any thirst route or construction.
  if(p.food<=5.2){
-  const carried=['Berries','Bread','Meat'].find(k=>(inv[k]||0)>0);
+  const carried=YEARFAST_BULK_FOOD_KEYS.find(k=>(inv[k]||0)>0);
   if(carried){
    inv[carried]--;if(!inv[carried])delete inv[carried];
    const gain=carried==='Berries'?5:6,before=p.food;
@@ -6569,7 +6576,7 @@ function personNeedInterrupt(p,atMinute,mins){
  // Protect the communal reserve until it reaches 60 units. Carried food
  // and personal gathering are consumed first; stockpile food is emergency-only.
  if(p.food<=5.2&&reserveAvailable()>60){
-  const stored=['Berries','Bread','Meat'].find(k=>(stockpile[k]||0)>0);
+  const stored=YEARFAST_BULK_FOOD_KEYS.find(k=>(stockpile[k]||0)>0);
   if(stored){stockpile[stored]--;reserveFoodUnits=null;if(!stockpile[stored])delete stockpile[stored];
    const gain=stored==='Berries'?5:6,before=p.food;p.food=Math.min(10,p.food+gain);
    const fs=window.__foodEconomyStats||(window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0,gatheredUnits:0});
@@ -6621,7 +6628,7 @@ function personNeedInterrupt(p,atMinute,mins){
  const deferAdultFoodToBulk=!!(p.food<=7&&yearfastCanDeferAdultFoodPlanner(p));
  if(deferAdultFoodToBulk&&p.food<=7){const audit=window.__yearfastFoodPlannerSkipStats||(window.__yearfastFoodPlannerSkipStats={goapCallsSkipped:0,needFoodSearchesSkipped:0,surplusIndexCalls:0,surplusCandidates:0,surplusNoTarget:0});audit.needFoodSearchesSkipped++}
  if(!ateFoodThisInterrupt&&p.food<=(p.age<13?5.2:7)&&!deferAdultFoodToBulk){
-  const item=['Berries','Bread','Meat'].find(k=>(inv[k]||0)>0);
+  const item=YEARFAST_BULK_FOOD_KEYS.find(k=>(inv[k]||0)>0);
   if(item){inv[item]--;if(!inv[item])delete inv[item];
    const gain=item==='Berries'?5:6;
    p.food=Math.min(10,p.food+gain);
@@ -6633,7 +6640,7 @@ function personNeedInterrupt(p,atMinute,mins){
   // Backpack/overload handling can move gathered food into the communal
   // stockpile. Withdraw and eat one real stored portion at the need event.
   const stored=(p.food<=5.2&&reserveAvailable()>60)?
-   ['Berries','Bread','Meat'].find(k=>(stockpile[k]||0)>0):null;
+   YEARFAST_BULK_FOOD_KEYS.find(k=>(stockpile[k]||0)>0):null;
   if(stored){
    stockpile[stored]--;if(!stockpile[stored])delete stockpile[stored];
    const gain=stored==='Berries'?5:6;
@@ -6776,7 +6783,7 @@ function personSurvivalEvent(p,eventType,atMinute,dtMinutes,threatOnly){
   recordSurvivalAttempt(p,'no-water-target',null,false,{pondAvailable:!!w.pondAvailable,riverAvailable:!!w.riverAvailable});delete cache.water;
  }
  if(p.age<13&&p.food<=5.2){
-  const inv=p.inventory||(p.inventory={}),item=['Berries','Bread','Meat'].find(k=>(inv[k]||0)>0);
+  const inv=p.inventory||(p.inventory={}),item=YEARFAST_BULK_FOOD_KEYS.find(k=>(inv[k]||0)>0);
   if(item){const before=p.food,fs=window.__foodEconomyStats||(window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0,gatheredUnits:0});fs.eatenUnits++;fs.eatenFoodPoints+=(item==='Berries'?5:6);inv[item]--;if(!inv[item])delete inv[item];p.food=Math.min(10,p.food+(item==='Berries'?5:6));p.action='Eating '+item.toLowerCase();p.memories=p.memories||[];p.memories.push('Ate '+item.toLowerCase()+' and recovered food');recordSurvivalAttempt(p,'eat-'+item,null,true,{foodBefore:+before.toFixed(2),result:'ate'});return}
   let f=cache.food;
   if(!f||atMinute-f.at>=720||!f.bush||f.bush.depleted||!f.bush.berries){
@@ -9168,7 +9175,7 @@ function goapFoodTick(p,mins,forceHunger){
  // the water-priority return ran first, so an NPC could keep berries/bread/meat
  // in inventory while hunger continued to fall during a failed water journey.
  const eatCarried=()=>{
-  const item=['Berries','Bread','Meat'].find(k=>(inv[k]||0)>0);
+  const item=YEARFAST_BULK_FOOD_KEYS.find(k=>(inv[k]||0)>0);
   if(!item)return false;
   inv[item]--;if(!inv[item])delete inv[item];
   const gain=item==='Berries'?5:6;
@@ -9742,7 +9749,7 @@ function personWarmthInterrupt(p,mins){
  // An exposed sleeper is always woken and routed to real shelter, even before
  // warmth reaches a critical threshold. Cold/critical awake actors also seek heat.
  const nearFire=campfires.find(f=>f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<190);
- const nearbyHut=[hut,...extraHuts].find(h=>h&&h.stage>=3&&Math.hypot(h.x-p.x,h.y-p.y)<160);
+ const nearbyHut=yearfastFindCompletedHutWithin(p.x,p.y,160);
  if(!unsafeSleeping&&!critical&&(p.inside||nearbyHut||nearFire)&&warmth>0)return false;
  if(!unsafeSleeping&&!critical&&warmth>3&&!cold)return false;
  p.sleeping=false;p.sleepSpot=null;delete p.sleepSpotStartedAt;
@@ -9857,7 +9864,7 @@ function bodyTick(p,mins,cadenceMins){
    b.body.comfort=Math.max(0,b.body.comfort-0.3*rateScale)}
   const wet=weather.kind==='Rain'||weather.kind==='Thunderstorm';
   const snowing=weather.kind==='Snow'||weather.kind==='Snowstorm';
-  const nearHut=[hut,...extraHuts].some(h=>h&&h.stage>=3&&Math.hypot(h.x-p.x,h.y-p.y)<160);
+  const nearHut=!!yearfastFindCompletedHutWithin(p.x,p.y,160);
   let warmDelta=p.inside?1.6:nearHut?0.8:nearFire2?1.3:weather.temp>=15?0.35:weather.temp>=5?0:
    weather.temp>=-5?-0.35:-0.7;
   if(p.age<3&&p.carriedBy)warmDelta+=0.8;
@@ -10550,7 +10557,7 @@ function familyTick(mins,skipAnimal){
    const carrier=p.carriedBy?personById(p.carriedBy):null;
    if(isLivingParentOf(carrier,p)){
     const nearFire=campfires.some(f=>f.burning&&Math.hypot(f.x-carrier.x,f.y-carrier.y)<260);
-    const nearHut=[hut,...extraHuts].some(h=>h&&h.stage>=3&&Math.hypot(h.x-carrier.x,h.y-carrier.y)<160);
+    const nearHut=!!yearfastFindCompletedHutWithin(carrier.x,carrier.y,160);
     const sheltered=!!carrier.inside||nearFire||nearHut;
     const resting=carrier.sleeping||/Resting|Sleeping|Eating|Drinking|settled/i.test(carrier.action||'');
     p.x=carrier.x+16;p.y=carrier.y+12;
@@ -10588,7 +10595,7 @@ function familyTick(mins,skipAnimal){
     }
    }
    if(p.age<3&&!p.carriedBy&&p.food>5&&p.water>5&&
-      (p.inside||[hut,...extraHuts].some(h=>h&&h.stage>=3&&Math.hypot(h.x-p.x,h.y-p.y)<160)||
+      (p.inside||!!yearfastFindCompletedHutWithin(p.x,p.y,160)||
        campfires.some(f=>f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<260))){
     p.sleeping=true;p.sleepStart=totalGameMins;p.action='Sleeping';
    }
@@ -10598,7 +10605,7 @@ function familyTick(mins,skipAnimal){
     caregiver.food=Math.max(0,caregiver.food-0.5);
     caregiver.water=Math.max(0,caregiver.water-0.5);
     if(p.age<3&&p.food>5&&p.water>5&&(p.inside||
-      [hut,...extraHuts].some(h=>h&&h.stage>=3&&Math.hypot(h.x-p.x,h.y-p.y)<160)||
+      !!yearfastFindCompletedHutWithin(p.x,p.y,160)||
       campfires.some(f=>f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<260))){
      p.sleeping=true;p.sleepStart=totalGameMins;p.action='Sleeping';
     }}}
@@ -12636,7 +12643,7 @@ window.__runLodComparison=async function(daysList){
  const clone=()=>{window.__skipQuantum=0;window.__lodStepMins=0;window.__lodFarmAccum=0;window.__lodQuantumOverride=0;simRemainder=0;localStorage.setItem(SAVE_KEY,baseline);loadGame();simRemainder=0};
  const outcome=()=>{
   const dead=people.filter(p=>p.dead),alive=people.filter(p=>!p.dead),deathsByCause={};
-  const foodInventory=people.reduce((o,p)=>{for(const k of ['Berries','Bread','Meat'])o[k]=(o[k]||0)+Number(p.inventory&&p.inventory[k]||0);return o;},{ });
+  const foodInventory=people.reduce((o,p)=>{for(const k of YEARFAST_BULK_FOOD_KEYS)o[k]=(o[k]||0)+Number(p.inventory&&p.inventory[k]||0);return o;},{ });
   const foodEconomy={...(window.__foodEconomyStats||{}),carriedBerries:people.reduce((n,p)=>n+Number(p.inventory&&p.inventory.Berries||0),0),stockpile:{Berries:Number(stockpile.Berries||0),Bread:Number(stockpile.Bread||0)},carriedInventory:foodInventory,totalStoredFoodUnits:Number(stockpile.Berries||0)+Number(stockpile.Bread||0)+Object.values(foodInventory).reduce((a,b)=>a+b,0)};
   dead.forEach(p=>{const c=p.deathRecord?.cause||'Unknown';deathsByCause[c]=(deathsByCause[c]||0)+1});
   return {minutes:totalGameMins,alive:alive.length,foodEconomy,populationCap:MAX_HUMAN_POPULATION,peakPopulation:Number(window.__populationPeak)||alive.length,capReached:alive.length>=MAX_HUMAN_POPULATION,deathsByCause,
@@ -12928,7 +12935,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1228
+const MY_BUILD=1229
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
