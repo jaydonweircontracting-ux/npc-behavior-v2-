@@ -109,7 +109,9 @@ function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp
 // Safe, housed adult cohorts can wait one full day between genuine decisions;
 // unsafe, child, exposed, or wolf-threatened actors retain 360-minute service.
 function yearfastStockpileReserveUnits(){
- const units=['Berries','Bread','Meat','Wheat'].reduce((n,k)=>n+Math.max(0,Number(stockpile[k])||0),0);
+ // Aggregate the four reserve stores directly in their existing order; avoid
+ // allocating a temporary key array and reducer callback on every reserve read.
+ const units=Math.max(0,Number(stockpile.Berries)||0)+Math.max(0,Number(stockpile.Bread)||0)+Math.max(0,Number(stockpile.Meat)||0)+Math.max(0,Number(stockpile.Wheat)||0);
  if(window.__yearfastReserveMinTracking){
   const audit=window.__yearfastReserveMinAudit||(window.__yearfastReserveMinAudit={samples:0,samplesBeforeWarmup:0,samplesAfterWarmup:0,min:Infinity,minAt:null,allTimeMin:Infinity,allTimeMinAt:null,trace:[],postWarmupTrace:[]});
   audit.samples=(audit.samples||0)+1;
