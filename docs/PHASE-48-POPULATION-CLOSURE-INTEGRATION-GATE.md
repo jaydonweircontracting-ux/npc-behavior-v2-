@@ -37,3 +37,8 @@ node scripts/phase48-population-closure-integration-gate.mjs --self-test
 
 ## Safety
 Read-only orchestration. No runtime, RNG, scheduler, save-state, or gameplay mutations. A confirmed owner path still requires human policy review before any runtime repair.
+
+
+## Working-directory independence
+
+Phase47 and Phase46 child scripts are resolved as sibling files of this runner using `import.meta.url`. The integration gate no longer assumes the caller's current working directory is the repository root.
