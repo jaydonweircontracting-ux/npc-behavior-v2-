@@ -26,6 +26,7 @@ function evaluate({phase191Report,responseRegister,observed={},now=Date.now()}){
  add('phase191_source_digest_is_exactly_bound',hash(register.phase191ReportSha256)&&hash(observed.phase191ReportSha256)&&register.phase191ReportSha256===observed.phase191ReportSha256,{registerDigest:register.phase191ReportSha256??null,sourceDigest:observed.phase191ReportSha256??null});
  add('response_register_is_current_and_read_only',register.schemaVersion===1&&txt(register.registerId)&&register.readOnlyAttested===true&&date(register.reviewedAt)&&Date.parse(register.reviewedAt)<=now&&now-Date.parse(register.reviewedAt)<=30*86400000,{registerId:register.registerId??null,reviewedAt:register.reviewedAt??null});
  add('response_plan_count_matches_source_findings',plans.length===findings.length,{sourceFindings:findings.length,responsePlans:plans.length});
+ add('response_plan_manifest_is_explicit',Array.isArray(register.responsePlans),{responsePlansFieldPresent:Array.isArray(register.responsePlans)});
  const keys=findings.map(f=>String(obj(f).check??'')+':'+digest(obj(f).detail));
  add('source_findings_have_unique_stable_keys',keys.every(k=>!k.startsWith(':'))&&new Set(keys).size===keys.length,{sourceFindings:findings.length});
  add('response_plan_keys_are_unique_and_complete',plans.every(p=>txt(obj(p).findingCheck)&&hash(obj(p).findingDetailSha256))&&new Set(plans.map(p=>obj(p).findingCheck+':'+obj(p).findingDetailSha256)).size===plans.length&&keys.every(k=>plans.some(p=>obj(p).findingCheck+':'+obj(p).findingDetailSha256===k)),{plans:plans.length});
@@ -49,9 +50,9 @@ async function selfTest(){
  const register={schemaVersion:1,registerId:'RESP192',phase191ReportSha256:'c'.repeat(64),reviewedAt:new Date(now-1000).toISOString(),readOnlyAttested:true,responsePlans:[plan],actionsExecuted:false,controlsChanged:false,notificationsSent:false,productionWritePerformed:false,runtimeMutationPerformed:false,responsePlansMutated:false};
  const base={phase191Report:source,responseRegister:register,observed:{phase191ReportSha256:register.phase191ReportSha256},now};
  const good=evaluate(base),wrongHash=evaluate({...base,observed:{phase191ReportSha256:'0'.repeat(64)}}),missing=evaluate({...base,responseRegister:{...register,responsePlans:[]}}),ownerOverlap=evaluate({...base,responseRegister:{...register,responsePlans:[{...plan,responseLead:'owner'}]}}),noContainment=evaluate({...base,responseRegister:{...register,responsePlans:[{...plan,containmentSteps:[]}]}}),falseExecution=evaluate({...base,responseRegister:{...register,responsePlans:[{...plan,actionsExecuted:true}]}}),mutation=evaluate({...base,responseRegister:{...register,responsePlansMutated:true}});
- const negatives=[wrongHash,missing,ownerOverlap,noContainment,falseExecution,mutation];
+ const noManifest=evaluate({...base,responseRegister:(({responsePlans,...rest})=>rest)(register)});\n const negatives=[wrongHash,missing,ownerOverlap,noContainment,falseExecution,mutation,noManifest];
  const pass=good.status==='GOVERNANCE_SUSTAINABILITY_RESPONSE_READINESS_VERIFIED_READ_ONLY'&&negatives.every(result=>result.status==='GOVERNANCE_SUSTAINABILITY_RESPONSE_READINESS_BLOCKED');
- console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',valid:good.status,wrongSourceHash:wrongHash.status,missingPlan:missing.status,ownerOverlap:ownerOverlap.status,missingContainment: noContainment.status,executionClaim:falseExecution.status,registerMutation:mutation.status},null,2));
+ console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',valid:good.status,wrongSourceHash:wrongHash.status,missingPlan:missing.status,ownerOverlap:ownerOverlap.status,missingContainment: noContainment.status,executionClaim:falseExecution.status,registerMutation:mutation.status,missingManifest:noManifest.status},null,2));
  process.exitCode=pass?0:1;
 }
 async function main(){
