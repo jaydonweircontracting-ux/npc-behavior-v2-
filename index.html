@@ -4996,7 +4996,30 @@ function lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy,skipFastPath=false){
 function lineClear(x1,y1,x2,y2){
  if(pathValidationDepth)pathValidationWorkStats.lineClearCalls++;
  const dx=x2-x1,dy=y2-y1;
- if(lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy))return true;
+ // Inline the common same-cell proof before dispatching to the general
+ // supercover helper. Keep its exact endpoint, boundary, terrain, obstacle
+ // bucket and pond-envelope predicates; uncertain cases still use the
+ // unchanged supercover walk below.
+ if(!blockedGrid||terrainGridSeed!==seed)refreshObstacleGrid();
+ const fastCx=Math.floor(x1/CELL),fastCy=Math.floor(y1/CELL);
+ if(fastCx===Math.floor(x2/CELL)&&fastCy===Math.floor(y2/CELL)&&
+    fastCx>=0&&fastCy>=0&&fastCx<GW&&fastCy<GH&&
+    x1>=0&&y1>=0&&x2>=0&&y2>=0&&
+    x1<WORLD.w&&y1<WORLD.h&&x2<WORLD.w&&y2<WORLD.h&&
+    Math.abs(x1/CELL-Math.round(x1/CELL))>1e-10&&
+    Math.abs(y1/CELL-Math.round(y1/CELL))>1e-10&&
+    Math.abs(x2/CELL-Math.round(x2/CELL))>1e-10&&
+    Math.abs(y2/CELL-Math.round(y2/CELL))>1e-10){
+  const fastCell=fastCy*GW+fastCx,fastPx=pond.x,fastPy=pond.y,
+   fastPrx=pond.rx*1.081,fastPry=pond.ry*1.081;
+  const fastMinX=Math.min(x1,x2),fastMaxX=Math.max(x1,x2),
+   fastMinY=Math.min(y1,y2),fastMaxY=Math.max(y1,y2);
+  if(!(terrainGrid&&terrainGrid[fastCell])&&
+     !(obstacleBuckets&&obstacleBuckets[fastCell]&&obstacleBuckets[fastCell].length)&&
+     !(fastMaxX>=fastPx-fastPrx&&fastMinX<=fastPx+fastPrx&&
+       fastMaxY>=fastPy-fastPry&&fastMinY<=fastPy+fastPry))return true;
+ }
+ if(lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy,true))return true;
  const d=Math.hypot(dx,dy),n=Math.max(1,Math.ceil(d));
  // Reuse one candidate buffer across cells and calls (~953k calls per
  // 7-day skip). lineClear never re-enters itself: its callees
