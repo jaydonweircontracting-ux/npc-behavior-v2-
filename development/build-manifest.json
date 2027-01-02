@@ -168,7 +168,7 @@
     "Candidate shadow failures0; route/path memo differential failures0; exact-position path hits/checks visible.",
     "candidateCalls/pathValidateCalls/supplyCalls exposed; candidate<400ms path<300ms intervals<1000 wall<2000ms measured, not assumed.",
     "Service-before-drain failures0; food/water/fire/warmth audits healthy; no fallback288 unless invariant failure.",
-    "Raw header/menu/runtime all #1166; served index blob matches manifest.",
+    "Raw header/menu/runtime all #1178; served index blob matches manifest.",
     "+10/+100, determinism ×2, phone harness, parser-backed undefined/TDZ scan; NOT RUN until independently executed."
   ],
   "cachePersistence": "External Map only; excluded from save payload and deterministic state.",
