@@ -25,7 +25,10 @@
     "verify:lane-b:repair-outcome-monitor": "node scripts/phase79-repair-outcome-monitor.mjs",
     "verify:lane-b:release-candidate": "node scripts/phase80-release-candidate-gate.mjs",
     "sync:build-manifest": "node development/tools/sync-build-manifest.mjs",
-    "verify:build-manifest": "node development/tools/sync-build-manifest.mjs --check"
+    "verify:build-manifest": "node development/tools/sync-build-manifest.mjs --check",
+    "verify:lane-b:deployment-receipt-audit": "node scripts/phase81-deployment-receipt-audit.mjs",
+    "verify:lane-b:live-drift-watch": "node scripts/phase82-live-deployment-drift-watch.mjs",
+    "verify:lane-b:incident-ledger": "node scripts/phase83-drift-incident-evidence-ledger.mjs"
   },
   "devDependencies": {
     "eslint": "^9.0.0",
