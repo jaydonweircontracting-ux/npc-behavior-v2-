@@ -35,9 +35,9 @@ function inspectChain({phase44Input,phase44Report,phase45Input,phase45Report,pha
  for(let i=0;i<3;i++){
   const ar=adapt[i],lr=r45[i],cr=c44[i],br=r44[i],aId=obj(ar?.identity),lId=obj(lr?.identity),cId=obj(cr?.identity),bId=obj(br?.identity),f=obj(closure[i]),fId=obj(f.identity);
   const fields=['rawLabel','expectedBuild','servedBuild','servedBlob','expectedBlob'];
-  align.push({replicate:i+1,adapterId:ar?.replicateId??null,candidateMatches:fields.every(k=>same(aId[k],cId[k])),ledgerMatches:fields.every(k=>same(aId[k],lId[k])),baselineMatches:fields.every(k=>same(bId[k],obj(br?.identity)[k])),closureMatches:fields.every(k=>same(aId[k],fId[k]))});
+  const baselineMatches=fields.every(k=>bId[k]!==undefined&&bId[k]!==null)&&same(bId.rawLabel,bId.expectedBuild)&&same(bId.servedBuild,bId.expectedBuild)&&same(bId.servedBlob,bId.expectedBlob)&&same(bId.expectedBuild,b.build);\n  const closureIdentity=obj(f.identity),closureChecks=obj(closureIdentity.checks);\n  const closureMatches=closureIdentity.status==='PASS'&&Object.keys(closureChecks).length>0&&Object.values(closureChecks).every(Boolean);\n  const runIdsMatch=(!cr?.replicateId||same(cr.replicateId,ar?.replicateId))&&(!lr?.replicateId||same(lr.replicateId,ar?.replicateId));\n  align.push({replicate:i+1,adapterId:ar?.replicateId??null,candidateMatches:fields.every(k=>same(aId[k],cId[k])),ledgerMatches:fields.every(k=>same(aId[k],lId[k])),baselineMatches,closureMatches,runIdsMatch});
  }
- add('replicate_identity_continuity',align.every(x=>x.candidateMatches&&x.ledgerMatches&&x.baselineMatches&&x.closureMatches),align);
+ add('replicate_identity_continuity',align.every(x=>x.candidateMatches&&x.ledgerMatches&&x.baselineMatches&&x.closureMatches&&x.runIdsMatch),align);
  add('phase47_contract',obj(p47.contract).identityBoundToCandidateAndLedger===true&&obj(p47.contract).mixedBuildsRejected===true&&obj(p47.contract).missingFieldsInvented===false,{contract:p47.contract??null});
  add('phase48_gate_passed',obj(p48.adapter).gate?.pass===true&&obj(p48.adapter).exitCode===0,{adapter:obj(p48.adapter)});
  const status=findings.length?'ARTIFACT_CHAIN_REJECTED':'ARTIFACT_CHAIN_VALIDATED';
@@ -51,9 +51,9 @@ function selfTest(){
  const baseRuns=[1,2,3].map(()=>({identity:ident(1162,'b0')})),candRuns=[1,2,3].map(()=>({identity:ident(1169,'b1')})),ledgerRuns=[1,2,3].map((_,i)=>({replicateId:'r'+(i+1),identity:ident(1169,'b1')}));
  const p44={status:'FIRST_DIVERGENCE_LOCATED_OWNER_REVIEW_REQUIRED',comparisons:[{},{},{}]},p45={status:'POPULATION_LEDGER_RECONCILED',reports:[{},{},{}]};
  const p47={status:'ADAPTER_READY',source:{phase44Status:p44.status,phase45Status:p45.status},replicates:ledgerRuns.map(r=>({replicateId:r.replicateId,identity:r.identity})),contract:{identityBoundToCandidateAndLedger:true,mixedBuildsRejected:true,missingFieldsInvented:false}};
- const p46={status:'POPULATION_CAUSAL_CANDIDATE',replicates:ledgerRuns.map((r,i)=>({replicate:i+1,identity:r.identity}))};
+ const p46={status:'POPULATION_CAUSAL_CANDIDATE',replicates:ledgerRuns.map((r,i)=>({replicate:i+1,identity:{status:'PASS',checks:{rawLabel:true,servedBuild:true,servedBlob:true,pageErrors:true,unhandledRejections:true}}}))};
  const p48={status:'PHASE46_COMPLETED_REVIEW_REQUIRED',sourceHashes:{'phase44-input':'h1','phase44-report':'h2','phase45-input':'h3','phase45-report':'h4'},adapter:{exitCode:0,reportSha256:'h5',gate:{pass:true}},phase46:{invoked:true,reportSha256:'h6'}};
- const input={phase44Input:{baseline:{runs:baseRuns},candidate:{runs:candRuns}},phase44Report:p44,phase45Input:{runs:ledgerRuns},phase45Report:p45,phase47Report:p47,phase46Report:p46,phase48Receipt:p48,hashes};
+ const input={phase44Input:{baseline:{build:1162,runs:baseRuns},candidate:{build:1169,runs:candRuns}},phase44Report:p44,phase45Input:{runs:ledgerRuns},phase45Report:p45,phase47Report:p47,phase46Report:p46,phase48Receipt:p48,hashes};
  const good=inspectChain(input),tampered=inspectChain({...input,hashes:{...hashes,'phase47-report':'wrong'}});
  const swapped=inspectChain({...input,phase46Report:{...p46,replicates:p46.replicates.map((r,i)=>i===1?{...r,identity:ident(1168,'bX')}:r)}});
  const blocked=inspectChain({...input,phase48Receipt:{...p48,status:'PHASE46_BLOCKED_ADAPTER_NOT_READY'}});
