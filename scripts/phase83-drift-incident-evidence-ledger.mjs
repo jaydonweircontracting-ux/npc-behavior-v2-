@@ -9,7 +9,7 @@ const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const argv=process.argv.slice(2),args=Object.fromEntries(argv.reduce((o,v,i,a)=>{if(v.startsWith('--'))o.push([v.slice(2),a[i+1]&&!a[i+1].startsWith('--')?a[++i]:true]);return o;},[]));
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{},arr=v=>Array.isArray(v)?v:[],text=v=>typeof v==='string'&&v.trim().length>0;
 const hash=v=>typeof v==='string'&&/^[a-f0-9]{64}$/i.test(v),sha=b=>crypto.createHash('sha256').update(b).digest('hex');
-const file=v=>path.isAbsolute(v)?v:path.resolve(ROOT,v)),read=async v=>JSON.parse(await fs.readFile(v,'utf8'));
+const file=v=>path.isAbsolute(v)?v:path.resolve(ROOT,v),read=async v=>JSON.parse(await fs.readFile(v,'utf8'));
 function evaluate(bundle,bundleSha){
  const entries=arr(obj(bundle).reports),findings=[],seen=new Set(),events=[];
  let previous=-Infinity,consecutiveDrift=0,maxConsecutiveDrift=0;
