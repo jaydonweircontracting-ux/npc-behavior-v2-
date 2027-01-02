@@ -1,0 +1,28 @@
+# Phase65 — Lane-B chain runner
+
+## Purpose
+Provide one repeatable fail-closed command for the Phase63 immutable source intake and Phase64 explicit normalization stages. It does not replace either verifier and does not claim Phase44/45 acceptance.
+
+## Command
+```bash
+node --check scripts/phase65-lane-b-chain-runner.mjs
+node scripts/phase65-lane-b-chain-runner.mjs --self-test
+npm run verify:lane-b -- --manifest artifacts/lane-b-package/package-manifest.json --root artifacts/lane-b-package/source --mapping artifacts/lane-b-package/mapping.json --out artifacts/lane-b-package/chain
+```
+
+## Gate sequence
+1. Preflight requires each mandatory role (determinism, gate1169, extractor) exactly once and every manifest path unique.
+2. Phase63 verifies source file existence, containment, exact byte lengths, SHA-256 and provenance metadata.
+3. Phase64 applies explicit JSON Pointer mappings from only Phase63-verified and rehashed source files.
+4. Phase65 independently hashes the exact emitted Phase44/45 bytes and checks byte counts against the Phase64 report.
+5. A receipt binds the manifest, mapping, Phase63 receipt, Phase64 report and both normalized outputs by SHA-256.
+
+Any failed stage stops the chain. The output directory must be disjoint from the immutable source root. Original source evidence is never modified.
+
+## Status boundary
+- `LANE_B_INTAKE_AND_NORMALIZATION_COMPLETE` means only Phase63 intake and Phase64 normalization plus byte-bound output receipt succeeded.
+- It does not mean Phase44 first-divergence/owner analysis passed, Phase45 lifecycle reconciliation passed, or Phase47/48/50/51 accepted.
+- After this command, run the dedicated Phase44 and Phase45 auditors. Continue downstream only on their real accepted reports.
+
+## Safety
+No simulation is launched. Runtime, RNG, scheduler, save-state and gameplay are not touched. No missing evidence is synthesized. The receipt is not causal proof or permission to change runtime.
