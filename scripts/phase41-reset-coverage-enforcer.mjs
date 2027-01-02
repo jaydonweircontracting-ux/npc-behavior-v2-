@@ -31,7 +31,7 @@ function symbolGate(row,evidence){
  return{symbol:name,status:missing.length?'UNPROVEN':'COVERED',checks,missing,writes:row.writes??[],resetCallsite:row.resetCallsite??null};
 }
 function audit(input){
- const inv=arr(obj(input.inventory).symbols),evidence=obj(input.runtimeEvidence),id=identityGate(input);
+ const inv=arr(obj(input.inventory).symbols),evidence=obj(input.runtimeEvidence??input),id=identityGate(input);
  const seen=new Set(),duplicates=[];for(const row of inv){if(seen.has(row.symbol))duplicates.push(row.symbol);seen.add(row.symbol);}
  const symbols=inv.map(row=>symbolGate(row,evidence.symbols));
  const missingEvidence=inv.length===0||duplicates.length>0||symbols.some(x=>x.status!=='COVERED');
