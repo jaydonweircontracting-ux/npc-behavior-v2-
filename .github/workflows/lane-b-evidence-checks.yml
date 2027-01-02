@@ -44,15 +44,15 @@ jobs:
           node --check development/tools/sync-build-manifest.mjs
           node development/tools/sync-build-manifest.mjs --self-test
           node development/tools/sync-build-manifest.mjs --check
-      - name: Syntax-check Phase63–88 scripts
+      - name: Syntax-check Phase63–89 scripts
         shell: bash
         run: |
           set -euo pipefail
-          for file in scripts/phase{63..88}-*.mjs; do
+          for file in scripts/phase{63..89}-*.mjs; do
             test -f "$file"
             node --check "$file"
           done
-      - name: Run deterministic Phase63–88 self-tests
+      - name: Run deterministic Phase63–89 self-tests
         shell: bash
         run: |
           set -euo pipefail
@@ -83,3 +83,4 @@ jobs:
           node scripts/phase86-recovery-readiness-gate.mjs --self-test
           node scripts/phase87-recovery-execution-verifier.mjs --self-test
           node scripts/phase88-post-recovery-stability-monitor.mjs --self-test
+          node scripts/phase89-release-reentry-gate.mjs --self-test
