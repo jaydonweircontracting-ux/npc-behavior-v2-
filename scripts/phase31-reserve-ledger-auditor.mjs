@@ -35,9 +35,9 @@ function audit(data){
   note:'PASS validates only the supplied event stream. Completeness requires runtime instrumentation proving every Berries/Bread/Meat writer emits exactly one event.'};
 }
 function selfTest(){
- const good={initialBalances:{Berries:2,Bread:1,Meat:0},events:[
+ const good={initialBalances:{Berries:2,Bread:0,Meat:0},events:[
   {sequence:1,minute:1,item:'Berries',delta:-1,before:2,after:1,reason:'meal'},
-  {sequence:2,minute:2,item:'Bread',delta:2,before:1,after:3,reason:'farm'}],finalBalances:{Berries:1,Bread:3,Meat:0}};
+  {sequence:2,minute:2,item:'Bread',delta:2,before:0,after:2,reason:'farm'}],finalBalances:{Berries:1,Bread:2,Meat:0}};
  const bad={initialBalances:{Berries:1},events:[{sequence:1,item:'Berries',delta:-2,before:1,after:-1}],finalBalances:{Berries:-1}};
  const missing=audit({initialBalances:{Berries:1},events:[]});
  const a=audit(good),b=audit(bad);
