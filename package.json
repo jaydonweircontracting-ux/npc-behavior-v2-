@@ -28,7 +28,8 @@
     "verify:build-manifest": "node development/tools/sync-build-manifest.mjs --check",
     "verify:lane-b:deployment-receipt-audit": "node scripts/phase81-deployment-receipt-audit.mjs",
     "verify:lane-b:live-drift-watch": "node scripts/phase82-live-deployment-drift-watch.mjs",
-    "verify:lane-b:incident-ledger": "node scripts/phase83-drift-incident-evidence-ledger.mjs"
+    "verify:lane-b:incident-ledger": "node scripts/phase83-drift-incident-evidence-ledger.mjs",
+    "verify:lane-b:drift-alert-policy": "node scripts/phase84-drift-alert-policy.mjs"
   },
   "devDependencies": {
     "eslint": "^9.0.0",
