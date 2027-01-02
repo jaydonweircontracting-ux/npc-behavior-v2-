@@ -1,8 +1,8 @@
 {
-  "build": 1149,
-  "baseCommit": "d30ab8751e9cd24b076d21a52cdd1eaa8de1454b",
-  "indexBlob": "6ef99478716ccd25fa6b31f8b47bb7831c879ed2",
-  "factoryBlob": "a11219238cd1bb37569e97bfac2cc78fb8975416",
+  "build": 1150,
+  "baseCommit": "c056ef118d32b995a68aca4400df156545cb9dd8",
+  "indexBlob": "15c63ed2053d997e86a67401b567213af39235e3",
+  "factoryBlob": "eb57dff9e07ea899fc701fd52ec2b3d1861f672c",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
@@ -93,18 +93,20 @@
     "Acceptance +1 deaths0/alive>=6/hutless0/exact518400/save OK/reserve>1000/surplus<150/surplusSkipped>0/candidateSearch calls<800/wall<3000ms (stretch <2000)/intervals<600/phone harness completes; +10 and determinism ×2; undefined-variable/TDZ scan PASS"
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
-  "rollback": "#1148 baseline commit d30ab8751e9cd24b076d21a52cdd1eaa8de1454b.",
+  "rollback": "#1149 baseline commit c056ef118d32b995a68aca4400df156545cb9dd8.",
   "schedulerCadenceChanged": true,
-  "undefinedVariableScan": "NOT RUN: ESLint dependency installation and npm run verify not executed in this build.",
+  "undefinedVariableScan": "NOT RUN: parser-backed ESLint no-undef/no-use-before-define has not been executed.",
   "farmStagesChanged": false,
   "acceptance": [
-    "First-screen serialized proof is mandatory: every real +1/+10 result contains summary.cohort720={attempts,pass,passRatio,blockers:{reserve,housed,fire,warmth,needs}}.",
-    "Reset cohort720 counters independently before each +1/+10 run; no stale cross-run counters and no reliance on post-run factory-only instrumentation.",
-    "Remove hasLivingWolvesForSurvival() 288-minute override from actor-event calendar, interval calendar and post-latch gate; threat checks continue in the daily actor cohort.",
-    "When dailyMode is latched and reserve>800, pass the real shelter/needs gate and permit 720-minute actor intervals; when gate fails, retain 288-minute fallback.",
-    "Gate evaluation is pure during scheduler queries and counted exactly once per intervalCalendar pass; attempts counts only intervals with reserve>800, pass counts passing eligible intervals, blockers count actual reasons and reserve-blocked checks.",
-    "Acceptance +1 deaths0 alive>=6 hutless0 exact518400 save OK reserve>1000 intervals<1500 max<=720 cohort720.attempts>0 passRatio>0.5 wall<2000ms including save; service-before-drain failures0.",
-    "Acceptance +10 deaths0 alive>=6 hutless0 exact5184000 save OK intervals<6000 max<=720 passRatio>0.5 determinism x2 peopleDiff0.",
-    "Independent undefined-variable/TDZ scan PASS; bounded phoneview harness completes. GitHub Actions and Pages deployment remain manual-only."
-  ]
+    "Per-world-generation external Map cache stores one nearest real pond approach and nearest real river bank per actor home cell; same home cell shares results across actors.",
+    "Cache invalidates only on world regeneration/seed change; no obstacle/path changes invalidate static water geometry. Cache remains outside actors, save payload, serializer and deterministic fingerprint.",
+    "Yearfast supplyService runs once per actor per 720-minute service cohort; interim scheduler intervals reuse the latest service result while body snapshot/finalize and service-before-drain ordering remain asserted.",
+    "Supply cohort audit reports checks/calls/skipped; water target cache reports hits/misses/entries/riverBuilds/pondBuilds.",
+    "No synthetic water/food, no need freeze, no invulnerability, no change to food/water quantities or survival rates; all resources remain real.",
+    "Acceptance +1 deaths0 alive>=6 hutless0 exact518400 save OK reserve>800 nearestRiver<100ms supplyService<400ms wall<2000ms intervals<1500 max720 cohort720 passRatio>0.5 service-before-drain failures0 harness completes.",
+    "Acceptance +10 deaths0 alive>=6 hutless0 exact5184000 save OK intervals<6000 max720 cohort720 passRatio>0.5 determinism x2 peopleDiff0.",
+    "Header/menu/MY_BUILD/factory/harness labels 1150 synchronized; undefined/TDZ scan PASS; bounded phoneview harness completes. Actions and Pages deployment manual-only."
+  ],
+  "cachePersistence": "External Map only; excluded from save payload and deterministic state.",
+  "supplyBatching": "Per actor, one service call per 720 game-minute cohort; service-before-drain assertion retained via explicit cohort-reuse service marker."
 }
