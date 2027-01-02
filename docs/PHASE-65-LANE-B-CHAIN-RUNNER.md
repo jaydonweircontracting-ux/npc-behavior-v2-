@@ -97,3 +97,7 @@ The post-release monitoring chain is also exposed through package commands and C
 - Phase86 recovery readiness gate — `npm run verify:lane-b:recovery-readiness`
 
 These consume supplied receipts and probes only. They do not query notification providers, send alerts, open tickets, deploy, roll back, or execute recovery. Phase86's output is readiness for separate execution review, not an execution permit.
+
+## Phase87 recovery execution verification
+
+Phase87 audits a separately authorized recovery execution receipt and post-recovery observations. It does not execute recovery, deploy, roll back or mutate runtime. See [Phase87](PHASE-87-RECOVERY-EXECUTION-VERIFIER.md) and run `npm run verify:lane-b:recovery-execution-verifier` with the exact evidence paths in that specification.
