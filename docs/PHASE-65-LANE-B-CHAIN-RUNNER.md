@@ -138,3 +138,10 @@ These are evidence, custody and governance gates. They do not restore archives, 
 ## Phase109 governance evidence ledger
 
 Phase109 reconciles the hash-bound reports from Phases103–108 into a strict ordered governance evidence ledger. It validates parent links, exact report hashes, statuses and read-only authority boundaries. It does not issue/revoke approvals or authorize execution. See [Phase109](PHASE-109-GOVERNANCE-EVIDENCE-LEDGER.md) and run `npm run verify:lane-b:governance-evidence-ledger` with the exact manifest.
+
+## Phase110–111 governance seal and retention manifest
+
+- Phase110 independent witness seal — `npm run verify:lane-b:governance-ledger-seal`
+- Phase111 governance retention manifest audit — `npm run verify:lane-b:governance-retention-manifest`
+
+These read-only gates bind the reconciled Phase109 ledger to a separate time-bounded witness and audit the declared retention inventory. They do not create signatures, prove real-world identity, enforce storage immutability, or modify archives.
