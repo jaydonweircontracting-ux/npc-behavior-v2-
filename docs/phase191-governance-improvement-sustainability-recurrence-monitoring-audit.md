@@ -4,7 +4,7 @@
 Verify that improvements remain effective beyond the initial outcome measurement window, detect benefit decay, and ensure recurring regressions are owned and escalated. This phase audits monitoring evidence only and cannot change controls or perform remediation.
 
 ## Inputs
-Requires Phase190 status `GOVERNANCE_IMPROVEMENT_OUTCOME_BENEFITS_VERIFIED_READ_ONLY`, no findings, and a valid `outcomesChecked` count. The sustainability register binds the exact Phase190 report SHA-256, is reviewed within 30 days, and attests to read-only operation.
+Requires Phase190 status `GOVERNANCE_IMPROVEMENT_OUTCOME_BENEFITS_VERIFIED_READ_ONLY`, no findings, and a positive `outcomesChecked` count. The sustainability register binds the exact Phase190 report SHA-256, is reviewed within 30 days, and attests to read-only operation.
 
 The `benefitWatches` manifest contains exactly one record per Phase190 outcome. Each watch links execution/action IDs, benefit owner, executor, independent monitor, a monitoring horizon, and at least two strictly ordered, hash-bound checkpoints. Every checkpoint records retained benefit as a percentage; all checkpoints must remain above the declared floor. Recurrence events require evidence, an owner, and a valid status. Every open recurrence must have a matching evidence-backed escalation. A `SUSTAINED` declaration is accepted only with no open recurrence and all checkpoints above the floor.
 
