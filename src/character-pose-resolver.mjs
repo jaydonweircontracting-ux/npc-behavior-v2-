@@ -10,8 +10,8 @@
   ['hurt',/hurt|injur|wound|recovering/],
   ['attack',/attacking|fighting|hunting|striking/],
   ['chop',/chop|hitting the tree|woodcut|fell the tree/],
-  ['mine',/min(e|ing)|quarry|gathering stone|collecting stone/],
-  ['build',/build|construct|hut|crafting|making a /],
+  ['mine',/\\bmin(?:e|ing)\\b|quarry|gathering stone|collecting stone/],
+  ['build',/build|construct|crafting|making a /],
   ['gather',/gather|collect|forag|harvest|pick berries/],
   ['carry',/hauling|carrying|bringing|transporting|delivering/],
   ['eat',/^eating|^ate /],
@@ -40,10 +40,11 @@
    side:a.heldItem.side==='left'?'left':'right'
   }:null;
   const active=state==='attack'||state==='chop'||state==='mine'||state==='build'||state==='gather';
+  const toolKind=state==='chop'?'axe':state==='mine'?'pick':state==='build'&&/building|construct/i.test(action)?'hammer':null;
   const handSide=(held?(held.side==='left'?-1:1):1)*facing;
   const hand={x:handSide*(9+Math.abs(gait)*1.5),y:3+(active?Math.sin(phase*1.7)*3:gait*2)};
   return Object.freeze({
-   state,facing,moving,phase,gait,
+   state,facing,moving,phase,gait,toolKind,
    torsoBob:moving?Math.abs(Math.sin(phase))*1.15:0,
    armSwing:moving?gait*3.2:0,
    hand:Object.freeze(hand),
