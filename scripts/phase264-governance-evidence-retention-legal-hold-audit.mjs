@@ -27,7 +27,7 @@ export function evaluate(input, now = new Date().toISOString().slice(0, 10)) {
   const seen = new Set();
   for (const [index, r] of input.records.entries()) {
     const id = typeof r?.evidenceId === "string" && r.evidenceId.trim() ? r.evidenceId.trim() : null;
-    if (!id) issue(issues, "EVIDENCE_ID_MISSING", "high", null, \`Record \${index} has no evidenceId.\`);
+    if (!id) issue(issues, "EVIDENCE_ID_MISSING", "high", null, `Record ${index} has no evidenceId.`);
     else if (seen.has(id)) issue(issues, "EVIDENCE_ID_DUPLICATE", "high", id, "Evidence identifier is duplicated.");
     else seen.add(id);
     if (!r || typeof r !== "object") continue;
@@ -45,7 +45,7 @@ export function evaluate(input, now = new Date().toISOString().slice(0, 10)) {
       if (!validDate(retention.expiryDate)) {
         issue(issues, "RETENTION_EXPIRY_MISSING", "high", id, "A valid calculated expiryDate is required.");
       } else if (retention.expiryDate !== expected) {
-        issue(issues, "RETENTION_EXPIRY_MISMATCH", "high", id, \`expiryDate should be \${expected} for the supplied start date and period.\`);
+        issue(issues, "RETENTION_EXPIRY_MISMATCH", "high", id, `expiryDate should be ${expected} for the supplied start date and period.`);
       }
       if (validDate(retention.reviewDueDate) && retention.reviewDueDate < now) {
         issue(issues, "RETENTION_REVIEW_OVERDUE", "medium", id, "Scheduled retention review is overdue.");
