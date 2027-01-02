@@ -22,7 +22,8 @@ function inspectChain({phase44Input,phase44Report,phase45Input,phase45Report,pha
  for(const [k,v] of Object.entries(expectedSources))add('receipt_source_hash_'+k,!!v&&same(receiptSources[k],v),{receipt:receiptSources[k]??null,actual:v??null});
  add('phase47_adapter_hash',!!hashes?.['phase47-report']&&same(obj(p48.adapter).reportSha256,hashes['phase47-report']),{receipt:obj(p48.adapter).reportSha256??null,actual:hashes?.['phase47-report']??null});
  add('phase46_report_hash',!!hashes?.['phase46-report']&&same(obj(p48.phase46).reportSha256,hashes['phase46-report']),{receipt:obj(p48.phase46).reportSha256??null,actual:hashes?.['phase46-report']??null});
- add('phase48_completion',(p48.status==='PHASE46_CONFIRMED_PATH_REVIEW_REQUIRED'||p48.status==='PHASE46_COMPLETED_REVIEW_REQUIRED')&&obj(p48.phase46).invoked===true,{status:p48.status??null,phase46Invoked:obj(p48.phase46).invoked===true});\n add('phase48_status_binding',same(obj(p48.adapter).status,p47.status)&&same(obj(p48.phase46).status,p46.status),{receiptAdapter:obj(p48.adapter).status??null,adapter:p47.status??null,receiptPhase46:obj(p48.phase46).status??null,phase46:p46.status??null});
+ add('phase48_completion',(p48.status==='PHASE46_CONFIRMED_PATH_REVIEW_REQUIRED'||p48.status==='PHASE46_COMPLETED_REVIEW_REQUIRED')&&obj(p48.phase46).invoked===true,{status:p48.status??null,phase46Invoked:obj(p48.phase46).invoked===true});
+ add('phase48_status_binding',same(obj(p48.adapter).status,p47.status)&&same(obj(p48.phase46).status,p46.status),{receiptAdapter:obj(p48.adapter).status??null,adapter:p47.status??null,receiptPhase46:obj(p48.phase46).status??null,phase46:p46.status??null});
  add('phase44_report_shape',!!p44.status&&cmp.length===3,{status:p44.status??null,comparisons:cmp.length});
  add('phase45_report_shape',!!p45.status&&led.length===3,{status:p45.status??null,reports:led.length});
  add('raw_replicate_alignment',r44.length>=3&&c44.length===3&&r45.length===3&&cmp.length===3&&led.length===3,{baseline:r44.length,candidate:c44.length,ledger:r45.length,comparisons:cmp.length,ledgerReports:led.length});
@@ -35,7 +36,10 @@ function inspectChain({phase44Input,phase44Report,phase45Input,phase45Report,pha
  for(let i=0;i<3;i++){
   const ar=adapt[i],lr=r45[i],cr=c44[i],br=r44[i],aId=obj(ar?.identity),lId=obj(lr?.identity),cId=obj(cr?.identity),bId=obj(br?.identity),f=obj(closure[i]),fId=obj(f.identity);
   const fields=['rawLabel','expectedBuild','servedBuild','servedBlob','expectedBlob'];
-  const baselineMatches=fields.every(k=>bId[k]!==undefined&&bId[k]!==null)&&same(bId.rawLabel,bId.expectedBuild)&&same(bId.servedBuild,bId.expectedBuild)&&same(bId.servedBlob,bId.expectedBlob)&&same(bId.expectedBuild,b.build);\n  const closureMatches=closure.length===3&&Array.isArray(p46.identityFailures)&&p46.identityFailures.length===0&&same(f.replicate,i+1);\n  const runIdsMatch=(!cr?.replicateId||same(cr.replicateId,ar?.replicateId))&&(!lr?.replicateId||same(lr.replicateId,ar?.replicateId));\n  align.push({replicate:i+1,adapterId:ar?.replicateId??null,candidateMatches:fields.every(k=>same(aId[k],cId[k])),ledgerMatches:fields.every(k=>same(aId[k],lId[k])),baselineMatches,closureMatches,runIdsMatch});
+  const baselineMatches=fields.every(k=>bId[k]!==undefined&&bId[k]!==null)&&same(bId.rawLabel,bId.expectedBuild)&&same(bId.servedBuild,bId.expectedBuild)&&same(bId.servedBlob,bId.expectedBlob)&&same(bId.expectedBuild,b.build);
+  const closureMatches=closure.length===3&&Array.isArray(p46.identityFailures)&&p46.identityFailures.length===0&&same(f.replicate,i+1);
+  const runIdsMatch=(!cr?.replicateId||same(cr.replicateId,ar?.replicateId))&&(!lr?.replicateId||same(lr.replicateId,ar?.replicateId));
+  align.push({replicate:i+1,adapterId:ar?.replicateId??null,candidateMatches:fields.every(k=>same(aId[k],cId[k])),ledgerMatches:fields.every(k=>same(aId[k],lId[k])),baselineMatches,closureMatches,runIdsMatch});
  }
  add('replicate_identity_continuity',align.every(x=>x.candidateMatches&&x.ledgerMatches&&x.baselineMatches&&x.closureMatches&&x.runIdsMatch),align);
  add('phase47_contract',obj(p47.contract).identityBoundToCandidateAndLedger===true&&obj(p47.contract).mixedBuildsRejected===true&&obj(p47.contract).missingFieldsInvented===false,{contract:p47.contract??null});
