@@ -1,8 +1,8 @@
 {
-  "build": 1157,
-  "baseCommit": "f2d6b2095b82528352ecb5fd464c2904888f5940",
-  "indexBlob": "bb66e765111d7e79c34f679ed377450d811ea0a6",
-  "factoryBlob": "455960a64654edc61b0160e51fd365137224d861",
+  "build": 1158,
+  "baseCommit": "3226dcc6258650068a214c4f0c0939b2535ec9c1",
+  "indexBlob": "5333d0640feb5caf9fff33b5a39466f5783ced8f",
+  "factoryBlob": "a5d8994928b2ccb6576fdcaa4de9fd0bb45e24a1",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
@@ -119,23 +119,28 @@
     "#1157 exact-key actor route memo differential recheck every 64th hit against authoritative live pathfinder; mismatch invalidates and returns fresh route.",
     "#1157 run summary reports reserveMin, meals, candidate cache/shadow and route differential stats.",
     "No scheduler cadence, service ordering, food/water semantics, candidate ranking or world-state changes.",
-    "#1157 reset clears versioned candidate cache and resets candidate/route differential counters per run."
+    "#1157 reset clears versioned candidate cache and resets candidate/route differential counters per run.",
+    "P0 #1158 adult reproductive health gate excludes unrelated children; reserve-per-person, capacity, partner and pregnancy rules remain authoritative.",
+    "P0 #1158 bounded per-actor exact-segment path-validation memo; obstacle-generation invalidation and every-64th-hit lineClear differential.",
+    "P0 #1158 surplus reserve hysteresis stops at >=800 and resumes only at <=600.",
+    "P0 #1158 summary exposes reserveMin, path memo differential counters, reproduction ledger/gate and births-by-path."
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
-  "rollback": "Use #1156 baseline commit e616f66f17005b77f2505492403500d3433f66fe.",
+  "rollback": "Use #1157 baseline commit 3226dcc6258650068a214c4f0c0939b2535ec9c1.",
   "schedulerCadenceChanged": true,
-  "undefinedVariableScan": "NOT RUN: parser-backed ESLint no-undef/no-use-before-define pending; NOT RUN is not PASS.",
+  "undefinedVariableScan": "NOT RUN: parser-backed ESLint no-undef/no-use-before-define/TDZ scan pending local npm ci and npm run verify; NOT RUN is not PASS.",
   "farmStagesChanged": false,
   "acceptance": [
-    "Survival: deaths0 alive6 hutless0 exact518400 save OK reserve>800; summary reserveMin and meals present.",
-    "Performance: candidateSearch calls<400; pathValidate<300; intervals<1000; wall<2000ms.",
-    "No regression: shadowFailures0, route differential failures0, peopleDiff0, exact hash76d85b78; service-before-drain failures0 and fallback288 inactive.",
-    "Factory +1 and +10, determinism, phone harness and undefined/TDZ scan complete and pass before acceptance.",
-    "Labels/header/menu/MY_BUILD/probe/factory/manifest 1157 synchronized; raw=served verified. Actions and Pages manual-only."
+    "+1: deaths0 alive>=6 births>0 hutless0 exact518400 save OK reserve>800; reserveMin and meals present.",
+    "+1 performance: wall<2000ms intervals<600 candidateSearch<400 pathValidate<300.",
+    "+10: wall<2000ms intervals<6000; deterministic replay peopleDiff0.",
+    "Correctness: path memo failures0 candidate shadow failures0 route differential failures0 service-before-drain failures0 fallback288 inactive.",
+    "+100 and phone harness complete; undefined/TDZ parser scan PASS, NOT RUN is not PASS.",
+    "Labels/header/menu/MY_BUILD/probe/factory/manifest #1158 sync; raw=served. Actions and Pages manual-only."
   ],
   "cachePersistence": "External Map only; excluded from save payload and deterministic state.",
   "supplyBatching": "UNCHANGED FROM #1155: per-actor service due tracking and service-before-drain marker retained. Batch-level coalescing remains a separate measured optimization; no service order or need semantics changed in #1156.",
   "needServiceModel": "Closed-form food and carried-water thresholds; child thirst threshold service inside actor cohort; exact sleep-window overlap.",
   "needServiceAudit": "summary.analyticNeedService and summary.needThresholdCandidates; failures must remain zero.",
-  "p0Diagnostics": "#1157 candidate cache is versioned by spatial source revision and exact query coordinates; candidate shadow compares ordered indices and exact distances. Path cache differential runs fresh authoritative pathfinding every 64th hit."
+  "p0Diagnostics": "Path memo actor-scoped, max 16 exact endpoint proofs, obstacle-generation keyed, differential every 64th hit. Reproduction exposes adult health gate and births ledger. Surplus hysteresis 800 stop / 600 resume."
 }
