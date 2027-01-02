@@ -44,7 +44,7 @@ jobs:
           node --check development/tools/sync-build-manifest.mjs
           node development/tools/sync-build-manifest.mjs --self-test
           node development/tools/sync-build-manifest.mjs --check
-      - name: Syntax-check Phase63–96 scripts
+      - name: Syntax-check Phase63–105 scripts
         shell: bash
         run: |
           set -euo pipefail
@@ -52,7 +52,7 @@ jobs:
             test -f "$file"
             node --check "$file"
           done
-      - name: Run deterministic Phase63–96 self-tests
+      - name: Run deterministic Phase63–105 self-tests
         shell: bash
         run: |
           set -euo pipefail
@@ -99,3 +99,12 @@ jobs:
           node scripts/phase102-recovery-execution-preflight-gate.mjs --self-test
           node scripts/phase103-recovery-handoff-approval-gate.mjs --self-test
           node scripts/phase104-recovery-handoff-package-verifier.mjs --self-test
+          node scripts/phase97-retention-compliance-audit.mjs --self-test
+          node scripts/phase98-archive-custody-verifier.mjs --self-test
+          node scripts/phase99-archive-restore-drill-verifier.mjs --self-test
+          node scripts/phase100-recovery-readiness-gate.mjs --self-test
+          node scripts/phase101-recovery-execution-review-gate.mjs --self-test
+          node scripts/phase102-recovery-execution-preflight-gate.mjs --self-test
+          node scripts/phase103-recovery-handoff-approval-gate.mjs --self-test
+          node scripts/phase104-recovery-handoff-package-verifier.mjs --self-test
+          node scripts/phase105-handoff-custody-audit.mjs --self-test
