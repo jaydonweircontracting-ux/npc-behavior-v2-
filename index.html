@@ -3987,11 +3987,18 @@ for(let gy=Math.floor(vy0/CELL)*CELL;gy<vy1;gy+=CELL)
     ctx.strokeStyle=displaySettings.contrast?'#000':'#315c38';ctx.strokeText(nLabel,chosen.x,chosen.y);
     ctx.fillStyle=p0===followPerson?'#ffd91a':'#fff';ctx.fillText(nLabel,chosen.x,chosen.y)}}
   if(!p.dead){let ly=p.y-34;
-   const wrap=t=>{const words=String(t).split(' '),lines=[];let cur='';
-    for(const w of words){if((cur+' '+w).trim().length>26){lines.push(cur.trim());cur=w}else cur+=' '+w}
-    if(cur.trim())lines.push(cur.trim());return lines};
+   const wrap=(t,maxWidth)=>{const words=String(t).trim().split(/\\s+/),lines=[];let cur='';
+    const pushWord=word=>{let rest=word;
+     while(rest&&ctx.measureText(rest).width>maxWidth){let cut=1;
+      while(cut<rest.length&&ctx.measureText(rest.slice(0,cut+1)).width<=maxWidth)cut++;
+      if(cur){lines.push(cur);cur=''}lines.push(rest.slice(0,cut));rest=rest.slice(cut)}
+     if(rest){cur=cur?cur+' '+rest:rest}};
+    for(const word of words){const candidate=cur?cur+' '+word:word;
+     if(ctx.measureText(candidate).width<=maxWidth)cur=candidate;
+     else{if(cur)lines.push(cur);cur='';pushWord(word)}}
+    if(cur)lines.push(cur);return lines};
    const box=(text,color)=>{if(!text)return;const _fs=11*displaySettings.textScale,_lh=14*displaySettings.textScale;ctx.font='600 '+_fs+'px system-ui';
-    const lines=wrap(text),w=Math.max(...lines.map(l=>ctx.measureText(l).width))+14,h=lines.length*_lh+8;
+    const lines=wrap(text,190*displaySettings.textScale),w=Math.max(...lines.map(l=>ctx.measureText(l).width))+14,h=lines.length*_lh+8;
     let bx=p.x-w/2,by=ly-h,placed=false;
     for(let guard=0;guard<18;guard++){const hit=placedBoxes.find(r=>bx<r.x+r.w&&bx+w>r.x&&by<r.y+r.h&&by+h>r.y);
      if(!hit){placed=true;break}by=hit.y-h-5;if(guard%3===2)bx=p.x-w/2+(guard%2?1:-1)*Math.ceil(guard/3)*24}
