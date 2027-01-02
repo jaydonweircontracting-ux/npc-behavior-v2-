@@ -48,7 +48,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in scripts/phase{63..106}-*.mjs; do
+          for file in scripts/phase{63..108}-*.mjs; do
             test -f "$file"
             node --check "$file"
           done
@@ -101,3 +101,5 @@ jobs:
           node scripts/phase104-recovery-handoff-package-verifier.mjs --self-test
           node scripts/phase105-handoff-custody-audit.mjs --self-test
           node scripts/phase106-handoff-release-readiness-gate.mjs --self-test
+          node scripts/phase107-final-governance-signoff-gate.mjs --self-test
+          node scripts/phase108-governance-attestation-control-audit.mjs --self-test
