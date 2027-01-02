@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1213</div>
+<div id="buildNumber">BUILD #1214</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1213 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1214 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -9093,7 +9093,7 @@ function yearfastBerryCandidates(p,fruiting,maxDistance,limit){
   yearfastBerryCandidateStats.cacheMisses++;
   const map=fruiting?idx.ripe:idx.dormant,cell=idx.cell,cx=Math.floor(p.x/cell),cy=Math.floor(p.y/cell),ox=p.x-cx*cell-cell/2,oy=p.y-cy*cell-cell/2,found=[];
   const compare=(a,b)=>a.d-b.d||a.index-b.index;
-  const add=(x,y)=>{const bucket=map.get(x+','+y);if(!bucket)return;for(const entry of bucket){const d=Math.hypot(entry.b.x-p.x,entry.b.y-p.y);if(d>maxDistance)continue;yearfastBerryCandidateStats.branchCandidates++;let lo=0,hi=found.length;while(lo<hi){const mid=(lo+hi)>>1,prior=found[mid];if(prior.d<d||(prior.d===d&&prior.index<=entry.index))lo=mid+1;else hi=mid}if(lo<limit){const item={b:entry.b,index:entry.index,d};let end=found.length;if(end<limit)found.push(item);for(let j=end;j>lo;j--)found[j]=found[j-1];found[lo]=item}}};
+  const add=(x,y)=>{const bucket=map.get(x+','+y);if(!bucket)return;for(const entry of bucket){const d=Math.hypot(entry.b.x-p.x,entry.b.y-p.y);if(d>maxDistance)continue;yearfastBerryCandidateStats.branchCandidates++;const item={b:entry.b,index:entry.index,d};let lo=0,hi=found.length;while(lo<hi){const mid=(lo+hi)>>1;if(compare(found[mid],item)<=0)lo=mid+1;else hi=mid}if(lo<limit){found.splice(lo,0,item);if(found.length>limit)found.pop()}}};
   for(let ring=0;ring<=Math.ceil(maxDistance/cell)+1;ring++){
    yearfastBerryCandidateStats.branchCells++;
    if(ring===0)add(cx,cy);else{for(let x=-ring;x<=ring;x++){add(cx+x,cy-ring);add(cx+x,cy+ring)}for(let y=-ring+1;y<ring;y++){add(cx-ring,cy+y);add(cx+ring,cy+y)}}
@@ -12889,7 +12889,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1213
+const MY_BUILD=1214
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
