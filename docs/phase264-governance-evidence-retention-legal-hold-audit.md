@@ -6,31 +6,31 @@ Provide a read-only audit of an evidence register's retention schedule, lifecycl
 
 ## Files
 
-- \`scripts/phase264-governance-evidence-retention-legal-hold-audit.mjs\`
-- \`docs/phase264-governance-evidence-retention-legal-hold-audit.md\`
+- `scripts/phase264-governance-evidence-retention-legal-hold-audit.mjs`
+- `docs/phase264-governance-evidence-retention-legal-hold-audit.md`
 
 ## Input
 
-The JSON document must contain a top-level \`records\` array. Each record may contain:
+The JSON document must contain a top-level `records` array. Each record may contain:
 
-- \`evidenceId\`: unique non-empty identifier.
-- \`classification\`: evidence classification label.
-- \`owner\`: accountable lifecycle owner.
-- \`retention\`: \`periodDays\` (non-negative integer), \`startDate\`, \`expiryDate\`, and optional \`reviewDueDate\`, all dates in \`YYYY-MM-DD\`.
-- \`legalHolds\`: array of hold records with \`holdId\`, \`placedAt\`, and optional \`releasedAt\`. A hold without a release date is treated as active.
-- \`disposal\`: optional object. Supported statuses are \`disposed\`, \`pending\`, and \`not_applicable\`. A completed disposal requires \`approvedBy\`, \`approvalDate\`, \`recordId\`, \`method\`, and \`disposedAt\`.
+- `evidenceId`: unique non-empty identifier.
+- `classification`: evidence classification label.
+- `owner`: accountable lifecycle owner.
+- `retention`: `periodDays` (non-negative integer), `startDate`, `expiryDate`, and optional `reviewDueDate`, all dates in `YYYY-MM-DD`.
+- `legalHolds`: array of hold records with `holdId`, `placedAt`, and optional `releasedAt`. A hold without a release date is treated as active.
+- `disposal`: optional object. Supported statuses are `disposed`, `pending`, and `not_applicable`. A completed disposal requires `approvedBy`, `approvalDate`, `recordId`, `method`, and `disposedAt`.
 
-The expiry calculation is inclusive of the supplied start date plus \`periodDays\`; organizations must align this convention with their approved policy before relying on the result. The evaluator does not infer policy-specific retention periods from classification labels.
+The expiry calculation is inclusive of the supplied start date plus `periodDays`; organizations must align this convention with their approved policy before relying on the result. The evaluator does not infer policy-specific retention periods from classification labels.
 
 ## Run
 
 From the repository root:
 
-\`\`\`sh
+```sh
 node scripts/phase264-governance-evidence-retention-legal-hold-audit.mjs --self-test
 node scripts/phase264-governance-evidence-retention-legal-hold-audit.mjs --input path/to/evidence-register.json
 node scripts/phase264-governance-evidence-retention-legal-hold-audit.mjs --input path/to/evidence-register.json --output path/to/retention-audit.json
-\`\`\`
+```
 
 Input and output paths are confined to the repository root. The evaluator itself does not modify the source register.
 
@@ -49,14 +49,14 @@ Input and output paths are confined to the repository root. The evaluator itself
 
 ## Result and exit codes
 
-The JSON report includes \`schemaVersion: 1\`, \`readOnly: true\`, \`mutated: false\`, status, evaluated date, record count, severity counts and issue details.
+The JSON report includes `schemaVersion: 1`, `readOnly: true`, `mutated: false`, status, evaluated date, record count, severity counts and issue details.
 
-- \`PASS\`: no findings.
-- \`REVIEW\`: findings exist but none are high or critical.
-- \`BLOCKED\`: at least one high or critical finding.
-- Exit \`0\`: PASS or REVIEW.
-- Exit \`1\`: BLOCKED.
-- Exit \`2\`: invalid invocation, input, or path.
+- `PASS`: no findings.
+- `REVIEW`: findings exist but none are high or critical.
+- `BLOCKED`: at least one high or critical finding.
+- Exit `0`: PASS or REVIEW.
+- Exit `1`: BLOCKED.
+- Exit `2`: invalid invocation, input, or path.
 
 ## Assurance boundary
 
