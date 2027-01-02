@@ -150,3 +150,10 @@ These gates validate supplied renewal recommendations and independent governance
 ## Phase123 renewal authorization packet
 
 Phase123 audits the completeness and separation of a proposed renewal-authorization packet. It checks exact Phase122 review binding, distinct proposed signers, bounded renewal-only scope, pending status and disabled action flags. It does not grant authority or perform renewal. See [Phase123](PHASE-123-RENEWAL-AUTHORIZATION-PACKET.md) and run `npm run verify:lane-b:renewal-authorization-packet`.
+
+## Phase124–125 human authorization and change-control review
+
+- Phase124 human authorization boundary audit — `npm run verify:lane-b:authorization-boundary`
+- Phase125 bounded change-control plan audit — `npm run verify:lane-b:change-control-plan`
+
+These gates verify separately supplied human authorization and a bounded change-control/rollback/evidence-preservation plan. They do not grant execution authority or perform renewal, archive mutation, deletion, deployment or runtime changes.
