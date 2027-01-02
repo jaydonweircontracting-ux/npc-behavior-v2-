@@ -56,7 +56,7 @@ async function main(){
  if(args['self-test'])return selfTest();
  if(!args.manifest||!args.root){console.error('Usage: node scripts/phase63-lane-b-intake-verifier.mjs --manifest <package-manifest.json> --root <source-root> [--out <intake-report.json>]');process.exitCode=2;return;}
  const report=await inspect(String(args.manifest),String(args.root)),out=args.out?String(args.out):null;
- if(out){await fs.mkdir(path.dirname(path.resolve(out)),{recursive:true});await fs.writeFile(out,JSON.stringify(report,null,2)+'\\n');}
+ if(out){await fs.mkdir(path.dirname(path.resolve(out)),{recursive:true});await fs.writeFile(out,JSON.stringify(report,null,2)+'\n');}
  console.log(JSON.stringify(report,null,2));process.exitCode=report.status==='LANE_B_SOURCE_INTAKE_VERIFIED'?0:2;
 }
 main().catch(e=>{console.error(JSON.stringify({status:'INTAKE_REJECTED',error:String(e?.stack||e)},null,2));process.exitCode=2;});
