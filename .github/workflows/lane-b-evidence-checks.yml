@@ -19,6 +19,10 @@ on:
       - "scripts/phase*.mjs"
       - "docs/PHASE-*.md"
       - "package.json"
+      - "index.html"
+      - "development/build-manifest.json"
+      - "development/tools/godmode.js"
+      - "development/tools/sync-build-manifest.mjs"
       - ".github/workflows/lane-b-evidence-checks.yml"
 
 permissions:
