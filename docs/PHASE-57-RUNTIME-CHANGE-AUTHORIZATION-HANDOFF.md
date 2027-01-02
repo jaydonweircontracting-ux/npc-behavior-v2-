@@ -25,3 +25,5 @@ A pass means the handoff is complete and bound to the supplied receipts and base
 Use Phase55 to validate before/after regression evidence, deterministic replay, RNG and scheduler invariants, service ordering, save/load equality, independent verification, changed-file hashes and rollback readiness. No evidence may be inferred from a successful authorization receipt alone.
 
 The Phase54 receipt must expose its hash-bound `authorizedChangeSet` details. Phase57 compares the handoff's owner function, scope and permitted file list directly against those details; authorization cannot introduce a new scope.
+
+Phase57 additionally requires a valid SHA-256 baseline entry for every authorized file and carries those hashes forward in `baselineBinding.fileSha256` for Phase58. Missing or malformed entries reject the handoff.
