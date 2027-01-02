@@ -44,15 +44,15 @@ jobs:
           node --check development/tools/sync-build-manifest.mjs
           node development/tools/sync-build-manifest.mjs --self-test
           node development/tools/sync-build-manifest.mjs --check
-      - name: Syntax-check Phase63–80 scripts
+      - name: Syntax-check Phase63–92 scripts
         shell: bash
         run: |
           set -euo pipefail
-          for file in scripts/phase{63..80}-*.mjs; do
+          for file in scripts/phase{63..92}-*.mjs; do
             test -f "$file"
             node --check "$file"
           done
-      - name: Run deterministic Phase63–80 self-tests
+      - name: Run deterministic Phase63–92 self-tests
         shell: bash
         run: |
           set -euo pipefail
@@ -75,3 +75,15 @@ jobs:
           node scripts/phase78-independent-reproduction-gate.mjs --self-test
           node scripts/phase79-repair-outcome-monitor.mjs --self-test
           node scripts/phase80-release-candidate-gate.mjs --self-test
+          node scripts/phase81-deployment-receipt-audit.mjs --self-test
+          node scripts/phase82-live-deployment-drift-watch.mjs --self-test
+          node scripts/phase83-drift-incident-evidence-ledger.mjs --self-test
+          node scripts/phase84-drift-alert-policy.mjs --self-test
+          node scripts/phase85-alert-delivery-receipt-audit.mjs --self-test
+          node scripts/phase86-recovery-readiness-gate.mjs --self-test
+          node scripts/phase87-recovery-execution-verifier.mjs --self-test
+          node scripts/phase88-post-recovery-stability-monitor.mjs --self-test
+          node scripts/phase89-release-reentry-gate.mjs --self-test
+          node scripts/phase90-release-execution-verifier.mjs --self-test
+          node scripts/phase91-post-release-stability-monitor.mjs --self-test
+          node scripts/phase92-operational-closure-gate.mjs --self-test
