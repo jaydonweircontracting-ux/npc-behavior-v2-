@@ -92,7 +92,6 @@ function audit(input){
  const invNames=new Set(inventory.map(x=>x.symbol));
  const fingerprints=compareFingerprints(runs),firstWrites=firstWriteDivergences(runs),fingerprintCoverageMissing=[];
  for(const arm of required)for(let i=0;i<runs[arm].length;i++){const keys=new Set(arr(runs[arm][i].fingerprints).map(x=>x.symbol+'|'+x.checkpoint));for(const row of inventory){if(!keys.has(row.symbol+'|beforeTickOne'))fingerprintCoverageMissing.push({arm,replicate:i+1,symbol:row.symbol,checkpoint:'beforeTickOne'});if(resetArms.has(arm)&&!keys.has(row.symbol+'|postReset'))fingerprintCoverageMissing.push({arm,replicate:i+1,symbol:row.symbol,checkpoint:'postReset'});}}
- }
  const badIdentity=identity.filter(x=>x.status!=='PASS'),badLifecycle=lifecycle.filter(x=>x.status!=='COMPLETE');
  const requiredHooks=['resetEnter','resetExit','worldConstructEnter','worldConstructExit','firstSimulationTick'];
  const confirmedMismatch=fingerprints.length>0||firstWrites.length>0;
