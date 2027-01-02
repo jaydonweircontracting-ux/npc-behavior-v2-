@@ -34,3 +34,11 @@ const realMining=resolveCharacterPose({action:'Mining iron ore',face:0},{dx:0,dy
 assert.equal(realMining.state,'mine','live mining action must map to mine');
 const realBuild=resolveCharacterPose({action:'Building a stone furnace',face:0},{dx:0,dy:0,phase:Math.PI/2});
 assert.equal(realBuild.state,'build','live construction action must map to build');
+
+const hutSearch=resolveCharacterPose({action:'Seeking a hut or campfire before sleeping',face:0},{dx:0,dy:0,phase:1});
+assert.notEqual(hutSearch.state,'build','searching for a hut is not construction');
+const shelter=resolveCharacterPose({action:'Sheltering inside the hut',face:0},{dx:0,dy:0,phase:1});
+assert.notEqual(shelter.state,'build','being inside a hut is not construction');
+assert.equal(realTreeHit.toolKind,'axe');
+assert.equal(realMining.toolKind,'pick');
+assert.equal(realBuild.toolKind,'hammer');
