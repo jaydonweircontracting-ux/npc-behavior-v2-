@@ -10,7 +10,7 @@ Independently assess whether the archive-recovery dependency inventory is comple
 
 ## Required controls
 1. Verify the Phase161 report's exact SHA-256 against the exercise record and require a clean Phase161 status.
-2. Require a non-empty, unique dependency inventory. Every dependency must have an accountable owner, recognized criticality, resolvable dependency edges, a valid evidence digest, and validation evidence no older than 90 days.
+2. Require a non-empty, unique dependency inventory. Every dependency must have an accountable owner, provider, failure-domain identifier, recognized criticality, resolvable dependency edges, a valid evidence digest, and validation evidence no older than 90 days. The valid self-test fixture supplies provider-a / region-a for the primary dependency and provider-b / region-b for its alternate.
 3. Reject dependency cycles and dangling dependency references.
 4. Require every critical dependency to appear on the declared critical recovery path and require the declared path to cover required recovery services.
 5. Require every critical dependency to have an independently controlled alternate with a different provider and failure domain, a different custodian, hash-bound evidence, and successful validation/simulation.
