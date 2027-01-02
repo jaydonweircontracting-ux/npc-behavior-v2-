@@ -3987,7 +3987,7 @@ for(let gy=Math.floor(vy0/CELL)*CELL;gy<vy1;gy+=CELL)
     ctx.strokeStyle=displaySettings.contrast?'#000':'#315c38';ctx.strokeText(nLabel,chosen.x,chosen.y);
     ctx.fillStyle=p0===followPerson?'#ffd91a':'#fff';ctx.fillText(nLabel,chosen.x,chosen.y)}}
   if(!p.dead){let ly=p.y-34;
-   const wrap=(t,maxWidth)=>{const words=String(t).trim().split(/\\s+/),lines=[];let cur='';
+   const wrap=(t,maxWidth)=>{const words=String(t).trim().split(/\s+/),lines=[];let cur='';
     const pushWord=word=>{let rest=word;
      while(rest&&ctx.measureText(rest).width>maxWidth){let cut=1;
       while(cut<rest.length&&ctx.measureText(rest.slice(0,cut+1)).width<=maxWidth)cut++;
