@@ -61,7 +61,9 @@
     "verify:lane-b:cross-archive-consistency": "node scripts/phase113-cross-archive-consistency-audit.mjs",
     "verify:lane-b:archive-rehearsal-readiness": "node scripts/phase114-archive-rehearsal-readiness.mjs",
     "verify:lane-b:rehearsal-evidence-audit": "node scripts/phase115-rehearsal-evidence-audit.mjs",
-    "verify:lane-b:governance-closure-review": "node scripts/phase116-governance-closure-review.mjs"
+    "verify:lane-b:governance-closure-review": "node scripts/phase116-governance-closure-review.mjs",
+    "verify:lane-b:closure-retention-continuity": "node scripts/phase117-closure-retention-continuity.mjs",
+    "verify:lane-b:retention-continuity-checkpoint": "node scripts/phase118-retention-continuity-checkpoint.mjs"
   },
   "devDependencies": {
     "eslint": "^9.0.0",
