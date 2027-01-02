@@ -9,7 +9,7 @@ const keys=['phase66-receipt','phase44-input','phase44-report','phase45-input','
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const inside=(a,b)=>a===b||a.startsWith(b+path.sep);
 async function freeze({phase67Path,rootPath,files,out}){
- const root=await fs.realpath(rootPath),p67Bytes=await fs.readFile(phase67Path),p67=JSON.parse(p67Bytes.toString('utf8')),findings=[],entries=[];
+ const root=await fs.realpath(rootPath),phase67Real=await fs.realpath(phase67Path),p67Bytes=await fs.readFile(phase67Real),p67=JSON.parse(p67Bytes.toString('utf8')),findings=[],entries=[];\n if(!inside(phase67Real,root))findings.push({check:'phase67_report_inside_package_root',path:phase67Real});
  if(p67.status!=='PHASE67_CHAIN_VERIFIED')findings.push({check:'phase67_verified',status:p67.status??null});
  for(const key of keys){
   try{
@@ -21,7 +21,7 @@ async function freeze({phase67Path,rootPath,files,out}){
   }catch(e){findings.push({check:'file_'+key,error:String(e?.message||e)});}
  }
  const status=findings.length?'EVIDENCE_FREEZE_REJECTED':'EVIDENCE_PACKAGE_FROZEN';
- const manifest={schemaVersion:1,status,createdAt:new Date().toISOString(),phase67:{path:path.relative(root,path.resolve(phase67Path)).split(path.sep).join('/'),sha256:sha(p67Bytes),status:p67.status},root,files:entries,findings,summary:{requiredFiles:keys.length,verifiedFiles:entries.length,failed:findings.length},immutability:{sourceFilesModified:false,sourceFilesRewritten:false,manifestIsEvidenceIndexOnly:true},policy:{runtimeMutationAllowed:false,automaticFixAllowed:false,deploymentAllowed:false,causalClaimAllowed:false}};
+ const manifest={schemaVersion:1,status,createdAt:new Date().toISOString(),phase67:{path:path.relative(root,phase67Real).split(path.sep).join('/'),sha256:sha(p67Bytes),status:p67.status},root,files:entries,findings,summary:{requiredFiles:keys.length,verifiedFiles:entries.length,failed:findings.length},immutability:{sourceFilesModified:false,sourceFilesRewritten:false,manifestIsEvidenceIndexOnly:true},policy:{runtimeMutationAllowed:false,automaticFixAllowed:false,deploymentAllowed:false,causalClaimAllowed:false}};
  if(status==='EVIDENCE_PACKAGE_FROZEN'){await fs.mkdir(path.dirname(path.resolve(out)),{recursive:true});await fs.writeFile(out,JSON.stringify(manifest,null,2)+'\n');}
  return manifest;
 }
