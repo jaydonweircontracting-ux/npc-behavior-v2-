@@ -84,3 +84,16 @@ Commands are exposed as `npm run verify:lane-b:execution-receipt-audit` and `npm
 ## Phase79–80 repair outcome and release-candidate gates
 
 The next two gates monitor the result of any permitted repair and decide whether the candidate satisfies the complete release evidence contract. See [Phase79](PHASE-79-REPAIR-OUTCOME-MONITOR.md) and [Phase80](PHASE-80-RELEASE-CANDIDATE-GATE.md). Commands are exposed as `npm run verify:lane-b:repair-outcome-monitor` and `npm run verify:lane-b:release-candidate`. These remain evidence-only gates; neither executes or deploys a candidate.
+
+## Phase81–86 deployment, drift, alert and recovery gates
+
+The post-release monitoring chain is also exposed through package commands and CI:
+
+- Phase81 deployment receipt audit — `npm run verify:lane-b:deployment-receipt-audit`
+- Phase82 live deployment drift watch — `npm run verify:lane-b:live-drift-watch`
+- Phase83 drift incident evidence ledger — `npm run verify:lane-b:incident-ledger`
+- Phase84 deduplicated human alert plan — `npm run verify:lane-b:drift-alert-policy`
+- Phase85 alert delivery receipt audit — `npm run verify:lane-b:alert-delivery-audit`
+- Phase86 recovery readiness gate — `npm run verify:lane-b:recovery-readiness`
+
+These consume supplied receipts and probes only. They do not query notification providers, send alerts, open tickets, deploy, roll back, or execute recovery. Phase86's output is readiness for separate execution review, not an execution permit.
