@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1206</div>
+<div id="buildNumber">BUILD #1207</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1206 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1207 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -4901,9 +4901,13 @@ function lineCellUniformlyClear(cx,cy){
 // one-cell-wide bounding rectangle has the existing whole-cell clear proof,
 // the complete edge (including diagonal corner-touch cells) is clear. This
 // bypasses sampled line validation without changing A* ordering or caches.
-function pathAdjacentCellsUniformlyClear(ax,ay,bx,by){
+function pathSegmentCellsUniformlyClear(ax,ay,bx,by){
+ // Strictly interior endpoints make the floor-cell rectangle include every
+ // supercover cell. Boundary-touching or out-of-world segments stay sampled.
+ if(ax<0||ay<0||bx<0||by<0||ax>=WORLD.w||bx>=WORLD.w||ay>=WORLD.h||by>=WORLD.h)return false;
+ if(Math.abs(ax/CELL-Math.round(ax/CELL))<=1e-10||Math.abs(ay/CELL-Math.round(ay/CELL))<=1e-10||
+    Math.abs(bx/CELL-Math.round(bx/CELL))<=1e-10||Math.abs(by/CELL-Math.round(by/CELL))<=1e-10)return false;
  const axc=Math.floor(ax/CELL),ayc=Math.floor(ay/CELL),bxc=Math.floor(bx/CELL),byc=Math.floor(by/CELL);
- if(Math.abs(bxc-axc)>1||Math.abs(byc-ayc)>1)return false;
  const x0=Math.min(axc,bxc),x1=Math.max(axc,bxc),y0=Math.min(ayc,byc),y1=Math.max(ayc,byc);
  for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++)if(!lineCellUniformlyClear(cx,cy))return false;
  return true;
@@ -4912,8 +4916,7 @@ const pathEdgeCache=new Map();
 let pathEdgeCacheGeneration=-1;
 function pathEdgeClear(ax,ay,bx,by){
  const acx=Math.floor(ax/CELL),acy=Math.floor(ay/CELL),bcx=Math.floor(bx/CELL),bcy=Math.floor(by/CELL);
- // Cache only fixed cell-centre edges. Collision is still decided by the
- // exact legacy lineClear test; actor-specific first edges are never cached.
+ // Cache only fixed cell-centre edges. Actor-specific first edges remain uncached.
  if(ax===acx*CELL+20&&ay===acy*CELL+20&&
     bx===bcx*CELL+20&&by===bcy*CELL+20&&
     Math.abs(bcx-acx)<=1&&Math.abs(bcy-acy)<=1){
@@ -4924,12 +4927,12 @@ function pathEdgeClear(ax,ay,bx,by){
   const key=a<b?a*GW*GH+b:b*GW*GH+a;
   const cached=pathEdgeCache.get(key);
   if(cached!==undefined)return cached;
-  const clear=lineClear(ax,ay,bx,by);
+  const clear=pathSegmentCellsUniformlyClear(ax,ay,bx,by)||lineClear(ax,ay,bx,by);
   if(pathEdgeCache.size>=8192)pathEdgeCache.clear();
   pathEdgeCache.set(key,clear);
   return clear;
  }
- return lineClear(ax,ay,bx,by);
+ return pathSegmentCellsUniformlyClear(ax,ay,bx,by)||lineClear(ax,ay,bx,by);
 }
 const lineClearScratch=[];
 let lineClearSpatialShadowOrdinal=0;
@@ -5356,9 +5359,7 @@ function findPathUncached(sx,sy,tx,ty,owner){
      // The generation-scoped centre mask stores the exact blockedAt
      // verdict for this fixed cell centre; reuse it for each outgoing edge.
      if((blockedMask?blockedMask[ny*GW+nx]!==0:
-         blockedAtUncached(px,py))||
-        !(pathAdjacentCellsUniformlyClear(cx*CELL+20,cy*CELL+20,px,py)||
-          pathEdgeClear(cx*CELL+20,cy*CELL+20,px,py)))continue;
+         blockedAtUncached(px,py))||!pathEdgeClear(cx*CELL+20,cy*CELL+20,px,py))continue;
      if(ex&&ey){
       const cornerX=cx+ex,cornerY=cy+ey;
       if((blockedMask?blockedMask[cy*GW+cornerX]!==0:
@@ -12881,7 +12882,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1206
+const MY_BUILD=1207
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
