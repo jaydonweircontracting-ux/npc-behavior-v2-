@@ -15,6 +15,8 @@ function validateAdapter(a){
  const errors=[];
  if(a?.status!=='ADAPTER_READY')errors.push('Phase47 status is not ADAPTER_READY');
  if(!Array.isArray(a?.replicates)||a.replicates.length!==3)errors.push('exactly three adapted replicates required');
+ const replicateIds=Array.isArray(a?.replicates)?a.replicates.map(r=>String(r.replicateId??'')):[];
+ if(replicateIds.length===3&&(replicateIds.some(x=>!x)||new Set(replicateIds).size!==3))errors.push('replicate IDs must be present and unique');
  if(a?.contract?.identityBoundToCandidateAndLedger!==true||a?.contract?.mixedBuildsRejected!==true||a?.contract?.missingFieldsInvented!==false)errors.push('Phase47 contract flags missing or unsafe');
  for(let i=0;i<Math.min(3,Array.isArray(a?.replicates)?a.replicates.length:0);i++){
   const r=a.replicates[i],id=r.identity??{};
