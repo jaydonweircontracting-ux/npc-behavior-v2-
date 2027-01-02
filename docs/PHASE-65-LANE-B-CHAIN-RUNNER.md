@@ -80,3 +80,7 @@ Commands are exposed as `npm run verify:lane-b:authorization-manifest`, `npm run
 The final verification steps are deliberately separate from execution. Phase77 audits the exact execution receipt, bounded permit and resulting file identities; Phase78 requires an independent clean-checkout reproduction with determinism and artifact hashes. See [Phase77](PHASE-77-EXECUTION-RECEIPT-AUDIT.md) and [Phase78](PHASE-78-INDEPENDENT-REPRODUCTION-GATE.md).
 
 Commands are exposed as `npm run verify:lane-b:execution-receipt-audit` and `npm run verify:lane-b:independent-reproduction`. Pass the exact evidence paths described in each phase document. Neither gate performs a new simulation, applies a patch, commits, merges or deploys.
+
+## Phase79–80 repair outcome and release-candidate gates
+
+The next two gates monitor the result of any permitted repair and decide whether the candidate satisfies the complete release evidence contract. See [Phase79](PHASE-79-REPAIR-OUTCOME-MONITOR.md) and [Phase80](PHASE-80-RELEASE-CANDIDATE-GATE.md). Commands are exposed as `npm run verify:lane-b:repair-outcome-monitor` and `npm run verify:lane-b:release-candidate`. These remain evidence-only gates; neither executes or deploys a candidate.
