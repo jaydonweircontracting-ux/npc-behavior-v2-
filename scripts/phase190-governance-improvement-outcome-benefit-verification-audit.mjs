@@ -8,7 +8,7 @@ function evaluate({phase189Report,outcomeRegister,observed={},now=Date.now()}){
  add('phase189_execution_evidence_is_reconciled',p.status==='GOVERNANCE_IMPROVEMENT_EXECUTION_EVIDENCE_RECONCILED_READ_ONLY'&&arr(p.findings).length===0,{status:p.status??null,findingCount:arr(p.findings).length});
  add('phase189_report_digest_is_exactly_bound',hash(r.phase189ReportSha256)&&hash(observed.phase189ReportSha256)&&r.phase189ReportSha256===observed.phase189ReportSha256,{registerDigest:r.phase189ReportSha256??null,sourceDigest:observed.phase189ReportSha256??null});
  add('outcome_register_is_current_and_read_only',r.schemaVersion===1&&txt(r.registerId)&&r.readOnlyAttested===true&&date(r.reviewedAt)&&Date.parse(r.reviewedAt)<=now&&now-Date.parse(r.reviewedAt)<=30*86400000,{registerId:r.registerId??null,reviewedAt:r.reviewedAt??null});
- add('outcome_manifest_count_matches_phase189_execution_count',Number.isInteger(p.executionsChecked)&&outcomes.length===p.executionsChecked,{phase189Executions:p.executionsChecked??null,outcomeRecords:outcomes.length});
+ add('outcome_manifest_count_matches_phase189_execution_count',Number.isInteger(p.executionsChecked)&&p.executionsChecked>0&&outcomes.length===p.executionsChecked,{phase189Executions:p.executionsChecked??null,outcomeRecords:outcomes.length});
  add('outcome_execution_and_action_ids_are_unique',outcomes.every(x=>txt(obj(x).executionId)&&txt(obj(x).actionId))&&new Set(outcomes.map(x=>obj(x).executionId)).size===outcomes.length&&new Set(outcomes.map(x=>obj(x).actionId)).size===outcomes.length,{outcomes:outcomes.length});
  for(const raw of outcomes){
   const o=obj(raw),id=String(o.executionId??'unknown'),metrics=arr(o.metrics),criteria=arr(o.acceptanceCriteria),guards=arr(o.regressionGuardrails);
