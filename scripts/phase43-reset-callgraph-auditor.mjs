@@ -33,8 +33,8 @@ function audit(input){
  const unreachable=rows.filter(r=>r.entrypoints.some(x=>x.status==='NO_RESET_PATH'));
  const incomplete=rows.filter(r=>r.status!=='ALL_ENTRYPOINTS_REACH_RESET');
  const status=!Object.values(identityChecks).every(Boolean)?'IDENTITY_REJECTED':
-  !symbols.length||duplicates.length||incomplete.length?'PARTIAL_UNVERIFIABLE':
-  unreachable.length?'RESET_CALLGRAPH_GAP_CONFIRMED':'RESET_CALLGRAPH_REACHABILITY_MAPPED';
+  unreachable.length?'RESET_CALLGRAPH_GAP_CONFIRMED':
+  !symbols.length||duplicates.length||incomplete.length?'PARTIAL_UNVERIFIABLE':'RESET_CALLGRAPH_REACHABILITY_MAPPED';
  return{status,identity:{status:Object.values(identityChecks).every(Boolean)?'PASS':'IDENTITY_REJECTED',checks:identityChecks},
   summary:{symbolCount:symbols.length,complete:rows.length-incomplete.length,incomplete:incomplete.length,unreachable:unreachable.length,duplicates},
   symbols:rows,policy:'Reachability evidence maps call paths only. It does not prove that reset effects are complete or that fingerprints return to a clean baseline; pair with Phase41/42.'};
