@@ -48,6 +48,6 @@ async function main(){
  if(!args.priorReport||!args.history||!args.out){console.error('Usage: node scripts/phase166-recovery-exception-trend-audit.mjs --priorReport artifacts/phase165/recovery-exception-closure-report.json --history artifacts/phase166/recovery-exception-history.json --out artifacts/phase166/recovery-exception-trend-report.json');process.exitCode=2;return;}
  const pp=file(String(args.priorReport)),hp=file(String(args.history)),[priorReport,history]=await Promise.all([read(pp),read(hp)]),hashes={priorReport:sha(await fs.readFile(pp)),history:sha(await fs.readFile(hp))},report=evaluate({priorReport,history,hashes}),out=file(String(args.out));
  if(!inside(ROOT,out))throw new Error('output_path_outside_repository');
- await fs.mkdir(path.dirname(out),{recursive:true});await fs.writeFile(out,JSON.stringify(report,null,2)+'\\n');console.log(JSON.stringify(report,null,2));process.exitCode=report.status==='GOVERNANCE_RECOVERY_EXCEPTION_TREND_VERIFIED_READ_ONLY'?0:2;
+ await fs.mkdir(path.dirname(out),{recursive:true});await fs.writeFile(out,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report,null,2));process.exitCode=report.status==='GOVERNANCE_RECOVERY_EXCEPTION_TREND_VERIFIED_READ_ONLY'?0:2;
 }
 main().catch(e=>{console.error(JSON.stringify({status:'GOVERNANCE_RECOVERY_EXCEPTION_TREND_BLOCKED',error:String(e?.stack||e)},null,2));process.exitCode=2;});
