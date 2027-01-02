@@ -56,7 +56,7 @@ async function main(){
  const maxAge=args['max-age-minutes']===undefined?15:Number(args['max-age-minutes']);
  if(!Number.isFinite(maxAge)||maxAge<=0)throw new Error('--max-age-minutes must be a positive number');
  const report=evaluate({audit,probes,auditSha:sha(await fs.readFile(auditPath)),probesSha:sha(await fs.readFile(probePath)),maxAgeMs:maxAge*60000});
- await fs.mkdir(path.dirname(out),{recursive:true});await fs.writeFile(out,JSON.stringify(report,null,2)+'\\n');
+ await fs.mkdir(path.dirname(out),{recursive:true});await fs.writeFile(out,JSON.stringify(report,null,2)+'\n');
  console.log(JSON.stringify(report,null,2));process.exitCode=report.status==='LIVE_DEPLOYMENT_IDENTITY_STABLE'?0:2;
 }
 main().catch(e=>{console.error(JSON.stringify({status:'LIVE_DEPLOYMENT_DRIFT_DETECTED',error:String(e?.stack||e)},null,2));process.exitCode=2;});
