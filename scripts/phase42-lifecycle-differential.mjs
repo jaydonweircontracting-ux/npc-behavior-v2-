@@ -66,10 +66,16 @@ function firstWriteDivergences(runs){
   const baseline=arr(runs.F[replicate].firstWrites),base=new Map();
   for(const e of baseline){const k=[e.symbol,e.sequence,e.operation].join('|');if(!base.has(k))base.set(k,e);}
   for(const arm of required.filter(a=>a!=='F')){
-   for(const e of arr(runs[arm][replicate].firstWrites)){
-    const k=[e.symbol,e.sequence,e.operation].join('|'),b=base.get(k);
+   const candidate=arr(runs[arm][replicate].firstWrites),candidateKeys=new Set();
+   for(const e of candidate){
+    const k=[e.symbol,e.sequence,e.operation].join('|');candidateKeys.add(k);
+    const b=base.get(k);
     if(!b||!same(b.beforeDigest,e.beforeDigest)||!same(b.afterDigest,e.afterDigest)||!same(b.generation,e.generation))
      out.push({replicate:replicate+1,arm,symbol:e.symbol,sequence:e.sequence,operation:e.operation,baseline:b?{beforeDigest:b.beforeDigest,afterDigest:b.afterDigest,generation:b.generation}:null,candidate:{beforeDigest:e.beforeDigest,afterDigest:e.afterDigest,generation:e.generation},caller:e.caller??null,kind:b?'FIRST_WRITE_SIGNATURE_DIFFERS':'FIRST_WRITE_NOT_IN_FRESH_CONTROL'});
+   }
+   for(const [k,b] of base){
+    if(candidateKeys.has(k))continue;
+    out.push({replicate:replicate+1,arm,symbol:b.symbol,sequence:b.sequence,operation:b.operation,baseline:{beforeDigest:b.beforeDigest,afterDigest:b.afterDigest,generation:b.generation},candidate:null,caller:b.caller??null,kind:'FIRST_WRITE_MISSING_FROM_CANDIDATE'});
    }
   }
  }
@@ -110,8 +116,13 @@ function selfTest(){
  const badArms={...arms,R10:[{...run('R10'),fingerprints:[{symbol:'priceCache',checkpoint:'postReset',digest:'dirty'},{symbol:'priceCache',checkpoint:'beforeTickOne',digest:'dirty'}]},run('R10'),run('R10')]};
  const bad=audit({arms:badArms,inventory});
  const missing=audit({arms:{...arms,R0:[run('R0')]},inventory});
- const pass=good.status==='LIFECYCLE_MATCH_NO_CAUSAL_CLAIM'&&bad.status==='LIFECYCLE_OR_TRANSIENT_MISMATCH_CANDIDATE'&&missing.status==='PARTIAL_UNVERIFIABLE';
- console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',good:good.status,mismatch:bad.status,missing:missing.status},null,2));process.exitCode=pass?0:1;
+ const write={symbol:'priceCache',sequence:7,operation:'set',beforeDigest:'empty',afterDigest:'warm',generation:1,caller:'priceLookup'};
+ const withWrite={...arms,F:[{...run('F'),firstWrites:[write]},...arms.F.slice(1)]};
+ const withoutCandidateWrite={...withWrite,R10:[{...run('R10'),firstWrites:[]},...arms.R10.slice(1)]};
+ const missingWrite=audit({arms:withoutCandidateWrite,inventory});
+ const missingWriteDetected=missingWrite.firstWriteDivergences.some(x=>x.kind==='FIRST_WRITE_MISSING_FROM_CANDIDATE'&&x.arm==='R10'&&x.symbol==='priceCache');
+ const pass=good.status==='LIFECYCLE_MATCH_NO_CAUSAL_CLAIM'&&bad.status==='LIFECYCLE_OR_TRANSIENT_MISMATCH_CANDIDATE'&&missing.status==='PARTIAL_UNVERIFIABLE'&&missingWriteDetected;
+ console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',good:good.status,mismatch:bad.status,missing:missing.status,missingWriteDetected},null,2));process.exitCode=pass?0:1;
 }
 if(args['self-test'])selfTest();
 else if(!args.input){console.error('Usage: node scripts/phase42-lifecycle-differential.mjs --input <phase39-experiment.json> [--out <phase42-lifecycle-diff.json>]');process.exitCode=2;}
