@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1225</div>
+<div id="buildNumber">BUILD #1226</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1225 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1226 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -5052,7 +5052,14 @@ function lineClear(x1,y1,x2,y2){
        fastMaxY>=fastPy-fastPry&&fastMinY<=fastPy+fastPry))return true;
  }
  if(lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy,true,true))return true;
- const d=Math.hypot(dx,dy),n=Math.max(1,Math.ceil(d));
+ // Most segment lengths are not near an integer. sqrt gives the same
+ // ceil-distance step count except at integer boundaries; retain hypot there
+ // with a wide floating-point guard so the legacy sample count stays exact.
+ const distanceSq=dx*dx+dy*dy,rootDistance=Math.sqrt(distanceSq),
+  nearestIntegerDistance=Math.round(rootDistance),
+  d=Math.abs(rootDistance-nearestIntegerDistance)<=1e-10*Math.max(1,rootDistance)
+   ?Math.hypot(dx,dy):rootDistance,
+  n=Math.max(1,Math.ceil(d));
  // Reuse one candidate buffer across cells and calls (~953k calls per
  // 7-day skip). lineClear never re-enters itself: its callees
  // (lineCellUniformlyClear, refreshObstacleGrid) do not call it, and
@@ -12920,7 +12927,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1225
+const MY_BUILD=1226
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
