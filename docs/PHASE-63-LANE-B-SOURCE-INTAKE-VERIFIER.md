@@ -14,7 +14,7 @@ Verify the Lane-B package manifest against the original source files before any 
 - `sha256`: lowercase 64-character SHA-256.
 - `producer`, `capturedAt`, `evidenceClass`: non-empty provenance metadata.
 
-The verifier requires all three Lane-B source roles. It does not infer timestamps, build IDs, seed, horizon, replicate IDs, or missing provenance. Those belong in the manifest and downstream normalized records.
+The verifier requires each of the three Lane-B source roles exactly once and rejects duplicate normalized source paths. Additional non-empty roles are permitted, but every listed file must still pass the same containment, byte-count, SHA-256 and provenance checks. It does not infer timestamps, build IDs, seed, horizon, replicate IDs, or missing provenance. Those belong in the manifest and downstream normalized records.
 
 ## Run
 
@@ -26,7 +26,7 @@ node scripts/phase63-lane-b-intake-verifier.mjs --manifest artifacts/lane-b-pack
 
 ## Status and safety
 
-- `LANE_B_SOURCE_INTAKE_VERIFIED`: every manifest entry exists, is a regular file, matches exact byte length and SHA-256, has required metadata, and all required roles are present.
+- `LANE_B_SOURCE_INTAKE_VERIFIED`: every manifest entry exists, is a regular file, matches exact byte length and SHA-256, has required metadata, and all required roles occur exactly once and source paths are unique (additional non-empty roles are permitted).
 - `INTAKE_REJECTED`: at least one check failed. Do not normalize or pass the package downstream.
 
 Read-only with respect to source files. It does not rewrite, rename, normalize, execute, or interpret evidence. It does not certify the evidence's semantic correctness, Phase44/45 completeness, owner attribution, population causality, or permission to modify runtime.
