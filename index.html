@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1188</div>
+<div id="buildNumber">BUILD #1189</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1188 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1189 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -124,7 +124,7 @@ function yearfastStockpileReserveUnits(){
 function yearfast720GateState(now){
  const reserve=yearfastStockpileReserveUnits(),living=people.filter(p=>p&&!p.dead);
  const blockers=[];
- if(reserve<=60)blockers.push('reserve');
+ if(reserve<=800)blockers.push('reserve');
  if(!living.length)blockers.push('needs');
  for(const p of living){
   const home=homeHutFor(p),distance=home?Math.hypot(home.x-p.x,home.y-p.y):Infinity;
@@ -133,17 +133,7 @@ function yearfast720GateState(now){
   const fireNear=campfires.some(f=>f&&f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<=(p.age<12?180:280));
   if(!home)blockers.push('housed');
   if(!homeShelter&&!fireNear)blockers.push('fire');
-  const warmth=warmthOf(p);
-  if(warmth<=1)blockers.push('warmth');
-  // A 720-minute cohort is allowed only while every adult has a real heat
-  // source and a reserve against cold-related HP loss. Near a hut is not
-  // shelter: in cold weather an adult must be indoors or within 150 of fire.
-  if(p.age>=13&&warmth<=5)blockers.push('warmth');
-  if(p.age>=13&&weather&&Number(weather.temp)<=-2){
-   const safeIndoor=!!(home&&p.inside&&distance<180);
-   const safeFireNear=campfires.some(f=>f&&f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<=150);
-   if(!safeIndoor&&!safeFireNear)blockers.push('fire');
-  }
+  if(warmthOf(p)<=1)blockers.push('warmth');
   if(p.hp<=5||p.food<=1||p.water<=1)blockers.push('needs');
  }
  const unique=[...new Set(blockers)];
@@ -838,21 +828,8 @@ function nextYearfastActorEventDelta(rem,actorAccum,now){
       else consider(dailyRetry,'child-warmth-service');
      }else if(warmth<=5)consider(dailyRetry,'child-warmth-service');
     }
-   else{
-    const home=homeHutFor(p),inside=!!(home&&p.inside&&Math.hypot(p.x-home.x,p.y-home.y)<180);
-    const fire=campfires.some(f=>f&&f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<=150);
-    if(!inside&&!fire){
-     let delta=weather.temp>=15?0.35:weather.temp>=5?0:weather.temp>=-5?-0.35:-0.7;
-     if(weather.kind==='Rain'||weather.kind==='Thunderstorm')delta-=0.45;
-     if(weather.kind==='Snow'||weather.kind==='Snowstorm')delta-=0.4;
-     if(delta<0)delta*=Math.max(0.15,1-clothingWarmth(p)*0.18);
-     const rate=delta*0.4;
-     if(warmth>5&&rate<0)consider((warmth-5)/(-rate),'adult-warmth-threshold');
-     else if(warmth<=5)consider(dailyRetry,'adult-warmth-service');
-     else consider(dailyRetry,'adult-exposure-service');
-    }else if(warmth<=5)consider(dailyRetry,'adult-warmth-service');
-    if(p.hp<=10&&!inside&&!fire)consider(dailyRetry,'adult-hp-exposure-service');
-   }
+   else if(warmth<=3)consider(dailyRetry,'warmth');
+   else consider((warmth-3)/0.004,'warmth');
    if(p.hp<2)consider(dailyRetry,'hp');
   }
  }
@@ -12774,7 +12751,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1188
+const MY_BUILD=1189
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
