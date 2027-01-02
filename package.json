@@ -7,7 +7,12 @@
   },
   "scripts": {
     "verify": "node development/tools/verify.mjs",
-    "verify:served": "node development/tools/verify.mjs --served"
+    "verify:served": "node development/tools/verify.mjs --served",
+    "verify:lane-b": "node scripts/phase65-lane-b-chain-runner.mjs",
+    "verify:lane-b:auditors": "node scripts/phase66-run-phase44-45-auditors.mjs",
+    "verify:lane-b:decision": "node scripts/phase67-evidence-chain-decision-audit.mjs",
+    "verify:lane-b:freeze": "node scripts/phase68-freeze-evidence-package.mjs",
+    "verify:lane-b:replay": "node scripts/phase69-replay-frozen-evidence.mjs"
   },
   "devDependencies": {
     "eslint": "^9.0.0",
