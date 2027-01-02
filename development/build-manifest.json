@@ -1,8 +1,8 @@
 {
-  "build": 1152,
-  "baseCommit": "53b6b5efd419f188109dda198479da5975858be2",
-  "indexBlob": "f82b043fc5f4ca7cf7d627ce122085bbf19bfdf7",
-  "factoryBlob": "db923d8000d307eb4f89d9cabaa398daf92a7707",
+  "build": 1153,
+  "baseCommit": "e68719301a00b0dfbab8f112f5285585e82e450d",
+  "indexBlob": "aa9d55460f200d6200d8f34de5219f52690831fd",
+  "factoryBlob": "a29b03cd836eff219bddf9879808d31a03ef9774",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
@@ -102,10 +102,11 @@
     "#1152: sleep energy service uses exact overlap with 20:00-04:00 home / 20:00-02:00 fire window inside the cohort, without scheduler split.",
     "#1152: analyticNeedService audit reports cohort, food, water, child-water, sleep service counts and failures.",
     "Acceptance +1 deaths0 alive>=6 hutless0 reserve>800 intervals<1000 average>500 wall<2000 exact518400 save OK max720 cohort720 passRatio>0.5 service-order failures0 phone harness completes.",
-    "Full undefined-variable/TDZ parser scan must execute and pass before claiming acceptance; remains NOT RUN if dependencies unavailable."
+    "Full undefined-variable/TDZ parser scan must execute and pass before claiming acceptance; remains NOT RUN if dependencies unavailable.",
+    "#1153 syntax correction: restore the dailyServiceCounts assignment in analytic audit block; child water service is skipped when no interval time remains; 720 service invariant increments analyticNeedService.failures before throwing."
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
-  "rollback": "Use #1151 baseline commit 53b6b5efd419f188109dda198479da5975858be2.",
+  "rollback": "Use #1152 baseline commit e68719301a00b0dfbab8f112f5285585e82e450d.",
   "schedulerCadenceChanged": true,
   "undefinedVariableScan": "NOT RUN: parser-backed ESLint no-undef/no-use-before-define remains pending; NOT RUN is not PASS.",
   "farmStagesChanged": false,
@@ -118,7 +119,8 @@
     "Acceptance +1 deaths0 alive>=6 hutless0 exact518400 save OK reserve>800 intervals<1000 average>500 wall<2000 max720 cohort720 passRatio>0.5 phone harness completes.",
     "Keep water-target cache, supply batch 720, cohort720 gate and 288 fallback.",
     "Labels/header/menu/MY_BUILD/factory/harness 1152 synchronized; JavaScript syntax passes; full undefined/TDZ scan must be explicitly run and pass.",
-    "Actions and Pages manual-only."
+    "Actions and Pages manual-only.",
+    "Syntax correction #1153: all inline scripts and factory parse; exact-threshold child water service must never consume a synthetic extra minute."
   ],
   "cachePersistence": "External Map only; excluded from save payload and deterministic state.",
   "supplyBatching": "Per actor, one service call per 720 game-minute cohort; service-before-drain assertion retained via explicit cohort-reuse service marker.",
