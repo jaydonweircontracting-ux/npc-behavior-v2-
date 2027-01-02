@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1196</div>
+<div id="buildNumber">BUILD #1197</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1196 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1197 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -4531,6 +4531,10 @@ function nearestObjUncached(p,k,purposeArg){
    if(route){
     if(!route.length){finish(i+1);return{t:item.wrapped,tp:base,d:item.d,pathLength:0}}
     if(route.length<bestLength){best={t:item.wrapped,tp:base,d:item.d,pathLength:route.length};bestLength=route.length;bestRank=i+1}
+    // A one-node route is the shortest possible non-empty route. Since
+    // candidates are visited in the original stable rank order, no later
+    // candidate can improve it or win a tie.
+    if(route.length===1){finish(bestRank);return best}
     continue;
    }
    const points=yearfastBerryApproachPoints(shrub,item.wrapped);
@@ -4557,7 +4561,11 @@ function nearestObjUncached(p,k,purposeArg){
    for(const pt of points){
     const alt=yearfastCachedBerryRoute(p,pt,true);validations++;
     if(alt&&alt.length&&alt.length<bestLength){
-     best={t:item.wrapped,tp:pt,d:item.d,pathLength:alt.length};bestLength=alt.length;bestRank=i+1}
+     best={t:item.wrapped,tp:pt,d:item.d,pathLength:alt.length};bestLength=alt.length;bestRank=i+1;
+     // A one-node route is globally minimal; later ring points/candidates
+     // cannot improve it. Stop at the first such proof.
+     if(bestLength===1){finish(bestRank);return best}
+    }
    }
    if(bestLength===1)break;
   }
@@ -12803,7 +12811,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1196
+const MY_BUILD=1197
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
@@ -13168,7 +13176,7 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
     finished=true;window.saveGame=originalSaveGame;const after=api.snapshot(),wallMs=performance.now()-started,v=frames.slice().sort((a,b)=>a-b),p=x=>+(v[Math.floor((v.length-1)*x)]||0).toFixed(2),yearSave=window.__yearFastSaveStats||null;
     if(yearSave){saveCalls=yearSave.calls;saveWallMs=yearSave.wallMs}
     const fingerprintStarted=performance.now(),outcomeFingerprint=window.__hashYearOutcome?window.__hashYearOutcome():null,fingerprintMs=performance.now()-fingerprintStarted;const yearTiming=window.__yearFastTiming||{},exclusiveTotal=Object.values(window.__yearfastExclusiveStats||{}).reduce((n,v)=>n+Number(v.totalMs||0),0),setupMs=Number(window.__yearSkipProbeSetupMs)||0,gapMs=Number(yearTiming.sliceGapMs)||0,otherMs=Math.max(0,wallMs-exclusiveTotal-gapMs),reconciliation={wall:+wallMs.toFixed(2),exclusiveTotal:+exclusiveTotal.toFixed(2),other:+otherMs.toFixed(2),gap:+gapMs.toFixed(2),sliceCount:yearTiming.sliceCount||0,sliceWork:+Number(yearTiming.sliceWorkMs||0).toFixed(2),sliceGap:+gapMs.toFixed(2),render:+Number(yearTiming.renderMs||0).toFixed(2),fingerprint:+fingerprintMs.toFixed(2),setup:+setupMs.toFixed(2)};
-    const pathValidateInner=(()=>{const w=window.__pathValidationWorkStats?window.__pathValidationWorkStats():{},p=(window.__yearfastExclusiveStats||{})['goap.pathValidate']||{};return{pathValidateCalls:Number(p.calls)||0,lineClearCalls:Number(w.lineClearCalls)||0,blockedAtCalls:Number(w.blockedAtCalls)||0,ringPointsBuilt:Number(w.ringPointsBuilt)||0,ringPointsTested:Number(w.ringPointsTested)||0}})();
+    const pathValidateInner=(()=>{const w=window.__pathValidationWorkStats?window.__pathValidationWorkStats():{},p=(window.__yearfastExclusiveStats||{})['goap.pathValidate']||{},b=window.__yearfastBerryCandidateWork?window.__yearfastBerryCandidateWork():{};return{pathValidateCalls:Number(p.calls)||0,lineClearCalls:Number(w.lineClearCalls)||0,blockedAtCalls:Number(w.blockedAtCalls)||0,ringPointsBuilt:Number(w.ringPointsBuilt)||0,ringPointsTested:Number(w.ringPointsTested)||0,approachPointsTested:Number(b.approachPointsTested)||0,approachCandidates:Number(b.candidates)||0,approachMaxPoints:Number(b.maxApproachPoints)||0,approachStopFirstDirect:Number(b.stopFirstDirect)||0,approachHistogram:b.histogram||{},approachLast:b.last||null}})();
     const inclusiveTop10=Object.entries(window.__yearfastExclusiveStats||{}).map(([name,v])=>({name,calls:v.calls||0,inclusiveMs:+Number(v.inclusiveMs||0).toFixed(2),exclusiveMs:+Number(v.totalMs||0).toFixed(2)})).sort((a,b)=>b.inclusiveMs-a.inclusiveMs).slice(0,10);const workInclusiveTop10=Object.entries(window.__yearfastWorkStats||{}).map(([name,v])=>({name,calls:v.calls||0,totalMs:+Number(v.totalMs||0).toFixed(2),maxMs:+Number(v.maxMs||0).toFixed(2)})).sort((a,b)=>b.totalMs-a.totalMs).slice(0,10);const drainStats=(window.__yearfastExclusiveStats||{})['drain.total']||{},drainWork=(window.__yearfastWorkStats||{}).drainNeeds||{},drainChildExclusive=Object.entries(window.__yearfastExclusiveStats||{}).filter(([name])=>name!=='drain.total').reduce((n,[,v])=>n+Number(v.totalMs||0),0),drainNeedsProfile={calls:drainWork.calls||0,totalMs:+Number(drainWork.totalMs||0).toFixed(2),inclusiveMs:+Number(drainStats.inclusiveMs||0).toFixed(2),rootExclusiveMs:+Number(drainStats.totalMs||0).toFixed(2),instrumentedChildrenExclusiveMs:+drainChildExclusive.toFixed(2),unattributedInsideDrainMs:+Math.max(0,Number(drainStats.totalMs||0)-drainChildExclusive).toFixed(2),bulkNeedsMs:+Number((window.__yearfastWorkStats||{}).drainNeedsInner?.totalMs||0).toFixed(2)};
     const candidateGateAudit=(()=>{const a=window.__yearfastAnalyticNeedServiceAudit||{},farm=window.__yearfastFarmAudit||{};return{gateChecks:Number(a.gateChecks)||0,gateAccepted:Number(a.gateAccepted)||0,gateRejects:{...(a.gateRejects||{})},productionRejects:{...(a.productionRejects||{})},productionEvidence:a.productionEvidence||null,farmEvidence:{days:Number(farm.days)||0,harvests:Number(farm.harvests)||0,seedsPlanted:Number(farm.seedsPlanted)||0,activeCrops:(()=>{const e=window.__farmEcologySnapshot?window.__farmEcologySnapshot():null;return Math.max(0,Number(e&&e.plots)||0)})()},candidateSearchCohortsSkipped:Number(a.candidateSearchCohortsSkipped)||0,pathSearchCohortsSkipped:Number(a.pathSearchCohortsSkipped)||0,supplyCallsSkipped:Number(a.supplyCallsSkipped)||0,reserveUnits:Number(window.__yearfastStockpileReserveUnits&&window.__yearfastStockpileReserveUnits())||0,reserveThreshold:60,previousReserveThreshold:600,reserveTimeline:{...(a.reserveTimeline||{})},triggeredByReserve:(Number(window.__yearfastStockpileReserveUnits&&window.__yearfastStockpileReserveUnits())||0)>60};})();
     const ageDeltas=before.ages.map(a=>{const b=after.ages.find(x=>x.id===a.id);return{id:a.id,delta:b?+(b.age-a.age).toFixed(6):null,stillAlive:!!b}});
