@@ -1,8 +1,8 @@
 {
-  "build": 1150,
-  "baseCommit": "c056ef118d32b995a68aca4400df156545cb9dd8",
-  "indexBlob": "15c63ed2053d997e86a67401b567213af39235e3",
-  "factoryBlob": "eb57dff9e07ea899fc701fd52ec2b3d1861f672c",
+  "build": 1151,
+  "baseCommit": "be7fded112349dc75a1ca16b3182784880ebdea1",
+  "indexBlob": "8c458ae48307f459240897e76ac355365e3e8880",
+  "factoryBlob": "8a092da48695b03d9bae03f78d1fffaa6939da7d",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
@@ -90,22 +90,27 @@
     "P0 restore #1144 farm audit cadence of 360 game minutes; retain wheat yield 12, communal reserve target 1400, and adult planner deferral threshold >600",
     "P0 revert #1145 daily fire-maintenance and sheltered-warmth batching to #1144 behavior",
     "P0 gate surplus assignment before nearest-berry search: eligible actors with reserve >800 increment surplusSkipped and do not enter surplus planner; helper retains 1400 hard stop for already-assigned work",
-    "Acceptance +1 deaths0/alive>=6/hutless0/exact518400/save OK/reserve>1000/surplus<150/surplusSkipped>0/candidateSearch calls<800/wall<3000ms (stretch <2000)/intervals<600/phone harness completes; +10 and determinism ×2; undefined-variable/TDZ scan PASS"
+    "Acceptance +1 deaths0/alive>=6/hutless0/exact518400/save OK/reserve>1000/surplus<150/surplusSkipped>0/candidateSearch calls<800/wall<3000ms (stretch <2000)/intervals<600/phone harness completes; +10 and determinism ×2; undefined-variable/TDZ scan PASS",
+    "P0 #1151: initialize water-target Map, supply-service lastAt Map, and counters at first IIFE entry before any startup drainNeeds call.",
+    "P0 #1151: ensureYearfastSupplyServiceState lazily recreates missing/wrong-type Map and counters at drainNeeds entry; supply reads/writes use the guarded state only.",
+    "Water-target Map declaration moved before drainNeeds; yearfastWaterTargetsFor also lazy-initializes the Map if invalidated.",
+    "Preserve home-cell water-target caching, seed/world-regeneration invalidation, 720-minute per-actor supply batch, cohort720 gate and service-before-drain assertion.",
+    "Full undefined-variable/TDZ ESLint scan remains NOT RUN unless npm ci and npm run verify can execute; NOT RUN is not PASS."
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
-  "rollback": "#1149 baseline commit c056ef118d32b995a68aca4400df156545cb9dd8.",
+  "rollback": "#1150 baseline commit be7fded112349dc75a1ca16b3182784880ebdea1.",
   "schedulerCadenceChanged": true,
-  "undefinedVariableScan": "NOT RUN: parser-backed ESLint no-undef/no-use-before-define has not been executed.",
+  "undefinedVariableScan": "NOT RUN: full parser-backed ESLint no-undef/no-use-before-define was not executable in this environment; dependency install blocked by unavailable GitHub DNS. Do not treat as PASS.",
   "farmStagesChanged": false,
   "acceptance": [
-    "Per-world-generation external Map cache stores one nearest real pond approach and nearest real river bank per actor home cell; same home cell shares results across actors.",
-    "Cache invalidates only on world regeneration/seed change; no obstacle/path changes invalidate static water geometry. Cache remains outside actors, save payload, serializer and deterministic fingerprint.",
-    "Yearfast supplyService runs once per actor per 720-minute service cohort; interim scheduler intervals reuse the latest service result while body snapshot/finalize and service-before-drain ordering remain asserted.",
-    "Supply cohort audit reports checks/calls/skipped; water target cache reports hits/misses/entries/riverBuilds/pondBuilds.",
-    "No synthetic water/food, no need freeze, no invulnerability, no change to food/water quantities or survival rates; all resources remain real.",
-    "Acceptance +1 deaths0 alive>=6 hutless0 exact518400 save OK reserve>800 nearestRiver<100ms supplyService<400ms wall<2000ms intervals<1500 max720 cohort720 passRatio>0.5 service-before-drain failures0 harness completes.",
-    "Acceptance +10 deaths0 alive>=6 hutless0 exact5184000 save OK intervals<6000 max720 cohort720 passRatio>0.5 determinism x2 peopleDiff0.",
-    "Header/menu/MY_BUILD/factory/harness labels 1150 synchronized; undefined/TDZ scan PASS; bounded phoneview harness completes. Actions and Pages deployment manual-only."
+    "P0 initialization proof: both water-target and supply-service Maps/counters exist before first drainNeeds invocation; lazy guard repairs absent or wrong-type state.",
+    "Keep external home-cell water-target Map, same-home sharing, seed/world regeneration invalidation, and exclusion from actor/save/fingerprint state.",
+    "Keep once-per-actor-per-720-game-minute supply service cadence; interim cohorts reuse prior service while body snapshot/finalize and service-before-drain assertion remain mandatory.",
+    "Keep cohort720 eligibility gate and 288-minute fallback unchanged.",
+    "Acceptance +1: deaths0 alive>=6 hutless0 exact518400 save OK reserve>800 nearestRiver<100ms supplyService<400ms wall<2000ms intervals<1500 max720 cohort720 passRatio>0.5 service-before-drain failures0 and full harness completes.",
+    "Acceptance +10: deaths0 alive>=6 hutless0 exact5184000 save OK intervals<6000 max720 cohort720 passRatio>0.5 determinism x2 peopleDiff0.",
+    "Header/menu/MY_BUILD/factory/harness labels 1151 synchronized; syntax and targeted init-order checks pass; full ESLint undefined/TDZ scan must be run and pass before acceptance; phoneview harness completes.",
+    "Actions and Pages deployment remain manual-only."
   ],
   "cachePersistence": "External Map only; excluded from save payload and deterministic state.",
   "supplyBatching": "Per actor, one service call per 720 game-minute cohort; service-before-drain assertion retained via explicit cohort-reuse service marker."

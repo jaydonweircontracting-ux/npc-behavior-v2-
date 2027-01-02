@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1150</div>
+<div id="buildNumber">BUILD #1151</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1150 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1151 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -68,6 +68,11 @@ body.high-contrast #worldClock .time{color:#fff!important}
 <b style='font-size:18px'>Save &amp; World Seed</b><div id='savesMeta' style='opacity:.85;margin-top:4px'></div><div id='savesList' style='margin-top:10px'></div></div>
 <div id='npcUi'><button id='npcClose'>✕</button><canvas id='portrait' width='72' height='72' style='float:left;margin-right:8px;border-radius:8px;background:#2a3a2a'></canvas><b id='npcName'></b><div class='tabs'><button id='tabStats'>Stats</button><button id='tabInv'>Inventory</button><button id='tabMem'>Memory</button><button id='tabDisc'>Discovery</button><button id='tabThought'>Thoughts</button><button id='tabFeel'>Feelings</button><button id='tabBrain'>Brain</button><button id='tabRel'>Relationship</button><button id='tabConv'>Conversation</button><button id='tabGoals'>Goals</button><button id='tabPri'>Priority</button><button id='tabCraft'>Crafting</button><button id='tabStudy'>Study</button><button id='tabCombat'>Combat</button><button id='tabSkills'>Skills</button><button id='tabStatPts'>Stat Points</button><button id='tabDeath'>Death</button><button id='tabEquip'>Equipment</button></div><div id='npcInfo'></div><div id='npcInv' style='display:none'>Empty</div><div id='npcMem' style='display:none'>No memories</div><div id='npcDisc' style='display:none'>No discoveries</div><div id='npcThought' style='display:none'>—</div><div id='npcFeel' style='display:none'>—</div><div id='npcBrain' style='display:none'>—</div><div id='npcRel' style='display:none'>No relationships</div><div id='npcConv' style='display:none'>No conversation</div><div id='npcGoals' style='display:none'>No goals</div><div id='npcPri' style='display:none'>1. Stay alive — HP not hitting 0</div><div id='npcCraft' style='display:none'>Nothing to craft</div><div id='npcStudy' style='display:none'>Nothing studied</div><div id='npcCombat' style='display:none'>Combat Level 1</div><div id='npcSkills' style='display:none'>No skills yet</div><div id='npcStatPts' style='display:none'>—</div><div id='npcDeath' style='display:none'>Alive</div><div id='npcEquip' style='display:none'>-</div></div><script>
 (()=>{
+// P0 initialization: all yearfast Maps/counters exist before any startup drain.
+let yearfastWaterTargetCache=new Map(),yearfastWaterTargetCacheSeed=null;
+window.__yearfastWaterTargetCacheStats={hits:0,misses:0,invalidations:0,riverBuilds:0,pondBuilds:0};
+window.__yearfastSupplyServiceLastAt=new Map();
+window.__yearfastSupplyServiceStats={checks:0,calls:0,skipped:0};
 const canvas=document.getElementById('world');let ctx=canvas.getContext('2d');
 let W=0,H=0,dpr=1,seed=(()=>{const clean=new URLSearchParams(location.search).get('cleanSeed');
  if(clean!==null&&Number.isFinite(Number(clean))){const fixed=Number(clean)>>>0;window.__cleanSeedProbe={seed:fixed,ignoredSavedWorld:true};return fixed}
@@ -707,7 +712,16 @@ function nextYearfastBushRegrowthAt(){
   if(b.depleted&&Number.isFinite(b.regrowAt)&&b.regrowAt>0)at=Math.min(at,b.regrowAt);
  return at;
 }
+function ensureYearfastSupplyServiceState(){
+ let lastAt=window.__yearfastSupplyServiceLastAt;
+ if(!(lastAt instanceof Map))lastAt=window.__yearfastSupplyServiceLastAt=new Map();
+ let stats=window.__yearfastSupplyServiceStats;
+ if(!stats||typeof stats!=='object')stats=window.__yearfastSupplyServiceStats={checks:0,calls:0,skipped:0};
+ for(const key of ['checks','calls','skipped'])if(!Number.isFinite(stats[key]))stats[key]=0;
+ return{lastAt,stats};
+}
 function drainNeeds(mins,forceStep){
+ const yearfastSupplyState=ensureYearfastSupplyServiceState();
  if(typeof people==='undefined'||(typeof menuOpen!=='undefined'&&menuOpen))return;
  const wasSkipping=skipping;
  if((mins>=60||forceStep)&&window.__simMode!=='yearfast'&&window.__simMode!=='loddayprobe')skipping=true;
@@ -776,9 +790,9 @@ if(!safelySheltered||warmthOf(p)<=5){measureYearfastExclusive('drain.childWarmth
     }
     if(postLatchDaily){
      measureYearfastExclusive('drain.bodySnapshot',()=>yearfastPostLatchBodySnapshot(p));markServiceBeforeDrain('bodySnapshot');
-     const lastSupplyAt=window.__yearfastSupplyServiceLastAt.get(p.id),supplyDue=!Number.isFinite(lastSupplyAt)||now-lastSupplyAt>=720-0.0001;
-     const supplyAudit=window.__yearfastSupplyServiceStats||(window.__yearfastSupplyServiceStats={checks:0,calls:0,skipped:0});supplyAudit.checks++;
-     if(supplyDue){window.__yearfastSupplyServiceLastAt.set(p.id,now);supplyAudit.calls++;measureYearfastExclusive('drain.supplyService',()=>yearfastPostLatchSupplyStep(p,dt));markServiceBeforeDrain('supplyService');}
+     const lastSupplyAt=yearfastSupplyState.lastAt.get(p.id),supplyDue=!Number.isFinite(lastSupplyAt)||now-lastSupplyAt>=720-0.0001;
+     const supplyAudit=yearfastSupplyState.stats;supplyAudit.checks++;
+     if(supplyDue){yearfastSupplyState.lastAt.set(p.id,now);supplyAudit.calls++;measureYearfastExclusive('drain.supplyService',()=>yearfastPostLatchSupplyStep(p,dt));markServiceBeforeDrain('supplyService');}
      else{supplyAudit.skipped++;markServiceBeforeDrain('supplyServiceCohortReuse');}
      measureYearfastExclusive('drain.bodyFinalize',()=>yearfastPostLatchBodyFinalize(p,dt));markServiceBeforeDrain('bodyFinalize');
     }
@@ -1354,9 +1368,8 @@ function riverAt(x,y){
  if(tx<0||ty<0||tx>=RIVER_GW||ty>=RIVER_GH)return 0;
  return riverGrid[ty*RIVER_GW+tx]}
 let riverBankCandidates=null,riverBankSeed=null,riverBankHash=null;
-let yearfastWaterTargetCache=new Map(),yearfastWaterTargetCacheSeed=null;
-window.__yearfastWaterTargetCacheStats={hits:0,misses:0,invalidations:0,riverBuilds:0,pondBuilds:0};
 function yearfastWaterTargetsFor(p){
+ if(!(yearfastWaterTargetCache instanceof Map))yearfastWaterTargetCache=new Map();
  const home=homeHutFor(p),anchor=home||p,cx=Math.floor(anchor.x/CELL),cy=Math.floor(anchor.y/CELL),cacheSeed=seed|0;
  if(yearfastWaterTargetCacheSeed!==cacheSeed){yearfastWaterTargetCache.clear();yearfastWaterTargetCacheSeed=cacheSeed;window.__yearfastWaterTargetCacheStats={hits:0,misses:0,invalidations:(window.__yearfastWaterTargetCacheStats?.invalidations||0)+1,riverBuilds:0,pondBuilds:0};}
  const key=cacheSeed+':'+cx+','+cy,stats=window.__yearfastWaterTargetCacheStats;
@@ -12445,7 +12458,7 @@ window.__readYearfast720Summary=yearfast720Summary;
 window.__readYearfastDailyReadiness=yearfastDailyReadiness;
 })();
 
-const MY_BUILD=1150
+const MY_BUILD=1151
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
@@ -12848,7 +12861,7 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
 })();</script>
 <script>
 (function(){const q=new URLSearchParams(location.search);if(q.get('probe')!=='godmode')return;
- const panel=document.createElement('pre');panel.style.cssText='position:fixed;inset:8px;z-index:9999;overflow:auto;white-space:pre-wrap;background:#07150f;color:#d9f8d9;border:1px solid #6c9;padding:12px;font:11px/1.4 ui-monospace,monospace';panel.textContent='GODMODE #1150 INITIALIZING';document.body.appendChild(panel);
+ const panel=document.createElement('pre');panel.style.cssText='position:fixed;inset:8px;z-index:9999;overflow:auto;white-space:pre-wrap;background:#07150f;color:#d9f8d9;border:1px solid #6c9;padding:12px;font:11px/1.4 ui-monospace,monospace';panel.textContent='GODMODE #1151 INITIALIZING';document.body.appendChild(panel);
  setTimeout(async()=>{try{panel.textContent=JSON.stringify(await window.__runGodMode(),null,2)}catch(e){panel.textContent=JSON.stringify({build:window.__AG_BUILD,error:String(e&&e.stack||e),undefinedVariableScan:'NOT_RUN'},null,2)}},0);
 })();
 </script>
