@@ -115,3 +115,34 @@ All Phase81–92 tools consume supplied evidence. They do not initiate deploymen
 - Phase96 retention exception review — `npm run verify:lane-b:retention-exception-review`
 
 These evidence gates validate supplied final sign-off, archive manifests, exact artifact hashes, append-only continuity and retention exceptions. They do not create, modify, delete, compact or retain archives; they do not grant organizational sign-off. Human authorization remains separate.
+
+## Phase97–122 retention, recovery and renewal governance
+
+- Phase97 retention compliance — `npm run verify:lane-b:retention-compliance`
+- Phase98 archive custody — `npm run verify:lane-b:archive-custody`
+- Phase99 archive restore drill — `npm run verify:lane-b:archive-restore-drill`
+- Phase100 recovery readiness — `npm run verify:lane-b:recovery-readiness-final`
+- Phase101 recovery execution review — `npm run verify:lane-b:recovery-execution-review`
+- Phase102 recovery execution preflight — `npm run verify:lane-b:recovery-execution-preflight`
+- Phase103 recovery handoff approval — `npm run verify:lane-b:recovery-handoff-approval`
+- Phase104 recovery handoff package — `npm run verify:lane-b:recovery-handoff-package`
+- Phase105 handoff custody audit — `npm run verify:lane-b:handoff-custody-audit`
+- Phase106 handoff release readiness — `npm run verify:lane-b:handoff-release-readiness`
+- Phase107 governance signoff — `npm run verify:lane-b:governance-signoff`
+- Phase108 governance control audit — `npm run verify:lane-b:governance-control-audit`
+- Phase109 governance evidence ledger — `npm run verify:lane-b:governance-evidence-ledger`
+- Phase110 governance ledger seal — `npm run verify:lane-b:governance-ledger-seal`
+- Phase111 retention manifest audit — `npm run verify:lane-b:governance-retention-manifest`
+- Phase112 archive byte audit — `npm run verify:lane-b:archive-artifact-bytes`
+- Phase113 cross-archive consistency — `npm run verify:lane-b:cross-archive-consistency`
+- Phase114 archive rehearsal readiness — `npm run verify:lane-b:archive-rehearsal-readiness`
+- Phase115 rehearsal evidence audit — `npm run verify:lane-b:rehearsal-evidence-audit`
+- Phase116 governance closure review — `npm run verify:lane-b:governance-closure-review`
+- Phase117 closure/retention continuity — `npm run verify:lane-b:closure-retention-continuity`
+- Phase118 retention continuity checkpoint — `npm run verify:lane-b:retention-continuity-checkpoint`
+- Phase119 retention renewal monitor — `npm run verify:lane-b:retention-renewal-monitor`
+- Phase120 retention renewal handoff — `npm run verify:lane-b:retention-renewal-handoff`
+- Phase121 renewal decision audit — `npm run verify:lane-b:renewal-decision-audit`
+- Phase122 renewal governance review — `npm run verify:lane-b:renewal-governance-review`
+
+These gates validate supplied renewal recommendations and independent governance reviews only. They do not renew, change retention policy, delete or mutate archives, or execute recovery.
