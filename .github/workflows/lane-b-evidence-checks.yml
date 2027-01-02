@@ -91,3 +91,12 @@ jobs:
           node scripts/phase94-evidence-archive-integrity-audit.mjs --self-test
           node scripts/phase95-archive-continuity-audit.mjs --self-test
           node scripts/phase96-retention-exception-review-gate.mjs --self-test
+          node scripts/phase93-final-operational-closure-receipt.mjs --self-test
+          node scripts/phase94-evidence-archive-integrity-audit.mjs --self-test
+          node scripts/phase95-archive-continuity-audit.mjs --self-test
+          node scripts/phase96-retention-exception-review-gate.mjs --self-test
+          node scripts/phase97-retention-compliance-audit.mjs --self-test
+          node scripts/phase98-archive-custody-verifier.mjs --self-test
+          node scripts/phase99-archive-restore-drill-verifier.mjs --self-test
+          node scripts/phase100-recovery-readiness-gate.mjs --self-test
+          node scripts/phase101-recovery-execution-review-gate.mjs --self-test
