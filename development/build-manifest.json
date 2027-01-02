@@ -135,12 +135,13 @@
     "#1161: install early pageerror/unhandled-rejection capture before game scripts; include captured errors in +1 and factory reports.",
     "#1161: factory requires explicit determinism peopleDiff=0 and fieldDiff=0; missing values fail closed.",
     "#1161 correction: preserve ledger births as summary.births and rename chronicle-derived count summary.chronicleBirths to eliminate duplicate-key overwrite.",
-    "#1161 correction: expose candidateSearchMs/pathValidateMs separately from call counts and enforce <400ms/<300ms factory gates."
+    "#1161 correction: expose candidateSearchMs/pathValidateMs separately from call counts and enforce <400ms/<300ms factory gates.",
+    "Environment note: package-lock.json is absent; npm ci is not a valid install command until a lockfile is added. npm registry resolution failed (EAI_AGAIN), so ESLint dependency install and undefined/TDZ scan were not run."
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
   "rollback": "Use verified #1160 baseline commit a8d81953af7d23632bac9bac73e7e8c97cbe64be.",
   "schedulerCadenceChanged": true,
-  "undefinedVariableScan": "NOT RUN: npm ci cannot resolve registry.npmjs.org in this runtime; parser-backed ESLint no-undef/no-use-before-define/TDZ remains NOT RUN, not PASS.",
+  "undefinedVariableScan": "NOT RUN: repository has no package-lock.json, so npm ci cannot run; npm install/registry lookup was attempted but registry.npmjs.org DNS failed with EAI_AGAIN. Parser-backed ESLint no-undef/no-use-before-define/TDZ remains NOT RUN, not PASS.",
   "farmStagesChanged": false,
   "acceptance": [
     "+1: deaths0 alive>=6 births>0 hutless0 exact518400 save OK reserve>800; summary.reserveMin, summary.reproductionAudit, summary.reproductionLedger and summary.births present.",
