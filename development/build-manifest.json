@@ -1,7 +1,7 @@
 {
-  "build": 1165,
-  "baseCommit": "9cedadd3787526f8584768d85eb2c95b2fd908dd",
-  "indexBlob": "aaf8eb511c3f24a7621434552fed7bda870b41b7",
+  "build": 1166,
+  "baseCommit": "4bb056988c7540dc695b1d0a51bd94d54e9ff7ad",
+  "indexBlob": "a0f197642d77164b1b4821db43b83732a5e4c4e5",
   "factoryBlob": "24e4fbcafd6f42bcc7410e0726f0867d59265519",
   "checks": [
     "raw header/menu/runtime labels",
@@ -150,7 +150,11 @@
     "#1165: candidate search, path validation and GOAP food-planner timing sample 1/8 calls; exact call counts and weighted totalMs plus sampledCalls/sampledMs/sampleRate are exposed.",
     "#1165: reserveMin reports the minimum after the first 30 simulation days; fullRunReserveMin and all-time trace remain visible, preserving early trough evidence.",
     "#1165: post-latch supply work is skipped only when all food, water, reserve-harvest, fire-maintenance and warmth service predicates are false; service-before-drain ordering remains audited.",
-    "#1165: raw served header and menu compare against MY_BUILD, replacing stale hardcoded #1157."
+    "#1165: raw served header and menu compare against MY_BUILD, replacing stale hardcoded #1157.",
+    "#1166 exact-position path memo fast path reuses only identical actor/target coordinates under identical obstacle generation; every 64th exact hit is checked against authoritative lineClear and mismatch invalidates/falls back.",
+    "#1166 summary exposes candidateCalls, pathValidateCalls and supplyCalls, with zero-baseline before/after/delta counters. Existing branch-bound candidate shadow, route differential and path memo checks remain enabled.",
+    "#1166 does not alter candidate ranking, target selection, supply eligibility, service-before-drain, need rates, event cadence, RNG draws, save schema or simulation state.",
+    "Runtime acceptance remains NOT_RUN until served +1 evidence; no performance gate is claimed from static inspection."
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
   "rollback": "Verified #1164 baseline 9cedadd3787526f8584768d85eb2c95b2fd908dd; revert only after served regression evidence.",
@@ -158,13 +162,12 @@
   "undefinedVariableScan": "NOT RUN: parser-backed ESLint no-undef/no-use-before-define/TDZ unavailable.",
   "farmStagesChanged": false,
   "acceptance": [
-    "+1 survival/births/housing/exact/save/reconciliation/pageerrors all pass.",
-    "Sampled profiler fields: exact calls, sampledCalls, sampledMs, sampleRate=8; estimated totalMs and exclusiveTop5 reconciliation plausible.",
-    "ReserveMin post-day30; fullRunReserveMin and early audit retained; samplesAfterWarmup>0.",
-    "Supply skippedNoNeed visible; service-before-drain failures0; food/water/fire/warmth audits healthy.",
-    "candidate<400ms path<300ms intervals<1000 wall<2000ms, measured not assumed.",
-    "Raw header/menu equal MY_BUILD; all build labels #1165.",
-    "+10/+100/determinism/phone; peopleDiff0 fieldDiff0; undefined/TDZ scan NOT RUN unless parser tooling is installed."
+    "+1 survival: alive>=6, deaths0, births2, hutless0, exact518400, save OK, peopleDiff0, fieldDiff0, pageErrors[] and unhandledRejections[].",
+    "Candidate shadow failures0; route/path memo differential failures0; exact-position path hits/checks visible.",
+    "candidateCalls/pathValidateCalls/supplyCalls exposed; candidate<400ms path<300ms intervals<1000 wall<2000ms measured, not assumed.",
+    "Service-before-drain failures0; food/water/fire/warmth audits healthy; no fallback288 unless invariant failure.",
+    "Raw header/menu/runtime all #1166; served index blob matches manifest.",
+    "+10/+100, determinism ×2, phone harness, parser-backed undefined/TDZ scan; NOT RUN until independently executed."
   ],
   "cachePersistence": "External Map only; excluded from save payload and deterministic state.",
   "supplyBatching": "UNCHANGED FROM #1155: per-actor service due tracking and service-before-drain marker retained. Batch-level coalescing remains a separate measured optimization; no service order or need semantics changed in #1156.",
@@ -182,7 +185,8 @@
     "Exact GOAP scope correction: late profiling wrapper now executes inside the sim IIFE, after all referenced helpers are initialized and before the IIFE closes. It no longer tries to access lexical goapFoodTick from a later independent script scope.",
     "Birth reconciliation prevents an empty/missed reproduction ledger from hiding births recorded by the chronicle. Reserve minimum audit is diagnostic: it deliberately does not hide a real reserve trough.",
     "Profiler overhead reduction is structural, not a claimed runtime win: removed late wrappers from hot helpers and moved GOAP measurement to explicit calls. Candidate/path algorithm and reserve policy remain unchanged pending served diagnostics.",
-    "Performance changes are hypotheses until served. Sampling reduces timer overhead; supply gating skips the existing service only when each of its effect predicates is false. No survival resource is fabricated or withheld when a predicate is true."
+    "Performance changes are hypotheses until served. Sampling reduces timer overhead; supply gating skips the existing service only when each of its effect predicates is false. No survival resource is fabricated or withheld when a predicate is true.",
+    "Exact-position path memo bypasses the per-actor segment scan only when actor coordinates, target coordinates and obstacle generation exactly match a previously proven clear segment; every 64th hit is checked against authoritative lineClear."
   ],
-  "labels": "HEADER_MENU_MY_BUILD_FACTORY_1160"
+  "labels": "HEADER_MENU_MY_BUILD_FACTORY_1166"
 }
