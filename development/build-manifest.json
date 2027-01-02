@@ -1,7 +1,7 @@
 {
-  "build": 1166,
+  "build": 1179,
   "baseCommit": "4bb056988c7540dc695b1d0a51bd94d54e9ff7ad",
-  "indexBlob": "a0f197642d77164b1b4821db43b83732a5e4c4e5",
+  "indexBlob": "332d42e0d1505526e2a82d30afac2b00aa888984",
   "factoryBlob": "a831230bbb2bd5aa96d21c3e083ee1b1c226b2bf",
   "checks": [
     "raw header/menu/runtime labels",
@@ -155,7 +155,8 @@
     "#1166 summary exposes candidateCalls, pathValidateCalls and supplyCalls, with zero-baseline before/after/delta counters. Existing branch-bound candidate shadow, route differential and path memo checks remain enabled.",
     "#1166 does not alter candidate ranking, target selection, supply eligibility, service-before-drain, need rates, event cadence, RNG draws, save schema or simulation state.",
     "Runtime acceptance remains NOT_RUN until served +1 evidence; no performance gate is claimed from static inspection.",
-    "Post-commit manifest reconciliation: factoryBlob is the exact current godmode.js blob SHA."
+    "Post-commit manifest reconciliation: factoryBlob is the exact current godmode.js blob SHA.",
+    "#1179: served raw header, menu and runtime build identity synchronized; current index and factory blob hashes are recorded. Runtime gates remain NOT_RUN until served probe evidence."
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
   "rollback": "Verified #1164 baseline 9cedadd3787526f8584768d85eb2c95b2fd908dd; revert only after served regression evidence.",
