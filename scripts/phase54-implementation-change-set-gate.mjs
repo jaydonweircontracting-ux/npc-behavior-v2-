@@ -49,8 +49,9 @@ function selfTest(){
  const stale=validate({phase53,phase52,proposal,changeSet,authorization:{...authorization,changeSetSha256:'stale'},hashes});
  const noAuth=validate({phase53,phase52,proposal,changeSet,authorization:{...authorization,authorized:false},hashes});
  const apply=validate({phase53,phase52,proposal,changeSet:{...changeSet,applyNow:true},authorization,hashes});
- const pass=good.status==='IMPLEMENTATION_CHANGESET_AUTHORIZED_FOR_SEPARATE_EXECUTION_REVIEW'&&[widened,stale,noAuth,apply].every(x=>x.status==='IMPLEMENTATION_CHANGESET_REJECTED');
- console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',valid:good.status,widened:widened.status,staleHash:stale.status,missingAuthorization:noAuth.status,applyPayload:apply.status},null,2));process.exitCode=pass?0:1;
+ const missingPhase51=validate({phase53,phase52,proposal:{...proposal,phase51DecisionSha256:undefined},changeSet,authorization,hashes});
+ const pass=good.status==='IMPLEMENTATION_CHANGESET_AUTHORIZED_FOR_SEPARATE_EXECUTION_REVIEW'&&[widened,stale,noAuth,apply,missingPhase51].every(x=>x.status==='IMPLEMENTATION_CHANGESET_REJECTED');
+ console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',valid:good.status,widened:widened.status,staleHash:stale.status,missingAuthorization:noAuth.status,applyPayload:apply.status,missingPhase51DecisionHash:missingPhase51.status},null,2));process.exitCode=pass?0:1;
 }
 async function main(){
  if(args['self-test']){selfTest();return;}
