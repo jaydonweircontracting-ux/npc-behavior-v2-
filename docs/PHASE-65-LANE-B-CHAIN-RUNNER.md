@@ -50,3 +50,16 @@ Only `PHASE67_CHAIN_VERIFIED` can be frozen. Then run `npm run verify:lane-b:fre
 Finally, run `npm run verify:lane-b:replay -- --manifest artifacts/lane-b-package/chain/phase68-frozen-package-manifest.json --out artifacts/lane-b-package/chain/phase69-replay-report.json`. Replay must reproduce the frozen auditor and chain reports byte-for-byte from an isolated working directory. It does not re-create the original human review; Phase51 remains bound to the replayed Phase50/46 hashes and is independently re-audited.
 
 No stage synthesizes missing source evidence or authorizes runtime changes, commits, deployment or automatic repair.
+
+## Phase70–72 relocation and proposal-packet gates
+
+After a frozen Phase68 package has reproduced through Phase69, use Phase70 to copy the immutable package to a new root without overwriting an existing destination. Then run Phase69 again against the relocated Phase68 manifest and compare both replay reports with Phase71. Finally, Phase72 may assemble a proposal packet only when the Phase71 equivalence report and Phase51/46/50 source hashes all agree.
+
+```bash
+npm run verify:lane-b:relocate -- --source-manifest <original-phase68-manifest> --destination <new-package-root> --out-manifest <new-package-root/phase68-relocated-manifest.json>
+npm run verify:lane-b:replay -- --manifest <new-package-root/phase68-relocated-manifest.json> --out <new-package-root/phase69-relocated-replay.json>
+npm run verify:lane-b:relocation-check -- --original <original-phase69-report> --relocated <new-package-root/phase69-relocated-replay.json> --out <new-package-root/phase71-relocation-equivalence.json>
+npm run verify:lane-b:proposal-packet -- --phase71-report <new-package-root/phase71-relocation-equivalence.json> --phase51-report <phase51-decision> --phase46-report <phase46-closure> --phase50-report <phase50-chain-validation> --out <new-package-root/phase72-proposal-packet.json>
+```
+
+Phase72 produces a proposal packet only; it does not apply patches, modify runtime, commit, deploy, or establish causal correctness beyond the evidence gates it binds.
