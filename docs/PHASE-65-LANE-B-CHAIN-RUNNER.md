@@ -131,3 +131,7 @@ The archive-retention and recovery handoff chain is exposed through package comm
 - Phase105 handoff custody audit — `npm run verify:lane-b:handoff-custody-audit`
 
 These stages verify supplied retention records, recovery requests, independent authorizations, package identities and append-only custody events. They do not restore archives, execute recovery, transfer custody or alter production state.
+
+## Phase106 handoff release readiness
+
+Phase106 verifies the completed handoff custody record, release re-entry authorization and final release identity before a separate deployment decision. It does not deploy or change production. See [Phase106](PHASE-106-HANDOFF-RELEASE-READINESS-GATE.md) and run `npm run verify:lane-b:handoff-release-readiness` with the exact evidence paths.
