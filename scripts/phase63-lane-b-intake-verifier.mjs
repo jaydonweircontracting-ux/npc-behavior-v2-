@@ -15,10 +15,12 @@ async function inspect(manifestPath,rootPath){
  const add=(check,pass,detail)=>{if(!pass)findings.push({check,detail});};
  add('manifest_schema',manifest.schemaVersion===1,{schemaVersion:manifest.schemaVersion??null});
  add('manifest_files_nonempty',entries.length>0,{count:entries.length});
- const roles=new Set();
+ const roleCounts=new Map(),pathCounts=new Map();
  for(let i=0;i<entries.length;i++){
   const e=obj(entries[i]),rel=String(e.path??''),role=String(e.role??''),row={index:i,path:rel,role,status:'NOT_VERIFIED'};
-  roles.add(role);
+  roleCounts.set(role,(roleCounts.get(role)||0)+1);
+  const normalizedPath=rel?path.resolve(root,rel):'';
+  pathCounts.set(normalizedPath,(pathCounts.get(normalizedPath)||0)+1);
   const safe=!!rel&&!path.isAbsolute(rel)&&!rel.split(/[\\/]+/).includes('..');
   add('safe_path_'+i,safe,{path:rel});
   if(!safe){row.status='REJECTED_UNSAFE_PATH';rows.push(row);continue;}
@@ -40,7 +42,9 @@ async function inspect(manifestPath,rootPath){
   }catch(err){row.status='MISSING_OR_UNREADABLE';row.error=String(err?.code||err?.message||err);findings.push({check:'file_read_'+i,detail:{path:rel,error:row.error}});}
   rows.push(row);
  }
- for(const role of requiredRoles)add('required_role_'+role,roles.has(role),{role,present:roles.has(role)});
+ for(const role of requiredRoles)add('required_role_exactly_once_'+role,roleCounts.get(role)===1,{role,count:roleCounts.get(role)||0});
+ for(const [role,count] of roleCounts)if(!requiredRoles.includes(role))add('recognized_role_'+role,false,{role,count});
+ for(const [normalizedPath,count] of pathCounts)if(!normalizedPath||count!==1)add('unique_source_path_'+normalizedPath,false,{path:normalizedPath,count});
  const status=findings.length?'INTAKE_REJECTED':'LANE_B_SOURCE_INTAKE_VERIFIED';
  return{schemaVersion:1,status,manifestPath:path.resolve(manifestPath),root,entries:rows,requiredRoles,findings,summary:{entries:rows.length,verified:rows.filter(x=>x.status==='VERIFIED').length,rejected:rows.filter(x=>x.status!=='VERIFIED').length,findings:findings.length},safety:{sourceFilesModified:false,normalizationPerformed:false,simulationExecuted:false,runtimeMutationAllowed:false}};
 }
@@ -49,9 +53,13 @@ async function selfTest(){
   const root=path.join(dir,'source');await fs.mkdir(root);const data={determinism:'hashes',gate1169:'gate',extractor:'symbols'},files=[];
   for(const [role,content] of Object.entries(data)){const p=path.join(root,role+'.json');await fs.writeFile(p,content);const b=await fs.readFile(p);files.push({role,path:role+'.json',bytes:b.length,sha256:sha(b),producer:'fixture',capturedAt:'2027-01-01T00:00:00Z',evidenceClass:role});}
   const mp=path.join(dir,'manifest.json');await fs.writeFile(mp,JSON.stringify({schemaVersion:1,files}));
-  const good=await inspect(mp,root);const badFiles=files.map((x,i)=>i?x:{...x,sha256:'0'.repeat(64)});await fs.writeFile(mp,JSON.stringify({schemaVersion:1,files:badFiles}));const bad=await inspect(mp,root);
-  const pass=good.status==='LANE_B_SOURCE_INTAKE_VERIFIED'&&bad.status==='INTAKE_REJECTED';
-  console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',valid:good.status,hashTamper:bad.status},null,2));process.exitCode=pass?0:1;
+  const good=await inspect(mp,root);
+  const extra=path.join(root,'duplicate.json');await fs.writeFile(extra,'duplicate');const duplicateRole=await inspect(mp,root);
+  const duplicatePathFiles=files.map((x,i)=>i===1?{...x,path:files[0].path}:x);await fs.writeFile(mp,JSON.stringify({schemaVersion:1,files:duplicatePathFiles}));const duplicatePath=await inspect(mp,root);
+  const unknownRoleFiles=[...files,{...files[0],role:'unexpected',path:'duplicate.json'}];await fs.writeFile(mp,JSON.stringify({schemaVersion:1,files:unknownRoleFiles}));const unknownRole=await inspect(mp,root);
+  const badFiles=files.map((x,i)=>i?x:{...x,sha256:'0'.repeat(64)});await fs.writeFile(mp,JSON.stringify({schemaVersion:1,files:badFiles}));const bad=await inspect(mp,root);
+  const pass=good.status==='LANE_B_SOURCE_INTAKE_VERIFIED'&&duplicateRole.status==='INTAKE_REJECTED'&&duplicatePath.status==='INTAKE_REJECTED'&&unknownRole.status==='INTAKE_REJECTED'&&bad.status==='INTAKE_REJECTED';
+  console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',valid:good.status,duplicateRole:duplicateRole.status,duplicatePath:duplicatePath.status,unknownRole:unknownRole.status,hashTamper:bad.status},null,2));process.exitCode=pass?0:1;
  }finally{await fs.rm(dir,{recursive:true,force:true});}
 }
 async function main(){
