@@ -30,8 +30,8 @@ function audit(data){
  const finalTotal=Object.values(final).reduce((n,v)=>n+(Number(v)||0),0);
  const ledgerTotal=Object.values(balances).reduce((n,v)=>n+(Number(v)||0),0);
  if(Object.keys(final).length&&Math.abs(finalTotal-ledgerTotal)>1e-8)errors.push({error:'aggregate final reconciliation mismatch',ledgerTotal,finalTotal});
- return{status:errors.length?'FAIL':events.length?'PASS':'NOT_RUN',events:events.length,deposits,withdrawals,initialTotal:Object.values(initial).reduce((n,v)=>n+(Number(v)||0),0),finalTotal:Object.keys(final).length?finalTotal:ledgerTotal,minimumObserved:min,firstZero,errors,
-  gates:{strictlyPositiveReserveThroughout:min>0,allEventsReconciled:errors.length===0,finalBalancesProvided:Object.keys(final).length>0},
+ const finalProvided=Object.keys(final).length>0;\n return{status:!events.length?'NOT_RUN':!finalProvided?'INCOMPLETE':errors.length?'FAIL':'PASS',events:events.length,deposits,withdrawals,initialTotal:Object.values(initial).reduce((n,v)=>n+(Number(v)||0),0),finalTotal:Object.keys(final).length?finalTotal:ledgerTotal,minimumObserved:min,firstZero,errors,
+  gates:{strictlyPositiveReserveThroughout:min>0,allEventsReconciled:errors.length===0,finalBalancesProvided:finalProvided},
   note:'PASS validates only the supplied event stream. Completeness requires runtime instrumentation proving every Berries/Bread/Meat writer emits exactly one event.'};
 }
 function selfTest(){
@@ -39,10 +39,10 @@ function selfTest(){
   {sequence:1,minute:1,item:'Berries',delta:-1,before:2,after:1,reason:'meal'},
   {sequence:2,minute:2,item:'Bread',delta:2,before:0,after:2,reason:'farm'}],finalBalances:{Berries:1,Bread:2,Meat:0}};
  const bad={initialBalances:{Berries:1},events:[{sequence:1,item:'Berries',delta:-2,before:1,after:-1}],finalBalances:{Berries:-1}};
- const missing=audit({initialBalances:{Berries:1},events:[]});
+ const missing=audit({initialBalances:{Berries:1},events:[]});\n const incomplete=audit({initialBalances:{Berries:1},events:[{sequence:1,item:'Berries',delta:0,before:1,after:1}]});
  const a=audit(good),b=audit(bad);
- const pass=a.status==='PASS'&&a.minimumObserved===1&&a.gates.strictlyPositiveReserveThroughout&&b.status==='FAIL'&&b.errors.some(x=>x.error==='negative item balance')&&missing.status==='NOT_RUN';
- console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',balanced:a.status,minimum:a.minimumObserved,negativeRejected:b.status,missingLedger:missing.status},null,2));process.exitCode=pass?0:1;
+ const pass=a.status==='PASS'&&a.minimumObserved===1&&a.gates.strictlyPositiveReserveThroughout&&b.status==='FAIL'&&b.errors.some(x=>x.error==='negative item balance')&&missing.status==='NOT_RUN'&&incomplete.status==='INCOMPLETE';
+ console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',balanced:a.status,minimum:a.minimumObserved,negativeRejected:b.status,missingLedger:missing.status,missingFinalBalances:incomplete.status},null,2));process.exitCode=pass?0:1;
 }
 if(args['self-test'])selfTest();
 else if(!args.input){console.error('Usage: node scripts/phase31-reserve-ledger-auditor.mjs --input <reserve-ledger.json> [--out <report.json>]');process.exitCode=2}
