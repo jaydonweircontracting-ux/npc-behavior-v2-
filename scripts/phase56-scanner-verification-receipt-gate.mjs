@@ -22,9 +22,9 @@ function validate({scan,selfTest55,scanSelfTest,hashes}){
 }
 async function main(){
  if(args['self-test']){
-  const good=validate({scan:{status:'NO_LITERAL_BACKSLASH_N_OUTSIDE_LITERALS',filesScanned:31,findingCount:0,findings:[]},scanSelfTest:{status:'PASS',preFixPatternCaught:true,validEscapesIgnored:true},selfTest55:{nodeCheckExitCode:0,selfTestExitCode:0,selfTestStatus:'PASS'},hashes:{scanner:'a'.repeat(64),phase55:'b'.repeat(64)}});
-  const stale=validate({scan:{status:'NO_LITERAL_BACKSLASH_N_OUTSIDE_LITERALS',filesScanned:31,findingCount:0,findings:[]},scanSelfTest:{status:'PASS',preFixPatternCaught:false,validEscapesIgnored:true},selfTest55:{nodeCheckExitCode:0,selfTestExitCode:0,selfTestStatus:'PASS'},hashes:{scanner:'a'.repeat(64),phase55:'b'.repeat(64)}});
-  const fail=validate({scan:{status:'LITERAL_BACKSLASH_N_FOUND',filesScanned:31,findingCount:1,findings:[{}]},scanSelfTest:{status:'PASS',preFixPatternCaught:true,validEscapesIgnored:true},selfTest55:{nodeCheckExitCode:0,selfTestExitCode:0,selfTestStatus:'PASS'},hashes:{scanner:'a'.repeat(64),phase55:'b'.repeat(64)}});
+  const good=validate({scan:{status:'NO_LITERAL_BACKSLASH_N_OUTSIDE_LITERALS',filesScanned:31,findingCount:0,findings:[]},scanSelfTest:{selfTest:'PASS',preFixPatternCaught:true,validEscapesIgnored:true},selfTest55:{nodeCheckExitCode:0,selfTestExitCode:0,selfTestStatus:'PASS'},hashes:{scanner:'a'.repeat(64),phase55:'b'.repeat(64)}});
+  const stale=validate({scan:{status:'NO_LITERAL_BACKSLASH_N_OUTSIDE_LITERALS',filesScanned:31,findingCount:0,findings:[]},scanSelfTest:{selfTest:'PASS',preFixPatternCaught:false,validEscapesIgnored:true},selfTest55:{nodeCheckExitCode:0,selfTestExitCode:0,selfTestStatus:'PASS'},hashes:{scanner:'a'.repeat(64),phase55:'b'.repeat(64)}});
+  const fail=validate({scan:{status:'LITERAL_BACKSLASH_N_FOUND',filesScanned:31,findingCount:1,findings:[{}]},scanSelfTest:{selfTest:'PASS',preFixPatternCaught:true,validEscapesIgnored:true},selfTest55:{nodeCheckExitCode:0,selfTestExitCode:0,selfTestStatus:'PASS'},hashes:{scanner:'a'.repeat(64),phase55:'b'.repeat(64)}});
   const pass=good.status==='SCANNER_AND_PHASE55_VERIFICATION_ACCEPTED'&&stale.status==='SCANNER_AND_PHASE55_VERIFICATION_REJECTED'&&fail.status==='SCANNER_AND_PHASE55_VERIFICATION_REJECTED';
   console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',valid:good.status,fixtureNotProven:stale.status,scanFindings:fail.status},null,2));process.exitCode=pass?0:1;return;
  }
