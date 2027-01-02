@@ -5075,11 +5075,16 @@ function lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy,skipFastPath=false,gridReady=fa
 const lineClearAdjacentCellShadow={eligible:0,checked:0,mismatches:0,enabled:false,disabled:false,last:null};
 window.__lineClearAdjacentCellShadow=()=>({...lineClearAdjacentCellShadow});
 function lineClearAdjacentCellBatchProof(x1,y1,x2,y2,dx,dy){
- const candidate=pathSegmentCellsUniformlyClear(x1,y1,x2,y2);
- if(!candidate)return false;
  const c1x=Math.floor(x1/CELL),c1y=Math.floor(y1/CELL),
   c2x=Math.floor(x2/CELL),c2y=Math.floor(y2/CELL);
  if(c1x===c2x&&c1y===c2y)return false;
+ const candidate=pathSegmentCellsUniformlyClear(x1,y1,x2,y2);
+ if(!candidate)return false;
+ // Match the reference's wider pond envelope; the whole-cell proof uses 1.08.
+ const minX=Math.min(x1,x2),maxX=Math.max(x1,x2),
+  minY=Math.min(y1,y2),maxY=Math.max(y1,y2),
+  px=pond.x,py=pond.y,prx=pond.rx*1.081,pry=pond.ry*1.081;
+ if(maxX>=px-prx&&minX<=px+prx&&maxY>=py-pry&&minY<=py+pry)return false;
  if(lineClearAdjacentCellShadow.disabled)return false;
  if(lineClearAdjacentCellShadow.enabled)return true;
  const reference=lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy,true,true);
