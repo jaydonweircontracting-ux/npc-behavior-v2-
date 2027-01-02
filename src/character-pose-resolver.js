@@ -39,7 +39,7 @@
    side:a.heldItem.side==='left'?'left':'right'
   }:null;
   const active=state==='chop'||state==='mine'||state==='build'||state==='gather';
-  const handSide=held?(held.side==='left'?-1:1):facing;
+  const handSide=(held?(held.side==='left'?-1:1):1)*facing;
   const hand={x:handSide*(9+Math.abs(gait)*1.5),y:3+(active?Math.sin(phase*1.7)*3:gait*2)};
   return Object.freeze({
    state,facing,moving,phase,gait,
