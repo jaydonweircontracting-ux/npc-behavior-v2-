@@ -139,3 +139,7 @@ The final retention, recovery and governance chain is exposed through package co
 - Phase113 cross-archive consistency — `npm run verify:lane-b:cross-archive-consistency`
 
 All phases consume supplied evidence and remain read-only. They do not perform recovery, mutate archives, transfer custody, authorize deployment or modify production state.
+
+## Phase114 archive recovery rehearsal readiness
+
+Phase114 audits a bounded, documentation-only recovery rehearsal plan against the exact Phase113 cross-archive report. It verifies independent operator/reviewer roles, ordered steps, abort-on-mismatch, and disabled execution/write permissions. It does not perform a restore. See [Phase114](PHASE-114-ARCHIVE-REHEARSAL-READINESS.md) and run `npm run verify:lane-b:archive-rehearsal-readiness`.
