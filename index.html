@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1260</div>
+<div id="buildNumber">BUILD #1261</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1260 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1261 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -10825,6 +10825,8 @@ window.__yearfastFamilySnapshotShadow=yearfastFamilySnapshotShadow;
 window.__yearfastFamilySnapshotShadowStatus=()=>({...yearfastFamilySnapshotShadow});
 const yearfastFamilyPersonLookupShadow={checked:0,mismatches:0,enabled:false,disabled:false,last:null};
 window.__yearfastFamilyPersonLookupShadow=()=>({...yearfastFamilyPersonLookupShadow});
+const yearfastAnimalThreatListShadow={checked:0,mismatches:0,enabled:false,disabled:false,last:null};
+window.__yearfastAnimalThreatListShadow=()=>({...yearfastAnimalThreatListShadow});
 function familyTick(mins,skipAnimal){
  if(typeof people==='undefined')return;
  const yearfastMode=window.__simMode==='yearfast'||window.__simMode==='loddayprobe';
@@ -11980,7 +11982,26 @@ function animalTick(mins){
  };
  const proximityStats=window.__animalProximityHashStats||
   (window.__animalProximityHashStats={builds:0,queries:0,skippedAnimalTicks:0});
- const preyList=[...rabbitList,...foxList],threatList=[...livingPeople,...foxList,...wolfList];
+ const preyList=[...rabbitList,...foxList];
+ const threatListCandidate=[];
+ for(const person of livingPeople)threatListCandidate.push(person);
+ for(const fox of foxList)threatListCandidate.push(fox);
+ for(const wolf of wolfList)threatListCandidate.push(wolf);
+ let threatList;
+ if(yearfastAnimalThreatListShadow.enabled)threatList=threatListCandidate;
+ else if(yearfastAnimalThreatListShadow.disabled)threatList=[...livingPeople,...foxList,...wolfList];
+ else{
+  const threatListReference=[...livingPeople,...foxList,...wolfList];
+  let identical=threatListCandidate.length===threatListReference.length;
+  if(identical)for(let i=0;i<threatListCandidate.length;i++)if(threatListCandidate[i]!==threatListReference[i]){identical=false;break}
+  yearfastAnimalThreatListShadow.checked++;
+  if(!identical){yearfastAnimalThreatListShadow.mismatches++;yearfastAnimalThreatListShadow.disabled=true;yearfastAnimalThreatListShadow.enabled=false;threatList=threatListReference}
+  else{if(yearfastAnimalThreatListShadow.checked>=64)yearfastAnimalThreatListShadow.enabled=true;threatList=yearfastAnimalThreatListShadow.enabled?threatListCandidate:threatListReference}
+  yearfastAnimalThreatListShadow.last={checked:yearfastAnimalThreatListShadow.checked,mismatches:yearfastAnimalThreatListShadow.mismatches,
+   candidateLength:threatListCandidate.length,referenceLength:threatListReference.length,identical,
+   enabled:yearfastAnimalThreatListShadow.enabled,disabled:yearfastAnimalThreatListShadow.disabled};
+  window.__yearfastAnimalThreatListShadowLast=yearfastAnimalThreatListShadow.last;
+ }
  let wolfCount=wolfList.length;
  const nearest=(list,x,y,skipDead=false)=>{
   let best=null,bd2=Infinity;
@@ -13380,7 +13401,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1260
+const MY_BUILD=1261
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
