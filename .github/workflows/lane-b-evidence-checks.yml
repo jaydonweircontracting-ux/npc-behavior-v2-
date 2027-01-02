@@ -6,6 +6,10 @@ on:
       - "scripts/phase*.mjs"
       - "docs/PHASE-*.md"
       - "package.json"
+      - "development/tools/sync-build-manifest.mjs"
+      - "development/tools/godmode.js"
+      - "development/build-manifest.json"
+      - "index.html"
       - ".github/workflows/lane-b-evidence-checks.yml"
   push:
     branches:
@@ -31,6 +35,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Verify and test build manifest identity
+        run: |
+          node --check development/tools/sync-build-manifest.mjs
+          node development/tools/sync-build-manifest.mjs --self-test
+          node development/tools/sync-build-manifest.mjs --check
       - name: Syntax-check Phase63–80 scripts
         shell: bash
         run: |
