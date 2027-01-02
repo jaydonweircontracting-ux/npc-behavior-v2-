@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1253</div>
+<div id="buildNumber">BUILD #1254</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1253 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1254 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -10691,6 +10691,9 @@ function diseaseTick(mins){
    simRandom('diseaseTick')<quantumHazard(0.35,mins)){p.sick=3*1440;
    p.memories.push('I caught the sickness from '+q.name);
    chronicleEvent(p.name+' caught the sickness');break}}}
+const yearfastFamilySnapshotShadow={checked:0,mismatches:0,enabled:false,disabled:false,last:null};
+window.__yearfastFamilySnapshotShadow=yearfastFamilySnapshotShadow;
+window.__yearfastFamilySnapshotShadowStatus=()=>({...yearfastFamilySnapshotShadow});
 function familyTick(mins,skipAnimal){
  if(typeof people==='undefined')return;
  const yearfastMode=window.__simMode==='yearfast'||window.__simMode==='loddayprobe';
@@ -10757,8 +10760,22 @@ function familyTick(mins,skipAnimal){
  campfires=campfires.filter(f=>{if(f.burning&&totalGameMins>f.until)f.burning=false;
   return totalGameMins<f.until+7*1440});
  if(campfires.length>1)campfires=[campfires[0]];
- let livingPopulationCount=people.reduce((n,p)=>n+(!p.dead?1:0),0);
- for(const p of[...people]){
+ const familySnapshotCandidate=people.slice();
+ let familySnapshotLiving=0;
+ for(let familyIndex=0;familyIndex<familySnapshotCandidate.length;familyIndex++)
+  if(!familySnapshotCandidate[familyIndex].dead)familySnapshotLiving++;
+ const familySnapshotReference=people.reduce((n,p)=>n+(!p.dead?1:0),0);
+ const familySnapshotSame=familySnapshotCandidate.length===people.length&&familySnapshotLiving===familySnapshotReference;
+ yearfastFamilySnapshotShadow.checked++;
+ if(!familySnapshotSame){yearfastFamilySnapshotShadow.mismatches++;yearfastFamilySnapshotShadow.disabled=true;yearfastFamilySnapshotShadow.enabled=false;}
+ else if(yearfastFamilySnapshotShadow.checked>=64&&!yearfastFamilySnapshotShadow.disabled)yearfastFamilySnapshotShadow.enabled=true;
+ yearfastFamilySnapshotShadow.last={checked:yearfastFamilySnapshotShadow.checked,mismatches:yearfastFamilySnapshotShadow.mismatches,
+  candidateLength:familySnapshotCandidate.length,referenceLength:people.length,candidateLiving:familySnapshotLiving,
+  referenceLiving:familySnapshotReference,identical:familySnapshotSame,enabled:yearfastFamilySnapshotShadow.enabled,disabled:yearfastFamilySnapshotShadow.disabled};
+ window.__yearfastFamilySnapshotShadowLast=yearfastFamilySnapshotShadow.last;
+ const familySnapshot=yearfastFamilySnapshotShadow.enabled?familySnapshotCandidate:[...people];
+ let livingPopulationCount=yearfastFamilySnapshotShadow.enabled?familySnapshotLiving:familySnapshotReference;
+ for(const p of familySnapshot){
   if(p.dead)continue;
   ensureSocial(p);
   p.age+=mins/(YEAR_DAYS*1440);
@@ -13201,7 +13218,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1253
+const MY_BUILD=1254
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
