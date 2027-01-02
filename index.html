@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1241</div>
+<div id="buildNumber">BUILD #1242</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1241 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1242 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -4955,6 +4955,29 @@ function pathSegmentCellsUniformlyClear(ax,ay,bx,by){
 }
 const pathEdgeCache=new Map();
 let pathEdgeCacheGeneration=-1;
+// BUILD 1242: shadow-first differential for fixed adjacent-cell path edges.
+const pathEdgeUniformBatchShadow={eligible:0,checked:0,mismatches:0,enabled:false,disabled:false,last:null};
+window.__pathEdgeUniformBatchShadow=()=>({...pathEdgeUniformBatchShadow});
+function pathEdgeUniformBatchProof(ax,ay,bx,by){
+ const acx=Math.floor(ax/CELL),acy=Math.floor(ay/CELL),
+  bcx=Math.floor(bx/CELL),bcy=Math.floor(by/CELL);
+ if(!(ax===acx*CELL+20&&ay===acy*CELL+20&&
+      bx===bcx*CELL+20&&by===bcy*CELL+20&&
+      Math.abs(bcx-acx)<=1&&Math.abs(bcy-acy)<=1))return null;
+ const candidate=pathSegmentCellsUniformlyClear(ax,ay,bx,by);
+ if(!candidate||pathEdgeUniformBatchShadow.disabled)return null;
+ if(pathEdgeUniformBatchShadow.enabled)return true;
+ const actual=lineClear(ax,ay,bx,by);
+ pathEdgeUniformBatchShadow.eligible++;
+ pathEdgeUniformBatchShadow.checked++;
+ const mismatch=candidate!==actual;
+ if(mismatch){pathEdgeUniformBatchShadow.mismatches++;pathEdgeUniformBatchShadow.disabled=true;pathEdgeUniformBatchShadow.enabled=false;}
+ else if(pathEdgeUniformBatchShadow.checked>=64)pathEdgeUniformBatchShadow.enabled=true;
+ pathEdgeUniformBatchShadow.last={eligible:pathEdgeUniformBatchShadow.eligible,checked:pathEdgeUniformBatchShadow.checked,wouldChange:candidate,actual,mismatch,enabled:pathEdgeUniformBatchShadow.enabled};
+ // Serialize the exact differential before the caller can use the batch result.
+ window.__pathEdgeUniformBatchShadowLast=pathEdgeUniformBatchShadow.last;
+ return actual;
+}
 function pathEdgeClear(ax,ay,bx,by){
  const acx=Math.floor(ax/CELL),acy=Math.floor(ay/CELL),bcx=Math.floor(bx/CELL),bcy=Math.floor(by/CELL);
  // Cache only fixed cell-centre edges. Actor-specific first edges remain uncached.
@@ -4968,7 +4991,8 @@ function pathEdgeClear(ax,ay,bx,by){
   const key=a<b?a*GW*GH+b:b*GW*GH+a;
   const cached=pathEdgeCache.get(key);
   if(cached!==undefined)return cached;
-  const clear=pathSegmentCellsUniformlyClear(ax,ay,bx,by)||lineClear(ax,ay,bx,by);
+  const shadow=pathEdgeUniformBatchProof(ax,ay,bx,by);
+  const clear=shadow===null?(pathSegmentCellsUniformlyClear(ax,ay,bx,by)||lineClear(ax,ay,bx,by)):shadow;
   if(pathEdgeCache.size>=8192)pathEdgeCache.clear();
   pathEdgeCache.set(key,clear);
   return clear;
@@ -5071,33 +5095,6 @@ function lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy,skipFastPath=false,gridReady=fa
  }
  return false;
 }
-// BUILD 1241: shadow-first differential for the exact adjacent-cell uniform-clear batch.
-const lineClearAdjacentCellShadow={eligible:0,checked:0,mismatches:0,enabled:false,disabled:false,last:null};
-window.__lineClearAdjacentCellShadow=()=>({...lineClearAdjacentCellShadow});
-function lineClearAdjacentCellBatchProof(x1,y1,x2,y2,dx,dy){
- const c1x=Math.floor(x1/CELL),c1y=Math.floor(y1/CELL),
-  c2x=Math.floor(x2/CELL),c2y=Math.floor(y2/CELL);
- if(c1x===c2x&&c1y===c2y)return false;
- const candidate=pathSegmentCellsUniformlyClear(x1,y1,x2,y2);
- if(!candidate)return false;
- // Match the reference's wider pond envelope; the whole-cell proof uses 1.08.
- const minX=Math.min(x1,x2),maxX=Math.max(x1,x2),
-  minY=Math.min(y1,y2),maxY=Math.max(y1,y2),
-  px=pond.x,py=pond.y,prx=pond.rx*1.081,pry=pond.ry*1.081;
- if(maxX>=px-prx&&minX<=px+prx&&maxY>=py-pry&&minY<=py+pry)return false;
- if(lineClearAdjacentCellShadow.disabled)return false;
- if(lineClearAdjacentCellShadow.enabled)return true;
- const reference=lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy,true,true);
- lineClearAdjacentCellShadow.eligible++;
- lineClearAdjacentCellShadow.checked++;
- const mismatch=reference!==true;
- if(mismatch){lineClearAdjacentCellShadow.mismatches++;lineClearAdjacentCellShadow.disabled=true;lineClearAdjacentCellShadow.enabled=false;}
- else if(lineClearAdjacentCellShadow.checked>=64)lineClearAdjacentCellShadow.enabled=true;
- lineClearAdjacentCellShadow.last={eligible:lineClearAdjacentCellShadow.eligible,checked:lineClearAdjacentCellShadow.checked,wouldChange:candidate,actual:reference,mismatch,enabled:lineClearAdjacentCellShadow.enabled};
- // Persist the would-change/actual/mismatch record before any caller return.
- window.__lineClearAdjacentCellShadowLast=lineClearAdjacentCellShadow.last;
- return !mismatch;
-}
 function lineClear(x1,y1,x2,y2){
  if(pathValidationDepth)pathValidationWorkStats.lineClearCalls++;
  const dx=x2-x1,dy=y2-y1;
@@ -5106,9 +5103,6 @@ function lineClear(x1,y1,x2,y2){
  // bucket and pond-envelope predicates; uncertain cases still use the
  // unchanged supercover walk below.
  if(!blockedGrid||terrainGridSeed!==seed)refreshObstacleGrid();
- // The candidate only certifies strict-interior segments spanning at most a 2x2
- // cell rectangle; shadow the conservative supercover before enabling its return.
- if(lineClearAdjacentCellBatchProof(x1,y1,x2,y2,dx,dy))return true;
  const fastX1=x1/CELL,fastY1=y1/CELL,fastX2=x2/CELL,fastY2=y2/CELL;
  const fastCx=Math.floor(fastX1),fastCy=Math.floor(fastY1);
  if(fastCx===Math.floor(fastX2)&&fastCy===Math.floor(fastY2)&&
@@ -13021,7 +13015,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1241
+const MY_BUILD=1242
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
