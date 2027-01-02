@@ -5097,12 +5097,15 @@ function lineClear(x1,y1,x2,y2){
      !(obstacleBuckets&&obstacleBuckets[fastCell]&&obstacleBuckets[fastCell].length)&&
      !(fastMaxX>=fastPx-fastPrx&&fastMinX<=fastPx+fastPrx&&
        fastMaxY>=fastPy-fastPry&&fastMinY<=fastPy+fastPry)){
-   if(lineClearSameCellShadow.disabled)return false;
-   if(!lineClearSameCellShadow.enabled){
-    if(!lineClearSameCellBatchProof(x1,y1,x2,y2,dx,dy))return false;
-    if(!lineClearSameCellShadow.enabled)return lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy,true,true);
+   if(!lineClearSameCellShadow.disabled){
+    if(!lineClearSameCellShadow.enabled){
+     const same=lineClearSameCellBatchProof(x1,y1,x2,y2,dx,dy);
+     if(same){
+      if(lineClearSameCellShadow.enabled)return true;
+      return lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy,true,true);
+     }
+    }else return true;
    }
-   return true;
   }
  }
  if(lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy,true,true))return true;
