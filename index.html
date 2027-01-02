@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1246</div>
+<div id="buildNumber">BUILD #1247</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1246 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1247 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -1481,8 +1481,24 @@ function lrBiomeRaw(x,y){
  if(rain>0.55)return'forest';
  if(temp>0.62&&rain<0.38)return'desert';
  return'grassland'}
+// BUILD 1247: shadow-verify exact power-of-two biome coordinate scaling.
+const yearfastBiomeScaleShadow={checked:0,mismatches:0,enabled:false,disabled:false,last:null};
+window.__yearfastBiomeScaleShadow=()=>({...yearfastBiomeScaleShadow});
 function biomeAt(wx,wy){ // world coords wrapper for detail scatter
- const b=lrBiomeAt(wx/32,wy/32);
+ const shadowing=!yearfastBiomeScaleShadow.disabled&&!yearfastBiomeScaleShadow.enabled;
+ const referenceX=wx/32,referenceY=wy/32;
+ const candidateX=wx*0.03125,candidateY=wy*0.03125;
+ let useCandidate=yearfastBiomeScaleShadow.enabled;
+ if(shadowing){
+  const same=Object.is(referenceX,candidateX)&&Object.is(referenceY,candidateY);
+  yearfastBiomeScaleShadow.checked++;
+  if(!same){yearfastBiomeScaleShadow.mismatches++;yearfastBiomeScaleShadow.disabled=true;yearfastBiomeScaleShadow.enabled=false;useCandidate=false;}
+  else if(yearfastBiomeScaleShadow.checked>=64)yearfastBiomeScaleShadow.enabled=true;
+  yearfastBiomeScaleShadow.last={checked:yearfastBiomeScaleShadow.checked,mismatches:yearfastBiomeScaleShadow.mismatches,referenceX,referenceY,candidateX,candidateY,identical:same,enabled:yearfastBiomeScaleShadow.enabled,disabled:yearfastBiomeScaleShadow.disabled};
+  // Publish the exact comparison before selecting the optimized coordinates.
+  window.__yearfastBiomeScaleShadowLast=yearfastBiomeScaleShadow.last;
+ }
+ const b=lrBiomeAt(useCandidate?candidateX:referenceX,useCandidate?candidateY:referenceY);
  return b==='ocean'||b==='lake'?'water':b==='beach'||b==='desert'?'sand':
   b==='mountain'?'mountain':b==='forest'||b==='denseForest'?'forest':
   b==='snow'||b==='tundra'?'hills':'grass'}
@@ -4425,7 +4441,7 @@ function targetRadius(t){const size=t.o?t.o.s:t.s;
  return t.k==='tree'&&t.o?Math.max(40,22*(size||1)+18):
   t.k==='rock'&&t.o?Math.max(36,(size||10)+18):
   t.o?36:(size||1)<3?28*(size||1)+24:(size||10)+22}
-// BUILD 1246: precomputed exact 24-angle offsets for target-point batches.
+// BUILD 1247: precomputed exact 24-angle offsets for target-point batches.
 const yearfastTargetPointAngleOffsets=Array.from({length:24},(_,i)=>i*Math.PI/12);
 const yearfastTargetPointAngleShadow={checked:0,mismatches:0,enabled:false,disabled:false,last:null};
 window.__yearfastTargetPointAngleShadow=()=>({...yearfastTargetPointAngleShadow});
@@ -13064,7 +13080,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1246
+const MY_BUILD=1247
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
