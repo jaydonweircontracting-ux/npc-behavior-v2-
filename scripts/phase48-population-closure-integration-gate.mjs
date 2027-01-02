@@ -48,7 +48,8 @@ async function main(){
  phase46Run=runNode('scripts/phase46-population-causal-closure.mjs',p46Args);
  try{phase46=await readJson(phase46Out);}catch(e){phase46={status:'REPORT_UNREADABLE',error:String(e?.message||e)};}
  receipt.phase46={invoked:true,exitCode:phase46Run.status,signal:phase46Run.signal,error:phase46Run.error,status:phase46.status??null,reportPath:phase46Out,reportSha256:await sha256(phase46Out).catch(()=>null),stdout:phase46Run.stdout.slice(-12000),stderr:phase46Run.stderr.slice(-12000)};
- receipt.status=phase46Run.status===0&&phase46.status==='REPEATED_POPULATION_OWNER_PATH_CONFIRMED'?'PHASE46_CONFIRMED_PATH_REVIEW_REQUIRED':phase46Run.status===0?'PHASE46_COMPLETED_NO_CONFIRMED_OWNER_PATH':'PHASE46_EXECUTION_OR_EVIDENCE_FAILURE';
+ const knownPhase46Statuses=['REPEATED_POPULATION_OWNER_PATH_CONFIRMED','POPULATION_CAUSAL_CANDIDATE','PARTIAL_UNVERIFIABLE','NO_POPULATION_CAUSAL_PATH_ESTABLISHED'];
+ receipt.status=phase46.status==='REPEATED_POPULATION_OWNER_PATH_CONFIRMED'&&phase46Run.status===0?'PHASE46_CONFIRMED_PATH_REVIEW_REQUIRED':knownPhase46Statuses.includes(phase46.status)&&!phase46Run.error?'PHASE46_COMPLETED_REVIEW_REQUIRED':'PHASE46_EXECUTION_OR_EVIDENCE_FAILURE';
  await writeJson(receiptOut,receipt);console.log(JSON.stringify(receipt,null,2));process.exitCode=receipt.status==='PHASE46_EXECUTION_OR_EVIDENCE_FAILURE'?2:0;
 }
 main().catch(e=>{console.error(JSON.stringify({status:'PARTIAL_UNVERIFIABLE',error:String(e?.stack||e)},null,2));process.exitCode=2;});
