@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1216</div>
+<div id="buildNumber">BUILD #1217</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1216 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1217 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -4495,7 +4495,6 @@ function nearestObjUncached(p,k,purposeArg){
  // Count the eligibility gate at the shared target-search boundary. The
  // shortcut itself remains restricted to berry-bush enumeration below.
  const berrySkipEligible=yearfastCanSkipBerryCandidateSearch(p);
- const entries=[],objs=k==='berry bush'?[]:objsOf(k);
  if(k==='berry bush'&&berrySkipEligible){
   const audit=window.__yearfastAnalyticNeedServiceAudit||(window.__yearfastAnalyticNeedServiceAudit={cohorts:0,foodCandidates:0,foodServed:0,waterCandidates:0,waterServed:0,childWaterCandidates:0,childWaterServed:0,sleepCohorts:0,sleepHours:0,batchActors:0,batchMeals:0,batchWater:0,candidateSearchCohortsSkipped:0,pathSearchCohortsSkipped:0,supplyCallsSkipped:0,gateChecks:0,gateRejects:{actor:0,run:0,reserve:0,farm:0,home:0,water:0,warmth:0,fire:0},failures:0,last:null});
   audit.candidateSearchCohortsSkipped++;audit.pathSearchCohortsSkipped++;return null;
@@ -4585,6 +4584,9 @@ function nearestObjUncached(p,k,purposeArg){
   }
   finish(best?bestRank:0);return finalizeShadow(best);
  });
+ // Berry searches have returned above; allocate the generic-object worklists
+ // only for the non-berry path that consumes them.
+ const entries=[],objs=objsOf(k);
  // The pond collection is a singleton in this world; retain targetPoint semantics without generic sorting.
  if(k==='pond'&&objs.length===1){const t=objs[0],tp=targetPoint(p,t);return tp?{t,tp,d:Math.hypot(tp.x-p.x,tp.y-p.y)}:null}
  for(let idx=0;idx<objs.length;idx++){const t=objs[idx];
@@ -4913,7 +4915,14 @@ function pathSegmentCellsUniformlyClear(ax,ay,bx,by){
  // retain the exact legacy validator rather than paying area-proportional work.
  if(Math.abs(bxc-axc)>1||Math.abs(byc-ayc)>1)return false;
  const x0=Math.min(axc,bxc),x1=Math.max(axc,bxc),y0=Math.min(ayc,byc),y1=Math.max(ayc,byc);
- for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++)if(!lineCellUniformlyClear(cx,cy))return false;
+ // The proven rectangle is at most 2x2. Spell out the same row-major
+ // short-circuit sequence to avoid nested-loop setup on every path check.
+ if(!lineCellUniformlyClear(x0,y0))return false;
+ if(x1!==x0&&!lineCellUniformlyClear(x1,y0))return false;
+ if(y1!==y0){
+  if(!lineCellUniformlyClear(x0,y1))return false;
+  if(x1!==x0&&!lineCellUniformlyClear(x1,y1))return false;
+ }
  return true;
 }
 const pathEdgeCache=new Map();
@@ -12893,7 +12902,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1216
+const MY_BUILD=1217
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
