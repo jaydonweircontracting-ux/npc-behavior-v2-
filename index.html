@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1272</div>
+<div id="buildNumber">BUILD #1273</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1272 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1273 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -13456,7 +13456,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1272
+const MY_BUILD=1273
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
@@ -13827,6 +13827,8 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
     const ageDeltas=before.ages.map(a=>{const b=after.ages.find(x=>x.id===a.id);return{id:a.id,delta:b?+(b.age-a.age).toFixed(6):null,stillAlive:!!b}});
     const survivors=ageDeltas.filter(x=>x.stillAlive);
     const founderAudit=before.ages.map(a=>{const live=after.ages.find(x=>x.id===a.id),need=after.needs.find(x=>x.id===a.id),death=(window.__yearSkipDeaths||[]).find(x=>x.id===a.id),ctx=death&&death.context||null,trace=death&&death.audit&&death.audit.trace||[];return{id:a.id,dead:!live,cause:death&&death.cause||null,deathDay:death&&(death.day||ctx&&ctx.day)||null,deathMinute:death&&(death.totalMins||ctx&&ctx.totalMins)||null,food:death?death.food:need&&need.food,water:death?death.water:need&&need.water,hp:death&&death.hp,lastAction:death&&death.lastAction||null,attemptCount:death&&death.audit&&death.audit.attempts||0,lastAttempts:trace.slice(-5),foodEconomyAtDeath:death&&death.foodEconomy||null,stockpileAtDeath:death&&death.stockpile||null}});let firstDivergence=null;try{firstDivergence=JSON.parse(localStorage.getItem('npc-v2-lod-first-divergence')||'null')}catch(_){}const reproductionAudit=window.__yearfastReproductionAudit||{},reproductionLedger=window.__yearfastReproductionLedger||{},ledgerBirths=Number(reproductionLedger.run?.births??reproductionLedger.run?.successes??0),chronicleBirthsDelta=Math.max(0,Number(after.births||0)-Number(beforeBirthChronicle||0)),births=Math.max(ledgerBirths,chronicleBirthsDelta),birthsByPath=window.__birthsByPathSnapshot?window.__birthsByPathSnapshot():{paths:{},children:[],newborns:[]},reserveMin=Number.isFinite(window.__yearfastReserveMin)?window.__yearfastReserveMin:window.__yearfastStockpileReserveUnits();render('YEAR SKIP REAL BUTTON COMPLETE',{
+ threatWolfListShadow:window.__yearfastThreatWolfListShadowStatus?window.__yearfastThreatWolfListShadowStatus():null,
+ 
  bodyFireScanShadow:window.__yearfastBodyFireScanShadowStatus?window.__yearfastBodyFireScanShadowStatus():null,
  supplyWarmthShadow:window.__yearfastSupplyWarmthShadowStatus?window.__yearfastSupplyWarmthShadowStatus():null,
  animalThreatListShadow:window.__yearfastAnimalThreatListShadow?window.__yearfastAnimalThreatListShadow():null,
@@ -13834,7 +13836,8 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
  pathValidateInner,
  gateChecks:candidateGateAudit.gateChecks,gateAccepted:candidateGateAudit.gateAccepted,gateRejects:candidateGateAudit.gateRejects,candidateSearchCohortsSkipped:candidateGateAudit.candidateSearchCohortsSkipped,pathSearchCohortsSkipped:candidateGateAudit.pathSearchCohortsSkipped,supplyCallsSkipped:candidateGateAudit.supplyCallsSkipped,candidateGateAudit,
  reserveMin:Number.isFinite(window.__yearfastReserveMinAfterWarmup)?window.__yearfastReserveMinAfterWarmup:reserveMin,fullRunReserveMin:reserveMin,reserveMinAudit:{...(window.__yearfastReserveMinAudit||{})},reproduction:reproductionAudit,reproductionAudit,reproductionLedger,ledgerBirths,chronicleBirthsDelta,births,birthsByPath:birthsByPath.paths,goapFoodTickScope:window.__goapFoodTickScopeAudit||null,pageErrors:(window.__earlyPageErrors||[]).slice(-10),unhandledRejections:(window.__earlyUnhandledRejections||[]).slice(-10),
- summary:{bodyFireScanShadow:window.__yearfastBodyFireScanShadowStatus?window.__yearfastBodyFireScanShadowStatus():null,
+ summary:{threatWolfListShadow:window.__yearfastThreatWolfListShadowStatus?window.__yearfastThreatWolfListShadowStatus():null,
+ bodyFireScanShadow:window.__yearfastBodyFireScanShadowStatus?window.__yearfastBodyFireScanShadowStatus():null,
  supplyWarmthShadow:window.__yearfastSupplyWarmthShadowStatus?window.__yearfastSupplyWarmthShadowStatus():null,animalThreatListShadow:window.__yearfastAnimalThreatListShadow?window.__yearfastAnimalThreatListShadow():null,animalPreyListShadow:window.__yearfastAnimalPreyListShadow?window.__yearfastAnimalPreyListShadow():null,pathValidateInner,gateChecks:candidateGateAudit.gateChecks,gateAccepted:candidateGateAudit.gateAccepted,gateRejects:candidateGateAudit.gateRejects,candidateSearchCohortsSkipped:candidateGateAudit.candidateSearchCohortsSkipped,pathSearchCohortsSkipped:candidateGateAudit.pathSearchCohortsSkipped,supplyCallsSkipped:candidateGateAudit.supplyCallsSkipped,candidateGateAudit,reserveMin:Number.isFinite(window.__yearfastReserveMinAfterWarmup)?window.__yearfastReserveMinAfterWarmup:reserveMin,fullRunReserveMin:reserveMin,reserveMinAudit:{...(window.__yearfastReserveMinAudit||{})},reproduction:reproductionAudit,reproductionAudit,reproductionLedger,ledgerBirths,chronicleBirthsDelta,births,birthsByPath:birthsByPath.paths,reproductionChildren:birthsByPath.children,birthTerms:reproductionAudit.birthTerms||null,pageErrors:(window.__earlyPageErrors||[]).slice(-10),unhandledRejections:(window.__earlyUnhandledRejections||[]).slice(-10),reconciliation,drainNeedsProfile,foodPlannerSkips:{...(window.__yearfastFoodPlannerSkipStats||{})},inclusiveTop10,workInclusiveTop10,buttonYears:requestedYears,requestedMinutes,minutesAdvanced:after.minutes-before.minutes,exactRequestedAdvance:after.minutes-before.minutes===requestedMinutes,alive:after.alive,deaths:after.deaths,chronicleBirths:after.births,wallMs:+wallMs.toFixed(2),saveWallMs:+saveWallMs.toFixed(2),saveCalls,saveStatus:yearSave?yearSave.status:(window.__saveStatus||null),reserveUnits:window.__yearfastStockpileReserveUnits(),dailyIntervals:(window.__yearfastEventCalendarStats||{}).intervals||0,cohort720:window.__readYearfast720Summary?window.__readYearfast720Summary():{attempts:0,pass:0,passRatio:0,blockers:{reserve:0,housed:0,fire:0,warmth:0,needs:0}}},
  deaths:(()=>{const ds=window.__yearSkipDeaths||[],byCause={};for(const d of ds)byCause[d.cause||'Unknown']=(byCause[d.cause||'Unknown']||0)+1;return{total:ds.length,byCause,items:ds.map(d=>({id:d.id,age:d.age,cause:d.cause,day:d.day??null,food:d.food,water:d.water,lastAction:d.lastAction||'',lastAttempts:(d.audit&&d.audit.trace||[]).slice(-5)}))}})(),
  housing:window.__readHousingAudit?window.__readHousingAudit():null,
