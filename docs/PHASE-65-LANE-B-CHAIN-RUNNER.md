@@ -105,3 +105,7 @@ The post-release monitoring chain is exposed through package commands and CI:
 - [Phase91 post-release stability monitor](PHASE-91-POST-RELEASE-STABILITY-MONITOR.md) — `npm run verify:lane-b:post-release-stability`
 
 All Phase81–91 tools consume supplied evidence. They do not initiate deployment, rollback, recovery, alert delivery, live polling or runtime mutation. Phase90 audits a separately authorized release and served-production proof; Phase91 evaluates supplied immediate, short and extended observations. Organizational closure remains human-owned.
+
+## Phase92 operational closure review
+
+Phase92 validates Phase90 release verification, Phase91 immediate/short/extended stability, and a distinct current operational-closure authorization. It does not grant organizational sign-off or perform release actions. See [Phase92](PHASE-92-OPERATIONAL-CLOSURE-GATE.md) and run `npm run verify:lane-b:operational-closure` with the exact evidence paths.
