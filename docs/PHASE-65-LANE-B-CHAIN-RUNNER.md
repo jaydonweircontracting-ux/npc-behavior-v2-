@@ -107,11 +107,14 @@ The post-release monitoring chain is exposed through package commands and CI:
 
 All Phase81–92 tools consume supplied evidence. They do not initiate deployment, rollback, recovery, alert delivery, live polling or runtime mutation. Phase90 audits separately authorized release and served-production proof; Phase91 evaluates supplied immediate, short and extended observations; Phase92 prepares final operational closure review under a distinct authorization. Organizational sign-off remains human-owned.
 
-## Phase93–96 final closure, archive and retention review
+## Phase93–99 closure, archive, retention and restore-drill verification
 
 - Phase93 final operational closure receipt — `npm run verify:lane-b:final-closure-receipt`
-- Phase94 evidence archive integrity audit — `npm run verify:lane-b:archive-integrity`
-- Phase95 archive continuity audit — `npm run verify:lane-b:archive-continuity`
+- Phase94 archive integrity — `npm run verify:lane-b:archive-integrity`
+- Phase95 archive continuity — `npm run verify:lane-b:archive-continuity`
 - Phase96 retention exception review — `npm run verify:lane-b:retention-exception-review`
+- Phase97 retention compliance — `npm run verify:lane-b:retention-compliance`
+- Phase98 archive custody — `npm run verify:lane-b:archive-custody`
+- Phase99 archive restore-drill evidence — `npm run verify:lane-b:archive-restore-drill`
 
-These evidence gates validate supplied final sign-off, archive manifests, exact artifact hashes, append-only continuity and retention exceptions. They do not create, modify, delete, compact or retain archives; they do not grant organizational sign-off. Human authorization remains separate.
+All phases consume supplied evidence. They do not create, modify, delete, retain, transfer or restore archive artifacts, configure storage, access production, deploy or mutate game runtime. A verified restore-drill report is evidence of an independently operated staging drill, not an instruction to perform one.
