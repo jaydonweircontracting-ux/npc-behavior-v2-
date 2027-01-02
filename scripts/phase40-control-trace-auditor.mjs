@@ -31,9 +31,10 @@ function selfTest(){
  const replicate=()=>({identity,pageErrors:[],unhandledRejections:[],stateHash:'h',stateDiffCount:0,firstWrites:[{minute:1,sequence:1,symbol:'memo',operation:'set',beforeDigest:'a',afterDigest:'b',generation:1}]});
  const arms={F:[replicate(),replicate(),replicate()],R0:[replicate(),replicate(),replicate()],'R10':[replicate(),replicate(),replicate()],'R10-sham':[replicate(),replicate(),replicate()],'R10-reset-control':[replicate(),replicate(),replicate()]};
  const inventory={symbols:[{reviewed:true,resetCallsite:'resetRun',writeSitesVerified:true}]};
- const good=audit({arms,inventory}),bad=audit({arms:{...arms,R10:[replicate()]},inventory});
- const mismatchAndMissing=audit({arms:{...arms,R10:[replicate()]},inventory});
- const identityOutranksMismatch=audit({arms:{...arms,R10:[{...replicate(),identity:{...identity,rawLabel:8}}]},inventory});
+ const divergent=()=>({...replicate(),firstWrites:[{...replicate().firstWrites[0],afterDigest:'changed'}]});
+ const good=audit({arms,inventory}),bad=audit({arms:{...arms,R10:[divergent()]},inventory});
+ const mismatchAndMissing=audit({arms:{...arms,R10:[divergent()]},inventory});
+ const identityOutranksMismatch=audit({arms:{...arms,R10:[{...divergent(),identity:{...identity,rawLabel:8}}]},inventory});
  const pass=good.status==='NO_TRANSIENT_MISMATCH_CAPTURED'&&bad.status==='TRANSIENT_MISMATCH_CANDIDATE'&&mismatchAndMissing.status==='TRANSIENT_MISMATCH_CANDIDATE'&&identityOutranksMismatch.status==='IDENTITY_REJECTED';
  console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',good:good.status,bad:bad.status,mismatchAndMissing:mismatchAndMissing.status,identityOutranksMismatch:identityOutranksMismatch.status},null,2));process.exitCode=pass?0:1;
 }
