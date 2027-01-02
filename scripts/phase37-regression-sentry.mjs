@@ -14,7 +14,10 @@ function value(e,k){const v=e?.metrics?.[k]??e?.[k];return typeof v==='number'&&
 function audit({manifest,candidate,baseline}){const id=identity(manifest,candidate);
  if(id.status!=='PASS')return{status:'IDENTITY_REJECTED',identity:id,regressions:[],reason:'Raw label, served build/blob, or zero-error evidence failed.'};
  if(!baseline?.certified||baseline.identity?.status!=='PASS')return{status:'BASELINE_UNCERTIFIED',identity:id,regressions:[]};
- const diffMetric=(e,k)=>{const v=e?.metrics?.[k]??e?.[k];if(typeof v==='boolean')return{value:v,status:v?'FAIL':'PASS'};if(typeof v==='number'&&Number.isFinite(v))return{value:v,status:v===0?'PASS':'FAIL'};return{value:null,status:'NOT_RUN'};};\n const gates=['peopleDiff','fieldDiff'].map(k=>{const r=diffMetric(candidate,k);return{key:k,...r,limit:'false or 0'};});\n const health=['deaths','hutless'].map(k=>{const v=value(candidate,k);return{key:k,value:v,limit:0,status:v===null?'NOT_RUN':v<=0?'PASS':'FAIL'};});\n const metrics=[...gates,...health];
+ const diffMetric=(e,k)=>{const v=e?.metrics?.[k]??e?.[k];if(typeof v==='boolean')return{value:v,status:v?'FAIL':'PASS'};if(typeof v==='number'&&Number.isFinite(v))return{value:v,status:v===0?'PASS':'FAIL'};return{value:null,status:'NOT_RUN'};};
+ const gates=['peopleDiff','fieldDiff'].map(k=>{const r=diffMetric(candidate,k);return{key:k,...r,limit:'false or 0'};});
+ const health=['deaths','hutless'].map(k=>{const v=value(candidate,k);return{key:k,value:v,limit:0,status:v===null?'NOT_RUN':v<=0?'PASS':'FAIL'};});
+ const metrics=[...gates,...health];
  for(const k of ['alive','births','reserve','reserveMin','wallMs','intervals','candidateSearchMs','pathValidateMs']){const v=value(candidate,k);metrics.push({key:k,value:v,status:v===null?'NOT_RUN':'RECORDED'});}
  const regressions=metrics.filter(x=>x.status==='FAIL'),missing=metrics.filter(x=>x.status==='NOT_RUN');
  return{status:missing.length?'PARTIAL_UNVERIFIABLE':regressions.length?'REGRESSION_DETECTED':'NO_REGRESSION_DETECTED',
@@ -24,7 +27,9 @@ function selfTest(){const manifest={build:12,indexBlob:'b12'},baseline={certifie
  const candidate={identity:{expectedBuild:12,servedBuild:12,rawLabel:12,servedBlob:'b12'},pageErrors:[],unhandledRejections:[],metrics:{peopleDiff:0,fieldDiff:0,deaths:0,hutless:0,alive:8}};
  const good=audit({manifest,candidate,baseline}),stale=audit({manifest,candidate:{...candidate,identity:{...candidate.identity,rawLabel:11}},baseline});
  const missing=audit({manifest,candidate:{...candidate,pageErrors:undefined},baseline}),bad=audit({manifest,candidate:{...candidate,metrics:{...candidate.metrics,peopleDiff:347}},baseline});
- const boolDiff=audit({manifest,candidate:{...candidate,metrics:{...candidate.metrics,peopleDiff:false,fieldDiff:false}},baseline});\n const boolRegression=audit({manifest,candidate:{...candidate,metrics:{...candidate.metrics,peopleDiff:true}},baseline});\n const pass=good.status==='NO_REGRESSION_DETECTED'&&boolDiff.status==='NO_REGRESSION_DETECTED'&&boolRegression.status==='REGRESSION_DETECTED'&&stale.status==='IDENTITY_REJECTED'&&missing.status==='IDENTITY_REJECTED'&&bad.status==='REGRESSION_DETECTED';
+ const boolDiff=audit({manifest,candidate:{...candidate,metrics:{...candidate.metrics,peopleDiff:false,fieldDiff:false}},baseline});
+ const boolRegression=audit({manifest,candidate:{...candidate,metrics:{...candidate.metrics,peopleDiff:true}},baseline});
+ const pass=good.status==='NO_REGRESSION_DETECTED'&&boolDiff.status==='NO_REGRESSION_DETECTED'&&boolRegression.status==='REGRESSION_DETECTED'&&stale.status==='IDENTITY_REJECTED'&&missing.status==='IDENTITY_REJECTED'&&bad.status==='REGRESSION_DETECTED';
  console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',good:good.status,stale:stale.status,missing:missing.status,regression:bad.status,booleanDiff:boolDiff.status,booleanRegression:boolRegression.status},null,2));process.exitCode=pass?0:1;}
 if(args['self-test'])selfTest();
 else if(!args.manifest||!args.candidate||!args.baseline){console.error('Usage: node scripts/phase37-regression-sentry.mjs --manifest <manifest.json> --candidate <served.json> --baseline <certified.json> [--out <report.json>]');process.exitCode=2;}
