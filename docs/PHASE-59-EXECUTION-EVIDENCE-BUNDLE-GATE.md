@@ -19,3 +19,5 @@ The Phase55 report must have status `EXECUTION_EVIDENCE_VERIFIED` and zero faile
 
 ## Safety boundary
 This is an evidence acceptance gate only. It cannot authorize new runtime mutations, apply patches, commit or deploy. A rejection means the change remains open and requires evidence repair or rollback.
+
+Phase59 reads each artifact from disk using its manifest-relative path and computes SHA-256 itself. It does not trust a caller-supplied `actualSha256` field; unsafe paths, missing files and mismatched bytes reject the bundle.
