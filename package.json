@@ -67,7 +67,8 @@
     "verify:lane-b:retention-renewal-monitor": "node scripts/phase119-retention-renewal-monitor.mjs",
     "verify:lane-b:retention-renewal-handoff": "node scripts/phase120-retention-renewal-handoff.mjs",
     "verify:lane-b:renewal-decision-audit": "node scripts/phase121-renewal-decision-audit.mjs",
-    "verify:lane-b:renewal-governance-review": "node scripts/phase122-renewal-governance-review.mjs"
+    "verify:lane-b:renewal-governance-review": "node scripts/phase122-renewal-governance-review.mjs",
+    "verify:lane-b:renewal-authorization-packet": "node scripts/phase123-renewal-authorization-packet.mjs"
   },
   "devDependencies": {
     "eslint": "^9.0.0",
