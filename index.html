@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1208</div>
+<div id="buildNumber">BUILD #1209</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1208 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1209 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -5013,9 +5013,6 @@ function lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy,skipFastPath=false){
 function lineClear(x1,y1,x2,y2){
  if(pathValidationDepth)pathValidationWorkStats.lineClearCalls++;
  const dx=x2-x1,dy=y2-y1;
- // Reuse the conservative whole-cell proof for short segments at every
- // lineClear call site, not only A* edges. Uncertain/long segments fall back.
- if(pathSegmentCellsUniformlyClear(x1,y1,x2,y2))return true;
  // Inline the common same-cell proof before dispatching to the general
  // supercover helper. Keep its exact endpoint, boundary, terrain, obstacle
  // bucket and pond-envelope predicates; uncertain cases still use the
@@ -12888,7 +12885,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1208
+const MY_BUILD=1209
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
