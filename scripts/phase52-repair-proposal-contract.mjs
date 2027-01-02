@@ -11,10 +11,10 @@ const nonblank=v=>typeof v==='string'&&v.trim().length>0;
 const sha=async f=>crypto.createHash('sha256').update(await fs.readFile(f)).digest('hex');
 const read=async f=>JSON.parse(await fs.readFile(f,'utf8'));
 const safeRepoPath=v=>typeof v==='string'&&v.length>0&&!v.startsWith('/')&&!v.includes('\\')&&!v.split('/').some(x=>!x||x==='.'||x==='..')&&!/[{}*?\[\]]/.test(v);
-function validate({decision,proposal,hashes}){
+function validate({decision,phase46,proposal,hashes}){
  const d=obj(decision),p=obj(proposal),checks={},findings=[];
  const add=(name,pass,detail)=>{checks[name]={pass,detail};if(!pass)findings.push({check:name,detail});};
- add('phase51_approved',d.status==='APPROVED_REPAIR_PROPOSAL_READY'&&d.decision==='APPROVE_PROPOSAL'&&d.reviewAccepted===true&&d.repairProposalAuthorized===true,{status:d.status??null,decision:d.decision??null,reviewAccepted:d.reviewAccepted===true,repairProposalAuthorized:d.repairProposalAuthorized===true});
+ add('phase51_approved',d.status==='APPROVED_REPAIR_PROPOSAL_READY'&&d.decision==='APPROVE_PROPOSAL'&&d.reviewAccepted===true&&d.repairProposalAuthorized===true,{status:d.status??null,decision:d.decision??null,reviewAccepted:d.reviewAccepted===true,repairProposalAuthorized:d.repairProposalAuthorized===true});\n const phase51Checks=obj(d.checks),phase51CheckNames=Object.keys(phase51Checks);\n add('phase51_gate_checks_pass',phase51CheckNames.length>=4&&phase51CheckNames.every(k=>obj(phase51Checks[k]).pass===true)&&obj(phase51Checks.human_policy_review).pass===true,{checks:phase51CheckNames,failed:phase51CheckNames.filter(k=>obj(phase51Checks[k]).pass!==true)});\n const p46=obj(phase46),owners=arr(p46.replicates);\n add('phase46_owner_confirmation',p46.status==='REPEATED_POPULATION_OWNER_PATH_CONFIRMED'&&owners.length===3&&owners.every(x=>obj(x.owner).complete===true),{status:p46.status??null,replicates:owners.length,ownerComplete:owners.map(x=>obj(x.owner).complete===true)});
  add('phase51_source_hashes',!!hashes.phase51&&!!hashes.phase50&&!!hashes.phase46&&obj(d.sourceHashes).phase50ReportSha256===hashes.phase50&&obj(d.sourceHashes).phase46ReportSha256===hashes.phase46,{recorded:obj(d.sourceHashes),actual:{phase50ReportSha256:hashes.phase50??null,phase46ReportSha256:hashes.phase46??null}});
  add('phase51_decision_hash_binding',!!hashes.phase51&&p.phase51DecisionSha256===hashes.phase51,{proposal:p.phase51DecisionSha256??null,actual:hashes.phase51??null});
  add('phase50_phase46_hash_binding',!!hashes.phase50&&!!hashes.phase46&&p.phase50ReportSha256===hashes.phase50&&p.phase46ReportSha256===hashes.phase46,{proposal:{phase50ReportSha256:p.phase50ReportSha256??null,phase46ReportSha256:p.phase46ReportSha256??null},actual:{phase50ReportSha256:hashes.phase50??null,phase46ReportSha256:hashes.phase46??null}});
@@ -45,11 +45,11 @@ function selfTest(){
  const hashes={phase51:'h51',phase50:'h50',phase46:'h46',proposal:'hp'};
  const decision={status:'APPROVED_REPAIR_PROPOSAL_READY',decision:'APPROVE_PROPOSAL',reviewAccepted:true,repairProposalAuthorized:true,approvedScope:'Prepare proposal limited to populationOwner().',sourceHashes:{phase50ReportSha256:'h50',phase46ReportSha256:'h46'}};
  const proposal={proposalId:'POP-OWNER-001',title:'Bounded population owner correction',phase51DecisionSha256:'h51',phase50ReportSha256:'h50',phase46ReportSha256:'h46',scope:'Prepare proposal limited to populationOwner().',ownerFunction:'populationOwner()',permittedFiles:['index.html'],expectedBehavior:'Preserve owner selection while correcting the confirmed population regression.',changePlan:{description:'Inspect and propose a minimal correction only in the confirmed owner function.',files:['index.html']},regressionTests:[{id:'matched-horizon',command:'node scripts/run-matched-horizon.mjs',expected:'Exact state and population invariants match the accepted baseline.'}],independentVerification:{reviewerRole:'Independent verifier',method:'Re-run matched horizon tests from a clean checkout.',requiredEvidence:['stdout and stderr','exit code','input and output hashes']},rollbackPlan:'Revert the isolated owner-function change and rerun the complete matched-horizon suite.'};
- const good=validate({decision,proposal,hashes});
- const widened=validate({decision,proposal:{...proposal,scope:'Any runtime improvements',permittedFiles:['index.html','scripts/*.mjs']},hashes});
- const wrongHash=validate({decision,proposal:{...proposal,phase46ReportSha256:'wrong'},hashes});
- const unapproved=validate({decision:{...decision,repairProposalAuthorized:false},proposal,hashes});
- const apply=validate({decision,proposal:{...proposal,applyNow:true},hashes});
+ const phase46={status:'REPEATED_POPULATION_OWNER_PATH_CONFIRMED',replicates:[1,2,3].map(()=>({owner:{complete:true}}))};\n const fullDecision={...decision,checks:{a:{pass:true},b:{pass:true},c:{pass:true},human_policy_review:{pass:true}}};\n const good=validate({decision:fullDecision,phase46,proposal,hashes});
+ const widened=validate({decision:fullDecision,phase46,proposal:{...proposal,scope:'Any runtime improvements',permittedFiles:['index.html','scripts/*.mjs']},hashes});
+ const wrongHash=validate({decision:fullDecision,phase46,proposal:{...proposal,phase46ReportSha256:'wrong'},hashes});
+ const unapproved=validate({decision:{...fullDecision,repairProposalAuthorized:false},phase46,proposal,hashes});
+ const apply=validate({decision:fullDecision,phase46,proposal:{...proposal,applyNow:true},hashes});
  const pass=good.status==='PROPOSAL_CONTRACT_READY_FOR_HUMAN_REVIEW'&&widened.status==='PROPOSAL_CONTRACT_REJECTED'&&wrongHash.status==='PROPOSAL_CONTRACT_REJECTED'&&unapproved.status==='PROPOSAL_CONTRACT_REJECTED'&&apply.status==='PROPOSAL_CONTRACT_REJECTED';
  console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',good:good.status,widenedScope:widened.status,wrongHash:wrongHash.status,unapproved:unapproved.status,applyPayload:apply.status},null,2));process.exitCode=pass?0:1;
 }
@@ -63,7 +63,7 @@ async function main(){
  const [decision,phase50,phase46,proposal]=await Promise.all([read(files['phase51-report']),read(files['phase50-report']),read(files['phase46-report']),read(files.proposal)]);
  const phase50Valid=phase50.status==='ARTIFACT_CHAIN_VALIDATED'&&Object.values(obj(phase50.checks)).length>0&&Object.values(obj(phase50.checks)).every(x=>obj(x).pass===true);
  const phase46HashMatches=obj(phase50.sourceHashes)['phase46-report']===hashes.phase46;
- const report=validate({decision,proposal,hashes});
+ const report=validate({decision,phase46,proposal,hashes});
  report.checks.phase50_actual_chain_valid={pass:phase50Valid,detail:{status:phase50.status??null}};
  report.checks.phase50_receipt_binds_phase46={pass:phase46HashMatches,detail:{recorded:obj(phase50.sourceHashes)['phase46-report']??null,actual:hashes.phase46}};
  if(!phase50Valid||!phase46HashMatches){report.status='PROPOSAL_CONTRACT_REJECTED';report.decision='REJECT';report.authority={proposalPreparationOnly:false,runtimeMutationAllowed:false,patchApplicationAllowed:false,commitAllowed:false,deployAllowed:false,rngConsumptionAllowed:false,schedulerMutationAllowed:false};report.findings.push({check:'upstream_artifact_chain',detail:'Phase50 must be fully validated and its Phase46 source hash must match the supplied Phase46 report.'});}
