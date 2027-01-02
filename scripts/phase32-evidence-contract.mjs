@@ -75,6 +75,7 @@ function selfTest(){
  const bad=clone(good);bad.determinism.runB.state.people[0].food=2;bad.reserve.writerInventory[0].instrumented=false;
  const fixtureIsolation=good.determinism.runA.state!==good.determinism.runB.state&&good.determinism.runA.state.people!==good.determinism.runB.state.people;
  const a=validate(good),b=validate(bad),missing=validate({});
+ const divergenceWithMissing=validate({...good,determinism:{...good.determinism,runB:{...good.determinism.runB,hash:undefined}}});
  const pass=fixtureIsolation&&a.overall==='CAPTURE_COMPLETE'&&a.determinism.changedPathCount===0&&b.determinism.status==='DIVERGED'&&b.determinism.changedPaths[0].path==='people[0].food'&&b.reserve.status==='INCOMPLETE'&&missing.overall==='PARTIAL_UNVERIFIABLE'&&divergenceWithMissing.determinism.status==='DIVERGED';
  console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',fixtureIsolation,complete:a.overall,divergentPath:b.determinism.changedPaths[0]?.path,uncoveredWriter:b.reserve.uncoveredWriters.length,missing:missing.overall,divergenceWithMissing:divergenceWithMissing.determinism.status},null,2));process.exitCode=pass?0:1;
 }
