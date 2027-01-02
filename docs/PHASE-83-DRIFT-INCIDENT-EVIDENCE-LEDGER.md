@@ -2,11 +2,17 @@
 
 ## Purpose
 
-Turn a chronological bundle of Phase82 drift-watch reports into a durable incident evidence ledger. Preserve each report's identity, timestamp, source and failed checks; identify drift observations and evidence gaps; classify whether human investigation is required.
+Verify the integrity and continuity of Phase82 reports before building an incident ledger. Preserve report identities, timestamps, baseline deployment identity, sources and failed checks. Detect drift observations and evidence gaps without making operational changes.
 
-## Input
+## Input contract
 
-A JSON object with a `reports` array. Each entry contains a unique `reportId`, `observedAt`, `source`, a SHA-256 `reportSha256` for the original Phase82 report, and the parsed `report` object. Reports must be chronological and carry the Phase82 read-only authority marker.
+A JSON object with a `reports` array. Each entry contains:
+- Unique `reportId`, chronological `observedAt`, and non-empty `source`.
+- Parsed Phase82 `report` object.
+- `reportSha256`: SHA-256 of the exact Phase82 JSON report bytes. Phase82 writes two-space JSON followed by one newline; the ledger recomputes that canonical byte sequence and rejects mismatches.
+- The Phase82 report must have a recognized status, read-only authority marker, complete baseline commit/runtime/build identity, and valid Phase81/probe-bundle source hashes.
+
+All reports in one bundle must refer to the same audited baseline. Duplicate IDs, out-of-order timestamps, altered report hashes, missing provenance, unknown statuses or baseline disagreement produce `INCIDENT_EVIDENCE_INCOMPLETE`.
 
 ## Run
 
@@ -18,8 +24,12 @@ node scripts/phase83-drift-incident-evidence-ledger.mjs \
   --out artifacts/phase83/incident-ledger.json
 ```
 
-Statuses: `NO_DRIFT_INCIDENT_OBSERVED`, `DRIFT_INCIDENT_RECORDED`, or `INCIDENT_EVIDENCE_INCOMPLETE`. Any drift observation requires human investigation; invalid or incomplete evidence is separately escalated as an evidence gap.
+Statuses: `NO_DRIFT_INCIDENT_OBSERVED`, `DRIFT_INCIDENT_RECORDED`, or `INCIDENT_EVIDENCE_INCOMPLETE`. Any drift observation requires human investigation; invalid evidence is separately escalated as an evidence gap.
+
+## Self-test coverage
+
+Valid stable report, valid drift report, report-hash tampering, duplicate report IDs and baseline identity disagreement.
 
 ## Authority boundary
 
-Phase83 only evaluates supplied reports. It does not contact endpoints, send notifications, create tickets, authorize rollback, deploy, roll back, mutate runtime, commit or merge. Human incident response and any rollback remain separate controlled actions.
+Phase83 evaluates supplied reports only. It does not contact endpoints, send notifications, create tickets, authorize rollback, deploy, roll back, mutate runtime, commit or merge.
