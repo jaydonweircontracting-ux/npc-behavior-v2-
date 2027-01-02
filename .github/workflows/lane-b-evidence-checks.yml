@@ -78,11 +78,11 @@ jobs:
           node --check development/tools/sync-build-manifest.mjs
           node development/tools/sync-build-manifest.mjs --self-test
           node development/tools/sync-build-manifest.mjs --check
-      - name: Syntax-check Phase63–112 scripts
+      - name: Syntax-check Phase63–123 scripts
         shell: bash
         run: |
           set -euo pipefail
-          for file in scripts/phase{63..112}-*.mjs; do
+          for file in scripts/phase{63..123}-*.mjs; do
             test -f "$file"
             node --check "$file"
           done
