@@ -130,3 +130,7 @@ These gates verify separate human approval, independent review, pre-execution re
 ## Phase129 governance evidence-chain seal
 
 Phase129 hashes and seals the Phase124–128 report chain, verifies expected statuses and consecutive links, and confirms the change remains unreleased and non-executing. It is an integrity reference, not a digital signature, trusted timestamp or execution permission. Run `npm run verify:lane-b:evidence-chain-seal` with the five exact reports.
+
+## Phase130 append-only retention manifest audit
+
+Phase130 audits a proposed retention manifest against the exact Phase129 evidence-chain seal, checks all five report hashes, independent custody roles and append-only/no-delete controls. It does not write to or mutate an archive. Run `npm run verify:lane-b:retention-manifest-audit` with the exact seal report and manifest.
