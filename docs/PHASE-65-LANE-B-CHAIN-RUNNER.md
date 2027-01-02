@@ -115,3 +115,14 @@ All Phase81–92 tools consume supplied evidence. They do not initiate deploymen
 - Phase96 retention exception review — `npm run verify:lane-b:retention-exception-review`
 
 These evidence gates validate supplied final sign-off, archive manifests, exact artifact hashes, append-only continuity and retention exceptions. They do not create, modify, delete, compact or retain archives; they do not grant organizational sign-off. Human authorization remains separate.
+
+## Phase126–128 change-control and release-decision gates
+
+- Phase126 independent change-control approval audit — `npm run verify:lane-b:change-control-approval`
+- Phase126 independent change-control plan review — `npm run verify:lane-b:change-control-review`
+- Phase127 change-gate packet completeness — `npm run verify:lane-b:change-gate-packet`
+- Phase127 pre-execution readiness audit — `npm run verify:lane-b:pre-execution-readiness`
+- Phase128 change-freeze watch audit — `npm run verify:lane-b:change-freeze-watch`
+- Phase128 release-decision evidence audit — `npm run verify:lane-b:release-decision-audit`
+
+These gates verify separate human approval, independent review, pre-execution readiness, a bounded freeze/no-drift record and a separate release-decision record. They do not execute, renew, mutate archives, or change production state.
