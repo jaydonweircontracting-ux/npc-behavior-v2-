@@ -3870,7 +3870,6 @@ for(let gy=Math.floor(vy0/CELL)*CELL;gy<vy1;gy+=CELL)
    const pose=window.CharacterPoseResolver?.resolveCharacterPose(p,{dx:moved,dy:0,phase:(p._walkDistance||0)*0.16})||null;
    const walking=pose?pose.moving:(!p.sleeping&&moved>=0.01);
    const walk=pose?pose.gait*3.4*sc:(walking?Math.sin((p._walkDistance||0)*0.16)*3.4*sc:0);
-   const torsoBob=pose?pose.torsoBob*sc:0;
    const cold=p.brain&&p.brain.body&&p.brain.body.warmth<=3;
    const shiver=cold?Math.sin(performance.now()/40)*0.8:0;
    const elder=p.age>=65;
@@ -3892,7 +3891,7 @@ for(let gy=Math.floor(vy0/CELL)*CELL;gy<vy1;gy+=CELL)
    const winter=seasonOf(gameDay)==='Winter';
    ctx.fillStyle=p.dead?'#888':winter?'#5a4a6e':L.shirt;
    ctx.beginPath();
-   ctx.roundRect(x-7.5*sc*bw,y-9*sc+stoop-torsoBob,15*sc*bw,15*sc,4.5*sc);ctx.fill();
+   ctx.roundRect(x-7.5*sc*bw,y-9*sc+stoop,15*sc*bw,15*sc,4.5*sc);ctx.fill();
    ctx.fillStyle='rgba(255,255,255,0.18)';
    ctx.fillRect(x-7.5*sc*bw,y-9*sc+stoop,4*sc,15*sc);
    if(!p.dead&&!winter){ctx.fillStyle='rgba(0,0,0,0.28)';
@@ -3907,11 +3906,11 @@ for(let gy=Math.floor(vy0/CELL)*CELL;gy<vy1;gy+=CELL)
    ctx.beginPath();
    const hug=p.hugUntil&&totalGameMins<p.hugUntil;
    const armSwing=pose?pose.armSwing*sc:walk*0.7;
-   ctx.moveTo(x-7*sc*bw,y-6*sc+stoop-torsoBob);
-   ctx.lineTo(x-11*sc,y+(hug?-4:3)*sc-armSwing+stoop-torsoBob);
+   ctx.moveTo(x-7*sc*bw,y-6*sc+stoop);
+   ctx.lineTo(x-11*sc,y+(hug?-4:3)*sc-armSwing+stoop);
    ctx.moveTo(x+7*sc*bw,y-6*sc+stoop-torsoBob);
    ctx.lineTo(x+11*sc,y+(hug?-4:3)*sc+armSwing+stoop-torsoBob);ctx.stroke();
-   ellipse(x-11*sc,y+4*sc-armSwing+stoop-torsoBob,2.2*sc,2.2*sc,L.skin);
+   ellipse(x-11*sc,y+4*sc-armSwing+stoop,2.2*sc,2.2*sc,L.skin);
    ellipse(x+11*sc,y+4*sc+armSwing+stoop-torsoBob,2.2*sc,2.2*sc,L.skin);
    // neck + head
    ctx.fillStyle=L.skin;ctx.fillRect(x-2*sc,y-13*sc+stoop,4*sc,4*sc);
@@ -3972,7 +3971,7 @@ for(let gy=Math.floor(vy0/CELL)*CELL;gy<vy1;gy+=CELL)
    // A carried visual is rendered only from an explicit hand attachment.
    // Inventory ownership alone must not place a weapon in the character's hand.
    if(pose&&pose.heldItem&&pose.heldItem.item){
-    const hx=x+pose.hand.x*sc,hy=y+pose.hand.y*sc-torsoBob;
+    const hx=x+pose.hand.x*sc,hy=y+pose.hand.y*sc;
     ctx.strokeStyle='#7a5a36';ctx.lineWidth=2.8*sc;ctx.lineCap='round';
     ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(hx+pose.facing*7*sc,hy-9*sc);ctx.stroke();
    }
