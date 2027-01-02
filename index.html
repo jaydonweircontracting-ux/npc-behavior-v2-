@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1248</div>
+<div id="buildNumber">BUILD #1249</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1248 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1249 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -71,6 +71,8 @@ body.high-contrast #worldClock .time{color:#fff!important}
 (()=>{
 // Declared before startup probes can call lineClear/blockedAt.
 const pathValidationWorkStats={lineClearCalls:0,blockedAtCalls:0,ringPointsBuilt:0,ringPointsTested:0};
+const yearfastActorHourBatchShadow={checked:0,mismatches:0,enabled:false,disabled:false,last:null};
+window.__yearfastActorHourBatchShadow=()=>({...yearfastActorHourBatchShadow});
 let pathValidationDepth=0;
 window.__pathValidationWorkStats=()=>({...pathValidationWorkStats});
 window.__yearfastAnalyticNeedServiceAudit={cohorts:0,foodCandidates:0,foodServed:0,waterCandidates:0,waterServed:0,childWaterCandidates:0,childWaterServed:0,sleepCohorts:0,sleepHours:0,batchActors:0,batchMeals:0,batchWater:0,candidateSearchCohortsSkipped:0,pathSearchCohortsSkipped:0,supplyCallsSkipped:0,gateChecks:0,gateAccepted:0,gateRejects:{actor:0,run:0,reserve:0,longHorizonReview:0,farm:0,home:0,water:0,warmth:0,fire:0},failures:0,last:null};
@@ -1095,9 +1097,19 @@ if(window.__simMode==='yearfast'){
      ordered.sort((a,b)=>a.urgency-b.urgency);
      return ordered;
     });
-    measureYearfastExclusive('drain.actorDecisions',()=>{let fireNeedingFuel=!campfires.some(f=>f&&f.burning&&f.until-totalGameMins>720);for(const entry of cohortOrder){
+    measureYearfastExclusive('drain.actorDecisions',()=>{let fireNeedingFuel=!campfires.some(f=>f&&f.burning&&f.until-totalGameMins>720);const yearfastActorHourBatchCandidate=(typeof gameMinutes!=='undefined'?gameMinutes:480)/60;for(const entry of cohortOrder){
      const p=entry.p;if(p.dead)continue;
-     const hour=(typeof gameMinutes!=='undefined'?gameMinutes:480)/60;
+     const legacyActorHour=(typeof gameMinutes!=='undefined'?gameMinutes:480)/60;
+     let hour=legacyActorHour;
+     if(!yearfastActorHourBatchShadow.disabled){
+      const identical=Object.is(legacyActorHour,yearfastActorHourBatchCandidate);
+      yearfastActorHourBatchShadow.checked++;
+      if(!identical){yearfastActorHourBatchShadow.mismatches++;yearfastActorHourBatchShadow.disabled=true;yearfastActorHourBatchShadow.enabled=false;}
+      else if(yearfastActorHourBatchShadow.checked>=64)yearfastActorHourBatchShadow.enabled=true;
+      yearfastActorHourBatchShadow.last={checked:yearfastActorHourBatchShadow.checked,mismatches:yearfastActorHourBatchShadow.mismatches,legacy:legacyActorHour,candidate:yearfastActorHourBatchCandidate,identical,enabled:yearfastActorHourBatchShadow.enabled,disabled:yearfastActorHourBatchShadow.disabled};
+      window.__yearfastActorHourBatchShadowLast=yearfastActorHourBatchShadow.last;
+     }
+     if(yearfastActorHourBatchShadow.enabled)hour=yearfastActorHourBatchCandidate;
      const sleepDue=p.age>=3&&!p.sleeping&&(hour>=20||hour<2);
      if(runThreat){
       measureYearfastExclusive('actor.threat',()=>profSampled('actorThreatCheck',()=>personSurvivalEvent(p,'threat',now,cohortMins,true)));
@@ -13114,7 +13126,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1248
+const MY_BUILD=1249
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
