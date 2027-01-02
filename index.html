@@ -7055,13 +7055,13 @@ function personSurvivalEvent(p,eventType,atMinute,dtMinutes,threatOnly){
    yearfastThreatWolfListShadow.enabled=false;
    if(yearfastThreatWolfListGeneration!==yearfastThreatWolfListMutation){
     yearfastThreatWolfListShadow.disabled=true;
-    yearfastThreatWolfListShadow.invalidations++;
    }
    yearfastThreatWolfListShadow.last={...(yearfastThreatWolfListShadow.last||{}),
     checked:yearfastThreatWolfListShadow.checked,mismatches:yearfastThreatWolfListShadow.mismatches,
     invalidations:yearfastThreatWolfListShadow.invalidations,audits:yearfastThreatWolfListShadow.audits,
     enabled:false,disabled:yearfastThreatWolfListShadow.disabled,usedCandidate:false,
-    fallback:'generation-mismatch',generation:yearfastThreatWolfListMutation};
+    fallback:yearfastThreatWolfListGeneration!==yearfastThreatWolfListMutation?'generation-mismatch':'disabled-reference-fallback',
+    generation:yearfastThreatWolfListMutation};
    window.__yearfastThreatWolfListShadowLast=yearfastThreatWolfListShadow.last;
   }
   threat=cache.threat={at:atMinute,px:p.x,py:p.y,wolf,d:wd};
