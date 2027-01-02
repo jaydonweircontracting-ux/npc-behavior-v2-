@@ -14,7 +14,7 @@ export function evaluate({assessment,evidence={},now=Date.now()}){
  add('control_ids_are_unique_and_assessments_nonempty',controls.length>0&&controls.every(c=>txt(obj(c).controlId))&&new Set(controls.map(c=>obj(c).controlId)).size===controls.length,{controlCount:controls.length});
  for(const raw of controls){
   const c=obj(raw),id=String(c.controlId??'unknown'),observed=obj(evidence[c.evidenceId]);
-  add('control_'+id+'_has_measurable_success_criteria',txt(c.metric)&&Number.isFinite(Number(c.threshold))&&txt(c.operator)&&['gte','lte','eq','gt','lt'].includes(c.operator),{metric:c.metric??null,threshold:c.threshold??null,operator:c.operator??null});
+  add('control_'+id+'_has_measurable_success_criteria',txt(c.metric)&&typeof c.threshold==='number'&&Number.isFinite(c.threshold)&&txt(c.operator)&&['gte','lte','eq','gt','lt'].includes(c.operator),{metric:c.metric??null,threshold:c.threshold??null,operator:c.operator??null});
   add('control_'+id+'_has_evidence_binding',txt(c.evidenceId)&&txt(c.evidenceRef)&&sha(c.expectedSha256)&&Number.isFinite(Date.parse(c.observedAt)),{evidenceId:c.evidenceId??null,evidenceRef:c.evidenceRef??null});
   add('control_'+id+'_evidence_is_fresh_and_intact',sha(observed.sha256)&&observed.sha256===c.expectedSha256&&observed.complete===true&&observed.truncated===false&&observed.superseded===false&&Number.isFinite(Date.parse(observed.modifiedAt))&&Date.parse(observed.modifiedAt)<=now&&now-Date.parse(observed.modifiedAt)<=Number(c.maxAgeHours)*3600000&&Number(c.maxAgeHours)>0,{evidenceId:c.evidenceId??null,modifiedAt:observed.modifiedAt??null});
   const value=Number(observed.metricValue),threshold=Number(c.threshold),op=c.operator;
