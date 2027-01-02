@@ -10,6 +10,7 @@ const read=async f=>JSON.parse(await fs.readFile(f,'utf8'));
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const arr=v=>Array.isArray(v)?v:[];
 const same=(a,b)=>a!==undefined&&a!==null&&b!==undefined&&b!==null&&String(a)===String(b);
+const dataKeyByInput={'phase66-receipt':'phase66','phase44-input':'phase44Input','phase44-report':'phase44Report','phase45-input':'phase45Input','phase45-report':'phase45Report','phase47-report':'phase47','phase46-report':'phase46','phase48-receipt':'phase48','phase50-report':'phase50','phase51-report':'phase51'};
 function audit(d,h){
  const findings=[],checks={};
  const add=(name,pass,detail)=>{checks[name]={pass,detail};if(!pass)findings.push({check:name,detail});};
@@ -51,8 +52,7 @@ async function selfTest(){
  const p51={status:'INVESTIGATION_REQUIRED_CANDIDATE_ONLY',sourceHashes:{phase50ReportSha256:hashes['phase50-report'],phase46ReportSha256:hashes['phase46-report']},decision:'INVESTIGATE',repairProposalAuthorized:false};
  const data={phase66:p66,phase47:p47,phase46:p46,phase48:p48,phase50:p50,phase51:p51};
  const good=audit(data,hashes),tamper=audit(data,{...hashes,'phase47-report':'wrong'}),swap=audit({...data,phase51:{...p51,sourceHashes:{...p51.sourceHashes,phase50ReportSha256:'wrong'}}},hashes),unsafe=audit({...data,phase51:{...p51,repairProposalAuthorized:true}},hashes);
- const loaderMapping={'phase66-receipt':'phase66','phase44-input':'phase44Input','phase44-report':'phase44Report','phase45-input':'phase45Input','phase45-report':'phase45Report','phase47-report':'phase47','phase46-report':'phase46','phase48-receipt':'phase48','phase50-report':'phase50','phase51-report':'phase51'};
- const loaderMappingPass=Object.keys(loaderMapping).length===10&&loaderMapping['phase66-receipt']==='phase66'&&loaderMapping['phase47-report']==='phase47'&&loaderMapping['phase46-report']==='phase46'&&loaderMapping['phase48-receipt']==='phase48'&&loaderMapping['phase50-report']==='phase50'&&loaderMapping['phase51-report']==='phase51';
+ const loaderMappingPass=Object.keys(dataKeyByInput).length===10&&dataKeyByInput['phase66-receipt']==='phase66'&&dataKeyByInput['phase47-report']==='phase47'&&dataKeyByInput['phase46-report']==='phase46'&&dataKeyByInput['phase48-receipt']==='phase48'&&dataKeyByInput['phase50-report']==='phase50'&&dataKeyByInput['phase51-report']==='phase51';
  const pass=good.status==='PHASE67_CHAIN_VERIFIED'&&tamper.status==='PHASE67_CHAIN_REJECTED'&&swap.status==='PHASE67_CHAIN_REJECTED'&&unsafe.status==='PHASE67_CHAIN_REJECTED'&&loaderMappingPass;
  console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',valid:good.status,phase47Tamper:tamper.status,phase50Swap:swap.status,unsafeDecision:unsafe.status},null,2));process.exitCode=pass?0:1;
 }
@@ -61,8 +61,7 @@ async function main(){
  const required=['phase66-receipt','phase44-input','phase44-report','phase45-input','phase45-report','phase47-report','phase46-report','phase48-receipt','phase50-report','phase51-report','out'],missing=required.filter(k=>!args[k]);
  if(missing.length){console.error('Usage: node scripts/phase67-evidence-chain-decision-audit.mjs --phase66-receipt <receipt.json> --phase44-input <input.json> --phase44-report <report.json> --phase45-input <input.json> --phase45-report <report.json> --phase47-report <adapter.json> --phase46-report <closure.json> --phase48-receipt <receipt.json> --phase50-report <validation.json> --phase51-report <decision.json> --out <phase67.json>');process.exitCode=2;return;}
  const keys=required.slice(0,-1),files=Object.fromEntries(keys.map(k=>[k,String(args[k])])),data={},hashes={};
- const dataKeyByInput={'phase66-receipt':'phase66','phase44-input':'phase44Input','phase44-report':'phase44Report','phase45-input':'phase45Input','phase45-report':'phase45Report','phase47-report':'phase47','phase46-report':'phase46','phase48-receipt':'phase48','phase50-report':'phase50','phase51-report':'phase51'};
- for(const [k,f] of Object.entries(files)){hashes[k]=await sha(f);data[dataKeyByInput[k]]=await read(f);}
+  for(const [k,f] of Object.entries(files)){hashes[k]=await sha(f);data[dataKeyByInput[k]]=await read(f);}
  const report=audit(data,hashes),out=String(args.out);await fs.mkdir(path.dirname(path.resolve(out)),{recursive:true});await fs.writeFile(out,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report,null,2));process.exitCode=report.status==='PHASE67_CHAIN_VERIFIED'?0:2;
 }
 main().catch(e=>{console.error(JSON.stringify({status:'PHASE67_CHAIN_REJECTED',error:String(e?.stack||e)},null,2));process.exitCode=2;});
