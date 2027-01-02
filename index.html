@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1275</div>
+<div id="buildNumber">BUILD #1276</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1275 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1276 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -6828,7 +6828,7 @@ function worldTick(mins,skipAnimal,skipFamily,skipWildPlants){
 function recordSurvivalAttempt(p,kind,target,walkResult,extra){if(!p)return;const a=p._survivalAudit||(p._survivalAudit={attempts:0,trace:[]});a.attempts++;const d=target?Math.hypot(target.x-p.x,target.y-p.y):null;a.trace.push({minute:Math.round(totalGameMins),kind,food:+Number(p.food||0).toFixed(2),water:+Number(p.water||0).toFixed(2),hp:+Number(p.hp||0).toFixed(2),x:Math.round(p.x),y:Math.round(p.y),target:target?{x:Math.round(target.x),y:Math.round(target.y)}:null,distance:d===null?null:Math.round(d),walkResult:walkResult===undefined?null:!!walkResult,pathLength:Array.isArray(p.path)?p.path.length:null,pathPending:!!p.pathPending,pathBlockedUntil:p.pathBlockedUntil||0,action:p.action||'',inventory:{...(p.inventory||{})},...(extra||{})});if(a.trace.length>24)a.trace.shift()}
 let survivalWolfPresenceDay=-1,survivalHasLivingWolves=false;
 // #1272 shadow-only nearest-wolf list. It never supplies gameplay decisions.
-const yearfastThreatWolfListShadow={checked:0,mismatches:0,invalidations:0,enabled:false,disabled:false,last:null};
+const yearfastThreatWolfListShadow={checked:0,mismatches:0,invalidations:0,audits:0,enabled:false,disabled:false,last:null};
 let yearfastThreatWolfList=[],yearfastThreatWolfListGeneration=-1,yearfastThreatWolfListMutation=0;
 function invalidateYearfastThreatWolfList(reason){
  yearfastThreatWolfListMutation++;yearfastThreatWolfListGeneration=-1;
@@ -7017,36 +7017,50 @@ function personSurvivalEvent(p,eventType,atMinute,dtMinutes,threatOnly){
  if(!hasLivingWolves){
   threat=cache.threat={at:atMinute,px:p.x,py:p.y,wolf:null,d:Infinity};
  }else if(!threat||atMinute-(threat.at||0)>=180||moved(threat)){
-  let wolf=null,wd=Infinity;
-  if(yearfastThreatWolfListGeneration===yearfastThreatWolfListMutation){
-   // Shadow candidate FIRST; the full reference scan below remains the verifier
-   // and authoritative fallback until exact identity and distance are confirmed.
+  let wolf=null,wd=Infinity,usedCandidate=false,audited=false,identical=null;
+  if(yearfastThreatWolfListGeneration===yearfastThreatWolfListMutation&&!yearfastThreatWolfListShadow.disabled){
+   // Candidate list is evaluated first. The reference scan is limited to the
+   // 32-check proof window and one sampled audit every 1024 candidate checks.
    let candidateWolf=null,candidateD=Infinity;
    for(const a of yearfastThreatWolfList){if(a.hp<=0)continue;const d=Math.hypot(a.x-p.x,a.y-p.y);if(d<candidateD){candidateD=d;candidateWolf=a}}
-   // Keep the proven activation threshold at 32 exact comparisons or fewer.
-   for(const a of animals){if(a.kind!=='wolf'||a.hp<=0)continue;const d=Math.hypot(a.x-p.x,a.y-p.y);if(d<wd){wd=d;wolf=a}}
-   const identical=candidateWolf===wolf&&Object.is(candidateD,wd);
    yearfastThreatWolfListShadow.checked++;
-   if(!identical){
-    yearfastThreatWolfListShadow.mismatches++;
-    yearfastThreatWolfListShadow.enabled=false;
-    yearfastThreatWolfListShadow.disabled=true;
-   }else if(yearfastThreatWolfListShadow.checked>=32&&!yearfastThreatWolfListShadow.disabled&&yearfastThreatWolfListShadow.mismatches===0){
-    yearfastThreatWolfListShadow.enabled=true;
+   audited=yearfastThreatWolfListShadow.checked<=32||yearfastThreatWolfListShadow.checked%1024===0;
+   if(audited){
+    for(const a of animals){if(a.kind!=='wolf'||a.hp<=0)continue;const d=Math.hypot(a.x-p.x,a.y-p.y);if(d<wd){wd=d;wolf=a}}
+    identical=candidateWolf===wolf&&Object.is(candidateD,wd);
+    yearfastThreatWolfListShadow.audits++;
+    if(!identical){
+     yearfastThreatWolfListShadow.mismatches++;
+     yearfastThreatWolfListShadow.enabled=false;
+     yearfastThreatWolfListShadow.disabled=true;
+    }else if(yearfastThreatWolfListShadow.checked>=32&&yearfastThreatWolfListShadow.mismatches===0){
+     yearfastThreatWolfListShadow.enabled=true;
+    }
+   }
+   if(identical===false){
+    // Keep the reference result on a failed audit and permanently disable.
+   }else{
+    wolf=candidateWolf;wd=candidateD;usedCandidate=true;
    }
    yearfastThreatWolfListShadow.last={checked:yearfastThreatWolfListShadow.checked,
     mismatches:yearfastThreatWolfListShadow.mismatches,invalidations:yearfastThreatWolfListShadow.invalidations,
-    candidateId:candidateWolf&&candidateWolf.id||null,referenceId:wolf&&wolf.id||null,
-    candidateD,referenceD:wd,identical,enabled:yearfastThreatWolfListShadow.enabled,disabled:yearfastThreatWolfListShadow.disabled,
-    generation:yearfastThreatWolfListMutation,usedCandidate:identical&&yearfastThreatWolfListShadow.enabled};
+    audits:yearfastThreatWolfListShadow.audits,candidateId:candidateWolf&&candidateWolf.id||null,
+    referenceId:audited?(wolf&&wolf.id||null):null,candidateD,referenceD:audited?wd:null,
+    identical,enabled:yearfastThreatWolfListShadow.enabled,disabled:yearfastThreatWolfListShadow.disabled,
+    generation:yearfastThreatWolfListMutation,usedCandidate,audited};
    window.__yearfastThreatWolfListShadowLast=yearfastThreatWolfListShadow.last;
-   if(identical&&yearfastThreatWolfListShadow.enabled){wolf=candidateWolf;wd=candidateD;}
   }else{
+   // Invalid generation or a previously detected mismatch: reference fallback.
+   for(const a of animals){if(a.kind!=='wolf'||a.hp<=0)continue;const d=Math.hypot(a.x-p.x,a.y-p.y);if(d<wd){wd=d;wolf=a}}
    yearfastThreatWolfListShadow.enabled=false;
+   if(yearfastThreatWolfListGeneration!==yearfastThreatWolfListMutation){
+    yearfastThreatWolfListShadow.disabled=true;
+    yearfastThreatWolfListShadow.invalidations++;
+   }
    yearfastThreatWolfListShadow.last={...(yearfastThreatWolfListShadow.last||{}),
     checked:yearfastThreatWolfListShadow.checked,mismatches:yearfastThreatWolfListShadow.mismatches,
-    invalidations:yearfastThreatWolfListShadow.invalidations,enabled:false,
-    disabled:yearfastThreatWolfListShadow.disabled,usedCandidate:false,
+    invalidations:yearfastThreatWolfListShadow.invalidations,audits:yearfastThreatWolfListShadow.audits,
+    enabled:false,disabled:yearfastThreatWolfListShadow.disabled,usedCandidate:false,
     fallback:'generation-mismatch',generation:yearfastThreatWolfListMutation};
    window.__yearfastThreatWolfListShadowLast=yearfastThreatWolfListShadow.last;
   }
@@ -13472,7 +13486,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1275
+const MY_BUILD=1276
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
