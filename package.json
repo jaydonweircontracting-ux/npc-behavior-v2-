@@ -50,7 +50,8 @@
     "verify:lane-b:recovery-execution-preflight": "node scripts/phase102-recovery-execution-preflight-gate.mjs",
     "verify:lane-b:recovery-handoff-approval": "node scripts/phase103-recovery-handoff-approval-gate.mjs",
     "verify:lane-b:recovery-handoff-package": "node scripts/phase104-recovery-handoff-package-verifier.mjs",
-    "verify:lane-b:handoff-custody-audit": "node scripts/phase105-handoff-custody-audit.mjs"
+    "verify:lane-b:handoff-custody-audit": "node scripts/phase105-handoff-custody-audit.mjs",
+    "verify:lane-b:handoff-release-readiness": "node scripts/phase106-handoff-release-readiness-gate.mjs"
   },
   "devDependencies": {
     "eslint": "^9.0.0",
