@@ -1,7 +1,7 @@
 {
-  "build": 1166,
+  "build": 1178,
   "baseCommit": "4bb056988c7540dc695b1d0a51bd94d54e9ff7ad",
-  "indexBlob": "a0f197642d77164b1b4821db43b83732a5e4c4e5",
+  "indexBlob": "d151222be36a0b306d23c1db96e81a0915cfe013",
   "factoryBlob": "a831230bbb2bd5aa96d21c3e083ee1b1c226b2bf",
   "checks": [
     "raw header/menu/runtime labels",
@@ -155,7 +155,8 @@
     "#1166 summary exposes candidateCalls, pathValidateCalls and supplyCalls, with zero-baseline before/after/delta counters. Existing branch-bound candidate shadow, route differential and path memo checks remain enabled.",
     "#1166 does not alter candidate ranking, target selection, supply eligibility, service-before-drain, need rates, event cadence, RNG draws, save schema or simulation state.",
     "Runtime acceptance remains NOT_RUN until served +1 evidence; no performance gate is claimed from static inspection.",
-    "Post-commit manifest reconciliation: factoryBlob is the exact current godmode.js blob SHA."
+    "Post-commit manifest reconciliation: factoryBlob is the exact current godmode.js blob SHA.",
+    "Raw header, menu and MY_BUILD all #1178; manifest indexBlob matches the exact current index.html Git blob."
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
   "rollback": "Verified #1164 baseline 9cedadd3787526f8584768d85eb2c95b2fd908dd; revert only after served regression evidence.",
@@ -187,7 +188,10 @@
     "Birth reconciliation prevents an empty/missed reproduction ledger from hiding births recorded by the chronicle. Reserve minimum audit is diagnostic: it deliberately does not hide a real reserve trough.",
     "Profiler overhead reduction is structural, not a claimed runtime win: removed late wrappers from hot helpers and moved GOAP measurement to explicit calls. Candidate/path algorithm and reserve policy remain unchanged pending served diagnostics.",
     "Performance changes are hypotheses until served. Sampling reduces timer overhead; supply gating skips the existing service only when each of its effect predicates is false. No survival resource is fabricated or withheld when a predicate is true.",
-    "Exact-position path memo bypasses the per-actor segment scan only when actor coordinates, target coordinates and obstacle generation exactly match a previously proven clear segment; every 64th hit is checked against authoritative lineClear."
+    "Exact-position path memo bypasses the per-actor segment scan only when actor coordinates, target coordinates and obstacle generation exactly match a previously proven clear segment; every 64th hit is checked against authoritative lineClear.",
+    " #1177: yearfast adult food-planner candidate gate now accepts a genuine active production cycle when farm days >0 and either harvests or replacement seed planting occurred; it exposes explicit rejection counters and keeps the reserve >600 gate.",
+    "#1178: resolve the active crop count through window.__farmEcologySnapshot() rather than an inaccessible cross-script lexical crops binding; use the same count in production evidence.",
+    "#1178: synchronize raw header, menu label and MY_BUILD to 1178."
   ],
-  "labels": "HEADER_MENU_MY_BUILD_FACTORY_1166"
+  "labels": "HEADER_MENU_MY_BUILD_FACTORY_1178"
 }
