@@ -1,8 +1,8 @@
 {
-  "build": 1161,
-  "baseCommit": "a8d81953af7d23632bac9bac73e7e8c97cbe64be",
-  "indexBlob": "6fde6e6024fe83581646c9d0de8e1cdaaf9ed95d",
-  "factoryBlob": "eea572f72f3ede7b190321bf9f458b1856d149a6",
+  "build": 1162,
+  "baseCommit": "56f6b6203045dfde424603c079150def0fadcd1e",
+  "indexBlob": "9bedb69520b236302dc2a1f74167c837aeeb50d2",
+  "factoryBlob": "c288e75a2cfd5e4b9adda19cd7a086b1064e8305",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
@@ -136,20 +136,22 @@
     "#1161: factory requires explicit determinism peopleDiff=0 and fieldDiff=0; missing values fail closed.",
     "#1161 correction: preserve ledger births as summary.births and rename chronicle-derived count summary.chronicleBirths to eliminate duplicate-key overwrite.",
     "#1161 correction: expose candidateSearchMs/pathValidateMs separately from call counts and enforce <400ms/<300ms factory gates.",
-    "Environment note: package-lock.json is absent; npm ci is not a valid install command until a lockfile is added. npm registry resolution failed (EAI_AGAIN), so ESLint dependency install and undefined/TDZ scan were not run."
+    "Environment note: package-lock.json is absent; npm ci is not a valid install command until a lockfile is added. npm registry resolution failed (EAI_AGAIN), so ESLint dependency install and undefined/TDZ scan were not run.",
+    "#1162: moved installYearfastNeedProfilesLate() inside the simulation IIFE, after all helper bindings and immediately before its closing brace; goapFoodTick and measureYearfastExclusive now resolve in the same lexical scope.",
+    "#1162: retained explicit real-button year-skip summary.reserveMin, summary.reproduction, summary.reproductionAudit, summary.reproductionLedger and summary.births; no duplicate births key.",
+    "#1162: early pageerror and unhandledrejection capture is retained for every downstream probe; zero errors remains a served-runtime acceptance gate."
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
-  "rollback": "Use verified #1160 baseline commit a8d81953af7d23632bac9bac73e7e8c97cbe64be.",
+  "rollback": "Use verified #1161 baseline commit 56f6b6203045dfde424603c079150def0fadcd1e; do not roll back beyond it without new served evidence.",
   "schedulerCadenceChanged": true,
-  "undefinedVariableScan": "NOT RUN: repository has no package-lock.json, so npm ci cannot run; npm install/registry lookup was attempted but registry.npmjs.org DNS failed with EAI_AGAIN. Parser-backed ESLint no-undef/no-use-before-define/TDZ remains NOT RUN, not PASS.",
+  "undefinedVariableScan": "NOT RUN: repository has no package-lock.json; npm registry DNS previously failed EAI_AGAIN. Parser-backed ESLint no-undef/no-use-before-define/TDZ remains NOT RUN, not PASS.",
   "farmStagesChanged": false,
   "acceptance": [
-    "+1: deaths0 alive>=6 births>0 hutless0 exact518400 save OK reserve>800; summary.reserveMin, summary.reproductionAudit, summary.reproductionLedger and summary.births present.",
-    "+1 performance: wall<2000ms intervals<600 candidateSearch<400 pathValidate<300.",
-    "+10: wall<2000ms intervals<6000; peopleDiff0 fieldDiff0 determinism ×2.",
-    "All probes: pageErrors=[] and unhandledRejections=[]; goapFoodTick scope audit bindingType/windowType=function.",
-    "+100 and phone harness complete; undefined/TDZ parser scan PASS, NOT RUN is not PASS.",
-    "Labels/header/menu/MY_BUILD/probe/factory/manifest #1161 sync; raw=served; Pages manual-only."
+    "+1: deaths0 alive>=6 births>0 hutless0 exact518400 save OK reserve>800; summary.reserveMin and summary.reproduction/reproductionAudit/reproductionLedger/births/birthTerms present.",
+    "+1 performance: wall<2000ms intervals<600 candidateSearch<400ms pathValidate<300ms.",
+    "All probes: pageErrors=[] and unhandledRejections=[]; goapFoodTickScope bindingType/windowType=function.",
+    "+10/+100/determinism/phone complete; peopleDiff0 fieldDiff0; undefined/TDZ scan PASS (currently NOT RUN).",
+    "Labels/header/menu/MY_BUILD/probe/factory/manifest #1162 sync; raw=served; Pages manual-only."
   ],
   "cachePersistence": "External Map only; excluded from save payload and deterministic state.",
   "supplyBatching": "UNCHANGED FROM #1155: per-actor service due tracking and service-before-drain marker retained. Batch-level coalescing remains a separate measured optimization; no service order or need semantics changed in #1156.",
@@ -163,7 +165,8 @@
     "Exposed lexical goapFoodTick to window probes and added early pageerror/unhandled-rejection capture.",
     "Factory determinism gate now fails closed if peopleDiff or fieldDiff is missing.",
     "Corrected duplicate summary.births key so ledger birth count is not overwritten by chronicle count; chronicle count is summary.chronicleBirths.",
-    "Factory performance gates now compare measured milliseconds, while retaining call counts as diagnostics."
+    "Factory performance gates now compare measured milliseconds, while retaining call counts as diagnostics.",
+    "Exact GOAP scope correction: late profiling wrapper now executes inside the sim IIFE, after all referenced helpers are initialized and before the IIFE closes. It no longer tries to access lexical goapFoodTick from a later independent script scope."
   ],
   "labels": "HEADER_MENU_MY_BUILD_FACTORY_1160"
 }

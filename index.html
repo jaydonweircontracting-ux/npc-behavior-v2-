@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1161</div>
+<div id="buildNumber">BUILD #1162</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1161 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1162 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -12610,9 +12610,31 @@ window.__yearfastWaterTargetCacheAudit=()=>({...window.__yearfastWaterTargetCach
 window.__yearfastCanUse720Cohort=yearfastCanUse720Cohort;
 window.__readYearfast720Summary=yearfast720Summary;
 window.__readYearfastDailyReadiness=yearfastDailyReadiness;
+
+/* Build 1110: install profilers after all helper bindings exist. */
+(function installYearfastNeedProfilesLate(){
+ const wrap=(name,fn)=>{const w=function(...args){
+  if(!(window.__yearfastNeedProfileDepth>0))return fn.apply(this,args);
+  return measureYearfastExclusive('need.'+name,()=>fn.apply(this,args));
+ };w.__yearfastNeedLateWrapped=true;return w};
+ if(typeof goapFoodTick!=='function')throw new Error('GOAP_FOOD_TICK_SCOPE_UNAVAILABLE');goapFoodTick=wrap('goapFoodTick',goapFoodTick);window.goapFoodTick=goapFoodTick;window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:!!goapFoodTick.__yearfastNeedLateWrapped};
+ nearestObj=wrap('nearestObj',nearestObj);
+ nearestRiver=wrap('nearestRiver',nearestRiver);
+ findPath=wrap('findPath',findPath);
+ walkTo=wrap('walkTo',walkTo);
+ targetPoint=wrap('targetPoint',targetPoint);
+ atApproach=wrap('atApproach',atApproach);
+ recordSurvivalAttempt=wrap('recordSurvivalAttempt',recordSurvivalAttempt);
+ consumeBush=wrap('consumeBush',consumeBush);
+ personSurvivalEvent=wrap('personSurvivalEvent',personSurvivalEvent);
+ refreshObstacleGrid=wrap('refreshObstacleGrid',refreshObstacleGrid);
+ lineClear=wrap('lineClear',lineClear);
+ blockedAt=wrap('blockedAt',blockedAt);
+ biomeAt=wrap('biomeAt',biomeAt);
+})();
 })();
 
-const MY_BUILD=1161
+const MY_BUILD=1162
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
@@ -12651,27 +12673,7 @@ document.getElementById('menuSave').onclick=()=>{const r=saveGame();document.get
 document.getElementById('saveBtn').onclick=e=>{const r=saveGame();e.target.textContent=r&&r.deferred?'After skip':r&&r.ok?'Saved ✓':'Save failed';setTimeout(()=>e.target.textContent='Save',1500)};
 document.getElementById('menuBtn').onclick=()=>showMenu(true);
 
-/* Build 1110: install profilers after all helper bindings exist. */
-(function installYearfastNeedProfilesLate(){
- const wrap=(name,fn)=>{const w=function(...args){
-  if(!(window.__yearfastNeedProfileDepth>0))return fn.apply(this,args);
-  return measureYearfastExclusive('need.'+name,()=>fn.apply(this,args));
- };w.__yearfastNeedLateWrapped=true;return w};
- if(typeof goapFoodTick!=='function')throw new Error('GOAP_FOOD_TICK_SCOPE_UNAVAILABLE');goapFoodTick=wrap('goapFoodTick',goapFoodTick);window.goapFoodTick=goapFoodTick;window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:!!goapFoodTick.__yearfastNeedLateWrapped};
- nearestObj=wrap('nearestObj',nearestObj);
- nearestRiver=wrap('nearestRiver',nearestRiver);
- findPath=wrap('findPath',findPath);
- walkTo=wrap('walkTo',walkTo);
- targetPoint=wrap('targetPoint',targetPoint);
- atApproach=wrap('atApproach',atApproach);
- recordSurvivalAttempt=wrap('recordSurvivalAttempt',recordSurvivalAttempt);
- consumeBush=wrap('consumeBush',consumeBush);
- personSurvivalEvent=wrap('personSurvivalEvent',personSurvivalEvent);
- refreshObstacleGrid=wrap('refreshObstacleGrid',refreshObstacleGrid);
- lineClear=wrap('lineClear',lineClear);
- blockedAt=wrap('blockedAt',blockedAt);
- biomeAt=wrap('biomeAt',biomeAt);
-})();
+
 </script>
 <script>
 (function(){
