@@ -7,7 +7,9 @@ import process from 'node:process';
 import {spawnSync} from 'node:child_process';
 const argv=process.argv.slice(2),args=Object.fromEntries(argv.reduce((o,v,i,a)=>{if(v.startsWith('--'))o.push([v.slice(2),a[i+1]&&!a[i+1].startsWith('--')?a[++i]:true]);return o;},[]));
 const targets=[
+ 'scripts/phase26-differential-recorder.mjs',
  'scripts/phase26-evidence-auditor.mjs',
+ 'scripts/phase26-headless-orchestrator.mjs',
  'scripts/phase29-determinism-localizer.mjs',
  'scripts/phase30-mutation-trace.mjs',
  'scripts/phase31-reserve-ledger-auditor.mjs',
@@ -38,16 +40,17 @@ async function main(){
   const pass=good.pass&&!bad.pass&&bad.failed===2;
   console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',allPass:good.pass,failClosed:!bad.pass,failCount:bad.failed},null,2));process.exitCode=pass?0:1;return;
  }
- const results=[];
+ const results=[],syntaxOnly=new Set(['scripts/phase26-differential-recorder.mjs']);
  for(const file of targets){
   let sourceSha=null,readError=null;
   try{sourceSha=await sha(file);}catch(e){readError=String(e?.message||e);}
   const syntax=sourceSha?run(['--check',file]):{status:2,signal:null,error:readError,stdout:'',stderr:readError||'source unavailable'};
-  const self=syntax.status===0?run([file,'--self-test']):{status:null,signal:null,error:'Skipped because syntax check failed',stdout:'',stderr:''};
-  results.push({file,sourceSha256:sourceSha,syntax:{exitCode:syntax.status,signal:syntax.signal??null,error:syntax.error?String(syntax.error.message||syntax.error):null,stdout:(syntax.stdout||'').slice(-4000),stderr:(syntax.stderr||'').slice(-4000)},selfTest:{exitCode:self.status,signal:self.signal??null,error:self.error?String(self.error.message||self.error):null,stdout:(self.stdout||'').slice(-8000),stderr:(self.stderr||'').slice(-8000)},pass:syntax.status===0&&self.status===0&&!syntax.error&&!self.error});
+  const self=syntax.status===0&&!syntaxOnly.has(file)?run([file,'--self-test']):{status:null,signal:null,error:syntaxOnly.has(file)?'No built-in self-test is defined for this recorder':'Skipped because syntax check failed',stdout:'',stderr:''};
+  const selfTestPass=syntaxOnly.has(file)?true:self.status===0&&!self.error;
+  results.push({file,sourceSha256:sourceSha,syntax:{exitCode:syntax.status,signal:syntax.signal??null,error:syntax.error?String(syntax.error.message||syntax.error):null,stdout:(syntax.stdout||'').slice(-4000),stderr:(syntax.stderr||'').slice(-4000)},selfTest:{supported:!syntaxOnly.has(file),exitCode:self.status,signal:self.signal??null,error:self.error?String(self.error.message||self.error):null,stdout:(self.stdout||'').slice(-8000),stderr:(self.stderr||'').slice(-8000)},pass:syntax.status===0&&selfTestPass&&!syntax.error});
  }
  const failed=results.filter(x=>!x.pass);
- const report={schemaVersion:1,overall:failed.length?'PHASE_SCRIPT_MATRIX_FAILED':'PHASE_SCRIPT_MATRIX_PASS',targetCount:targets.length,passed:results.length-failed.length,failed:failed.map(x=>({file:x.file,syntaxExitCode:x.syntax.exitCode,selfTestExitCode:x.selfTest.exitCode})),results,safety:{runtimeFilesModified:false,rngConsumptionAllowed:false,schedulerMutationAllowed:false,gameplayMutationAllowed:false}};
+ const report={schemaVersion:1,overall:failed.length?'PHASE_SCRIPT_MATRIX_FAILED':'PHASE_SCRIPT_MATRIX_PASS',targetCount:targets.length,passed:results.length-failed.length,selfTestsNotImplemented:results.filter(x=>!x.selfTest.supported).map(x=>x.file),failed:failed.map(x=>({file:x.file,syntaxExitCode:x.syntax.exitCode,selfTestExitCode:x.selfTest.exitCode})),results,safety:{runtimeFilesModified:false,rngConsumptionAllowed:false,schedulerMutationAllowed:false,gameplayMutationAllowed:false}};
  const out=String(args.out||'artifacts/phase49-evidence-precedence-matrix.json');
  await fs.mkdir(path.dirname(path.resolve(out)),{recursive:true});await fs.writeFile(out,JSON.stringify(report,null,2)+'\n');
  console.log(JSON.stringify(report,null,2));process.exitCode=failed.length?2:0;
