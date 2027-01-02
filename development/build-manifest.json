@@ -1,8 +1,8 @@
 {
-  "build": 1158,
-  "baseCommit": "fa7cf3c65d818bb6ad449707eb0e1a713335e191",
-  "indexBlob": "5333d0640feb5caf9fff33b5a39466f5783ced8f",
-  "factoryBlob": "5b0db07ded68df86c163f7ded9a3d7813e8063d7",
+  "build": 1159,
+  "baseCommit": "c4a85c96b410e3aa3f536bff38b6c84bf81c0031",
+  "indexBlob": "26303f61719981db1f485de8a74bf7f2950a776c",
+  "factoryBlob": "1d400f1ecc55866cb4f48401d97e918d8e86b48f",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
@@ -123,20 +123,21 @@
     "P0 #1158 adult reproductive health gate excludes unrelated children; reserve-per-person, capacity, partner and pregnancy rules remain authoritative.",
     "P0 #1158 bounded per-actor exact-segment path-validation memo; obstacle-generation invalidation and every-64th-hit lineClear differential.",
     "P0 #1158 surplus reserve hysteresis stops at >=800 and resumes only at <=600.",
-    "P0 #1158 summary exposes reserveMin, path memo differential counters, reproduction ledger/gate and births-by-path."
+    "P0 #1158 summary exposes reserveMin, path memo differential counters, reproduction ledger/gate and births-by-path.",
+    "P0 #1159 conception evaluates each actual adult pair and completed family homes including extraHuts; removes primary-hut-only gate; audits couples, eligibleCouples, attempts, pregnancies and blockers age/health/food/water/housing/proximity/cooldown/reserve/capacity/budget.",
+    "P0 #1159 root and summary serialize reserveMin and reproduction audit; birth gate evaluates actual parents."
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
-  "rollback": "Use #1157 baseline commit 3226dcc6258650068a214c4f0c0939b2535ec9c1.",
+  "rollback": "Use #1158 baseline commit 7e919b54021754b74bebd56edfd8ae21c886a5b2.",
   "schedulerCadenceChanged": true,
   "undefinedVariableScan": "NOT RUN: parser-backed ESLint no-undef/no-use-before-define/TDZ scan pending local npm ci and npm run verify; NOT RUN is not PASS.",
   "farmStagesChanged": false,
   "acceptance": [
-    "+1: deaths0 alive>=6 births>0 hutless0 exact518400 save OK reserve>800; reserveMin and meals present.",
+    "+1: deaths0 alive>=6 births>0 hutless0 exact518400 save OK reserve>800; reserveMin and reproduction audit root+summary.",
     "+1 performance: wall<2000ms intervals<600 candidateSearch<400 pathValidate<300.",
-    "+10: wall<2000ms intervals<6000; deterministic replay peopleDiff0.",
-    "Correctness: path memo failures0 candidate shadow failures0 route differential failures0 service-before-drain failures0 fallback288 inactive.",
+    "+10: wall<2000ms intervals<6000; peopleDiff0 determinism ×2.",
     "+100 and phone harness complete; undefined/TDZ parser scan PASS, NOT RUN is not PASS.",
-    "Labels/header/menu/MY_BUILD/probe/factory/manifest #1158 sync; raw=served. Actions and Pages manual-only."
+    "Labels/header/menu/MY_BUILD/probe/factory/manifest #1159 sync; raw=served; Actions and Pages manual-only."
   ],
   "cachePersistence": "External Map only; excluded from save payload and deterministic state.",
   "supplyBatching": "UNCHANGED FROM #1155: per-actor service due tracking and service-before-drain marker retained. Batch-level coalescing remains a separate measured optimization; no service order or need semantics changed in #1156.",

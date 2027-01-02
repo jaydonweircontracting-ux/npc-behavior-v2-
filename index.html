@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1158</div>
+<div id="buildNumber">BUILD #1159</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1158 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1159 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -1136,7 +1136,7 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
    window.__yearfastExclusiveStats={};window.__yearfastWorkStats={};yearfastExclusiveStack.length=0;window.__yearfastFoodPlannerSkipStats={goapCallsSkipped:0,needFoodSearchesSkipped:0,surplusIndexCalls:0,surplusCandidates:0,surplusNoTarget:0,surplusSkipped:0,surplusSkippedReserve:0,surplusCacheHits:0,surplusSearchesAvoided:0};
    window.__yearfastFamilyTickAccum=0;window.__yearfastDailySystemAccum=0;
    window.__yearFastRunActive=true;window.__yearFastRunStart=totalGameMins;window.__yearFastTarget=totalGameMins+skipMins;if(window.__resetLodCostProfile)window.__resetLodCostProfile();window.__yearFastBatchEnabled=skipMins>=5184000;
-   window.__yearfastReproductionLedger={run:{births:0,successes:0,conceptions:0,attempts:0,rejected:0}};window.__birthsByPath={};window.__immigrationStats={attempts:0,blocked:0,successes:0};
+   window.__yearfastReproductionLedger={run:{births:0,successes:0,conceptions:0,attempts:0,rejected:0}};window.__yearfastReproductionAudit={couples:0,eligibleCouples:0,attempts:0,pregnancies:0,blockers:{age:0,health:0,food:0,water:0,housing:0,proximity:0,cooldown:0,reserve:0,capacity:0,budget:0}};window.__birthsByPath={};window.__immigrationStats={attempts:0,blocked:0,successes:0};
    window.__skippingNow=true;const label=button.textContent;let done=0,lastDraw=performance.now();const yearFastTiming=window.__yearFastTiming={startedAt:performance.now(),sliceCount:0,sliceWorkMs:0,sliceGapMs:0,maxSliceGapMs:0,advanceTimeMs:0,renderMs:0,probeFrameMs:0,yieldCount:0,saveMs:0,fingerprintMs:0,lastSliceEnd:performance.now(),yieldChannel:null};
    const btns=[...document.querySelectorAll('#timeSkips button[data-mins]')];btns.forEach(b=>b.disabled=true);
    const slice=()=>{const t0=performance.now(),sliceGap=Math.max(0,t0-yearFastTiming.lastSliceEnd);yearFastTiming.sliceCount++;yearFastTiming.sliceGapMs+=sliceGap;yearFastTiming.maxSliceGapMs=Math.max(yearFastTiming.maxSliceGapMs,sliceGap);while(done<skipMins&&performance.now()-t0<12){const adv0=performance.now();const nextStep=window.__yearFastBatchEnabled&&window.__lodNextBatchMinutes?window.__lodNextBatchMinutes():(window.__lodNextDayStepMinutes?window.__lodNextDayStepMinutes():1440);const part=Math.min(skipMins-done,Math.max(0.0001,nextStep));advanceTime(part,'yearfast');yearFastTiming.advanceTimeMs+=performance.now()-adv0;done+=part}
@@ -9735,14 +9735,15 @@ function yearfastReproductionBudget(){
  entry.successes=Number(entry.successes)||Number(entry.births)||0;entry.births=entry.successes;
  return{allowed:entry.successes<12&&entry.conceptions<12,year,births:entry.successes,successes:entry.successes,conceptions:entry.conceptions,attempts:entry.attempts,rejected:entry.rejected,limit:12};
 }
-function populationReproductionGate(aliveCount){
+function populationReproductionGate(aliveCount,mother,father){
  const alive=people.filter(p=>!p.dead);
  const aliveNow=aliveCount==null?alive.length:aliveCount;
  const reserve=(stockpile.Berries||0)+(stockpile.Bread||0)+(stockpile.Meat||0);
  const reservePerAlive=reserve/Math.max(1,aliveNow);
  // Unrelated hungry children must not veto every viable adult couple.
  const adults=alive.filter(p=>p.age>=16);
- const healthy=adults.length>=2&&adults.every(p=>p.food>=7&&p.water>=7&&p.hp>=5);
+ const pair=mother&&father?[mother,father]:null;
+ const healthy=pair?pair.every(p=>!p.dead&&p.food>=7&&p.water>=7&&p.hp>=5):adults.length>=2&&adults.every(p=>p.food>=7&&p.water>=7&&p.hp>=5);
  const capacity=populationFoodCapacity();
  const budget=yearfastReproductionBudget();
  const allowed=healthy&&reservePerAlive>=REPRODUCTION_FOOD_PER_PERSON&&aliveNow<capacity&&budget.allowed;
@@ -9764,7 +9765,7 @@ function birth(mother,father,path){
   const run=ledger.run||(ledger.run={births:0,conceptions:0,attempts:0,rejected:0,successes:0});
   if(run.successes>=12){pathStats.blocked++;run.attempts++;run.rejected++;return null;}
  }
- const gate=populationReproductionGate();
+ const gate=populationReproductionGate(undefined,mother,father);
  if(!gate.allowed){pathStats.blocked++;const b=yearfastReproductionBudget();if(window.__yearFastRunActive){const l=window.__yearfastReproductionLedger||(window.__yearfastReproductionLedger={});const e=l[b.year]||(l[b.year]={births:0,conceptions:0,attempts:0,rejected:0});e.attempts++;e.rejected++}return null;}
  const female=simRandom('birth')<0.5;
  const childSpawn=findWorldSpawn(mother.x+15,mother.y+10,mother,mother,24);
@@ -10199,28 +10200,37 @@ function familyTick(mins,skipAnimal){
       }
      }
     }
-    else if(!p.pregnantUntil&&populationReproductionGate(livingPopulationCount).allowed&&hut&&hut.stage>=3&&(p.childIds||[]).length<4&&
-     (!p.lastBirth||totalGameMins-p.lastBirth>YEAR_DAYS*1440*2)&&
-     simRandom('reproduction')<quantumHazard(0.2*
-      ((ensureMind(p).hormones.familyDesire+3)/7)*
-      ((ensureMind(partner).hormones.familyDesire+3)/7)*
-      (ensureMind(p).hormones.libido/6),mins)){
-     p.pregnantUntil=totalGameMins+270*1440; // 9 months of 30 days
-     p.pregnantSince=totalGameMins;
-     const gs=window.__populationGateStats||(window.__populationGateStats={checks:0,blockedUnhealthy:0,blockedReserve:0,blockedCapacity:0,conceptions:0,births:0,capacityPeak:0});
-     gs.conceptions++;
-     if(window.__yearFastRunActive){
-      const budget=yearfastReproductionBudget();
-      const ledger=window.__yearfastReproductionLedger||(window.__yearfastReproductionLedger={});
-      const entry=ledger[budget.year]||(ledger[budget.year]={births:0,conceptions:0,attempts:0,rejected:0});
-      entry.conceptions++;
+    else if(!p.pregnantUntil){
+     const audit=window.__yearfastReproductionAudit||(window.__yearfastReproductionAudit={couples:0,eligibleCouples:0,attempts:0,pregnancies:0,blockers:{age:0,health:0,food:0,water:0,housing:0,proximity:0,cooldown:0,reserve:0,capacity:0,budget:0}});
+     audit.couples++;
+     const pairGate=populationReproductionGate(livingPopulationCount,p,partner);
+     const reserveUnits=(stockpile.Berries||0)+(stockpile.Bread||0)+(stockpile.Meat||0),reservePerPerson=reserveUnits/Math.max(1,livingPopulationCount);
+     const ownHome=homeHutFor(p),mateHome=homeHutFor(partner),sameHome=!!(ownHome&&mateHome&&ownHome===mateHome);
+     const near=Math.hypot(p.x-partner.x,p.y-partner.y)<=480||sameHome;
+     const ageOk=p.age>=19&&p.age<=45&&partner.age>=18,healthOk=p.hp>=5&&partner.hp>=5;
+     const foodOk=p.food>=7&&partner.food>=7,waterOk=p.water>=7&&partner.water>=7,housingOk=!!ownHome&&!!mateHome;
+     const cooldownOk=(p.childIds||[]).length<4&&(!p.lastBirth||totalGameMins-p.lastBirth>YEAR_DAYS*1440*2);
+     const reserveOk=reservePerPerson>=REPRODUCTION_FOOD_PER_PERSON,capacityOk=livingPopulationCount<populationFoodCapacity(),budgetOk=pairGate.budget.allowed;
+     if(!ageOk)audit.blockers.age++;if(!healthOk)audit.blockers.health++;if(!foodOk)audit.blockers.food++;if(!waterOk)audit.blockers.water++;
+     if(!housingOk)audit.blockers.housing++;if(!near)audit.blockers.proximity++;if(!cooldownOk)audit.blockers.cooldown++;
+     if(!reserveOk)audit.blockers.reserve++;if(!capacityOk)audit.blockers.capacity++;if(!budgetOk)audit.blockers.budget++;
+     const eligible=ageOk&&healthOk&&foodOk&&waterOk&&housingOk&&near&&cooldownOk&&reserveOk&&capacityOk&&budgetOk&&pairGate.allowed;
+     if(eligible){
+      audit.eligibleCouples++;const chance=0.2*((ensureMind(p).hormones.familyDesire+3)/7)*((ensureMind(partner).hormones.familyDesire+3)/7)*(ensureMind(p).hormones.libido/6);
+      audit.attempts++;
+      if(simRandom('reproduction')<quantumHazard(chance,mins)){
+       p.pregnantUntil=totalGameMins+270*1440;p.pregnantSince=totalGameMins;audit.pregnancies++;
+       const gs=window.__populationGateStats||(window.__populationGateStats={checks:0,blockedUnhealthy:0,blockedReserve:0,blockedCapacity:0,conceptions:0,births:0,capacityPeak:0});gs.conceptions++;
+       if(window.__yearFastRunActive){const budget=yearfastReproductionBudget(),ledger=window.__yearfastReproductionLedger||(window.__yearfastReproductionLedger={}),entry=ledger[budget.year]||(ledger[budget.year]={births:0,conceptions:0,attempts:0,rejected:0});entry.conceptions++}
+       const roll=simRandom('reproduction');p.babyCount=roll<0.02?3:roll<0.14?2:1;
+       p.thought='I think we are going to have a baby.';
+       p.memories.push('Became pregnant with child of '+partner.name+'. Expected in about 9 months.');
+       partner.memories.push(p.name+' is pregnant with our child');
+      }
      }
-     const roll=simRandom('reproduction');
-     p.babyCount=roll<0.02?3:roll<0.14?2:1;
-     p.thought='I think we are going to have a baby.';
-     p.memories.push('Became pregnant with '+partner.name+'\'s child. '+
-      'The baby is expected in about 9 months.');
-     partner.memories.push(p.name+' is pregnant with our child')}}}
+    }
+   }
+  }
   // babies cannot move themselves: parents pick them up and place them down
   if(p.age<3){
    const parents=(p.parentIds||[]).map(personById)
@@ -12178,7 +12188,9 @@ window.__runGodMode=async function(){
   const hashStarted=performance.now(),out=window.__hashYearOutcome();timing.outcomeHashMs=performance.now()-hashStarted;
   const profilerStarted=performance.now(),cal=window.__yearfastEventCalendarStats||{},exclusiveAll=Object.entries(window.__yearfastExclusiveStats||{}).map(([name,v])=>({name,calls:v.calls,ms:Number(v.totalMs||0)})).sort((a,b)=>b.ms-a.ms),exclusiveTotalMs=exclusiveAll.reduce((n,x)=>n+x.ms,0),top5=exclusiveAll.slice(0,5).map(x=>({name:x.name,calls:x.calls,ms:+x.ms.toFixed(1)})),top5TotalMs=top5.reduce((n,x)=>n+x.ms,0);timing.profilerMs=performance.now()-profilerStarted;
   const resultStarted=performance.now();
-  const r={years,summary:{reserveMin:Number.isFinite(window.__yearfastReserveMin)?window.__yearfastReserveMin:yearfastStockpileReserveUnits(),pathValidationMemo:window.__pathValidationMemoStats?window.__pathValidationMemoStats():null,reproduction:{...(window.__yearfastReproductionLedger||{}),populationGate:window.__populationGateSnapshot?window.__populationGateSnapshot():null,birthsByPath:window.__birthsByPathSnapshot?window.__birthsByPathSnapshot().paths:null},surplusReserveHold:!!window.__yearfastSurplusReserveHold,meals:(window.__yearfastFoodServiceAudit?.meals||0)+(window.__yearfastChildFoodAudit?.meals||0),berryCandidateStats:window.__yearfastBerryCandidateStats?window.__yearfastBerryCandidateStats():null,berryRouteDifferential:window.__yearfastBerryRouteDifferential?window.__yearfastBerryRouteDifferential():null,cohort720:yearfast720Summary(),splitReasons:{...(window.__yearfastEventCalendarStats?.splitReasons||{})},needThresholdCandidates:{...(window.__yearfastEventCalendarStats?.needThresholdCandidates||{})},analyticNeedService:{...(window.__yearfastAnalyticNeedServiceAudit||{})}},waterTargetCache:{...(window.__yearfastWaterTargetCacheStats||{})},supplyCohort:{...(window.__yearfastSupplyServiceStats||{})},alive:snap.alive,deaths:dead.length,deathCauses:dead.reduce((o,p)=>{const k=p.deathRecord?.cause||'Unknown';o[k]=(o[k]||0)+1;return o},{}),
+  const reserveMin=Number.isFinite(window.__yearfastReserveMin)?window.__yearfastReserveMin:yearfastStockpileReserveUnits();
+  const reproductionSummary={...(window.__yearfastReproductionAudit||{couples:0,eligibleCouples:0,attempts:0,pregnancies:0,blockers:{age:0,health:0,food:0,water:0,housing:0,proximity:0,cooldown:0,reserve:0,capacity:0,budget:0}}),ledger:{...(window.__yearfastReproductionLedger||{})},populationGate:window.__populationGateSnapshot?window.__populationGateSnapshot():null,birthsByPath:window.__birthsByPathSnapshot?window.__birthsByPathSnapshot().paths:null};
+  const r={years,reserveMin,reproduction:reproductionSummary,summary:{reserveMin,reproduction:reproductionSummary,pathValidationMemo:window.__pathValidationMemoStats?window.__pathValidationMemoStats():null,reproduction:{...(window.__yearfastReproductionLedger||{}),populationGate:window.__populationGateSnapshot?window.__populationGateSnapshot():null,birthsByPath:window.__birthsByPathSnapshot?window.__birthsByPathSnapshot().paths:null},surplusReserveHold:!!window.__yearfastSurplusReserveHold,meals:(window.__yearfastFoodServiceAudit?.meals||0)+(window.__yearfastChildFoodAudit?.meals||0),berryCandidateStats:window.__yearfastBerryCandidateStats?window.__yearfastBerryCandidateStats():null,berryRouteDifferential:window.__yearfastBerryRouteDifferential?window.__yearfastBerryRouteDifferential():null,cohort720:yearfast720Summary(),splitReasons:{...(window.__yearfastEventCalendarStats?.splitReasons||{})},needThresholdCandidates:{...(window.__yearfastEventCalendarStats?.needThresholdCandidates||{})},analyticNeedService:{...(window.__yearfastAnalyticNeedServiceAudit||{})}},waterTargetCache:{...(window.__yearfastWaterTargetCacheStats||{})},supplyCohort:{...(window.__yearfastSupplyServiceStats||{})},alive:snap.alive,deaths:dead.length,deathCauses:dead.reduce((o,p)=>{const k=p.deathRecord?.cause||'Unknown';o[k]=(o[k]||0)+1;return o},{}),
    hutless:people.filter(p=>!p.dead&&!housingHasCompletedHome(p)).length,exact:totalGameMins-start===years*518400,minutes:totalGameMins-start,
    wallMs:0,saveMs:+timing.saveMs.toFixed(1),saveOk:!!(save&&save.ok),intervals:cal.intervals||0,splitReasons:cal.splitReasons||{},needThresholdCandidates:cal.needThresholdCandidates||{},analyticNeedService:{...(window.__yearfastAnalyticNeedServiceAudit||{})},exclusiveTop5:top5,
    childFood:window.__yearfastChildFoodAudit,cohortOrder:window.__yearfastCohortOrderAudit,farm:window.__yearfastFarmAudit,foodEconomy:window.__foodEconomyStats,stockpile:Object.fromEntries(['Berries','Bread','Meat','Wheat','Seeds'].map(k=>[k,Number(stockpile[k])||0])),exclusiveReconciliation:{totalMs:+exclusiveTotalMs.toFixed(1),top5Ms:+top5TotalMs.toFixed(1),otherMs:+Math.max(0,exclusiveTotalMs-top5TotalMs).toFixed(1),reconciled:true},serviceBeforeDrain:window.__yearfastServiceOrderAudit,reserve:yearfastStockpileReserveUnits(),hash:out.hash,peopleDiffCount:out.peopleDiffCount,
@@ -12597,7 +12609,7 @@ window.__readYearfast720Summary=yearfast720Summary;
 window.__readYearfastDailyReadiness=yearfastDailyReadiness;
 })();
 
-const MY_BUILD=1158
+const MY_BUILD=1159
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
