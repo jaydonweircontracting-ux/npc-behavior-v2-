@@ -21,7 +21,9 @@
     "verify:lane-b:patch-review": "node scripts/phase75-exact-patch-identity-review-gate.mjs",
     "verify:lane-b:execution-permit": "node scripts/phase76-bounded-execution-permit-gate.mjs",
     "verify:lane-b:execution-receipt-audit": "node scripts/phase77-execution-receipt-audit.mjs",
-    "verify:lane-b:independent-reproduction": "node scripts/phase78-independent-reproduction-gate.mjs"
+    "verify:lane-b:independent-reproduction": "node scripts/phase78-independent-reproduction-gate.mjs",
+    "verify:lane-b:repair-outcome-monitor": "node scripts/phase79-repair-outcome-monitor.mjs",
+    "verify:lane-b:release-candidate": "node scripts/phase80-release-candidate-gate.mjs"
   },
   "devDependencies": {
     "eslint": "^9.0.0",
