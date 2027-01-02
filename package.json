@@ -23,7 +23,9 @@
     "verify:lane-b:execution-receipt-audit": "node scripts/phase77-execution-receipt-audit.mjs",
     "verify:lane-b:independent-reproduction": "node scripts/phase78-independent-reproduction-gate.mjs",
     "verify:lane-b:repair-outcome-monitor": "node scripts/phase79-repair-outcome-monitor.mjs",
-    "verify:lane-b:release-candidate": "node scripts/phase80-release-candidate-gate.mjs"
+    "verify:lane-b:release-candidate": "node scripts/phase80-release-candidate-gate.mjs",
+    "sync:build-manifest": "node development/tools/sync-build-manifest.mjs",
+    "verify:build-manifest": "node development/tools/sync-build-manifest.mjs --check"
   },
   "devDependencies": {
     "eslint": "^9.0.0",
