@@ -52,8 +52,9 @@ function walk(dir,out=[]){
 }
 async function main(){
  if(process.argv.includes('--self-test')){
-  const malformed=String.raw`const a=1;\\nconst b=2;`;
-  const valid=String.raw`const s='\\n'; // \\n
+  const slashN=String.fromCharCode(92)+'n';
+  const malformed='const a=1;'+slashN+'const b=2;';
+  const valid="const s='"+slashN+"'; // "+slashN+"\nconst t=`"+slashN+"`;";
 const t=`\\n`;`;
   const fixture=scanSource(malformed,'phase52-pre-fix-fixture');
   const validHits=scanSource(valid,'valid-escape-fixture');
