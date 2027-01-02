@@ -24,6 +24,8 @@ function validate({gate,changeSet,baseline,after,evidence,rollback,hashes}){
  add('runtime_changed_as_declared',b.runtimeSha256!==a.runtimeSha256&&b.commitSha!==a.commitSha,{baseline:{commitSha:b.commitSha??null,runtimeSha256:b.runtimeSha256??null},after:{commitSha:a.commitSha??null,runtimeSha256:a.runtimeSha256??null}});
  const authorizedChangeSet=obj(changeSet),allowed=arr(authorizedChangeSet.files),changed=arr(a.changedFiles);
  add('post_change_inventory_within_scope',changed.length>0&&changed.every(safePath)&&changed.every(x=>allowed.includes(x))&&new Set(changed).size===changed.length,{authorizedFiles:allowed,reportedChangedFiles:changed});
+ const fileHashes=obj(a.fileSha256);
+ add('post_change_file_hashes',changed.length>0&&changed.every(x=>hashText(fileHashes[x])),{missingOrInvalid:changed.filter(x=>!hashText(fileHashes[x]))});
  add('baseline_runtime_hash_matches_gate',hashText(b.runtimeSha256)&&b.runtimeSha256===obj(e).baselineRuntimeSha256,{baseline:b.runtimeSha256??null,evidenceBaseline:obj(e).baselineRuntimeSha256??null});
  const tests=arr(authorizedChangeSet.tests),runs=arr(e.testRuns);
  const ids=tests.map(t=>obj(t).id),runIds=runs.map(t=>obj(t).id);
@@ -42,7 +44,7 @@ function selfTest(){
  const changeSet={files:['index.html'],tests:[{id:'horizon',baselineSha256:'base'}]};
  const gate={status:'IMPLEMENTATION_CHANGESET_AUTHORIZED_FOR_SEPARATE_EXECUTION_REVIEW',authority:{boundedChangeSetReviewOnly:true,runtimeMutationAllowed:false},sourceHashes:{phase53ReportSha256:'p53',phase52ReportSha256:'p52',proposalSha256:'prop',changeSetSha256:'cs',authorizationSha256:'auth'}};
  const baseline={commitSha:'old',runtimeSha256:'a'.repeat(64),buildId:'100'};
- const after={commitSha:'new',runtimeSha256:'b'.repeat(64),buildId:'101',changedFiles:['index.html']};
+ const after={commitSha:'new',runtimeSha256:'b'.repeat(64),buildId:'101',changedFiles:['index.html'],fileSha256:{'index.html':'d'.repeat(64)}};
  const evidence={baselineRuntimeSha256:baseline.runtimeSha256,testRuns:[{id:'horizon',beforeExitCode:0,afterExitCode:0,beforeEvidenceSha256:'before',afterEvidenceSha256:'after',baselineSha256:'base'}],deterministicReplay:{passed:true,runAStateSha256:'c'.repeat(64),runBStateSha256:'c'.repeat(64)},runtimeInvariants:{rngConsumptionUnchanged:true,schedulerCadenceUnchanged:true,serviceOrderingPreserved:true,saveLoadRoundTripExact:true},independentReview:{reviewer:'Independent verifier',method:'Clean checkout replay',independent:true,accepted:true}};
  const rollback={rollbackCommitSha:'old',rollbackProcedure:'Revert candidate commit',verification:{ready:true,command:'run matched horizon suite'}};
  const good=validate({gate,changeSet,baseline,after,evidence,rollback,hashes});
