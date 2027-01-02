@@ -19,7 +19,9 @@
     "verify:lane-b:authorization-manifest": "node scripts/phase73-bounded-repair-authorization-manifest.mjs",
     "verify:lane-b:authorization-preflight": "node scripts/phase74-explicit-authorization-preflight.mjs",
     "verify:lane-b:patch-review": "node scripts/phase75-exact-patch-identity-review-gate.mjs",
-    "verify:lane-b:execution-permit": "node scripts/phase76-bounded-execution-permit-gate.mjs"
+    "verify:lane-b:execution-permit": "node scripts/phase76-bounded-execution-permit-gate.mjs",
+    "verify:lane-b:execution-receipt-audit": "node scripts/phase77-execution-receipt-audit.mjs",
+    "verify:lane-b:independent-reproduction": "node scripts/phase78-independent-reproduction-gate.mjs"
   },
   "devDependencies": {
     "eslint": "^9.0.0",
