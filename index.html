@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1259</div>
+<div id="buildNumber">BUILD #1260</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1259 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1260 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -10823,6 +10823,8 @@ function diseaseTick(mins){
 const yearfastFamilySnapshotShadow={checked:0,mismatches:0,enabled:false,disabled:false,last:null};
 window.__yearfastFamilySnapshotShadow=yearfastFamilySnapshotShadow;
 window.__yearfastFamilySnapshotShadowStatus=()=>({...yearfastFamilySnapshotShadow});
+const yearfastFamilyPersonLookupShadow={checked:0,mismatches:0,enabled:false,disabled:false,last:null};
+window.__yearfastFamilyPersonLookupShadow=()=>({...yearfastFamilyPersonLookupShadow});
 function familyTick(mins,skipAnimal){
  if(typeof people==='undefined')return;
  const yearfastMode=window.__simMode==='yearfast'||window.__simMode==='loddayprobe';
@@ -10914,6 +10916,27 @@ function familyTick(mins,skipAnimal){
   familySnapshot=[...people];
   livingPopulationCount=people.reduce((n,p)=>n+(!p.dead?1:0),0);
  }
+ // Build a first-match index for family-local ID lookups. The reference
+ // personById path remains authoritative until exact identity checks pass.
+ const familyPersonLookupIndex=new Map();
+ for(const indexedPerson of familySnapshot){
+  if(!indexedPerson)continue;
+  const indexedKey=String(indexedPerson.id);
+  if(!familyPersonLookupIndex.has(indexedKey))familyPersonLookupIndex.set(indexedKey,indexedPerson);
+ }
+ const familyPersonById=id=>{
+  if(yearfastFamilyPersonLookupShadow.disabled)return personById(id);
+  const candidate=familyPersonLookupIndex.get(String(id))||null;
+  if(yearfastFamilyPersonLookupShadow.enabled)return candidate;
+  const reference=personById(id),identical=candidate===reference;
+  yearfastFamilyPersonLookupShadow.checked++;
+  if(!identical){yearfastFamilyPersonLookupShadow.mismatches++;yearfastFamilyPersonLookupShadow.disabled=true;yearfastFamilyPersonLookupShadow.enabled=false;}
+  else if(yearfastFamilyPersonLookupShadow.checked>=64)yearfastFamilyPersonLookupShadow.enabled=true;
+  yearfastFamilyPersonLookupShadow.last={checked:yearfastFamilyPersonLookupShadow.checked,mismatches:yearfastFamilyPersonLookupShadow.mismatches,
+   id:String(id),identical,enabled:yearfastFamilyPersonLookupShadow.enabled,disabled:yearfastFamilyPersonLookupShadow.disabled};
+  window.__yearfastFamilyPersonLookupShadowLast=yearfastFamilyPersonLookupShadow.last;
+  return identical&&yearfastFamilyPersonLookupShadow.enabled?candidate:reference;
+ };
  for(const p of familySnapshot){
   if(p.dead)continue;
   ensureSocial(p);
@@ -10922,8 +10945,8 @@ function familyTick(mins,skipAnimal){
    continue}
   // pregnancy and birth
   if(p.gender==='Female'&&p.partnerId&&p.age>=19&&p.age<=45&&
-   !areKin(p,personById(p.partnerId))){
-   const partner=personById(p.partnerId);
+   !areKin(p,familyPersonById(p.partnerId))){
+   const partner=familyPersonById(p.partnerId);
    if(partner&&!partner.dead){
     if(p.pregnantUntil&&totalGameMins>=p.pregnantUntil){
      const audit=window.__yearfastReproductionAudit||(window.__yearfastReproductionAudit={couples:0,eligibleCouples:0,attempts:0,pregnancies:0,blockers:{age:0,health:0,food:0,water:0,housing:0,proximity:0,cooldown:0,reserve:0,capacity:0,budget:0},birthTerms:{attempts:0,blockedHealth:0,blockedReserve:0,blockedCapacity:0,blockedBudget:0,blockedSpawn:0,blockedGate:0,successes:0}});const bt=audit.birthTerms||(audit.birthTerms={attempts:0,blockedHealth:0,blockedReserve:0,blockedCapacity:0,blockedBudget:0,blockedSpawn:0,blockedGate:0,successes:0});bt.attempts++;
@@ -10931,7 +10954,7 @@ function familyTick(mins,skipAnimal){
      if(!gate.allowed){if(!gate.healthy)bt.blockedHealth++;if(gate.reservePerAlive<REPRODUCTION_FOOD_PER_PERSON)bt.blockedReserve++;if(gate.alive>=gate.capacity)bt.blockedCapacity++;if(!gate.budget.allowed)bt.blockedBudget++;p.pregnantUntil=totalGameMins+1440;}
      else{
       const newborn=birth(p,partner,'familyTick.pregnancyTerm');
-      if(newborn){livingPopulationCount++;
+      if(newborn){const newbornKey=String(newborn.id);if(!familyPersonLookupIndex.has(newbornKey))familyPersonLookupIndex.set(newbornKey,newborn);livingPopulationCount++;
        const gs=window.__populationGateStats||(window.__populationGateStats={checks:0,blockedUnhealthy:0,blockedReserve:0,blockedCapacity:0,conceptions:0,births:0,capacityPeak:0});
        gs.births++;
        p.speech='The baby is coming! It is time!';
@@ -10976,7 +10999,7 @@ function familyTick(mins,skipAnimal){
     .filter(q=>isLivingParentOf(q,p));
    const caregiver=parents.slice().sort((a,b)=>
     Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]||null;
-   const carrier=p.carriedBy?personById(p.carriedBy):null;
+   const carrier=p.carriedBy?familyPersonById(p.carriedBy):null;
    if(isLivingParentOf(carrier,p)){
     const nearFire=campfires.some(f=>f.burning&&Math.hypot(f.x-carrier.x,f.y-carrier.y)<260);
     const nearHut=!!yearfastFindCompletedHutWithin(carrier.x,carrier.y,160);
@@ -11033,7 +11056,7 @@ function familyTick(mins,skipAnimal){
     }}}
   // parents feed hungry young children
   if(p.age>=18)for(const cid of(p.childIds||[])){
-   const c=personById(cid);
+   const c=familyPersonById(cid);
    if(isLivingParentOf(p,c)&&c.age<13&&c.food<=5&&p.food>5&&p.water>5&&(p.inventory.Berries||0)>0&&
     atApproach(p,{x:c.x+25,y:c.y},30)){
     p.inventory.Berries--;if(!p.inventory.Berries)delete p.inventory.Berries;
@@ -13357,7 +13380,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1259
+const MY_BUILD=1260
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
