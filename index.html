@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1226</div>
+<div id="buildNumber">BUILD #1227</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1226 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1227 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -5038,10 +5038,10 @@ function lineClear(x1,y1,x2,y2){
     fastCx>=0&&fastCy>=0&&fastCx<GW&&fastCy<GH&&
     x1>=0&&y1>=0&&x2>=0&&y2>=0&&
     x1<WORLD.w&&y1<WORLD.h&&x2<WORLD.w&&y2<WORLD.h&&
-    Math.abs(fastX1-Math.round(fastX1))>1e-10&&
-    Math.abs(fastY1-Math.round(fastY1))>1e-10&&
-    Math.abs(fastX2-Math.round(fastX2))>1e-10&&
-    Math.abs(fastY2-Math.round(fastY2))>1e-10){
+    fastX1-fastCx>1e-10&&fastCx+1-fastX1>1e-10&&
+    fastX2-fastCx>1e-10&&fastCx+1-fastX2>1e-10&&
+    fastY1-fastCy>1e-10&&fastCy+1-fastY1>1e-10&&
+    fastY2-fastCy>1e-10&&fastCy+1-fastY2>1e-10){
   const fastCell=fastCy*GW+fastCx,fastPx=pond.x,fastPy=pond.y,
    fastPrx=pond.rx*1.081,fastPry=pond.ry*1.081;
   const fastMinX=Math.min(x1,x2),fastMaxX=Math.max(x1,x2),
@@ -12927,7 +12927,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1226
+const MY_BUILD=1227
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
