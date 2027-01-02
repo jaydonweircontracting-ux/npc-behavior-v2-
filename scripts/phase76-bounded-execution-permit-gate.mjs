@@ -48,8 +48,8 @@ async function selfTest(){
  try{
   const bytes=Buffer.from('baseline'),fileHash=sha(bytes);await fs.writeFile(path.join(root,'index.html'),bytes);
   const phase73={baseline:{commitSha:'base-1',runtimeSha256:'1'.repeat(64),buildId:'build-1',fileSha256:{'index.html':fileHash}},changeSet:{permittedFiles:['index.html']}};
-  const phase74={status:'BOUNDED_EXECUTION_PREFLIGHT_ACCEPTED',authority:{explicitAuthorizationVerified:true}};
-  const phase75={status:'EXACT_PATCH_REVIEW_BOUND',authority:{exactPatchIdentityVerified:true},patch:{sha256:'2'.repeat(64),changedFiles:['index.html']}};
+  const phase74={status:'BOUNDED_EXECUTION_PREFLIGHT_ACCEPTED',authority:{explicitAuthorizationVerified:true},sourceHashes:{phase73ManifestSha256:'3'.repeat(64)}};
+  const phase75={status:'EXACT_PATCH_REVIEW_BOUND',authority:{exactPatchIdentityVerified:true},sourceHashes:{phase73ManifestSha256:'3'.repeat(64),phase74ReceiptSha256:'4'.repeat(64)},patch:{sha256:'2'.repeat(64),changedFiles:['index.html']}};
   const now=Date.parse('2027-01-01T00:00:00Z');
   const authorization={phase73ManifestSha256:'3'.repeat(64),phase74ReceiptSha256:'4'.repeat(64),phase75ReceiptSha256:'5'.repeat(64),decision:'AUTHORIZE_EXACT_PATCH_EXECUTION',authorized:true,authorizer:'Project owner',authorizerRole:'Owner',authorizedAt:'2027-01-01T00:00:00Z',expiresAt:'2027-01-01T00:05:00Z',maxAgeSeconds:300,rationale:'Approve exact patch only.',patchSha256:phase75.patch.sha256,changedFiles:['index.html'],executionOwner:'Named executor',executionEnvironment:'Clean checkout',stopConditions:'Any hash or regression mismatch',rollbackOwner:'Named rollback owner',rollbackProcedure:'Restore exact baseline'};
   const snapshot={commitSha:'base-1',runtimeSha256:'1'.repeat(64),buildId:'build-1',checkedAt:'2027-01-01T00:00:01Z',checkedBy:'Verifier',changedFiles:[],fileSha256:{'index.html':fileHash}};
