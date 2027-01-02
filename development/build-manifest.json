@@ -1,8 +1,8 @@
 {
-  "build": 1154,
-  "baseCommit": "a0a51810b7f41aca8afaf71d679f99a2ebcddd39",
-  "indexBlob": "4ab31257a06d0ac001c2a54d70cac73ed53072b6",
-  "factoryBlob": "240edf1245ddd1ab747ee12b3f1db6af34a0411d",
+  "build": 1155,
+  "baseCommit": "77d448de88a837a56af2e977f915683f615ce84f",
+  "indexBlob": "1ce852b1f9e2de247e5c16bdc15cc2f71eda4ccb",
+  "factoryBlob": "2da434d904b0dd89357f859ec6f3bf8433a9b177",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
@@ -106,20 +106,22 @@
     "#1153 syntax correction: restore the dailyServiceCounts assignment in analytic audit block; child water service is skipped when no interval time remains; 720 service invariant increments analyticNeedService.failures before throwing.",
     "P0 #1154: adult and child water-source threshold service is attempted inside the 720-minute cohort; failures record actor, minute, needs and resources, never throw, immediately service and force 288-minute fallback.",
     "P0 #1154: persist splitReasons, needThresholdCandidates, analyticNeedService, cohort720 and fallback288 diagnostics in save/load without serializing transient caches.",
-    "Recovery dispatch calls exactly one immediate water-source handler per failed cohort; already-serviced children are not sent through a duplicate water trip."
+    "Recovery dispatch calls exactly one immediate water-source handler per failed cohort; already-serviced children are not sent through a duplicate water trip.",
+    "P0 #1155: surplus forage is disabled whenever communal reserve exceeds 600; actor reserve gate matches; surplus attempts deposit carried berries and continue within the same cohort instead of spending a separate actor turn.",
+    "P0 #1155: retain a per-actor live berry-bush target while travelling, validate bush availability on reuse, and cap surplus-specific candidate search expansion at eight without changing food planner ranking.",
+    "P0 #1155: skip post-latch fire-maintenance search while a real burning fire is already fueled beyond the next day."
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
-  "rollback": "Use #1153 baseline commit a0a51810b7f41aca8afaf71d679f99a2ebcddd39.",
+  "rollback": "Use #1154 baseline commit 77d448de88a837a56af2e977f915683f615ce84f.",
   "schedulerCadenceChanged": true,
-  "undefinedVariableScan": "NOT RUN: parser-backed ESLint no-undef/no-use-before-define remains pending; NOT RUN is not PASS.",
+  "undefinedVariableScan": "NOT RUN: parser-backed ESLint no-undef/no-use-before-define pending; NOT RUN is not PASS.",
   "farmStagesChanged": false,
   "acceptance": [
-    "No YEARFAST_720_SERVICE_INVARIANT exception in game or probe; service gaps increment failures, record exact actor/need/minute/resource state, attempt immediate service and force 288-minute fallback.",
-    "Adult and child water thresholds are serviced inside the cohort; no resource is conjured and carried-water accounting remains exact.",
-    "splitReasons, needThresholdCandidates, analyticNeedService, cohort720 and fallback288 diagnostics serialize and restore.",
-    "Acceptance +1 deaths0 alive>=6 hutless0 exact518400 save OK reserve>800 intervals<1000 average>500 wall<2000 max<=720; cohort720 passRatio>0.5; analytic failures0; no fallback; phone harness completes.",
-    "Full undefined-variable/TDZ scan must execute and pass before acceptance; NOT RUN is not PASS.",
-    "Labels/header/menu/MY_BUILD/factory/harness 1154 synchronized. Actions and Pages manual-only."
+    "Survival: deaths0 alive>=6 hutless0 exact518400 save OK reserve>800.",
+    "Performance: surplus exclusive time<100ms; candidateSearch calls<600; intervals<1000; average interval>500; wall<2000ms.",
+    "No regression: 720 cohort service-before-drain, analytic need service failures0, fallback288 inactive, exact hash and peopleDiff0.",
+    "Factory +1 and +10, determinism, phone harness and undefined/TDZ scan complete and pass before acceptance.",
+    "Labels/header/menu/MY_BUILD/probe/factory/manifest 1155 synchronized; raw=served verified. Actions and Pages manual-only."
   ],
   "cachePersistence": "External Map only; excluded from save payload and deterministic state.",
   "supplyBatching": "Per actor, one service call per 720 game-minute cohort; service-before-drain assertion retained via explicit cohort-reuse service marker.",
