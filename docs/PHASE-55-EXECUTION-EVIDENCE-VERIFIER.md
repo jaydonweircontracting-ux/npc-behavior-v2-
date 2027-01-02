@@ -9,7 +9,7 @@ Provide JSON artifacts for the Phase54 gate, Phase53 review, Phase52 contract, p
 ## Required evidence
 - Exact Phase54 success status and upstream artifact hashes.
 - Baseline and after commit/runtime SHA-256/build identity.
-- Post-change changed-file inventory entirely contained in the authorized file list, with no undeclared files.
+- Post-change changed-file inventory entirely contained in the authorized file list, with no undeclared files, plus a valid SHA-256 for every changed file.
 - For every Phase54 regression test: before and after exit code zero, evidence hashes and matching baseline SHA-256.
 - Two deterministic replay state hashes that match.
 - Explicit unchanged RNG consumption, scheduler cadence and service ordering, plus exact save/load round-trip.
