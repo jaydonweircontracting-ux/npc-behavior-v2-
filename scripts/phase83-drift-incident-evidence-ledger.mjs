@@ -18,7 +18,7 @@ function evaluate(bundle,bundleSha){
   const statusValid=['LIVE_DEPLOYMENT_IDENTITY_STABLE','LIVE_DEPLOYMENT_DRIFT_DETECTED'].includes(r.status);
   const identity=obj(r.baseline),identityValid=text(identity.commitSha)&&hash(identity.runtimeSha256)&&text(identity.buildId);
   const sourceHashes=obj(r.sourceHashes),sourcesValid=hash(sourceHashes.phase81AuditSha256)&&hash(sourceHashes.probeBundleSha256);
-  const reportBytes=Buffer.from(JSON.stringify(r,null,2)+'\\n');
+  const reportBytes=Buffer.from(JSON.stringify(r,null,2)+'\n');
   const reportHashMatches=hash(e.reportSha256)&&sha(reportBytes)===e.reportSha256;
   const valid=text(e.source)&&hash(e.reportSha256)&&reportHashMatches&&Number.isFinite(ts)&&ts>=previous&&!seen.has(id)&&statusValid&&obj(r.authority).readOnly===true&&identityValid&&sourcesValid;
   const reasons=[];
@@ -47,7 +47,7 @@ async function selfTest(){
  const now=new Date().toISOString(),baseline={commitSha:'abc123',runtimeSha256:'a'.repeat(64),buildId:'build-1'};
  const base={schemaVersion:1,status:'LIVE_DEPLOYMENT_IDENTITY_STABLE',baseline,sourceHashes:{phase81AuditSha256:'b'.repeat(64),probeBundleSha256:'c'.repeat(64)},authority:{readOnly:true},findings:[]};
  const drift={...base,status:'LIVE_DEPLOYMENT_DRIFT_DETECTED',findings:[{check:'identity',detail:'mismatch'}]};
- const entry=(id,report)=>({reportId:id,observedAt:now,source:'synthetic',reportSha256:sha(Buffer.from(JSON.stringify(report,null,2)+'\\n')),report});
+ const entry=(id,report)=>({reportId:id,observedAt:now,source:'synthetic',reportSha256:sha(Buffer.from(JSON.stringify(report,null,2)+'\n')),report});
  const good=evaluate({reports:[entry('r1',base)]},'d'.repeat(64));
  const incident=evaluate({reports:[entry('r1',drift)]},'d'.repeat(64));
  const tampered=entry('r1',base);tampered.reportSha256='e'.repeat(64);
@@ -62,7 +62,7 @@ async function main(){
  if(args['self-test'])return selfTest();
  if(!args.reports||!args.out){console.error('Usage: node scripts/phase83-drift-incident-evidence-ledger.mjs --reports artifacts/phase83/phase82-report-bundle.json --out artifacts/phase83/incident-ledger.json');process.exitCode=2;return;}
  const input=file(String(args.reports)),out=file(String(args.out)),bundle=await read(input),report=evaluate(bundle,sha(await fs.readFile(input)));
- await fs.mkdir(path.dirname(out),{recursive:true});await fs.writeFile(out,JSON.stringify(report,null,2)+'\\n');
+ await fs.mkdir(path.dirname(out),{recursive:true});await fs.writeFile(out,JSON.stringify(report,null,2)+'\n');
  console.log(JSON.stringify(report,null,2));process.exitCode=report.status==='INCIDENT_EVIDENCE_INCOMPLETE'?2:0;
 }
 main().catch(e=>{console.error(JSON.stringify({status:'INCIDENT_EVIDENCE_INCOMPLETE',error:String(e?.stack||e)},null,2));process.exitCode=2;});
