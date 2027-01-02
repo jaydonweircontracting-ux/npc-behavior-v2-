@@ -13,9 +13,9 @@ Verify that controls associated with corrective actions remain effective after P
 
 ## Run
 ```bash
-node --check scripts/phase175-post-resilience-control-revalidation-audit.mjs
-node scripts/phase175-post-resilience-control-revalidation-audit.mjs --self-test
-node scripts/phase175-post-resilience-control-revalidation-audit.mjs --resilienceReport artifacts/phase174/resilience-report.json --controlRegister artifacts/phase174/resilient-control-register.json --revalidationEvidence artifacts/phase175/control-revalidation-evidence.json --out artifacts/phase175/control-revalidation-report.json
+node --check scripts/phase175-post-effectiveness-control-revalidation-audit.mjs
+node scripts/phase175-post-effectiveness-control-revalidation-audit.mjs --self-test
+node scripts/phase175-post-effectiveness-control-revalidation-audit.mjs --resilienceReport artifacts/phase174/control-resilience-report.json --controlRegister artifacts/phase174/resilient-control-register.json --revalidationEvidence artifacts/phase175/control-revalidation-evidence.json --out artifacts/phase175/control-revalidation-report.json
 ```
 
 ## Result
