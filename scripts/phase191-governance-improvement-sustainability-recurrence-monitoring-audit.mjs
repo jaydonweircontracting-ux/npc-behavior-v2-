@@ -8,7 +8,7 @@ function evaluate({phase190Report,sustainabilityRegister,observed={},now=Date.no
  add('phase190_benefit_verification_is_verified',p.status==='GOVERNANCE_IMPROVEMENT_OUTCOME_BENEFITS_VERIFIED_READ_ONLY'&&arr(p.findings).length===0,{status:p.status??null,findingCount:arr(p.findings).length});
  add('phase190_report_digest_is_exactly_bound',hash(r.phase190ReportSha256)&&hash(observed.phase190ReportSha256)&&r.phase190ReportSha256===observed.phase190ReportSha256,{registerDigest:r.phase190ReportSha256??null,sourceDigest:observed.phase190ReportSha256??null});
  add('sustainability_register_is_current_and_read_only',r.schemaVersion===1&&txt(r.registerId)&&r.readOnlyAttested===true&&date(r.reviewedAt)&&Date.parse(r.reviewedAt)<=now&&now-Date.parse(r.reviewedAt)<=30*86400000,{registerId:r.registerId??null,reviewedAt:r.reviewedAt??null});
- add('benefit_watch_count_matches_phase190_outcome_count',Number.isInteger(p.outcomesChecked)&&watches.length===p.outcomesChecked,{phase190Outcomes:p.outcomesChecked??null,watches:watches.length});
+ add('benefit_watch_count_matches_phase190_outcome_count',Number.isInteger(p.outcomesChecked)&&p.outcomesChecked>0&&watches.length===p.outcomesChecked,{phase190Outcomes:p.outcomesChecked??null,watches:watches.length});
  add('watch_execution_and_action_ids_are_unique',watches.every(x=>txt(obj(x).executionId)&&txt(obj(x).actionId))&&new Set(watches.map(x=>obj(x).executionId)).size===watches.length&&new Set(watches.map(x=>obj(x).actionId)).size===watches.length,{watches:watches.length});
  for(const raw of watches){
   const w=obj(raw),id=String(w.executionId??'unknown'),checkpoints=arr(w.checkpoints),recurrences=arr(w.recurrences),escalations=arr(w.escalations);
