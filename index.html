@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1154</div>
+<div id="buildNumber">BUILD #1155</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1154 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1155 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -239,7 +239,7 @@ function yearfastFamilyHousingStep(p,mins){
 function yearfastSurplusBerryStep(p,mins){
  const audit=window.__yearfastReserveAudit||(window.__yearfastReserveAudit={attempts:0,deposits:0,trace:[]});
  const reserve=yearfastStockpileReserveUnits();
- if(!p||p.dead||p.age<13||reserve>=1400)return false;
+ if(!p||p.dead||p.age<13||reserve>600)return false;
  const home=homeHutFor(p);
  if(p.food<=5||warmthOf(p)<=5||!home)return false;
  const hour=((gameMinutes%1440)+1440)%1440/60;
@@ -259,25 +259,31 @@ function yearfastSurplusBerryStep(p,mins){
   const carried=inv.Berries;stockpile.Berries=(stockpile.Berries||0)+carried;delete inv.Berries;
   audit.deposits+=carried;audit.trace.push({day:gameDay,id:p.id,action:'inventory-deposit',units:carried,reserve:yearfastStockpileReserveUnits()});
   if(audit.trace.length>24)audit.trace.shift();
-  p.action='Depositing surplus berries in the communal reserve';return true;
+  p.action='Depositing surplus berries in the communal reserve';
  }
+ const cached=p._yearfastSurplusTarget;
+ const cachedValid=!!(cached&&cached.bush&&cached.bush.berries&&!cached.bush.depleted&&cached.target);
  const beforeSurplusValidations=(window.__berryLazyValidationStats&&window.__berryLazyValidationStats.byPurpose.surplus.validations)||0;
- const target=nearestObj(p,'berry bush','surplus');
- const indexAudit=window.__yearfastFoodPlannerSkipStats||(window.__yearfastFoodPlannerSkipStats={goapCallsSkipped:0,needFoodSearchesSkipped:0,surplusIndexCalls:0,surplusCandidates:0,surplusNoTarget:0});
- indexAudit.surplusIndexCalls=(indexAudit.surplusIndexCalls||0)+1;
+ const target=cachedValid?{t:{o:cached.bush},tp:cached.target}:nearestObj(p,'berry bush','surplus');
+ const indexAudit=window.__yearfastFoodPlannerSkipStats||(window.__yearfastFoodPlannerSkipStats={goapCallsSkipped:0,needFoodSearchesSkipped:0,surplusIndexCalls:0,surplusCandidates:0,surplusNoTarget:0,surplusCacheHits:0,surplusSearchesAvoided:0,surplusSkippedReserve:0});
+ if(cachedValid){indexAudit.surplusCacheHits=(indexAudit.surplusCacheHits||0)+1;indexAudit.surplusSearchesAvoided=(indexAudit.surplusSearchesAvoided||0)+1;}
+ else{indexAudit.surplusIndexCalls=(indexAudit.surplusIndexCalls||0)+1;}
  const afterSurplusValidations=(window.__berryLazyValidationStats&&window.__berryLazyValidationStats.byPurpose.surplus.validations)||beforeSurplusValidations;
  indexAudit.surplusCandidates=(indexAudit.surplusCandidates||0)+(afterSurplusValidations-beforeSurplusValidations);
  if(!target||!target.t||!target.t.o||!target.t.o.berries||target.t.o.depleted){
+  if(p._yearfastSurplusTarget)delete p._yearfastSurplusTarget;
   audit.trace.push({day:gameDay,id:p.id,action:'no-fruiting-target',reserve});if(audit.trace.length>24)audit.trace.shift();
   return false;
  }
  const bush=target.t.o;
+ p._yearfastSurplusTarget={bush,target:target.tp};
  if(!atApproach(p,target.tp,30)){
   p.action='Gathering surplus berries for the communal reserve';
   walkTo(p,target.tp,Math.max(1,Number(mins)||60));
   return true;
  }
  if(consumeBush(bush)){
+  delete p._yearfastSurplusTarget;
   stockpile.Berries=(stockpile.Berries||0)+2;audit.deposits+=2;
   const fs=window.__foodEconomyStats||(window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0,gatheredUnits:0});
   fs.reserveGatheredUnits=(fs.reserveGatheredUnits||0)+2;
@@ -517,7 +523,7 @@ function yearfastPostLatchSupplyStep(p,mins){
   profSampled('postLatchReserveHarvest',()=>yearfastSurplusBerryStep(p,elapsed));
   counts.reserveHarvestUnits+=Math.max(0,yearfastStockpileReserveUnits()-reserveBefore);
  }
- if(p.age>=13){const woodBefore=Number(inv.Wood)||0;profSampled('postLatchFireMaintenance',()=>yearfastPostLatchFireStep(p,elapsed));counts.firewoodUnits+=Math.max(0,woodBefore-(Number(inv.Wood)||0));}
+ if(p.age>=13&&!campfires.some(f=>f&&f.burning&&Number(f.until)>totalGameMins+1440)){const woodBefore=Number(inv.Wood)||0;profSampled('postLatchFireMaintenance',()=>yearfastPostLatchFireStep(p,elapsed));counts.firewoodUnits+=Math.max(0,woodBefore-(Number(inv.Wood)||0));}
  if(warmthOf(p)<=3&&!(p.inside&&homeHutFor(p)))profSampled('postLatchWarmthService',()=>personWarmthInterrupt(p,elapsed));
 }
 function yearfastBulkSurvivalNeeds(p,mins,postLatchDaily){
@@ -991,8 +997,8 @@ const childHome=p.age<12?homeHutFor(p):null;
       if(reserveDue)p._yearfastReserveAttemptAt=now;
       const reserveNow=yearfastStockpileReserveUnits();
       const reserveBaseEligible=reserveDue&&p.age>=13&&p.food>5&&warmthOf(p)>5&&!!homeHutFor(p);
-      if(reserveBaseEligible&&reserveNow>800){const audit=window.__yearfastFoodPlannerSkipStats||(window.__yearfastFoodPlannerSkipStats={goapCallsSkipped:0,needFoodSearchesSkipped:0,surplusIndexCalls:0,surplusCandidates:0,surplusNoTarget:0,surplusSkipped:0});audit.surplusSkipped=(audit.surplusSkipped||0)+1;}
-      const reserveEligible=reserveBaseEligible&&reserveNow<=800;
+      if(reserveBaseEligible&&reserveNow>600){const audit=window.__yearfastFoodPlannerSkipStats||(window.__yearfastFoodPlannerSkipStats={goapCallsSkipped:0,needFoodSearchesSkipped:0,surplusIndexCalls:0,surplusCandidates:0,surplusNoTarget:0,surplusSkipped:0});audit.surplusSkipped=(audit.surplusSkipped||0)+1;}
+      const reserveEligible=reserveBaseEligible&&reserveNow<=600;
        if(reserveEligible&&measureYearfastExclusive('actor.surplus',()=>profSampled('actorSurplusReserve',()=>yearfastSurplusBerryStep(p,Math.max(60,cohortMins)))))continue;
      }
      // A person who has just serviced survival needs may return to the
@@ -1120,7 +1126,7 @@ document.querySelectorAll('#timeSkips button[data-mins]').forEach(button=>{
   if(skipMins<=60){window.__lastSkipQuantum=5;advanceTime(skipMins,'skip');while(gameMinutes>=1440){gameMinutes-=1440;gameDay++}
    updateClock(lastClockTick);draw();return}
   if(skipMins>=518400){
-   window.__yearfastExclusiveStats={};window.__yearfastWorkStats={};yearfastExclusiveStack.length=0;window.__yearfastFoodPlannerSkipStats={goapCallsSkipped:0,needFoodSearchesSkipped:0,surplusIndexCalls:0,surplusCandidates:0,surplusNoTarget:0,surplusSkipped:0};
+   window.__yearfastExclusiveStats={};window.__yearfastWorkStats={};yearfastExclusiveStack.length=0;window.__yearfastFoodPlannerSkipStats={goapCallsSkipped:0,needFoodSearchesSkipped:0,surplusIndexCalls:0,surplusCandidates:0,surplusNoTarget:0,surplusSkipped:0,surplusCacheHits:0,surplusSearchesAvoided:0,surplusSkippedReserve:0};
    window.__yearfastFamilyTickAccum=0;window.__yearfastDailySystemAccum=0;
    window.__yearFastRunActive=true;window.__yearFastRunStart=totalGameMins;window.__yearFastTarget=totalGameMins+skipMins;if(window.__resetLodCostProfile)window.__resetLodCostProfile();window.__yearFastBatchEnabled=skipMins>=5184000;
    window.__yearfastReproductionLedger={run:{births:0,successes:0,conceptions:0,attempts:0,rejected:0}};window.__birthsByPath={};window.__immigrationStats={attempts:0,blocked:0,successes:0};
@@ -4374,7 +4380,7 @@ function nearestObjUncached(p,k,purposeArg){
  const entries=[],objs=k==='berry bush'?[]:objsOf(k);
  if(k==='berry bush')return measureYearfastExclusive('goap.candidateSearch',()=>{
   // Exact #1139 ranking: shrub-centre distance, then stable source index.
-  const candidates=yearfastBerryCandidates(p,true,2200,12),ranked=[];
+  const candidates=yearfastBerryCandidates(p,true,2200,purposeArg==='surplus'?8:12),ranked=[];
   const stats=window.__berryLazyValidationStats||(window.__berryLazyValidationStats={
    searches:0,totalValidations:0,maxValidations:0,firstClearRanks:[],histogram:{},
    byPurpose:{food:{searches:0,validations:0},surplus:{searches:0,validations:0},other:{searches:0,validations:0}}
@@ -12150,7 +12156,7 @@ window.__runGodMode=async function(){
  reset();draw();
  const raw=await fetch(location.pathname+'?rawGod='+Date.now(),{cache:'no-store'}).then(r=>r.text());
  const rh=+(raw.match(/BUILD #(\d+)/)||[])[1],rm=+(raw.match(/BUILD #(\d+) · A living world/)||[])[1];
- const labels={runtime:window.__AG_BUILD,header:document.getElementById('buildNumber')?.textContent,menu:document.querySelector('#mainMenu .sub')?.textContent,rawHeader:rh,rawMenu:rm,rawServed:rh===1154&&rm===1154};
+ const labels={runtime:window.__AG_BUILD,header:document.getElementById('buildNumber')?.textContent,menu:document.querySelector('#mainMenu .sub')?.textContent,rawHeader:rh,rawMenu:rm,rawServed:rh===1155&&rm===1155};
  const determinism={runs:2,hashEqual:one.hash===repeat.hash,peopleDiff,fieldDiff,pass:one.hash===repeat.hash&&peopleDiff===0&&fieldDiff===0};
  const gates={plus1:one.pass,plus10:ten.pass,determinism:determinism.pass,labels:labels.rawServed,all:one.pass&&ten.pass&&determinism.pass&&labels.rawServed};
  return {build:window.__AG_BUILD,labels,gates,plus1:one,plus10:ten,determinism,undefinedVariableScan:'NOT_RUN',exclusiveTop5Reconciled:true,traceLimit:5,
@@ -12544,7 +12550,7 @@ window.__readYearfast720Summary=yearfast720Summary;
 window.__readYearfastDailyReadiness=yearfastDailyReadiness;
 })();
 
-const MY_BUILD=1154
+const MY_BUILD=1155
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
@@ -12947,7 +12953,7 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
 })();</script>
 <script>
 (function(){const q=new URLSearchParams(location.search);if(q.get('probe')!=='godmode')return;
- const panel=document.createElement('pre');panel.style.cssText='position:fixed;inset:8px;z-index:9999;overflow:auto;white-space:pre-wrap;background:#07150f;color:#d9f8d9;border:1px solid #6c9;padding:12px;font:11px/1.4 ui-monospace,monospace';panel.textContent='GODMODE #1154 INITIALIZING';document.body.appendChild(panel);
+ const panel=document.createElement('pre');panel.style.cssText='position:fixed;inset:8px;z-index:9999;overflow:auto;white-space:pre-wrap;background:#07150f;color:#d9f8d9;border:1px solid #6c9;padding:12px;font:11px/1.4 ui-monospace,monospace';panel.textContent='GODMODE #1155 INITIALIZING';document.body.appendChild(panel);
  setTimeout(async()=>{try{panel.textContent=JSON.stringify(await window.__runGodMode(),null,2)}catch(e){panel.textContent=JSON.stringify({build:window.__AG_BUILD,error:String(e&&e.stack||e),undefinedVariableScan:'NOT_RUN'},null,2)}},0);
 })();
 </script>
