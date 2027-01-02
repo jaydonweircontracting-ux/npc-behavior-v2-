@@ -58,7 +58,8 @@
     "verify:lane-b:governance-ledger-seal": "node scripts/phase110-governance-ledger-seal.mjs",
     "verify:lane-b:governance-retention-manifest": "node scripts/phase111-governance-retention-manifest.mjs",
     "verify:lane-b:archive-artifact-bytes": "node scripts/phase112-governance-artifact-byte-audit.mjs",
-    "verify:lane-b:cross-archive-consistency": "node scripts/phase113-cross-archive-consistency-audit.mjs"
+    "verify:lane-b:cross-archive-consistency": "node scripts/phase113-cross-archive-consistency-audit.mjs",
+    "verify:lane-b:archive-rehearsal-readiness": "node scripts/phase114-archive-rehearsal-readiness.mjs"
   },
   "devDependencies": {
     "eslint": "^9.0.0",
