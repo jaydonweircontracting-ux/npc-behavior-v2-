@@ -18,10 +18,10 @@ The raw inputs are required because the Phase44/45 reports do not retain every p
 - Candidate-side Phase44 replicate N aligns only with Phase45 raw run N, Phase45 report N, and Phase44 comparison N.
 - Three complete aligned replicates are mandatory.
 - The candidate build must differ from the baseline build; seed, horizon, and scenario hash must match.
-- Each candidate and ledger run must independently pass raw label, expected build, served build, served blob, expected blob, empty page-error, and empty unhandled-rejection checks.
+- Baseline, candidate, and ledger runs must independently pass raw label, expected build, served build, served blob, expected blob, empty page-error, and empty unhandled-rejection checks. Candidate and ledger run replicate IDs must match when both are present.
 - Candidate and ledger run identities must match exactly. Mixed build/blob evidence is rejected.
 - The single reviewed Phase44 owner candidate is copied only when present; ambiguity is not resolved by guessing.
-- Divergence person IDs are preserved from `personId` and `personIds`. Missing IDs are an explicit error.
+- Divergence person IDs are preserved from `personId` and `personIds`; every ID must also appear in that replicate's raw lifecycle ledger. Missing or unlinked IDs are explicit errors.
 - Duplicate same-type lifecycle events and contradictory terminal events for one person are rejected.
 - Phase45 ledger status and anomaly object are carried without reinterpretation.
 
