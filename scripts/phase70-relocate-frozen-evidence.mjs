@@ -14,7 +14,7 @@ const inside=(a,b)=>a===b||a.startsWith(b+path.sep);
 async function relocate(sourceManifest,destination,outManifest){
  const manifestReal=await fs.realpath(sourceManifest),source=JSON.parse(await fs.readFile(manifestReal,'utf8'));
  if(source.status!=='EVIDENCE_PACKAGE_FROZEN')throw new Error('source manifest is not EVIDENCE_PACKAGE_FROZEN');
- const sourceRoot=await fs.realpath(source.root),dest=path.resolve(destination);
+ const sourceRoot=await fs.realpath(source.root),dest=path.resolve(destination),sourcePhase67=JSON.parse(await fs.readFile(path.resolve(sourceRoot,String(source.phase67?.path??'')),'utf8'));
  if(inside(dest,sourceRoot)||inside(sourceRoot,dest))throw new Error('source and destination roots must be disjoint');
  const p67=await fs.realpath(path.resolve(sourceRoot,String(source.phase67?.path??'')));
  if(!inside(p67,sourceRoot))throw new Error('Phase67 report escapes source root');
@@ -29,7 +29,7 @@ async function relocate(sourceManifest,destination,outManifest){
   const real=await fs.realpath(path.resolve(sourceRoot,rel));
   if(!inside(real,sourceRoot))throw new Error(role+' escapes source root');
   const bytes=await fs.readFile(real),actual=sha(bytes);
-  if(bytes.length!==e.bytes||actual!==e.sha256)throw new Error(role+' does not match frozen source bytes');
+  if(bytes.length!==e.bytes||actual!==e.sha256||actual!==sourcePhase67.sourceHashes?.[role])throw new Error(role+' does not match frozen manifest and Phase67 source hashes');
   sources.push({role,path:rel,bytes,sha256:actual});
  }
  await fs.mkdir(dest,{recursive:true});
@@ -48,6 +48,7 @@ async function relocate(sourceManifest,destination,outManifest){
  const manifest={schemaVersion:1,status:'EVIDENCE_PACKAGE_FROZEN',createdAt:new Date().toISOString(),root:destReal,phase67:{path:phase67.path,sha256:phase67.sha256,status:'PHASE67_CHAIN_VERIFIED'},files,relocation:{sourceManifestSha256:sha(await fs.readFile(manifestReal)),sourceRoot,byteIdentical:true,sourceFilesModified:false},summary:{requiredFiles:roles.length,verifiedFiles:files.length,failed:0},immutability:{sourceFilesModified:false,sourceFilesRewritten:false,manifestIsEvidenceIndexOnly:true},policy:{runtimeMutationAllowed:false,automaticFixAllowed:false,deploymentAllowed:false,causalClaimAllowed:false}};
  const targetManifest=path.resolve(outManifest);
  if(!inside(targetManifest,destReal))throw new Error('output manifest must be inside destination root');
+ if(sources.some(x=>path.resolve(destReal,x.path)===targetManifest))throw new Error('output manifest path collides with a copied evidence file');
  await fs.mkdir(path.dirname(targetManifest),{recursive:true});
  await fs.writeFile(targetManifest,JSON.stringify(manifest,null,2)+'\n',{flag:'wx'});
  return{status:'EVIDENCE_PACKAGE_RELOCATED',manifestPath:targetManifest,manifest,filesCopied:copied.length};
@@ -56,7 +57,8 @@ async function selfTest(){
  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'phase70-'));
  try{
   const source=path.join(dir,'source'),dest=path.join(dir,'relocated');await fs.mkdir(path.join(source,'chain'),{recursive:true});
-  const p67={status:'PHASE67_CHAIN_VERIFIED',sourceHashes:Object.fromEntries(roles.map((r,i)=>[r,'fixture'+i]))};
+  const fixtureHashes=Object.fromEntries(roles.map((r,i)=>[r,sha(Buffer.from('fixture'+i))]));
+  const p67={status:'PHASE67_CHAIN_VERIFIED',sourceHashes:fixtureHashes};
   const p67Bytes=Buffer.from(JSON.stringify(p67));await fs.writeFile(path.join(source,'chain','phase67.json'),p67Bytes);
   const files=[];
   for(let i=0;i<roles.length;i++){const rel='evidence/'+roles[i]+'.json',bytes=Buffer.from('fixture'+i);await fs.mkdir(path.dirname(path.join(source,rel)),{recursive:true});await fs.writeFile(path.join(source,rel),bytes);files.push({role:roles[i],path:rel,bytes:bytes.length,sha256:sha(bytes)});}
