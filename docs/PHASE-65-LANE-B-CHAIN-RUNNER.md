@@ -105,3 +105,7 @@ Phase87 audits a separately authorized recovery execution receipt and post-recov
 ## Phase88 post-recovery stability
 
 Phase88 evaluates a supplied observation bundle across immediate, short and extended windows against the Phase87 verified recovery identity. It does not make live probes or change runtime. See [Phase88](PHASE-88-POST-RECOVERY-STABILITY-MONITOR.md) and run `npm run verify:lane-b:post-recovery-stability` with the exact Phase87 report and observation bundle.
+
+## Phase90 release execution and served-production verification
+
+Phase90 audits a separately authorized release receipt and fresh served-production observations. It does not authorize, initiate or perform a deployment. See [Phase90](PHASE-90-RELEASE-EXECUTION-VERIFIER.md) and run `npm run verify:lane-b:release-execution-verifier` with the exact gate, authorization, receipt and observation paths.
