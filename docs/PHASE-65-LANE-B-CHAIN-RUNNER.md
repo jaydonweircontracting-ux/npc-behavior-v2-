@@ -74,3 +74,9 @@ The latest repository adds four further gates after the proposal-only Phase72 pa
 - [Phase76 bounded execution permit gate](PHASE-76-BOUNDED-EXECUTION-PERMIT-GATE.md)
 
 Commands are exposed as `npm run verify:lane-b:authorization-manifest`, `npm run verify:lane-b:authorization-preflight`, `npm run verify:lane-b:patch-review`, and `npm run verify:lane-b:execution-permit`. Pass the exact required paths with npm's `--` argument separator as specified in each phase document. Phase76 issues only a bounded permit; this pipeline does not execute the patch, commit, merge or deploy it.
+
+## Phase77–78 execution receipt and independent reproduction
+
+The final verification steps are deliberately separate from execution. Phase77 audits the exact execution receipt, bounded permit and resulting file identities; Phase78 requires an independent clean-checkout reproduction with determinism and artifact hashes. See [Phase77](PHASE-77-EXECUTION-RECEIPT-AUDIT.md) and [Phase78](PHASE-78-INDEPENDENT-REPRODUCTION-GATE.md).
+
+Commands are exposed as `npm run verify:lane-b:execution-receipt-audit` and `npm run verify:lane-b:independent-reproduction`. Pass the exact evidence paths described in each phase document. Neither gate performs a new simulation, applies a patch, commits, merges or deploys.
