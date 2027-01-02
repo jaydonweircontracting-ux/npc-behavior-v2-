@@ -19,5 +19,7 @@ node scripts/phase207-governance-policy-change-migration-audit.mjs --current <cu
 
 All paths must remain inside the repository. Self-tests cover valid migration, missing impact, malformed impact digest (not-a-sha), missing migration, self-verification, failed rollback verification, mutation, and unresolved superseded references.
 
+Self-tests also reject malformed SHA-256 values such as `not-a-sha` across requirement, impact-assessment, migration-plan, migration-result, rollback, and observed-result digests.
+
 ## Authority boundary
 Success is `GOVERNANCE_POLICY_CHANGE_MIGRATION_VERIFIED_READ_ONLY`; failures produce `GOVERNANCE_POLICY_CHANGE_MIGRATION_BLOCKED`. This audit is read-only and does not modify policy snapshots, control registers, tests, evidence, production, or runtime state.
