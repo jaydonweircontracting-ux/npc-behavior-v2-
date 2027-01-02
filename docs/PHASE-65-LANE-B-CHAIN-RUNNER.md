@@ -27,3 +27,12 @@ Any failed stage stops the chain. The output directory must be disjoint from the
 
 ## Safety
 No simulation is launched. Runtime, RNG, scheduler, save-state and gameplay are not touched. No missing evidence is synthesized. The receipt is not causal proof or permission to change runtime. Phase44 owner attribution and Phase45 population reconciliation remain independent downstream gates.
+
+## Phase66 auditor handoff
+After Phase65 returns `LANE_B_INTAKE_NORMALIZATION_AND_CONTRACT_COMPLETE`, run the gated auditors:
+
+```bash
+npm run verify:lane-b:auditors -- --phase65-report artifacts/lane-b-package/chain/phase65-normalized-evidence-report.json --phase44-input artifacts/lane-b-package/chain/phase44-input.json --phase45-input artifacts/lane-b-package/chain/phase45-input.json --out44 artifacts/lane-b-package/chain/phase44-first-divergence-owner.json --out45 artifacts/lane-b-package/chain/phase45-population-ledger.json --receipt artifacts/lane-b-package/chain/phase66-auditor-receipt.json
+```
+
+Only `PHASE44_45_AUDITORS_ACCEPTED` is a handoff to Phase47. A located divergence may still require owner review; acceptance of the Phase44 report is not permission to repair runtime.
