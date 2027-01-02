@@ -51,8 +51,9 @@ function selfTest(){
  const good=audit({runs:[run(false),run(false),run(false)]}),bad=audit({runs:[run(true),run(true),run(true)]});
  const pass=good.status==='POPULATION_LEDGER_RECONCILED'&&bad.status==='POPULATION_LEDGER_RECONCILED'&&bad.reports.every(r=>r.pruningCandidates.length===1);
  const malformed=audit({runs:[run(false)]});
- const mismatchAndShort=audit({runs:[run(true)]});
- const staleAndMismatch=audit({runs:[{...run(true),identity:{...identity,rawLabel:44}}]});
+ const contradictory=()=>({...run(true),populationEvents:[...run(true).populationEvents,{type:'remove',personId:'b',reason:'duplicate',caller:'prunePopulation',sequence:2}]});
+ const mismatchAndShort=audit({runs:[contradictory()]});
+ const staleAndMismatch=audit({runs:[{...contradictory(),identity:{...identity,rawLabel:44}}]});
  const ok=pass&&malformed.status==='PARTIAL_UNVERIFIABLE'&&mismatchAndShort.status==='POPULATION_LEDGER_MISMATCH'&&staleAndMismatch.status==='IDENTITY_REJECTED';
  console.log(JSON.stringify({selfTest:ok?'PASS':'FAIL',good:good.status,explicitRemoval:bad.status,missingReplicates:malformed.status,mismatchAndShort:mismatchAndShort.status,staleAndMismatch:staleAndMismatch.status},null,2));process.exitCode=ok?0:1;
 }
