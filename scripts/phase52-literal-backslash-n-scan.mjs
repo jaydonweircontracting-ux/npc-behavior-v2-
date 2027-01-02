@@ -53,12 +53,16 @@ async function walk(dir,out=[]){
 async function main(){
  if(process.argv.includes('--self-test')){
   const slashN=String.fromCharCode(92)+'n';
-  const malformed='const a=1;'+slashN+'const b=2;';
+  const malformed=[
+   " add('phase51_approved',d.status==='APPROVED_REPAIR_PROPOSAL_READY'&&d.decision==='APPROVE_PROPOSAL'&&d.reviewAccepted===true&&d.repairProposalAuthorized===true,{status:d.status??null,decision:d.decision??null,reviewAccepted:d.reviewAccepted===true,repairProposalAuthorized:d.repairProposalAuthorized===true});"+slashN+" const phase51Checks=obj(d.checks),phase51CheckNames=Object.keys(phase51Checks);",
+   " const p46=obj(phase46),owners=arr(p46.replicates);"+slashN+" add('phase46_owner_confirmation',p46.status==='REPEATED_POPULATION_OWNER_PATH_CONFIRMED'&&owners.length===3&&owners.every(x=>obj(x.owner).complete===true),{status:p46.status??null,replicates:owners.length,ownerComplete:owners.map(x=>obj(x.owner).complete===true)});",
+   " const phase46={status:'REPEATED_POPULATION_OWNER_PATH_CONFIRMED',replicates:[1,2,3].map(()=>({owner:{complete:true}}))};"+slashN+" const fullDecision={...decision,checks:{a:{pass:true},b:{pass:true},c:{pass:true},human_policy_review:{pass:true}}};"
+  ].join(String.fromCharCode(10));
   const valid="const s='"+slashN+"'; // "+slashN+String.fromCharCode(10)+"const t=`"+slashN+"`;";
   const fixture=scanSource(malformed,'phase52-pre-fix-fixture');
   const validHits=scanSource(valid,'valid-escape-fixture');
-  const pass=fixture.length===1&&fixture[0].line===1&&validHits.length===0;
-  console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',preFixPatternCaught:fixture.length===1,preFixPatternHits:fixture,validEscapesIgnored:validHits.length===0},null,2));
+  const pass=fixture.length===3&&fixture.map(x=>x.line).join(',')==='1,2,3'&&validHits.length===0;
+  console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',preFixPatternCaught:fixture.length===3,preFixPatternHits:fixture,validEscapesIgnored:validHits.length===0},null,2));
   process.exitCode=pass?0:1;return;
  }
  const files=await walk(ROOT);
