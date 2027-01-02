@@ -140,3 +140,10 @@ These evidence gates validate supplied final sign-off, archive manifests, exact 
 - Phase116 governance closure review — `npm run verify:lane-b:governance-closure-review`
 
 These phases audit supplied evidence only. They do not restore archives, execute recovery, transfer custody, authorize deployment or mutate production state.
+
+## Phase117–118 retention continuity and independent checkpoint
+
+- Phase117 closure/retention continuity — `npm run verify:lane-b:closure-retention-continuity`
+- Phase118 independently reviewed retention continuity checkpoint — `npm run verify:lane-b:retention-continuity-checkpoint`
+
+These read-only stages reconcile closure with active retention obligations, verify byte evidence and create a time-bounded checkpoint from supplied independent attestations. They do not prove external durability or legal compliance and do not authorize archive mutation or recovery.
