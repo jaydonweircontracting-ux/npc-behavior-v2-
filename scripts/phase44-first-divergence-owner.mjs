@@ -59,10 +59,10 @@ function audit(input){
   const ev=eventCompare(runsA[i],runsB[i]),state=stateCompare(runsA[i],runsB[i]),first=ev|| (state?{kind:'STATE_FIELD_DIVERGENCE',...state}:null);
   comparisons.push({replicate:i+1,firstDivergence:first,ownerAttribution:resolveOwner(first,input.inventory)});
  }
- const insufficient=missing.length||identityFailures.length||Object.values(metadataChecks).some(v=>!v);
- const status=insufficient?'PARTIAL_UNVERIFIABLE':
-  comparisons.every(x=>!x.firstDivergence)?'NO_DIVERGENCE_IN_CAPTURED_EVIDENCE':
-  'FIRST_DIVERGENCE_LOCATED_OWNER_REVIEW_REQUIRED';
+ const metadataValid=Object.values(metadataChecks).every(Boolean);
+ const hasDivergence=comparisons.some(x=>x.firstDivergence);
+ const status=identityFailures.length?'IDENTITY_REJECTED':!metadataValid?'PARTIAL_UNVERIFIABLE':
+  hasDivergence?'FIRST_DIVERGENCE_LOCATED_OWNER_REVIEW_REQUIRED':missing.length?'PARTIAL_UNVERIFIABLE':'NO_DIVERGENCE_IN_CAPTURED_EVIDENCE';
  const aggregate={};
  for(const c of comparisons)if(c.firstDivergence){const k=[c.firstDivergence.kind,c.firstDivergence.candidate?.symbol??c.firstDivergence.field??'unknown',c.firstDivergence.candidate?.caller??''].join('|');aggregate[k]=(aggregate[k]||0)+1;}
  return{status,metadataChecks,missing,identityFailures,comparisons,repeatability:Object.entries(aggregate).map(([signature,replicates])=>({signature,replicates,threeReplicateMatch:replicates===3})),
@@ -78,8 +78,10 @@ function selfTest(){
  const inventory=[{symbol:'priceCache',ownerScope:'world',ownerFunction:'marketTick',declarationLine:2477,writeSites:[{line:2500}],callers:['marketTick'],resetSites:[],reviewed:true,writeSitesVerified:true}];
  const good=audit({baseline:base,candidate,inventory});
  const bad=audit({baseline:base,candidate:{...candidate,seed:99},inventory});
- const pass=good.status==='FIRST_DIVERGENCE_LOCATED_OWNER_REVIEW_REQUIRED'&&good.comparisons.every(x=>x.ownerAttribution.status==='SINGLE_REVIEWED_OWNER_CANDIDATE')&&bad.status==='PARTIAL_UNVERIFIABLE';
- console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',good:good.status,bad:bad.status,first:good.comparisons[0]?.firstDivergence?.kind},null,2));process.exitCode=pass?0:1;
+ const short=audit({baseline:base,candidate:{...candidate,runs:candidate.runs.slice(0,1)},inventory});
+ const staleWithDiff=audit({baseline:base,candidate:{...candidate,runs:candidate.runs.map((r,i)=>i===0?{...r,identity:{...r.identity,rawLabel:1168}}:r)},inventory});
+ const pass=good.status==='FIRST_DIVERGENCE_LOCATED_OWNER_REVIEW_REQUIRED'&&good.comparisons.every(x=>x.ownerAttribution.status==='SINGLE_REVIEWED_OWNER_CANDIDATE')&&bad.status==='PARTIAL_UNVERIFIABLE'&&short.status==='FIRST_DIVERGENCE_LOCATED_OWNER_REVIEW_REQUIRED'&&staleWithDiff.status==='IDENTITY_REJECTED';
+ console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',good:good.status,bad:bad.status,short:short.status,staleWithDiff:staleWithDiff.status,first:good.comparisons[0]?.firstDivergence?.kind},null,2));process.exitCode=pass?0:1;
 }
 if(args['self-test'])selfTest();
 else if(!args.input){console.error('Usage: node scripts/phase44-first-divergence-owner.mjs --input <cross-build-runs.json> [--out <phase44-report.json>]');process.exitCode=2;}
