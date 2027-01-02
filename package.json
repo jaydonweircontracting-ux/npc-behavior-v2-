@@ -41,7 +41,12 @@
     "verify:lane-b:final-closure-receipt": "node scripts/phase93-final-operational-closure-receipt.mjs",
     "verify:lane-b:archive-integrity": "node scripts/phase94-evidence-archive-integrity-audit.mjs",
     "verify:lane-b:archive-continuity": "node scripts/phase95-archive-continuity-audit.mjs",
-    "verify:lane-b:retention-exception-review": "node scripts/phase96-retention-exception-review-gate.mjs"
+    "verify:lane-b:retention-exception-review": "node scripts/phase96-retention-exception-review-gate.mjs",
+    "verify:lane-b:retention-compliance": "node scripts/phase97-retention-compliance-audit.mjs",
+    "verify:lane-b:archive-custody": "node scripts/phase98-archive-custody-verifier.mjs",
+    "verify:lane-b:archive-restore-drill": "node scripts/phase99-archive-restore-drill-verifier.mjs",
+    "verify:lane-b:recovery-readiness-final": "node scripts/phase100-recovery-readiness-gate.mjs",
+    "verify:lane-b:recovery-execution-review": "node scripts/phase101-recovery-execution-review-gate.mjs"
   },
   "devDependencies": {
     "eslint": "^9.0.0",
