@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1240</div>
+<div id="buildNumber">BUILD #1241</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1240 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1241 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -5071,6 +5071,28 @@ function lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy,skipFastPath=false,gridReady=fa
  }
  return false;
 }
+// BUILD 1241: shadow-first differential for the exact adjacent-cell uniform-clear batch.
+const lineClearAdjacentCellShadow={eligible:0,checked:0,mismatches:0,enabled:false,disabled:false,last:null};
+window.__lineClearAdjacentCellShadow=()=>({...lineClearAdjacentCellShadow});
+function lineClearAdjacentCellBatchProof(x1,y1,x2,y2,dx,dy){
+ const candidate=pathSegmentCellsUniformlyClear(x1,y1,x2,y2);
+ if(!candidate)return false;
+ const c1x=Math.floor(x1/CELL),c1y=Math.floor(y1/CELL),
+  c2x=Math.floor(x2/CELL),c2y=Math.floor(y2/CELL);
+ if(c1x===c2x&&c1y===c2y)return false;
+ if(lineClearAdjacentCellShadow.disabled)return false;
+ if(lineClearAdjacentCellShadow.enabled)return true;
+ const reference=lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy,true,true);
+ lineClearAdjacentCellShadow.eligible++;
+ lineClearAdjacentCellShadow.checked++;
+ const mismatch=reference!==true;
+ if(mismatch){lineClearAdjacentCellShadow.mismatches++;lineClearAdjacentCellShadow.disabled=true;lineClearAdjacentCellShadow.enabled=false;}
+ else if(lineClearAdjacentCellShadow.checked>=64)lineClearAdjacentCellShadow.enabled=true;
+ lineClearAdjacentCellShadow.last={eligible:lineClearAdjacentCellShadow.eligible,checked:lineClearAdjacentCellShadow.checked,wouldChange:candidate,actual:reference,mismatch,enabled:lineClearAdjacentCellShadow.enabled};
+ // Persist the would-change/actual/mismatch record before any caller return.
+ window.__lineClearAdjacentCellShadowLast=lineClearAdjacentCellShadow.last;
+ return !mismatch;
+}
 function lineClear(x1,y1,x2,y2){
  if(pathValidationDepth)pathValidationWorkStats.lineClearCalls++;
  const dx=x2-x1,dy=y2-y1;
@@ -5079,6 +5101,9 @@ function lineClear(x1,y1,x2,y2){
  // bucket and pond-envelope predicates; uncertain cases still use the
  // unchanged supercover walk below.
  if(!blockedGrid||terrainGridSeed!==seed)refreshObstacleGrid();
+ // The candidate only certifies strict-interior segments spanning at most a 2x2
+ // cell rectangle; shadow the conservative supercover before enabling its return.
+ if(lineClearAdjacentCellBatchProof(x1,y1,x2,y2,dx,dy))return true;
  const fastX1=x1/CELL,fastY1=y1/CELL,fastX2=x2/CELL,fastY2=y2/CELL;
  const fastCx=Math.floor(fastX1),fastCy=Math.floor(fastY1);
  if(fastCx===Math.floor(fastX2)&&fastCy===Math.floor(fastY2)&&
@@ -12991,7 +13016,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1240
+const MY_BUILD=1241
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
