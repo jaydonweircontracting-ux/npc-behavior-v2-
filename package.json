@@ -31,7 +31,8 @@
     "verify:lane-b:incident-ledger": "node scripts/phase83-drift-incident-evidence-ledger.mjs",
     "verify:lane-b:drift-alert-policy": "node scripts/phase84-drift-alert-policy.mjs",
     "verify:lane-b:alert-delivery-audit": "node scripts/phase85-alert-delivery-receipt-audit.mjs",
-    "verify:lane-b:recovery-readiness": "node scripts/phase86-recovery-readiness-gate.mjs"
+    "verify:lane-b:recovery-readiness": "node scripts/phase86-recovery-readiness-gate.mjs",
+    "verify:lane-b:recovery-execution-verifier": "node scripts/phase87-recovery-execution-verifier.mjs"
   },
   "devDependencies": {
     "eslint": "^9.0.0",
