@@ -29,12 +29,42 @@ permissions:
   contents: read
 
 jobs:
+  sync-build-manifest:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Check out exact main commit
+        uses: actions/checkout@v4
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Synchronize manifest to source blobs
+        run: node development/tools/sync-build-manifest.mjs
+      - name: Commit metadata-only manifest update
+        run: |
+          if git diff --quiet -- development/build-manifest.json; then
+            echo "Build manifest already current"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add development/build-manifest.json
+          git commit -m "Sync build manifest to source identity"
+          git push origin HEAD:main
   syntax-and-self-tests:
+    needs: sync-build-manifest
+    if: always() && (needs.sync-build-manifest.result == 'success' || needs.sync-build-manifest.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Check out exact commit
+      - name: Check out exact PR commit or post-sync main
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'main' || github.sha }}
       - name: Set up Node 20
         uses: actions/setup-node@v4
         with:
@@ -44,15 +74,15 @@ jobs:
           node --check development/tools/sync-build-manifest.mjs
           node development/tools/sync-build-manifest.mjs --self-test
           node development/tools/sync-build-manifest.mjs --check
-      - name: Syntax-check Phase63–96 scripts
+      - name: Syntax-check Phase63–108 scripts
         shell: bash
         run: |
           set -euo pipefail
-          for file in scripts/phase{63..106}-*.mjs; do
+          for file in scripts/phase{63..108}-*.mjs; do
             test -f "$file"
             node --check "$file"
           done
-      - name: Run deterministic Phase63–96 self-tests
+      - name: Run deterministic Phase63–108 self-tests
         shell: bash
         run: |
           set -euo pipefail
@@ -101,3 +131,5 @@ jobs:
           node scripts/phase104-recovery-handoff-package-verifier.mjs --self-test
           node scripts/phase105-handoff-custody-audit.mjs --self-test
           node scripts/phase106-handoff-release-readiness-gate.mjs --self-test
+          node scripts/phase107-final-governance-signoff-gate.mjs --self-test
+          node scripts/phase108-governance-attestation-control-audit.mjs --self-test
