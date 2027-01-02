@@ -2,7 +2,7 @@
   "build": 1166,
   "baseCommit": "4bb056988c7540dc695b1d0a51bd94d54e9ff7ad",
   "indexBlob": "a0f197642d77164b1b4821db43b83732a5e4c4e5",
-  "factoryBlob": "24e4fbcafd6f42bcc7410e0726f0867d59265519",
+  "factoryBlob": "a831230bbb2bd5aa96d21c3e083ee1b1c226b2bf",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
@@ -154,7 +154,8 @@
     "#1166 exact-position path memo fast path reuses only identical actor/target coordinates under identical obstacle generation; every 64th exact hit is checked against authoritative lineClear and mismatch invalidates/falls back.",
     "#1166 summary exposes candidateCalls, pathValidateCalls and supplyCalls, with zero-baseline before/after/delta counters. Existing branch-bound candidate shadow, route differential and path memo checks remain enabled.",
     "#1166 does not alter candidate ranking, target selection, supply eligibility, service-before-drain, need rates, event cadence, RNG draws, save schema or simulation state.",
-    "Runtime acceptance remains NOT_RUN until served +1 evidence; no performance gate is claimed from static inspection."
+    "Runtime acceptance remains NOT_RUN until served +1 evidence; no performance gate is claimed from static inspection.",
+    "Post-commit manifest reconciliation: factoryBlob is the exact current godmode.js blob SHA."
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
   "rollback": "Verified #1164 baseline 9cedadd3787526f8584768d85eb2c95b2fd908dd; revert only after served regression evidence.",
