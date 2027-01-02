@@ -42,9 +42,11 @@ function fingerprintIndex(run){
 function compareFingerprints(runs){
  const mismatches=[],checkpoints=['beforeTickOne','postReset'];
  for(let replicate=0;replicate<3;replicate++){
-  const baseline=runs.F[replicate],base=fingerprintIndex(baseline);
+  const baseline=runs.F[replicate];if(!baseline)continue;
+  const base=fingerprintIndex(baseline);
   for(const arm of required.filter(a=>a!=='F')){
-   const current=runs[arm][replicate],idx=fingerprintIndex(current);
+   const current=runs[arm][replicate];if(!current)continue;
+   const idx=fingerprintIndex(current);
    for(const [key,b] of base){
     const [symbol,checkpoint]=key.split('|');
     if(checkpoint!=='beforeTickOne')continue;
@@ -63,10 +65,12 @@ function compareFingerprints(runs){
 function firstWriteDivergences(runs){
  const out=[];
  for(let replicate=0;replicate<3;replicate++){
-  const baseline=arr(runs.F[replicate].firstWrites),base=new Map();
+  const baselineRun=runs.F[replicate];if(!baselineRun)continue;
+  const baseline=arr(baselineRun.firstWrites),base=new Map();
   for(const e of baseline){const k=[e.symbol,e.sequence,e.operation].join('|');if(!base.has(k))base.set(k,e);}
   for(const arm of required.filter(a=>a!=='F')){
-   for(const e of arr(runs[arm][replicate].firstWrites)){
+   const candidateRun=runs[arm][replicate];if(!candidateRun)continue;
+   for(const e of arr(candidateRun.firstWrites)){
     const k=[e.symbol,e.sequence,e.operation].join('|'),b=base.get(k);
     if(!b||!same(b.beforeDigest,e.beforeDigest)||!same(b.afterDigest,e.afterDigest)||!same(b.generation,e.generation))
      out.push({replicate:replicate+1,arm,symbol:e.symbol,sequence:e.sequence,operation:e.operation,baseline:b?{beforeDigest:b.beforeDigest,afterDigest:b.afterDigest,generation:b.generation}:null,candidate:{beforeDigest:e.beforeDigest,afterDigest:e.afterDigest,generation:e.generation},caller:e.caller??null,kind:b?'FIRST_WRITE_SIGNATURE_DIFFERS':'FIRST_WRITE_NOT_IN_FRESH_CONTROL'});
@@ -86,16 +90,14 @@ function audit(input){
  const inventory=arr(obj(input.inventory).symbols);
  const unreviewed=inventory.filter(x=>x.reviewed!==true||x.writeSitesVerified!==true||!x.ownerScope);
  const invNames=new Set(inventory.map(x=>x.symbol));
- const enoughReplicates=missing.length===0;
- const fingerprints=enoughReplicates?compareFingerprints(runs):[],firstWrites=enoughReplicates?firstWriteDivergences(runs):[],fingerprintCoverageMissing=[];
- if(enoughReplicates){
+ const fingerprints=compareFingerprints(runs),firstWrites=firstWriteDivergences(runs),fingerprintCoverageMissing=[];
  for(const arm of required)for(let i=0;i<runs[arm].length;i++){const keys=new Set(arr(runs[arm][i].fingerprints).map(x=>x.symbol+'|'+x.checkpoint));for(const row of inventory){if(!keys.has(row.symbol+'|beforeTickOne'))fingerprintCoverageMissing.push({arm,replicate:i+1,symbol:row.symbol,checkpoint:'beforeTickOne'});if(resetArms.has(arm)&&!keys.has(row.symbol+'|postReset'))fingerprintCoverageMissing.push({arm,replicate:i+1,symbol:row.symbol,checkpoint:'postReset'});}}
  }
  const badIdentity=identity.filter(x=>x.status!=='PASS'),badLifecycle=lifecycle.filter(x=>x.status!=='COMPLETE');
  const requiredHooks=['resetEnter','resetExit','worldConstructEnter','worldConstructExit','firstSimulationTick'];
  const confirmedMismatch=fingerprints.length>0||firstWrites.length>0;
- const status=confirmedMismatch?'LIFECYCLE_OR_TRANSIENT_MISMATCH_CANDIDATE':
-  missing.length||badIdentity.length||badLifecycle.length||!inventory.length||unreviewed.length||fingerprintCoverageMissing.length?'PARTIAL_UNVERIFIABLE':'LIFECYCLE_MATCH_NO_CAUSAL_CLAIM';
+ const status=badIdentity.length?'IDENTITY_REJECTED':confirmedMismatch?'LIFECYCLE_OR_TRANSIENT_MISMATCH_CANDIDATE':
+  missing.length||badLifecycle.length||!inventory.length||unreviewed.length||fingerprintCoverageMissing.length?'PARTIAL_UNVERIFIABLE':'LIFECYCLE_MATCH_NO_CAUSAL_CLAIM';
  return{status,requiredArms:required,missingArmsOrReplicates:missing,identityFailures:badIdentity,lifecycleFailures:badLifecycle,
   inventory:{count:inventory.length,reviewed:inventory.length-unreviewed.length,unreviewed:unreviewed.map(x=>x.symbol),symbols:inventory.map(x=>x.symbol)},
   fingerprintMismatches:fingerprints,fingerprintCoverageMissing,firstWriteDivergences:firstWrites,
@@ -115,8 +117,10 @@ function selfTest(){
  const bad=audit({arms:badArms,inventory});
  const missing=audit({arms:{...arms,R0:[run('R0')]},inventory});
  const mismatchAndMissing=audit({arms:{...badArms,R0:[run('R0')]},inventory});
- const pass=good.status==='LIFECYCLE_MATCH_NO_CAUSAL_CLAIM'&&bad.status==='LIFECYCLE_OR_TRANSIENT_MISMATCH_CANDIDATE'&&missing.status==='PARTIAL_UNVERIFIABLE'&&mismatchAndMissing.status==='LIFECYCLE_OR_TRANSIENT_MISMATCH_CANDIDATE';
- console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',good:good.status,mismatch:bad.status,missing:missing.status,mismatchAndMissing:mismatchAndMissing.status},null,2));process.exitCode=pass?0:1;
+ const shortMismatch=audit({arms:{...arms,R10:[{...run('R10'),fingerprints:[{symbol:'priceCache',checkpoint:'beforeTickOne',digest:'dirty'}]}],R0:[run('R0')]},inventory});
+ const identityOutranksMismatch=audit({arms:{...badArms,R0:[{...run('R0'),identity:{...identity,rawLabel:99}}]},inventory});
+ const pass=good.status==='LIFECYCLE_MATCH_NO_CAUSAL_CLAIM'&&bad.status==='LIFECYCLE_OR_TRANSIENT_MISMATCH_CANDIDATE'&&missing.status==='PARTIAL_UNVERIFIABLE'&&mismatchAndMissing.status==='LIFECYCLE_OR_TRANSIENT_MISMATCH_CANDIDATE'&&shortMismatch.status==='LIFECYCLE_OR_TRANSIENT_MISMATCH_CANDIDATE'&&identityOutranksMismatch.status==='IDENTITY_REJECTED';
+ console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',good:good.status,mismatch:bad.status,missing:missing.status,mismatchAndMissing:mismatchAndMissing.status,shortMismatch:shortMismatch.status,identityOutranksMismatch:identityOutranksMismatch.status},null,2));process.exitCode=pass?0:1;
 }
 if(args['self-test'])selfTest();
 else if(!args.input){console.error('Usage: node scripts/phase42-lifecycle-differential.mjs --input <phase39-experiment.json> [--out <phase42-lifecycle-diff.json>]');process.exitCode=2;}
