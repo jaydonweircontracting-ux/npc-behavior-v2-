@@ -35,14 +35,16 @@ function audit(input){
  const seen=new Set(),duplicates=[];for(const row of inv){if(seen.has(row.symbol))duplicates.push(row.symbol);seen.add(row.symbol);}
  const symbols=inv.map(row=>symbolGate(row,evidence.symbols));
  const missingEvidence=inv.length===0||duplicates.length>0||symbols.some(x=>x.status!=='COVERED');
+ const fingerprintMismatches=symbols.filter(x=>x.checks.postResetEqualsBaseline===false||x.checks.beforeTickOneEqualsBaseline===false).map(x=>({symbol:x.symbol,checks:{postResetEqualsBaseline:x.checks.postResetEqualsBaseline,beforeTickOneEqualsBaseline:x.checks.beforeTickOneEqualsBaseline}}));
  const uncovered=symbols.filter(x=>x.status!=='COVERED');
  const extraEvidence=Object.keys(obj(evidence.symbols)).filter(k=>!seen.has(k));
  const summary={inventoryCount:inv.length,covered:symbols.length-uncovered.length,uncovered:uncovered.length,duplicateSymbols:duplicates,unmatchedEvidenceSymbols:extraEvidence};
  let status;
  if(id.status!=='PASS')status='IDENTITY_REJECTED';
+ else if(fingerprintMismatches.length)status='RESET_FINGERPRINT_MISMATCH_CANDIDATE';
  else if(missingEvidence)status='PARTIAL_UNVERIFIABLE';
  else status='RESET_COVERAGE_PROVEN_FOR_REVIEWED_INVENTORY';
- return{status,identity:id,summary,symbols,uncovered,policy:'This proves only the reviewed inventory and supplied runtime observations. It does not prove the static inventory is exhaustive; omitted declarations, aliases, closures, indirect writes and unreviewed scopes remain outside the claim.'};
+ return{status,identity:id,summary,symbols,uncovered,fingerprintMismatches,policy:'This proves only the reviewed inventory and supplied runtime observations. It does not prove the static inventory is exhaustive; omitted declarations, aliases, closures, indirect writes and unreviewed scopes remain outside the claim.'};
 }
 function selfTest(){
  const identity={rawLabel:41,expectedBuild:41,servedBuild:41,servedBlob:'blob41',expectedBlob:'blob41'};
@@ -52,7 +54,7 @@ function selfTest(){
  const omitted=audit({identity,pageErrors:[],unhandledRejections:[],inventory:{symbols:[row]},runtimeEvidence:{symbols:{}}});
  const stale=audit({identity:{...identity,rawLabel:40},pageErrors:[],unhandledRejections:[],inventory:{symbols:[row]},runtimeEvidence:{symbols:{memo:ev}}});
  const mismatch=audit({identity,pageErrors:[],unhandledRejections:[],inventory:{symbols:[row]},runtimeEvidence:{symbols:{memo:{...ev,beforeTickOneFingerprint:'dirty'}}}});
- const pass=good.status==='RESET_COVERAGE_PROVEN_FOR_REVIEWED_INVENTORY'&&omitted.status==='PARTIAL_UNVERIFIABLE'&&stale.status==='IDENTITY_REJECTED'&&mismatch.status==='PARTIAL_UNVERIFIABLE';
+ const pass=good.status==='RESET_COVERAGE_PROVEN_FOR_REVIEWED_INVENTORY'&&omitted.status==='PARTIAL_UNVERIFIABLE'&&stale.status==='IDENTITY_REJECTED'&&mismatch.status==='RESET_FINGERPRINT_MISMATCH_CANDIDATE';
  console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',good:good.status,omitted:omitted.status,stale:stale.status,mismatch:mismatch.status},null,2));process.exitCode=pass?0:1;
 }
 if(args['self-test'])selfTest();
