@@ -52,6 +52,11 @@ const audit=(report,evidence)=>{
   checks.dialogueRealtime=dialogue('realtime');
   checks.dialogueSkip=dialogue('skip');
   const god=report?.probes?.godmode||{},godResult=god.godmode||{},godDet=godResult.determinism||{};
+  const gi=god.godmodeRawServed||{};
+  const giAvailable=gi.rawServed!==undefined&&gi.expectedBuild!==undefined;
+  add('godmodeRawServed',giAvailable&&gi.rawServed===true&&gi.matches===true&&
+    Number(gi.rawHeader)===Number(gi.expectedBuild)&&Number(gi.rawMenu)===Number(gi.expectedBuild)&&
+    Number(gi.runtimeBuild)===Number(gi.expectedBuild),giAvailable,gi);
   const det=evidence?.determinism||god.determinismEvidence||{};
   const calls=Array.isArray(god.hashCalls)?god.hashCalls:[];
   const hashA=det.runA?.hash??calls[0]?.result?.hash??godDet.hashA??godDet.firstHash;
@@ -72,7 +77,8 @@ const selfTest=()=>{
     expectedIndexBlob:'a',servedIndexBlob:'a',rawServedMatch:true,expectedFactoryBlob:'b',servedFactoryBlob:'b',factoryRawServedMatch:true},
     pageErrors:[],probes:{year1:{verdict:'CAPTURED',summary:{minutesAdvanced:518400,exactRequestedAdvance:true}},
       year10:{verdict:'CAPTURED',summary:{minutesAdvanced:5184000,exactRequestedAdvance:true}},
-      year100:{verdict:'CAPTURED',summary:{minutesAdvanced:51840000,exactRequestedAdvance:true}}}};
+      year100:{verdict:'CAPTURED',summary:{minutesAdvanced:51840000,exactRequestedAdvance:true}},
+      godmode:{verdict:'CAPTURED',godmodeRawServed:{expectedBuild:1160,rawServed:true,rawHeader:1160,rawMenu:1160,runtimeBuild:1160,matches:true}}}};
   const fixtureEvidence={build:1160,runs:{plus10:{births:2,conceptions:3,alive:8,deaths:1,exact:true},
     plus100:{births:9,conceptions:12,alive:4,deaths:7,exact:true}},
     dialogue:{realtime:{uniqueLinePct:80,totalLines:100,transcriptChecks:{sameSpeakerConsecutive:0,duplicateConsecutive:0,emptyLines:0,directionFailures:0}},
@@ -83,11 +89,12 @@ const selfTest=()=>{
   const godmodeFallback=audit({...fixtureReport,probes:{...fixtureReport.probes,godmode:{determinismEvidence:{runA:{hash:'z'},runB:{hash:'z'},peopleDiff:0,fieldDiff:0}}}},
     {...fixtureEvidence,determinism:null});
   const missingDiff=audit(fixtureReport,{...fixtureEvidence,determinism:{runA:{hash:'abc'},runB:{hash:'abc'}}});
-  const pass=good.overall==='PASS'&&bad.overall==='PARTIAL_UNVERIFIABLE'&&
+  const missingInputs=audit({},{});
+  const pass=good.overall==='PASS'&&bad.overall==='PARTIAL_UNVERIFIABLE'&&missingInputs.overall==='PARTIAL_UNVERIFIABLE'&&
     Object.values(bad.checks).some(x=>x.verdict==='NOT_RUN')&&godmodeFallback.checks.determinism.verdict==='PASS'&&
     missingDiff.checks.determinism.verdict==='NOT_RUN';
   console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',completeFixture:good.overall,missingProbeFixture:bad.overall,
-    missingProbeNeverPass:Object.values(bad.checks).some(x=>x.verdict==='NOT_RUN'),godmodeFallback:godmodeFallback.checks.determinism.verdict,
+    missingProbeNeverPass:Object.values(bad.checks).some(x=>x.verdict==='NOT_RUN'),missingInputsPartial:missingInputs.overall,godmodeFallback:godmodeFallback.checks.determinism.verdict,
     missingDiffNeverPass:missingDiff.checks.determinism.verdict},null,2));
   process.exitCode=pass?0:1;
 };
@@ -97,14 +104,16 @@ else{
     console.error('Usage: node scripts/phase26-evidence-auditor.mjs --report <orchestrator.json> --evidence <muse-evidence.json> [--out <audit.json>]');
     process.exitCode=2;
   }else{
-    try{
-      const report=JSON.parse(await fs.readFile(String(args.report),'utf8'));
-      const evidence=JSON.parse(await fs.readFile(String(args.evidence),'utf8'));
-      const result=audit(report,evidence),output=JSON.stringify(result,null,2);
-      const out=String(args.out||'artifacts/phase26-independent-audit.json');
-      await fs.mkdir('artifacts',{recursive:true});await fs.writeFile(out,output+'\n');
-      console.log(output);console.log('AUDIT_FILE='+out);
-      process.exitCode=result.overall==='PASS'?0:result.overall==='FAIL'?1:2;
-    }catch(error){console.error(String(error?.stack||error));process.exitCode=2}
+    const safeRead=async(file)=>{try{return{value:JSON.parse(await fs.readFile(String(file),'utf8')),status:'READ'}}catch(error){return{value:null,status:error?.code==='ENOENT'?'MISSING':'INVALID',error:String(error?.message||error)}}};
+    const reportInput=await safeRead(args.report),evidenceInput=await safeRead(args.evidence);
+    const result=audit(reportInput.value||{},evidenceInput.value||{});
+    result.inputs={report:{path:String(args.report),status:reportInput.status,error:reportInput.error||null},
+      evidence:{path:String(args.evidence),status:evidenceInput.status,error:evidenceInput.error||null}};
+    if(reportInput.status!=='READ'||evidenceInput.status!=='READ')result.overall=result.overall==='FAIL'?'FAIL':'PARTIAL_UNVERIFIABLE';
+    const output=JSON.stringify(result,null,2),out=String(args.out||'artifacts/phase26-independent-audit.json');
+    const parent=out.includes('/')?out.slice(0,out.lastIndexOf('/')):'.';
+    await fs.mkdir(parent,{recursive:true});await fs.writeFile(out,output+'\n');
+    console.log(output);console.log('AUDIT_FILE='+out);
+    process.exitCode=result.overall==='PASS'?0:result.overall==='FAIL'?1:2;
   }
 }

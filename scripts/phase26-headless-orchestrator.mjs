@@ -26,6 +26,7 @@ const report={schemaVersion:1,startedAt:new Date().toISOString(),finishedAt:null
  'Missing hooks, metrics, or timeouts remain NOT_RUN.','Year skips use the real UI probe on fresh pages.']};
 const allErrors=[];
 const timeout=(p,ms,label)=>{let t;return Promise.race([p,new Promise((_,rej)=>t=setTimeout(()=>rej(Error(label+'_TIMEOUT_'+ms+'MS')),ms))]).finally(()=>clearTimeout(t))};
+const fatalPageError=(label,root,secondary='')=>Error('FATAL_STARTUP_PAGEERROR_ABORTED_'+label+'\\nROOT_PAGEERROR: '+root.message+'\\n'+(root.stack||'')+(secondary?'\\nNAVIGATION_SECONDARY: '+secondary:''));
 const addError=(list,type,message,stack)=>{const e={at:new Date().toISOString(),type,message:String(message),stack:stack||null};list.push(e);allErrors.push(e)};
 const withParams=(url,params)=>{const u=new URL(url);for(const [k,v]of Object.entries(params))u.searchParams.set(k,String(v));return u.toString()};
 const captureDialogue=async page=>page.evaluate(()=>({conversations:typeof window.__conversationLog==='function'?window.__conversationLog():null,
@@ -57,8 +58,9 @@ const selfTest=()=>{
  const d=dialogueMetrics({conversations:[{lines:[{text:'Hello'},{text:'hello'},{text:'Good day'}]}],
   transcript:{sameSpeakerConsecutive:0,duplicateConsecutive:0,emptyLines:0,directionFailures:0}},'fixture');
  const y=yearEvidence({summary:{births:2,alive:5,deaths:1,exactRequestedAdvance:true},population:{ledger:{conceptions:3}}});
- const pass=d.verdict==='CAPTURED'&&d.totalLines===3&&d.uniqueLinePct===66.67&&y?.births===2&&y?.conceptions===3&&sha1(Buffer.from('test'))==='9daeafb9864cf43055ae93beb0afd6c7d144bfa4';
- console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',dialogue:{verdict:d.verdict,total:d.totalLines,uniquePct:d.uniqueLinePct},yearEvidence:y&&{births:y.births,conceptions:y.conceptions,exact:y.exact},gitBlobSha1:sha1(Buffer.from('test'))},null,2));
+ const fatal=fatalPageError('FIXTURE',{message:'goapFoodTick is not defined',stack:'at installYearfastNeedProfilesLate (index.html:12657:35)'},'page.goto target closed');
+ const pass=d.verdict==='CAPTURED'&&d.totalLines===3&&d.uniqueLinePct===66.67&&y?.births===2&&y?.conceptions===3&&sha1(Buffer.from('test'))==='30d74d258442c7c65512eafab474568dd706c430'&&fatal.message.includes('goapFoodTick is not defined')&&fatal.message.includes('index.html:12657:35')&&fatal.message.includes('page.goto target closed');
+ console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',dialogue:{verdict:d.verdict,total:d.totalLines,uniquePct:d.uniqueLinePct},yearEvidence:y&&{births:y.births,conceptions:y.conceptions,exact:y.exact},gitBlobSha1:sha1(Buffer.from('test')),fatalRootStack:pass?'PRESERVED':'FAILED'},null,2));
  process.exitCode=pass?0:1;
 };
 if(args['self-test']){selfTest()}else{
@@ -77,7 +79,7 @@ if(args['self-test']){selfTest()}else{
   browser=await pw.chromium.launch({headless:true});
   const makePage=async(label)=>{
    const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1}),errors=[];
-   page.on('pageerror',e=>{addError(errors,'pageerror',e.message,e.stack);page.close().catch(()=>{})});
+   page.on('pageerror',e=>{addError(errors,'pageerror',e.message,e.stack)});
    page.on('console',m=>{if(m.type()==='error')addError(errors,'console.error',m.text(),null)});
    page.on('requestfailed',r=>{if(/index\.html|godmode\.js/.test(r.url()))addError(errors,'requestfailed',r.url()+' '+(r.failure()?.errorText||''),null)});
    if(label==='GODMODE')await page.addInitScript(()=>{
@@ -104,10 +106,13 @@ if(args['self-test']){selfTest()}else{
   if(report.identity.status!=='PASS')throw Error('SERVED_BUILD_IDENTITY_MISMATCH_ABORTED_ALL_PROBES');
 
   const fresh=async(label,url)=>{
-   const x=await makePage(label),response=await timeout(x.page.goto(url,{waitUntil:'domcontentloaded',timeout:60000}),65000,label+'_NAV');
+   const x=await makePage(label);let response;
+   try{response=await timeout(x.page.goto(url,{waitUntil:'domcontentloaded',timeout:60000}),65000,label+'_NAV')}
+   catch(navError){const root=x.errors.find(e=>e.type==='pageerror');if(root)throw fatalPageError(label,root,String(navError?.stack||navError));throw navError}
    if(!response?.ok())throw Error(label+'_HTTP_'+(response?.status()??'NO_RESPONSE'));
+   const root=x.errors.find(e=>e.type==='pageerror');if(root)throw fatalPageError(label,root);
    await x.page.waitForTimeout(900);
-   if(allErrors.some(e=>e.type==='pageerror'))throw Error('FATAL_STARTUP_PAGEERROR_ABORTED_'+label);
+   const lateRoot=x.errors.find(e=>e.type==='pageerror');if(lateRoot)throw fatalPageError(label,lateRoot);
    const id=await x.page.evaluate(()=>({build:window.__AG_BUILD??null,bridge:typeof window.__deviceProbeApi==='object',
     continue:!!document.getElementById('menuContinue'),yearButton:!!document.querySelector('#timeSkips button[data-mins]')}));
    return{...x,identity:id};
@@ -170,6 +175,13 @@ if(args['self-test']){selfTest()}else{
       analysis:typeof window.__conversationAnalysis==='function'?window.__conversationAnalysis():null,
       transcript:typeof window.__transcriptCheck==='function'?window.__transcriptCheck():null}});
     r.godmode=data.result;r.hashCalls=data.calls;
+    const reportedLabels=data.result?.labels||{};
+    const rawServed=reportedLabels.rawServed??reportedLabels.served??null;
+    r.godmodeRawServed={expectedBuild:manifest.build,rawServed,
+     rawHeader:reportedLabels.rawHeader??report.identity.observedHeader??null,rawMenu:reportedLabels.rawMenu??report.identity.observedMenu??null,
+     runtimeBuild:reportedLabels.runtime??data.result?.build??report.identity.observedHeader??null,
+     matches:reportedLabels.rawServed===true&&Number(reportedLabels.rawHeader)===Number(manifest.build)&&
+      Number(reportedLabels.rawMenu)===Number(manifest.build)&&Number(reportedLabels.runtime)===Number(manifest.build)};
     r.dialogue=dialogueMetrics({conversations:data.conversations,analysis:data.analysis,transcript:data.transcript},'godmode');
     const dm=data.result?.determinism,calls=data.calls;
     const first=calls[0]?.result,repeat=calls.length>=3?calls[2]?.result:null;
@@ -179,6 +191,7 @@ if(args['self-test']){selfTest()}else{
      fieldDiff:dm&&Number.isFinite(Number(dm.fieldDiff))?Number(dm.fieldDiff):null,
      differingPeopleFields:repeat?.peopleDiff||null,differingTopLevelFields:repeat?.differingFields||null};
     r.verdict=data.result?.plus1&&data.result?.plus10&&dm?'CAPTURED':'NOT_RUN';
+    if(r.verdict==='CAPTURED'&&!r.godmodeRawServed.matches){r.verdict='FAIL';r.reason='GODMODE_RAW_SERVED_LABEL_MISMATCH';}
     if(r.verdict==='NOT_RUN')r.reason=data.result?.error||'Incomplete godmode result';
     await x.page.close().catch(()=>{});
    }catch(e){r.error=String(e?.stack||e);r.verdict='NOT_RUN'}
@@ -206,7 +219,7 @@ if(args['self-test']){selfTest()}else{
   report.evaluators.differentialRecorder={status:diff.status===0?'PASS':diff.status===1?'DIFFERENCES_FOUND':'NOT_RUN',exitCode:diff.status,stdout:diff.stdout,stderr:diff.stderr};
   const audit=spawnSync(process.execPath,['scripts/phase26-evidence-auditor.mjs','--report',outPath,'--evidence',evidencePath,'--out','artifacts/phase26-independent-audit.json'],{encoding:'utf8'});
   report.evaluators.independentAudit={status:audit.status===0?'PASS':audit.status===1?'FAIL':'NOT_RUN',exitCode:audit.status,stdout:audit.stdout,stderr:audit.stderr};
- }catch(e){report.fatalError=String(e?.stack||e)}
+ }catch(e){const root=allErrors.find(x=>x.type==='pageerror');report.fatalError=root?{type:'pageerror',message:root.message,stack:root.stack,secondary:String(e?.stack||e)}:{type:'orchestrator',message:String(e?.message||e),stack:String(e?.stack||e)}}
  finally{
   if(browser)await browser.close().catch(()=>{});
   report.pageErrors=allErrors;report.finishedAt=new Date().toISOString();
