@@ -45,8 +45,9 @@ function walk(dir,out=[]){
 }
 async function main(){
  if(process.argv.includes('--self-test')){
-  const malformed="const a=1;\\\\nconst b=2;";
-  const valid="const s='\\\\n'; // \\\\n\nconst t=`\\\\n`;";
+  const malformed=String.raw`const a=1;\\nconst b=2;`;
+  const valid=String.raw`const s='\\n'; // \\n
+const t=`\\n`;`;
   const fixture=scanSource(malformed,'phase52-pre-fix-fixture');
   const validHits=scanSource(valid,'valid-escape-fixture');
   const pass=fixture.length===1&&fixture[0].line===1&&validHits.length===0;
