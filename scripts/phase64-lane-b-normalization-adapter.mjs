@@ -64,7 +64,7 @@ async function normalize({mappingPath,intakePath,manifestPath,rootPath,out44,out
  const report={schemaVersion:1,status,sourceIntakeStatus:intake.status??null,outputs:{phase44Input:out44,phase45Input:out45,phase44Sha256:sha(Buffer.from(phase44Text)),phase45Sha256:sha(Buffer.from(phase45Text)),phase44Bytes:Buffer.byteLength(phase44Text),phase45Bytes:Buffer.byteLength(phase45Text)},provenance,findings,summary:{mappedFields:provenance.length,failedChecks:findings.length,sourceFilesRehashed:sourceCache.size},contract:{mappingIsExplicit:true,jsonPointerOnly:true,missingFieldsInvented:false,exactlyThreeReplicatesRequired:true,downstreamAuditorsRequired:['phase44-first-divergence-owner','phase45-population-ledger-auditor','phase47-population-regression-evidence-adapter']},safety:{sourceFilesModified:false,sourceFilesRewritten:false,runtimeMutationAllowed:false,simulationExecuted:false,causalClaimAllowed:false}};
  if(status==='NORMALIZED_READY'){
   await fs.mkdir(path.dirname(path.resolve(out44)),{recursive:true});await fs.mkdir(path.dirname(path.resolve(out45)),{recursive:true});
-  await fs.writeFile(out44,JSON.stringify(p44,null,2)+'\n');await fs.writeFile(out45,JSON.stringify(p45,null,2)+'\n');
+  await fs.writeFile(out44,phase44Text);await fs.writeFile(out45,phase45Text);
  }
  return report;
 }
