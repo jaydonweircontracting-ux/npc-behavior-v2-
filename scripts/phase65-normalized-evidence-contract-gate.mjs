@@ -21,8 +21,8 @@ async function verify(phase64Path,p44Path,p45Path){
  const p44=JSON.parse(b44.toString('utf8')),p45=JSON.parse(b45.toString('utf8')),meta=obj(p64.outputs),findings=[],checks={};
  const add=(name,pass,detail)=>{checks[name]={pass,detail};if(!pass)findings.push({check:name,detail});};
  add('phase64_ready',p64.status==='NORMALIZED_READY',{status:p64.status??null});
- add('phase44_path_bound',path.resolve(p44Path)===path.resolve(String(meta.phase44Input??'')),{expected:meta.phase44Input??null,actual:path.resolve(p44Path)});
- add('phase45_path_bound',path.resolve(p45Path)===path.resolve(String(meta.phase45Input??'')),{expected:meta.phase45Input??null,actual:path.resolve(p45Path)});
+ add('phase44_path_bound',path.resolve(p44Path)===repoPath(String(meta.phase44Input??'')),{expected:meta.phase44Input??null,actual:path.resolve(p44Path)});
+ add('phase45_path_bound',path.resolve(p45Path)===repoPath(String(meta.phase45Input??'')),{expected:meta.phase45Input??null,actual:path.resolve(p45Path)});
  add('phase44_bytes',b44.length===meta.phase44Bytes,{expected:meta.phase44Bytes??null,actual:b44.length});
  add('phase45_bytes',b45.length===meta.phase45Bytes,{expected:meta.phase45Bytes??null,actual:b45.length});
  add('phase44_sha256',sha(b44)===meta.phase44Sha256,{expected:meta.phase44Sha256??null,actual:sha(b44)});
