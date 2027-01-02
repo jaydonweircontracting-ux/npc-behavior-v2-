@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1198</div>
+<div id="buildNumber">BUILD #1199</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1198 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1199 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -4426,7 +4426,7 @@ let nearestBerryRouteCache=new WeakMap();
 const nearestBerryStats={directChecks:0,cacheHits:0,routeCacheHits:0};
 const yearfastBerryRouteDifferential={checks:0,failures:0,cacheMisses:0,cacheHits:0};
 const yearfastBerryCandidateWork={candidates:0,approachPointsTested:0,maxApproachPoints:0,histogram:{},last:null,stopFirstDirect:0};
-const yearfastBerryNextBestShadow={checks:0,wouldStop:0,mismatches:0,last:null};
+const yearfastBerryNextBestShadow={checks:0,wouldStop:0,mismatches:0,boundChecks:0,boundProven:0,boundRejected:0,last:null};
 window.__yearfastBerryNextBestShadow=()=>({...yearfastBerryNextBestShadow,last:yearfastBerryNextBestShadow.last?{...yearfastBerryNextBestShadow.last}:null});
 function yearfastCountBerryApproach(p,tp,rank){yearfastBerryCandidateWork.approachPointsTested++;if(rank!==undefined&&rank!==null)yearfastBerryCandidateWork.candidates++;return atApproach(p,tp,30);}
 window.__yearfastBerryRouteDifferential=()=>({...yearfastBerryRouteDifferential});
@@ -4528,17 +4528,21 @@ function nearestObjUncached(p,k,purposeArg){
   // Only shrub-local safe ring points are memoized; actor-to-point reachability
   // remains live through yearfastCachedBerryRoute/atApproach against lineClear.
   let best=null,bestLength=Infinity,bestRank=0,shadowTwoNode=null;
+  // A* may return a single LOS node at any Euclidean distance; therefore
+  // candidate-distance bounds cannot exclude a later one-node route. Until
+  // every remaining alternate point has a proven bound, two-node pruning stays disabled.
+  const finalizeShadow=selected=>{if(shadowTwoNode){yearfastBerryNextBestShadow.checks++;const same=!!selected&&selected.t===shadowTwoNode.t&&selected.tp.x===shadowTwoNode.tp.x&&selected.tp.y===shadowTwoNode.tp.y&&selected.pathLength===shadowTwoNode.pathLength;if(!same)yearfastBerryNextBestShadow.mismatches++;yearfastBerryNextBestShadow.last={wouldStopAtRank:shadowTwoNode.rank,wouldStopPathLength:2,actualRank:selected?bestRank:0,actualPathLength:selected?selected.pathLength:null,mismatch:!same};}return selected;};
   for(let i=0;i<ranked.length;i++){
    const item=ranked[i],shrub=item.candidate.b,base=item.base;
    const route=yearfastCachedBerryRoute(p,base,false,i+1);validations++;
    if(route){
-    if(!route.length){finish(i+1);return{t:item.wrapped,tp:base,d:item.d,pathLength:0}}
+    if(!route.length){const selected={t:item.wrapped,tp:base,d:item.d,pathLength:0};finish(i+1);return finalizeShadow(selected)}
     if(route.length<bestLength){best={t:item.wrapped,tp:base,d:item.d,pathLength:route.length};bestLength=route.length;bestRank=i+1}
     if(bestLength===2&&!shadowTwoNode){shadowTwoNode={t:best.t,tp:{x:best.tp.x,y:best.tp.y},d:best.d,pathLength:best.pathLength,rank:bestRank};yearfastBerryNextBestShadow.wouldStop++;}
     // A one-node route is the shortest possible non-empty route. Since
     // candidates are visited in the original stable rank order, no later
     // candidate can improve it or win a tie.
-    if(route.length===1){finish(bestRank);return best}
+    if(route.length===1){finish(bestRank);return finalizeShadow(best)}
     continue;
    }
    const points=yearfastBerryApproachPoints(shrub,item.wrapped);
@@ -4556,7 +4560,7 @@ function nearestObjUncached(p,k,purposeArg){
     yearfastBerryCandidateWork.stopFirstDirect++;
     if(!measureYearfastExclusive('goap.pathValidate',()=>yearfastCountBerryApproach(p,directPoint,i+1)))
      throw new Error('berry direct-point shadow mismatch');
-    finish(i+1);return{t:item.wrapped,tp:directPoint,d:item.d,pathLength:0};
+    const selected={t:item.wrapped,tp:directPoint,d:item.d,pathLength:0};finish(i+1);return finalizeShadow(selected);
    }
    // Every ring point is now proven non-direct. Search routes without
    // repeating the already completed exact atApproach test.
@@ -4566,13 +4570,12 @@ function nearestObjUncached(p,k,purposeArg){
      best={t:item.wrapped,tp:pt,d:item.d,pathLength:alt.length};bestLength=alt.length;bestRank=i+1;
      // A one-node route is globally minimal; later ring points/candidates
      // cannot improve it. Stop at the first such proof.
-     if(bestLength===1){finish(bestRank);return best}
+     if(bestLength===1){finish(bestRank);return finalizeShadow(best)}
     }
    }
    if(bestLength===1)break;
   }
-  if(shadowTwoNode){yearfastBerryNextBestShadow.checks++;const same=!!best&&best.t===shadowTwoNode.t&&best.tp.x===shadowTwoNode.tp.x&&best.tp.y===shadowTwoNode.tp.y&&best.pathLength===shadowTwoNode.pathLength;if(!same)yearfastBerryNextBestShadow.mismatches++;yearfastBerryNextBestShadow.last={wouldStopAtRank:shadowTwoNode.rank,wouldStopPathLength:2,actualRank:best?bestRank:0,actualPathLength:best?best.pathLength:null,mismatch:!same};}
-  finish(best?bestRank:0);return best;
+  finish(best?bestRank:0);return finalizeShadow(best);
  });
  // The pond collection is a singleton in this world; retain targetPoint semantics without generic sorting.
  if(k==='pond'&&objs.length===1){const t=objs[0],tp=targetPoint(p,t);return tp?{t,tp,d:Math.hypot(tp.x-p.x,tp.y-p.y)}:null}
@@ -12814,7 +12817,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1198
+const MY_BUILD=1199
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
