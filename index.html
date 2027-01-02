@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1242</div>
+<div id="buildNumber">BUILD #1243</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1242 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1243 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -4955,7 +4955,7 @@ function pathSegmentCellsUniformlyClear(ax,ay,bx,by){
 }
 const pathEdgeCache=new Map();
 let pathEdgeCacheGeneration=-1;
-// BUILD 1242: shadow-first differential for fixed adjacent-cell path edges.
+// BUILD 1243: shadow-first proof for the complete fixed adjacent-cell edge batch.
 const pathEdgeUniformBatchShadow={eligible:0,checked:0,mismatches:0,enabled:false,disabled:false,last:null};
 window.__pathEdgeUniformBatchShadow=()=>({...pathEdgeUniformBatchShadow});
 function pathEdgeUniformBatchProof(ax,ay,bx,by){
@@ -4965,18 +4965,20 @@ function pathEdgeUniformBatchProof(ax,ay,bx,by){
       bx===bcx*CELL+20&&by===bcy*CELL+20&&
       Math.abs(bcx-acx)<=1&&Math.abs(bcy-acy)<=1))return null;
  const candidate=pathSegmentCellsUniformlyClear(ax,ay,bx,by);
- if(!candidate||pathEdgeUniformBatchShadow.disabled)return null;
- if(pathEdgeUniformBatchShadow.enabled)return true;
- const actual=lineClear(ax,ay,bx,by);
  pathEdgeUniformBatchShadow.eligible++;
+ if(pathEdgeUniformBatchShadow.disabled)return null;
+ if(pathEdgeUniformBatchShadow.enabled)return candidate;
+ // The legacy expression is candidate || lineClear(...). Only evaluate its
+ // fallback when candidate is false; this preserves its exact short-circuit.
+ const actual=candidate?true:lineClear(ax,ay,bx,by);
  pathEdgeUniformBatchShadow.checked++;
  const mismatch=candidate!==actual;
  if(mismatch){pathEdgeUniformBatchShadow.mismatches++;pathEdgeUniformBatchShadow.disabled=true;pathEdgeUniformBatchShadow.enabled=false;}
  else if(pathEdgeUniformBatchShadow.checked>=64)pathEdgeUniformBatchShadow.enabled=true;
  pathEdgeUniformBatchShadow.last={eligible:pathEdgeUniformBatchShadow.eligible,checked:pathEdgeUniformBatchShadow.checked,wouldChange:candidate,actual,mismatch,enabled:pathEdgeUniformBatchShadow.enabled};
- // Serialize the exact differential before the caller can use the batch result.
+ // Serialize each differential before the caller can take the batch result.
  window.__pathEdgeUniformBatchShadowLast=pathEdgeUniformBatchShadow.last;
- return actual;
+ return mismatch?null:actual;
 }
 function pathEdgeClear(ax,ay,bx,by){
  const acx=Math.floor(ax/CELL),acy=Math.floor(ay/CELL),bcx=Math.floor(bx/CELL),bcy=Math.floor(by/CELL);
@@ -13015,7 +13017,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1242
+const MY_BUILD=1243
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
