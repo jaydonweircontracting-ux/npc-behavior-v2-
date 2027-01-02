@@ -232,6 +232,11 @@ if(args['self-test']){selfTest()}else{
   const finalAudit=spawnSync(process.execPath,['scripts/phase26-evidence-auditor.mjs','--report',outPath,'--evidence',evidencePath,'--out','artifacts/phase26-independent-audit.json'],{encoding:'utf8'});
   report.evaluators.independentAudit={status:finalAudit.status===0?'PASS':finalAudit.status===1?'FAIL':'NOT_RUN',exitCode:finalAudit.status,stdout:finalAudit.stdout,stderr:finalAudit.stderr};
   await fs.writeFile(`${archiveDir}/evaluator-independent-audit.json`,JSON.stringify(report.evaluators.independentAudit,null,2)+'\n');
+  report.archive.complete=report.evaluators.independentAudit.status==='PASS'&&Object.values(report.probes).every(p=>p.verdict==='CAPTURED')&&report.pageErrors.length===0;
+  await fs.writeFile(`${archiveDir}/archive-index.json`,JSON.stringify({schemaVersion:1,reportPath:outPath,evidencePath,
+   build:report.identity.expectedBuild??null,servedIndexBlob:report.identity.servedIndexBlob??null,
+   servedFactoryBlob:report.identity.servedFactoryBlob??null,files:[...Object.keys(archiveFiles),'archive-index.json'],
+   complete:report.archive.complete,auditStatus:report.evaluators.independentAudit.status,finishedAt:report.finishedAt},null,2)+'\n');
   await fs.writeFile(outPath,JSON.stringify(report,null,2)+'\n');
   console.log(JSON.stringify({overall:report.overall,report:outPath,evidence:evidencePath,archive:report.archive,identity:report.identity,
    pageErrorCount:allErrors.length,probes:Object.fromEntries(Object.entries(report.probes).map(([k,v])=>[k,{verdict:v.verdict,error:v.error||null}])),
