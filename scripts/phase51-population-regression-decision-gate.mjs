@@ -39,7 +39,7 @@ function decide({phase50,phase46,review,phase50Hash,phase46Hash}){
   rollback:nonblank(r.rollbackPlan),
   phase50Binding:!!phase50Hash&&String(r.phase50Sha256??'')===String(phase50Hash),
   phase46Binding:!!phase46Hash&&String(r.phase46Sha256??'')===String(phase46Hash),
-  ownerReviewed:obj(p46.replicates).length===3&&arr(p46.replicates).every(x=>obj(x.owner).complete===true)
+  ownerReviewed:arr(p46.replicates).length===3&&arr(p46.replicates).every(x=>obj(x.owner).complete===true)
  };
  const reviewPass=Object.values(reviewChecks).every(Boolean);
  add('human_policy_review',reviewPass,reviewChecks);
