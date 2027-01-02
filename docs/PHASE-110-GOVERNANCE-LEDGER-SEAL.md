@@ -6,7 +6,7 @@ Create a separately witnessed, time-bounded seal over the exact Phase109 reconci
 ## Inputs
 - Phase109 report with `GOVERNANCE_EVIDENCE_LEDGER_RECONCILED`, six entries covering Phases103–108, no findings and zero failed checks.
 - Seal evidence containing the exact SHA-256 of the Phase109 report and matching ledger entry count.
-- A named witness distinct from at least five explicitly listed operational identities.
+- A named witness distinct from at least five explicitly listed operational identities; the excluded identity list itself must also contain no duplicates.
 - Explicit witness-independence confirmation, limitations acknowledgement and non-empty acknowledgement text.
 - Seal timestamp and expiry no more than 24 hours apart, with the window current at audit time.
 - Canonical SHA-256 digest over the seal evidence excluding `sealSha256`, plus unique seal ID and nonce of at least 16 characters.
