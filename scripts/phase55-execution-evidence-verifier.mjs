@@ -39,7 +39,8 @@ function validate({gate,changeSet,baseline,after,evidence,rollback,hashes}){
 }
 function selfTest(){
  const hashes={phase53:'p53',phase52:'p52',proposal:'prop',changeSet:'cs',authorization:'auth'};
- const changeSet={files:['index.html'],tests:[{id:'horizon',baselineSha256:'base'}]};\n const gate={status:'IMPLEMENTATION_CHANGESET_AUTHORIZED_FOR_SEPARATE_EXECUTION_REVIEW',authority:{boundedChangeSetReviewOnly:true,runtimeMutationAllowed:false},sourceHashes:{phase53ReportSha256:'p53',phase52ReportSha256:'p52',proposalSha256:'prop',changeSetSha256:'cs',authorizationSha256:'auth'}};
+ const changeSet={files:['index.html'],tests:[{id:'horizon',baselineSha256:'base'}]};
+ const gate={status:'IMPLEMENTATION_CHANGESET_AUTHORIZED_FOR_SEPARATE_EXECUTION_REVIEW',authority:{boundedChangeSetReviewOnly:true,runtimeMutationAllowed:false},sourceHashes:{phase53ReportSha256:'p53',phase52ReportSha256:'p52',proposalSha256:'prop',changeSetSha256:'cs',authorizationSha256:'auth'}};
  const baseline={commitSha:'old',runtimeSha256:'a'.repeat(64),buildId:'100'};
  const after={commitSha:'new',runtimeSha256:'b'.repeat(64),buildId:'101',changedFiles:['index.html']};
  const evidence={baselineRuntimeSha256:baseline.runtimeSha256,testRuns:[{id:'horizon',beforeExitCode:0,afterExitCode:0,beforeEvidenceSha256:'before',afterEvidenceSha256:'after',baselineSha256:'base'}],deterministicReplay:{passed:true,runAStateSha256:'c'.repeat(64),runBStateSha256:'c'.repeat(64)},runtimeInvariants:{rngConsumptionUnchanged:true,schedulerCadenceUnchanged:true,serviceOrderingPreserved:true,saveLoadRoundTripExact:true},independentReview:{reviewer:'Independent verifier',method:'Clean checkout replay',independent:true,accepted:true}};
