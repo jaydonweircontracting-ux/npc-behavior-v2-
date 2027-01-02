@@ -4955,6 +4955,8 @@ function lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy,skipFastPath=false,gridReady=fa
  // lineClear has already refreshed this exact obstacle generation before
  // dispatch, so its hot path must not repeat the same freshness branch.
  if(!gridReady&&(!blockedGrid||terrainGridSeed!==seed))refreshObstacleGrid();
+ // Capture the stable grid references once; this synchronous walk cannot mutate them.
+ const spatialTerrain=terrainGrid,spatialBuckets=obstacleBuckets;
  // Most short steering/smoothing segments remain inside one 32px cell.
  // For strictly interior endpoints, that cell is the complete supercover:
  // an empty terrain bit + empty conservative obstacle bucket, and a missed
@@ -4972,8 +4974,8 @@ function lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy,skipFastPath=false,gridReady=fa
    const cell=cy*GW+cx,px=pond.x,py=pond.y,prx=pond.rx*1.081,pry=pond.ry*1.081;
    const minX=Math.min(x1,x2),maxX=Math.max(x1,x2),
     minY=Math.min(y1,y2),maxY=Math.max(y1,y2);
-   if(!(terrainGrid&&terrainGrid[cell])&&
-      !(obstacleBuckets&&obstacleBuckets[cell]&&obstacleBuckets[cell].length)&&
+   if(!(spatialTerrain&&spatialTerrain[cell])&&
+      !(spatialBuckets&&spatialBuckets[cell]&&obstacleBuckets[cell].length)&&
       !(maxX>=px-prx&&minX<=px+prx&&maxY>=py-pry&&minY<=py+pry)){
     // Sample one in every 1024 fast-path hits against the original supercover
     // walk. Any disagreement is a hard assertion, not a silent fallback.
@@ -5002,20 +5004,20 @@ function lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy,skipFastPath=false,gridReady=fa
  while(guard++<limit){
   if(cx<0||cy<0||cx>=GW||cy>=GH)return false;
   let cellId=cy*GW+cx;
-  if((terrainGrid&&terrainGrid[cellId])||
-     (obstacleBuckets&&obstacleBuckets[cellId]&&obstacleBuckets[cellId].length))return false;
+  if((spatialTerrain&&spatialTerrain[cellId])||
+     (spatialBuckets&&spatialBuckets[cellId]&&obstacleBuckets[cellId].length))return false;
   if(cx===ex&&cy===ey)return true;
   if(Math.abs(maxTX-maxTY)<1e-12){
    const nx=cx+sx,ny=cy;
    if(nx<0||ny<0||nx>=GW||ny>=GH)return false;
    cellId=ny*GW+nx;
-   if((terrainGrid&&terrainGrid[cellId])||
-      (obstacleBuckets&&obstacleBuckets[cellId]&&obstacleBuckets[cellId].length))return false;
+   if((spatialTerrain&&spatialTerrain[cellId])||
+      (spatialBuckets&&spatialBuckets[cellId]&&obstacleBuckets[cellId].length))return false;
    const ox=cx,oy=cy+sy;
    if(ox<0||oy<0||ox>=GW||oy>=GH)return false;
    cellId=oy*GW+ox;
-   if((terrainGrid&&terrainGrid[cellId])||
-      (obstacleBuckets&&obstacleBuckets[cellId]&&obstacleBuckets[cellId].length))return false;
+   if((spatialTerrain&&spatialTerrain[cellId])||
+      (spatialBuckets&&spatialBuckets[cellId]&&obstacleBuckets[cellId].length))return false;
    cx+=sx;cy+=sy;maxTX+=deltaX;maxTY+=deltaY;
   }else if(maxTX<maxTY){cx+=sx;maxTX+=deltaX}
   else{cy+=sy;maxTY+=deltaY}
