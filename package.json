@@ -77,7 +77,8 @@
     "verify:lane-b:pre-execution-readiness": "node scripts/phase127-pre-execution-readiness-audit.mjs",
     "verify:lane-b:change-freeze-watch": "node scripts/phase128-change-freeze-watch-audit.mjs",
     "verify:lane-b:release-decision-audit": "node scripts/phase128-release-decision-audit.mjs",
-    "verify:lane-b:evidence-chain-seal": "node scripts/phase129-evidence-chain-seal.mjs"
+    "verify:lane-b:evidence-chain-seal": "node scripts/phase129-evidence-chain-seal.mjs",
+    "verify:lane-b:retention-manifest-audit": "node scripts/phase130-retention-manifest-audit.mjs"
   },
   "devDependencies": {
     "eslint": "^9.0.0",
