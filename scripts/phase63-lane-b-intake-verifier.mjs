@@ -43,6 +43,7 @@ async function inspect(manifestPath,rootPath){
   rows.push(row);
  }
  for(const role of requiredRoles)add('required_role_exactly_once_'+role,roleCounts.get(role)===1,{role,count:roleCounts.get(role)||0});
+ for(const [role,count] of roleCounts)if(!role||count!==1)add('role_nonblank_and_unique_'+(role||'blank'),false,{role,count});
  for(const [normalizedPath,count] of pathCounts)if(!normalizedPath||count!==1)add('unique_source_path_'+normalizedPath,false,{path:normalizedPath,count});
  const status=findings.length?'INTAKE_REJECTED':'LANE_B_SOURCE_INTAKE_VERIFIED';
  return{schemaVersion:1,status,manifestPath:path.resolve(manifestPath),root,entries:rows,requiredRoles,findings,summary:{entries:rows.length,verified:rows.filter(x=>x.status==='VERIFIED').length,rejected:rows.filter(x=>x.status!=='VERIFIED').length,findings:findings.length},safety:{sourceFilesModified:false,normalizationPerformed:false,simulationExecuted:false,runtimeMutationAllowed:false}};
