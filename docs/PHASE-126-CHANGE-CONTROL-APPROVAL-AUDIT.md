@@ -4,7 +4,7 @@
 Verify independent human approval of the exact Phase125 change-control plan. Approval evidence is not execution authorization. This phase performs no operational change.
 
 ## Inputs
-- The Phase125 plan report must explicitly assert `executionAuthorized=false`, `executionEnabled=false`, and `executionInvoked=false`.
+- The Phase125 plan report must explicitly assert `executionEnabled=false`; the Phase126 approval record itself must explicitly assert `executionAuthorized=false`, `executionEnabled=false`, and `executionInvoked=false`.
 - The approval record must retain all execution/mutation flags as false; approval is not execution permission.
 - A clean Phase125 `GOVERNANCE_CHANGE_CONTROL_PLAN_READY_NOT_EXECUTED` report, bound by exact SHA-256.
 - Matching plan, authorization, packet, policy, and RETENTION_RENEWAL_ONLY scope identifiers.
