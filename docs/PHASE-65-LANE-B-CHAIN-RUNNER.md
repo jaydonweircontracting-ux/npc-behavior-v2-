@@ -101,3 +101,7 @@ These consume supplied receipts and probes only. They do not query notification 
 ## Phase87 recovery execution verification
 
 Phase87 audits a separately authorized recovery execution receipt and post-recovery observations. It does not execute recovery, deploy, roll back or mutate runtime. See [Phase87](PHASE-87-RECOVERY-EXECUTION-VERIFIER.md) and run `npm run verify:lane-b:recovery-execution-verifier` with the exact evidence paths in that specification.
+
+## Phase88 post-recovery stability
+
+Phase88 evaluates a supplied observation bundle across immediate, short and extended windows against the Phase87 verified recovery identity. It does not make live probes or change runtime. See [Phase88](PHASE-88-POST-RECOVERY-STABILITY-MONITOR.md) and run `npm run verify:lane-b:post-recovery-stability` with the exact Phase87 report and observation bundle.
