@@ -4515,14 +4515,15 @@ function yearfastBerryApproachPoints(shrub,wrapped){
  }
  if(cached)yearfastBerryApproachCacheStats.invalidations++;
  yearfastBerryApproachCacheStats.misses++;
- const reference=[],candidate=[];
+ const shadowing=!yearfastBerryRingGeometryShadow.disabled&&!yearfastBerryRingGeometryShadow.enabled;
+ const optimized=yearfastBerryRingGeometryShadow.enabled;
+ const reference=optimized?null:[],candidate=yearfastBerryRingGeometryShadow.disabled?null:[];
  for(const extra of[16,36,56,80])for(let n=0;n<16;n++){
-  const a=n*Math.PI/8,dist=radius+extra;
-  reference.push({x:shrub.x+Math.cos(a)*dist,y:shrub.y+Math.sin(a)*dist});
-  const unit=yearfastBerryRingUnitVectors[n];
-  candidate.push({x:shrub.x+unit.x*dist,y:shrub.y+unit.y*dist});
+  const dist=radius+extra;
+  if(reference){const a=n*Math.PI/8;reference.push({x:shrub.x+Math.cos(a)*dist,y:shrub.y+Math.sin(a)*dist});}
+  if(candidate){const unit=yearfastBerryRingUnitVectors[n];candidate.push({x:shrub.x+unit.x*dist,y:shrub.y+unit.y*dist});}
  }
- if(!yearfastBerryRingGeometryShadow.disabled&&!yearfastBerryRingGeometryShadow.enabled){
+ if(shadowing){
   let same=reference.length===candidate.length;
   for(let i=0;same&&i<reference.length;i++)
    same=Object.is(reference[i].x,candidate[i].x)&&Object.is(reference[i].y,candidate[i].y);
@@ -4533,7 +4534,7 @@ function yearfastBerryApproachPoints(shrub,wrapped){
   // Publish the complete differential before the optimized coordinate batch is used.
   window.__yearfastBerryRingGeometryShadowLast=yearfastBerryRingGeometryShadow.last;
  }
- const coordinates=yearfastBerryRingGeometryShadow.enabled?candidate:reference,points=[];
+ const coordinates=optimized?candidate:reference,points=[];
  for(const pt of coordinates){
   if(pt.x<0||pt.y<0||pt.x>=WORLD.w||pt.y>=WORLD.h)continue;
   if(['water','mountain'].includes(biomeAt(pt.x,pt.y))||blockedAt(pt.x,pt.y))continue;
