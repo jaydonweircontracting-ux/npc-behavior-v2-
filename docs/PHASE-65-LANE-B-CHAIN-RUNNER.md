@@ -115,3 +115,27 @@ All Phase81–92 tools consume supplied evidence. They do not initiate deploymen
 - Phase96 retention exception review — `npm run verify:lane-b:retention-exception-review`
 
 These evidence gates validate supplied final sign-off, archive manifests, exact artifact hashes, append-only continuity and retention exceptions. They do not create, modify, delete, compact or retain archives; they do not grant organizational sign-off. Human authorization remains separate.
+
+## Phase97–113 archive, recovery and governance evidence
+
+The final retention, recovery and governance chain is exposed through package commands and CI:
+
+- Phase97 retention compliance — `npm run verify:lane-b:retention-compliance`
+- Phase98 archive custody — `npm run verify:lane-b:archive-custody`
+- Phase99 archive restore drill — `npm run verify:lane-b:archive-restore-drill`
+- Phase100 recovery readiness — `npm run verify:lane-b:recovery-readiness-final`
+- Phase101 recovery execution review — `npm run verify:lane-b:recovery-execution-review`
+- Phase102 recovery execution preflight — `npm run verify:lane-b:recovery-execution-preflight`
+- Phase103 recovery handoff approval — `npm run verify:lane-b:recovery-handoff-approval`
+- Phase104 recovery handoff package — `npm run verify:lane-b:recovery-handoff-package`
+- Phase105 handoff custody audit — `npm run verify:lane-b:handoff-custody-audit`
+- Phase106 handoff release readiness — `npm run verify:lane-b:handoff-release-readiness`
+- Phase107 final governance signoff — `npm run verify:lane-b:governance-signoff`
+- Phase108 governance attestation control audit — `npm run verify:lane-b:governance-control-audit`
+- Phase109 governance evidence ledger — `npm run verify:lane-b:governance-evidence-ledger`
+- Phase110 independent ledger seal — `npm run verify:lane-b:governance-ledger-seal`
+- Phase111 retention manifest audit — `npm run verify:lane-b:governance-retention-manifest`
+- Phase112 actual archive byte audit — `npm run verify:lane-b:archive-artifact-bytes`
+- Phase113 cross-archive consistency — `npm run verify:lane-b:cross-archive-consistency`
+
+All phases consume supplied evidence and remain read-only. They do not perform recovery, mutate archives, transfer custody, authorize deployment or modify production state.
