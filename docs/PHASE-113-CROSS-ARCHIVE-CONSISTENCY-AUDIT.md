@@ -12,10 +12,10 @@ Reconcile retained archive copies against the actual-byte hashes certified by Ph
 ## Validation
 - Recompute and bind the Phase112 report hash.
 - Resolve copy paths inside the repository root and reject symlink escapes.
-- Re-read each copy and compare actual SHA-256 and byte size to Phase112 verified source bytes.
+- Re-read each copy and compare actual SHA-256 and byte size to Phase112 verified source bytes. The filesystem realpath resolver is injectable for isolated fixtures; production defaults to fs.realpath and still rejects symlink escapes.
 - Require two or more distinct archive groups for every source artifact.
 - Verify provenance, retention class, immutability, and retained/expiry timestamps.
-- Reject missing, duplicate, stale, corrupt, conflicting copies, and mutation/production/runtime authority requests.
+- Reject missing, duplicate, stale, corrupt, conflicting copies, symlink escapes, and mutation/production/runtime authority requests. Self-tests inject both realpath and byte readers, including a simulated realpath escape.
 
 ## Run
 ```bash
