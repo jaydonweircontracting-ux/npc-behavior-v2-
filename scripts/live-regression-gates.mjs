@@ -80,13 +80,14 @@ const dialogueGate = mode => {
   const t = d.transcriptChecks || {};
   const directionFailures = finite(t.directionFailures) ?? finite(d.directionFailures);
   const hasEvidence = pct !== null && total !== null && total > 0;
-  const pass = hasEvidence && pct >= (finite(evidence.acceptance?.minimumUniqueLinePct) ?? 50) &&
-    (finite(t.sameSpeakerConsecutive) ?? 0) === 0 &&
-    (finite(t.duplicateConsecutive) ?? 0) === 0 &&
-    (finite(t.emptyLines) ?? 0) === 0 && (directionFailures ?? 0) === 0;
+  const checksAvailable = ['sameSpeakerConsecutive', 'duplicateConsecutive', 'emptyLines', 'directionFailures']
+    .every(key => finite(t[key]) !== null);
+  const pass = hasEvidence && checksAvailable && pct >= (finite(evidence.acceptance?.minimumUniqueLinePct) ?? 50) &&
+    finite(t.sameSpeakerConsecutive) === 0 && finite(t.duplicateConsecutive) === 0 &&
+    finite(t.emptyLines) === 0 && finite(t.directionFailures) === 0;
   return {
-    verdict: verdict(pass, hasEvidence), uniqueLinePct: pct, totalLines: total,
-    directionFailures: directionFailures ?? null, repeatedLinePct: finite(d.repeatedLinePct),
+    verdict: verdict(pass, hasEvidence && checksAvailable), uniqueLinePct: pct, totalLines: total,
+    directionFailures: directionFailures ?? null, transcriptChecksAvailable: checksAvailable, repeatedLinePct: finite(d.repeatedLinePct),
     topRepeatedLines: Array.isArray(d.mostRepeatedLines) ? d.mostRepeatedLines.slice(0, 8) : (d.topRepeatedLines || []).slice(0, 8),
     source: d.source || 'evidence-bundle'
   };
