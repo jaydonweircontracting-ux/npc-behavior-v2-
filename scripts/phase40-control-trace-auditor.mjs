@@ -19,7 +19,7 @@ function audit(input){
  const badIdentity=identity.filter(x=>x.status!=='PASS'),events=all.flatMap(x=>arr(x.firstWrites).map(e=>({...e,arm:x.arm,replicate:x.replicate})));
  const mismatch=earliestMismatch(events),coverage=obj(input.inventory).symbols;
  const inventoryComplete=Array.isArray(coverage)&&coverage.length>0&&coverage.every(x=>x.reviewed===true&&x.resetCallsite&&x.writeSitesVerified===true);
- const result={status:missing.length||badIdentity.length||!inventoryComplete?'PARTIAL_UNVERIFIABLE':'TRACE_VALIDATED_NOT_CAUSAL',
+ const result={status:badIdentity.length?'IDENTITY_REJECTED':mismatch?'TRANSIENT_MISMATCH_CANDIDATE':missing.length||!inventoryComplete?'PARTIAL_UNVERIFIABLE':'TRACE_VALIDATED_NOT_CAUSAL',
   requiredArms:required,missingArmsOrReplicates:missing,identityFailures:badIdentity,inventory:{symbolCount:Array.isArray(coverage)?coverage.length:0,complete:inventoryComplete},
   earliestTransientMismatch:mismatch,armSummaries:required.map(k=>({arm:k,replicates:arr(arms[k]).length,divergent:arr(arms[k]).filter(x=>x.stateDiffCount>0).length,hashes:arr(arms[k]).map(x=>x.stateHash??null)})),
   rule:'Trace validation locates a candidate only. Causal attribution still requires reset omission/write-site proof and successful controlled repeats.'};
@@ -32,8 +32,10 @@ function selfTest(){
  const arms={F:[replicate(),replicate(),replicate()],R0:[replicate(),replicate(),replicate()],'R10':[replicate(),replicate(),replicate()],'R10-sham':[replicate(),replicate(),replicate()],'R10-reset-control':[replicate(),replicate(),replicate()]};
  const inventory={symbols:[{reviewed:true,resetCallsite:'resetRun',writeSitesVerified:true}]};
  const good=audit({arms,inventory}),bad=audit({arms:{...arms,R10:[replicate()]},inventory});
- const pass=good.status==='NO_TRANSIENT_MISMATCH_CAPTURED'&&bad.status==='PARTIAL_UNVERIFIABLE';
- console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',good:good.status,bad:bad.status},null,2));process.exitCode=pass?0:1;
+ const mismatchAndMissing=audit({arms:{...arms,R10:[replicate()]},inventory});
+ const identityOutranksMismatch=audit({arms:{...arms,R10:[{...replicate(),identity:{...identity,rawLabel:8}}]},inventory});
+ const pass=good.status==='NO_TRANSIENT_MISMATCH_CAPTURED'&&bad.status==='TRANSIENT_MISMATCH_CANDIDATE'&&mismatchAndMissing.status==='TRANSIENT_MISMATCH_CANDIDATE'&&identityOutranksMismatch.status==='IDENTITY_REJECTED';
+ console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',good:good.status,bad:bad.status,mismatchAndMissing:mismatchAndMissing.status,identityOutranksMismatch:identityOutranksMismatch.status},null,2));process.exitCode=pass?0:1;
 }
 if(args['self-test'])selfTest();
 else if(!args.input){console.error('Usage: node scripts/phase40-control-trace-auditor.mjs --input <phase39-experiment.json> [--out <audit.json>]');process.exitCode=2;}
