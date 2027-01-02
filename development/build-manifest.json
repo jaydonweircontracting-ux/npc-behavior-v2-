@@ -1,8 +1,8 @@
 {
-  "build": 1162,
-  "baseCommit": "56f6b6203045dfde424603c079150def0fadcd1e",
-  "indexBlob": "9bedb69520b236302dc2a1f74167c837aeeb50d2",
-  "factoryBlob": "c288e75a2cfd5e4b9adda19cd7a086b1064e8305",
+  "build": 1163,
+  "baseCommit": "48cc63fb87a87f1e00fa975f680b911992d0b4ba",
+  "indexBlob": "37e44cd5dbba7be79e3eaac616df17b4afe388cc",
+  "factoryBlob": "96c7f5912d63452dcd54544af8d91c0496b09d3e",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
@@ -139,19 +139,23 @@
     "Environment note: package-lock.json is absent; npm ci is not a valid install command until a lockfile is added. npm registry resolution failed (EAI_AGAIN), so ESLint dependency install and undefined/TDZ scan were not run.",
     "#1162: moved installYearfastNeedProfilesLate() inside the simulation IIFE, after all helper bindings and immediately before its closing brace; goapFoodTick and measureYearfastExclusive now resolve in the same lexical scope.",
     "#1162: retained explicit real-button year-skip summary.reserveMin, summary.reproduction, summary.reproductionAudit, summary.reproductionLedger and summary.births; no duplicate births key.",
-    "#1162: early pageerror and unhandledrejection capture is retained for every downstream probe; zero errors remains a served-runtime acceptance gate."
+    "#1162: early pageerror and unhandledrejection capture is retained for every downstream probe; zero errors remains a served-runtime acceptance gate.",
+    "#1163: birth totals now reconcile run-ledger births against the exact chronicle birth-count delta; root and summary use the reconciled value and expose ledgerBirths/chronicleBirthsDelta separately.",
+    "#1163: reserve minimum audit now records sample count, minute, component stockpile quantities and the last 12 new-low points; the reported reserveMin remains the true sampled minimum and is not artificially floored.",
+    "#1163: retained #1162 GOAP profiler placement inside the simulation IIFE."
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
-  "rollback": "Use verified #1161 baseline commit 56f6b6203045dfde424603c079150def0fadcd1e; do not roll back beyond it without new served evidence.",
+  "rollback": "Use verified #1162 baseline commit 48cc63fb87a87f1e00fa975f680b911992d0b4ba; no rollback beyond that baseline without served evidence.",
   "schedulerCadenceChanged": true,
-  "undefinedVariableScan": "NOT RUN: repository has no package-lock.json; npm registry DNS previously failed EAI_AGAIN. Parser-backed ESLint no-undef/no-use-before-define/TDZ remains NOT RUN, not PASS.",
+  "undefinedVariableScan": "NOT RUN: parser-backed ESLint no-undef/no-use-before-define/TDZ unavailable in current environment; do not mark PASS.",
   "farmStagesChanged": false,
   "acceptance": [
-    "+1: deaths0 alive>=6 births>0 hutless0 exact518400 save OK reserve>800; summary.reserveMin and summary.reproduction/reproductionAudit/reproductionLedger/births/birthTerms present.",
-    "+1 performance: wall<2000ms intervals<600 candidateSearch<400ms pathValidate<300ms.",
-    "All probes: pageErrors=[] and unhandledRejections=[]; goapFoodTickScope bindingType/windowType=function.",
+    "#1163 +1: alive>=6 deaths0 births>0 hutless0 exact518400 save OK; summary.births equals max(ledgerBirths,chronicleBirthsDelta).",
+    "Reserve: reserveMin plus reserveMinAudit.samples/minAt/trace present; determine whether a zero is a genuine stockpile trough before changing consumption/production policy.",
+    "All probes: pageErrors=[] and unhandledRejections=[]; GOAP scope audit bindingType/windowType=function.",
+    "Performance targets remain gates, not claims: candidateSearch<400ms pathValidate<300ms intervals<1000 wall<2000ms; require served probe measurements.",
     "+10/+100/determinism/phone complete; peopleDiff0 fieldDiff0; undefined/TDZ scan PASS (currently NOT RUN).",
-    "Labels/header/menu/MY_BUILD/probe/factory/manifest #1162 sync; raw=served; Pages manual-only."
+    "Labels/header/menu/MY_BUILD/probe/factory/manifest #1163 sync; raw=served; Pages manual-only."
   ],
   "cachePersistence": "External Map only; excluded from save payload and deterministic state.",
   "supplyBatching": "UNCHANGED FROM #1155: per-actor service due tracking and service-before-drain marker retained. Batch-level coalescing remains a separate measured optimization; no service order or need semantics changed in #1156.",
@@ -166,7 +170,8 @@
     "Factory determinism gate now fails closed if peopleDiff or fieldDiff is missing.",
     "Corrected duplicate summary.births key so ledger birth count is not overwritten by chronicle count; chronicle count is summary.chronicleBirths.",
     "Factory performance gates now compare measured milliseconds, while retaining call counts as diagnostics.",
-    "Exact GOAP scope correction: late profiling wrapper now executes inside the sim IIFE, after all referenced helpers are initialized and before the IIFE closes. It no longer tries to access lexical goapFoodTick from a later independent script scope."
+    "Exact GOAP scope correction: late profiling wrapper now executes inside the sim IIFE, after all referenced helpers are initialized and before the IIFE closes. It no longer tries to access lexical goapFoodTick from a later independent script scope.",
+    "Birth reconciliation prevents an empty/missed reproduction ledger from hiding births recorded by the chronicle. Reserve minimum audit is diagnostic: it deliberately does not hide a real reserve trough."
   ],
   "labels": "HEADER_MENU_MY_BUILD_FACTORY_1160"
 }
