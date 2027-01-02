@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1205</div>
+<div id="buildNumber">BUILD #1206</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1205 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1206 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -4522,15 +4522,15 @@ function nearestObjUncached(p,k,purposeArg){
    const base=targetPoint(p,wrapped);
    if(base)ranked.push({candidate,wrapped,base,d:candidate.d});
   }
-  const direct=item=>measureYearfastExclusive('goap.pathValidate',()=>{validations++;return yearfastCountBerryApproach(p,item.base,ranked.indexOf(item)+1)});
+  const direct=(item,rank)=>measureYearfastExclusive('goap.pathValidate',()=>{validations++;return yearfastCountBerryApproach(p,item.base,rank)});
   const firstPass=Math.min(4,ranked.length);
   for(let i=0;i<firstPass;i++){
    const item=ranked[i];
-   if(direct(item)){finish(i+1);return{t:item.wrapped,tp:item.base,d:item.d,pathLength:0}}
+   if(direct(item,i+1)){finish(i+1);return{t:item.wrapped,tp:item.base,d:item.d,pathLength:0}}
   }
   for(let i=firstPass;i<ranked.length;i++){
    const item=ranked[i];
-   if(direct(item)){finish(i+1);return{t:item.wrapped,tp:item.base,d:item.d,pathLength:0}}
+   if(direct(item,i+1)){finish(i+1);return{t:item.wrapped,tp:item.base,d:item.d,pathLength:0}}
   }
   // Preserve #1139 base-route, shortest-route, and alternate-ring semantics.
   // Only shrub-local safe ring points are memoized; actor-to-point reachability
@@ -4896,6 +4896,17 @@ function lineCellUniformlyClear(cx,cy){
  if(clear){const px=pond.x,py=pond.y,rx=pond.rx*1.08,ry=pond.ry*1.08;
   if(x0<=px+rx&&x1>=px-rx&&y0<=py+ry&&y1>=py-ry)clear=false}
  uniformClearStamp[cell]=generation;uniformClearValue[cell]=clear?1:2;return clear;
+}
+// A* edges join adjacent fixed grid-cell centres. If every cell in their
+// one-cell-wide bounding rectangle has the existing whole-cell clear proof,
+// the complete edge (including diagonal corner-touch cells) is clear. This
+// bypasses sampled line validation without changing A* ordering or caches.
+function pathAdjacentCellsUniformlyClear(ax,ay,bx,by){
+ const axc=Math.floor(ax/CELL),ayc=Math.floor(ay/CELL),bxc=Math.floor(bx/CELL),byc=Math.floor(by/CELL);
+ if(Math.abs(bxc-axc)>1||Math.abs(byc-ayc)>1)return false;
+ const x0=Math.min(axc,bxc),x1=Math.max(axc,bxc),y0=Math.min(ayc,byc),y1=Math.max(ayc,byc);
+ for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++)if(!lineCellUniformlyClear(cx,cy))return false;
+ return true;
 }
 const pathEdgeCache=new Map();
 let pathEdgeCacheGeneration=-1;
@@ -5345,7 +5356,9 @@ function findPathUncached(sx,sy,tx,ty,owner){
      // The generation-scoped centre mask stores the exact blockedAt
      // verdict for this fixed cell centre; reuse it for each outgoing edge.
      if((blockedMask?blockedMask[ny*GW+nx]!==0:
-         blockedAtUncached(px,py))||!pathEdgeClear(cx*CELL+20,cy*CELL+20,px,py))continue;
+         blockedAtUncached(px,py))||
+        !(pathAdjacentCellsUniformlyClear(cx*CELL+20,cy*CELL+20,px,py)||
+          pathEdgeClear(cx*CELL+20,cy*CELL+20,px,py)))continue;
      if(ex&&ey){
       const cornerX=cx+ex,cornerY=cy+ey;
       if((blockedMask?blockedMask[cy*GW+cornerX]!==0:
@@ -12868,7 +12881,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1205
+const MY_BUILD=1206
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
