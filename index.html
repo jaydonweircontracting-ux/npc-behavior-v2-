@@ -5,6 +5,7 @@
 <script>window.__earlyPageErrors=[];window.__earlyUnhandledRejections=[];window.addEventListener("error",function(e){const a=window.__earlyPageErrors;a.push({message:String(e.message||e.error||"pageerror"),source:e.filename||"",line:e.lineno||0,column:e.colno||0});if(a.length>20)a.shift()});window.addEventListener("unhandledrejection",function(e){const a=window.__earlyUnhandledRejections;a.push({reason:String(e.reason&&e.reason.stack||e.reason||"unhandledrejection")});if(a.length>20)a.shift()});</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>NPC World — Green World</title>
+<script type="module" src="./src/character-pose-resolver.mjs"></script>
 <style>
 :root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 *{box-sizing:border-box}html,body{position:fixed;inset:0;margin:0;width:100%;height:100%;min-height:100%;overflow:hidden;background:#244f31;color:#f4f7ef}
@@ -3900,8 +3901,10 @@ for(let gy=Math.floor(vy0/CELL)*CELL;gy<vy1;gy+=CELL)
    const sc=ageSc*L.height;
    const bw=L.build;
    const moved=p._renderMoved||0;
-   const walking=!p.sleeping&&moved>=0.01;
-   const walk=walking?Math.sin((p._walkDistance||0)*0.16)*3.4*sc:0;
+   const poseBase=window.CharacterPoseResolver?.resolveCharacterPose(p,{dx:moved,dy:0,phase:(p._walkDistance||0)*0.16})||null;
+   const pose=poseBase?.active?window.CharacterPoseResolver.resolveCharacterPose(p,{dx:moved,dy:0,phase:(p._walkDistance||0)*0.16+performance.now()/210}):poseBase;
+   const walking=pose?pose.moving:(!p.sleeping&&moved>=0.01);
+   const walk=pose?pose.gait*3.4*sc:(walking?Math.sin((p._walkDistance||0)*0.16)*3.4*sc:0);
    const cold=p.brain&&p.brain.body&&p.brain.body.warmth<=3;
    const shiver=cold?Math.sin(performance.now()/40)*0.8:0;
    const elder=p.age>=65;
@@ -3937,12 +3940,23 @@ for(let gy=Math.floor(vy0/CELL)*CELL;gy<vy1;gy+=CELL)
    ctx.strokeStyle=winter?'#5a4a6e':L.shirt;ctx.lineWidth=3.8*sc;
    ctx.beginPath();
    const hug=p.hugUntil&&totalGameMins<p.hugUntil;
+   const armSwing=pose?(pose.armSwing*sc+pose.toolSwing*8*sc):walk*0.7;
    ctx.moveTo(x-7*sc*bw,y-6*sc+stoop);
-   ctx.lineTo(x-11*sc,y+(hug?-4:3)*sc-walk*0.7+stoop);
+   ctx.lineTo(x-11*sc,y+(hug?-4:3)*sc-armSwing+stoop);
    ctx.moveTo(x+7*sc*bw,y-6*sc+stoop);
-   ctx.lineTo(x+11*sc,y+(hug?-4:3)*sc+walk*0.7+stoop);ctx.stroke();
-   ellipse(x-11*sc,y+4*sc-walk*0.7+stoop,2.2*sc,2.2*sc,L.skin);
-   ellipse(x+11*sc,y+4*sc+walk*0.7+stoop,2.2*sc,2.2*sc,L.skin);
+   ctx.lineTo(x+11*sc,y+(hug?-4:3)*sc+armSwing+stoop);ctx.stroke();
+   ellipse(x-11*sc,y+4*sc-armSwing+stoop,2.2*sc,2.2*sc,L.skin);
+   ellipse(x+11*sc,y+4*sc+armSwing+stoop,2.2*sc,2.2*sc,L.skin);
+   const toolKind=pose?.toolKind||null;
+   if(toolKind&&!p.dead&&!p.sleeping){
+    const side=pose.facing,tx=x+side*11*sc,ty=y+4*sc+(side===1?armSwing:-armSwing)+stoop;
+    ctx.save();ctx.translate(tx,ty);ctx.rotate(pose.toolSwing*1.7-0.25);
+    ctx.strokeStyle='#8a5b32';ctx.lineWidth=2.4*sc;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(side*2*sc,-17*sc);ctx.stroke();
+    ctx.strokeStyle='#c5cbd0';ctx.lineWidth=3.2*sc;ctx.beginPath();
+    if(toolKind==='axe'){ctx.moveTo(side*2*sc,-16*sc);ctx.lineTo(side*7*sc,-18*sc);ctx.lineTo(side*7*sc,-11*sc);ctx.lineTo(side*2*sc,-12*sc)}
+    else if(toolKind==='pick'){ctx.moveTo(-side*4*sc,-17*sc);ctx.lineTo(side*5*sc,-17*sc);ctx.moveTo(side*5*sc,-17*sc);ctx.lineTo(side*7*sc,-13*sc)}
+    else{ctx.moveTo(-side*4*sc,-17*sc);ctx.lineTo(side*5*sc,-17*sc);ctx.moveTo(0,-17*sc);ctx.lineTo(0,-12*sc)}ctx.stroke();ctx.restore();
+   }
    // neck + head
    ctx.fillStyle=L.skin;ctx.fillRect(x-2*sc,y-13*sc+stoop,4*sc,4*sc);
    const hy=y-17*sc+stoop;
