@@ -10,7 +10,7 @@
   ['hurt',/hurt|injur|wound|recovering/],
   ['attack',/attacking|fighting|hunting|striking/],
   ['chop',/chop|hitting the tree|woodcut|fell the tree/],
-  ['mine',/\\bmin(?:e|ing)\\b|quarry|gathering stone|collecting stone/],
+  ['mine',/\bmin(?:e|ing)\b|quarry|gathering stone|collecting stone/],
   ['build',/build|construct|crafting|making a /],
   ['gather',/gather|collect|forag|harvest|pick berries/],
   ['carry',/hauling|carrying|bringing|transporting|delivering/],
