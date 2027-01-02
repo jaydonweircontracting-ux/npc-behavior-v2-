@@ -463,16 +463,23 @@ function yearfastPostLatchBodyFinalize(p,mins){
  const sleepWindowHours=insideNow&&home?8:(nearFire?6:0),sleepWindowStart=20*60;
  let sleepMinutes=0;
  if(sleepWindowHours>0&&elapsed>0){
-  // Sum overlap with the same daily sleep window in constant time. The
-  // original interval walker counted [windowStart-0.0001,windowEnd-0.0001);
-  // retain that boundary convention while avoiding one loop per simulated day.
-  const windowLength=sleepWindowHours*60,windowStart=sleepWindowStart-0.0001;
-  const cumulative=t=>{
-   const day=Math.floor((t-windowStart)/1440),local=t-day*1440;
-   return day*windowLength+Math.max(0,Math.min(windowLength,local-windowStart));
-  };
-  const intervalStart=Number(totalGameMins)||0;
-  sleepMinutes=Math.max(0,cumulative(intervalStart+elapsed)-cumulative(intervalStart));
+  let cursor=Number(totalGameMins)||0,remainingSleep=elapsed;
+  while(remainingSleep>0.0001){
+   const dayStart=Math.floor(cursor/1440)*1440,windowStart=dayStart+sleepWindowStart,windowEnd=windowStart+sleepWindowHours*60;
+   const insideWindow=cursor>=windowStart-0.0001&&cursor<windowEnd-0.0001;
+   const boundary=insideWindow?windowEnd:cursor<windowStart?windowStart:dayStart+1440;
+   const distance=Math.max(0.0001,boundary-cursor),span=Math.min(remainingSleep,distance);
+   if(insideWindow)sleepMinutes+=span;
+   cursor+=span;remainingSleep-=span;
+   // Once a complete sleep window has been traversed, each following
+   // 1440-minute cycle has identical service and boundaries. Batch those
+   // complete cycles; leave the final partial cycle to the original walker.
+   if(insideWindow&&span>=distance&&remainingSleep>1440){
+    const cycles=Math.floor(remainingSleep/1440);
+    sleepMinutes+=cycles*sleepWindowHours*60;
+    cursor+=cycles*1440;remainingSleep-=cycles*1440;
+   }
+  }
  }
  const sleepHours=sleepMinutes/60;
  if(window.__simMode==='yearfast'){
