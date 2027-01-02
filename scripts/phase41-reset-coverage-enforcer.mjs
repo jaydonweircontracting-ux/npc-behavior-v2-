@@ -35,7 +35,7 @@ function audit(input){
  const seen=new Set(),duplicates=[];for(const row of inv){if(seen.has(row.symbol))duplicates.push(row.symbol);seen.add(row.symbol);}
  const symbols=inv.map(row=>symbolGate(row,evidence.symbols));
  const missingEvidence=inv.length===0||duplicates.length>0||symbols.some(x=>x.status!=='COVERED');
- const fingerprintMismatches=symbols.filter(x=>x.checks.postResetEqualsBaseline===false||x.checks.beforeTickOneEqualsBaseline===false).map(x=>({symbol:x.symbol,checks:{postResetEqualsBaseline:x.checks.postResetEqualsBaseline,beforeTickOneEqualsBaseline:x.checks.beforeTickOneEqualsBaseline}}));
+ const fingerprintMismatches=inv.flatMap(row=>{const ev=obj(obj(evidence.symbols)[row.symbol]),checks={postResetEqualsBaseline:nonblank(ev.expectedEmptyFingerprint)&&nonblank(ev.postResetFingerprint)&&!same(ev.postResetFingerprint,ev.expectedEmptyFingerprint),beforeTickOneEqualsBaseline:nonblank(ev.expectedEmptyFingerprint)&&nonblank(ev.beforeTickOneFingerprint)&&!same(ev.beforeTickOneFingerprint,ev.expectedEmptyFingerprint)};return Object.values(checks).some(Boolean)?[{symbol:row.symbol,checks}]:[];});
  const uncovered=symbols.filter(x=>x.status!=='COVERED');
  const extraEvidence=Object.keys(obj(evidence.symbols)).filter(k=>!seen.has(k));
  const summary={inventoryCount:inv.length,covered:symbols.length-uncovered.length,uncovered:uncovered.length,duplicateSymbols:duplicates,unmatchedEvidenceSymbols:extraEvidence};
