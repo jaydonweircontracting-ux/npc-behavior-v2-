@@ -40,11 +40,11 @@ async function chain({manifestPath,rootPath,mappingPath,outDir}){
  const intake=runNode(path.join(REPO_ROOT,'scripts/phase63-lane-b-intake-verifier.mjs'),['--manifest',path.resolve(manifestPath),'--root',root,'--out',intakePath],REPO_ROOT);
  const stages=[{name:'phase63-intake',exitCode:intake.status,stdout:intake.stdout,stderr:intake.stderr}];
  if(intake.status!==0)return{schemaVersion:1,status:'CHAIN_REJECTED',preflight:pre,stages,findings:[{stage:'phase63-intake',detail:'Phase63 did not accept the immutable source package.'}],safety:{sourceFilesModified:false,runtimeMutationAllowed:false,simulationExecuted:false}};
- const normalized=runNode(path.join(REPO_ROOT,'scripts/phase64-lane-b-normalization-adapter.mjs'),['--mapping',path.resolve(mappingPath),'--intake',intakePath,'--manifest',path.resolve(manifestPath),'--root',root,'--out44',out44,'--out45',out45,'--report',normPath],process.cwd());
+ const normalized=runNode(path.join(REPO_ROOT,'scripts/phase64-lane-b-normalization-adapter.mjs'),['--mapping',path.resolve(mappingPath),'--intake',intakePath,'--manifest',path.resolve(manifestPath),'--root',root,'--out44',out44,'--out45',out45,'--report',normPath],REPO_ROOT);
  stages.push({name:'phase64-normalization',exitCode:normalized.status,stdout:normalized.stdout,stderr:normalized.stderr});
  if(normalized.status!==0)return{schemaVersion:1,status:'CHAIN_REJECTED',preflight:pre,stages,findings:[{stage:'phase64-normalization',detail:'Phase64 rejected explicit mappings or required raw-input envelopes.'}],safety:{sourceFilesModified:false,runtimeMutationAllowed:false,simulationExecuted:false}};
  const contractPath=path.join(outputRoot,'phase65-normalized-evidence-report.json');
- const contract=runNode(path.join(REPO_ROOT,'scripts/phase65-normalized-evidence-contract-gate.mjs'),['--phase64-report',normPath,'--phase44-input',out44,'--phase45-input',out45,'--out',contractPath],process.cwd());
+ const contract=runNode(path.join(REPO_ROOT,'scripts/phase65-normalized-evidence-contract-gate.mjs'),['--phase64-report',normPath,'--phase44-input',out44,'--phase45-input',out45,'--out',contractPath],REPO_ROOT);
  stages.push({name:'phase65-normalized-evidence-contract',exitCode:contract.status,stdout:contract.stdout,stderr:contract.stderr});
  if(contract.status!==0)return{schemaVersion:1,status:'CHAIN_REJECTED',preflight:pre,stages,findings:[{stage:'phase65-normalized-evidence-contract',detail:'Normalized outputs failed Phase65 semantic identity/alignment contract.'}],safety:{sourceFilesModified:false,runtimeMutationAllowed:false,simulationExecuted:false}};
  const contractReport=JSON.parse(await fs.readFile(contractPath,'utf8'));
