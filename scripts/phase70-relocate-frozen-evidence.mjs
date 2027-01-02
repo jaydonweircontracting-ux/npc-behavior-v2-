@@ -14,11 +14,11 @@ const inside=(a,b)=>a===b||a.startsWith(b+path.sep);
 async function relocate(sourceManifest,destination,outManifest){
  const manifestReal=await fs.realpath(sourceManifest),source=JSON.parse(await fs.readFile(manifestReal,'utf8'));
  if(source.status!=='EVIDENCE_PACKAGE_FROZEN')throw new Error('source manifest is not EVIDENCE_PACKAGE_FROZEN');
- const sourceRoot=await fs.realpath(source.root),dest=path.resolve(destination),sourcePhase67=JSON.parse(await fs.readFile(path.resolve(sourceRoot,String(source.phase67?.path??'')),'utf8'));
+ const sourceRoot=await fs.realpath(source.root),dest=path.resolve(destination);
  if(inside(dest,sourceRoot)||inside(sourceRoot,dest))throw new Error('source and destination roots must be disjoint');
  const p67=await fs.realpath(path.resolve(sourceRoot,String(source.phase67?.path??'')));
  if(!inside(p67,sourceRoot))throw new Error('Phase67 report escapes source root');
- const p67Bytes=await fs.readFile(p67);
+ const p67Bytes=await fs.readFile(p67),sourcePhase67=JSON.parse(p67Bytes.toString('utf8'));
  if(source.phase67?.status!=='PHASE67_CHAIN_VERIFIED'||sha(p67Bytes)!==source.phase67?.sha256)throw new Error('Phase67 report hash/status mismatch');
  const entries=new Map((Array.isArray(source.files)?source.files:[]).map(x=>[String(x.role),x]));
  if(entries.size!==roles.length||roles.some(k=>!entries.has(k)))throw new Error('source manifest does not contain exactly the ten required roles');
