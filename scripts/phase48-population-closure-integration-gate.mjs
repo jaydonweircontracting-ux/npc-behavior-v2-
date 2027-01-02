@@ -29,10 +29,10 @@ function validateAdapter(a){
 }
 async function main(){
  if(args['self-test']){
-  const valid={status:'ADAPTER_READY',replicates:[1,2,3].map(()=>({identity:{rawLabel:9,expectedBuild:9,servedBuild:9,servedBlob:'b',expectedBlob:'b'},pageErrors:[],unhandledRejections:[],populationLedger:{status:'POPULATION_LEDGER_RECONCILED'},owner:{reviewed:true,writeSitesVerified:true,writeSites:[{}]},populationImpact:{personIds:['npc']}})),contract:{identityBoundToCandidateAndLedger:true,mixedBuildsRejected:true,missingFieldsInvented:false}};
-  const good=validateAdapter(valid),partial=validateAdapter({...valid,status:'PARTIAL_UNVERIFIABLE'}),badIdentity=validateAdapter({...valid,replicates:valid.replicates.map((r,i)=>i===2?{...r,identity:{...r.identity,rawLabel:8}}:r)});
-  const pass=good.pass&&!partial.pass&&!badIdentity.pass;
-  console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',ready:good.pass,partialBlocked:!partial.pass,identityBlocked:!badIdentity.pass},null,2));process.exitCode=pass?0:1;return;
+  const valid={status:'ADAPTER_READY',replicates:[1,2,3].map(n=>({replicateId:'r'+n,identity:{rawLabel:9,expectedBuild:9,servedBuild:9,servedBlob:'b',expectedBlob:'b'},pageErrors:[],unhandledRejections:[],populationLedger:{status:'POPULATION_LEDGER_RECONCILED'},owner:{reviewed:true,writeSitesVerified:true,writeSites:[{}]},populationImpact:{personIds:['npc']}})),contract:{identityBoundToCandidateAndLedger:true,mixedBuildsRejected:true,missingFieldsInvented:false}};
+  const good=validateAdapter(valid),partial=validateAdapter({...valid,status:'PARTIAL_UNVERIFIABLE'}),badIdentity=validateAdapter({...valid,replicates:valid.replicates.map((r,i)=>i===2?{...r,identity:{...r.identity,rawLabel:8}}:r)}),duplicateIds=validateAdapter({...valid,replicates:valid.replicates.map(r=>({...r,replicateId:'same'}))});
+  const pass=good.pass&&!partial.pass&&!badIdentity.pass&&!duplicateIds.pass;
+  console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',ready:good.pass,partialBlocked:!partial.pass,identityBlocked:!badIdentity.pass,duplicateIdsBlocked:!duplicateIds.pass},null,2));process.exitCode=pass?0:1;return;
  }
  const absent=required.filter(k=>!args[k]);
  if(absent.length){console.error('Usage: node scripts/phase48-population-closure-integration-gate.mjs --phase44-input <raw.json> --phase44-report <report.json> --phase45-input <raw.json> --phase45-report <report.json> [--adapter-out <phase47.json>] [--phase46-out <phase46.json>] [--receipt <phase48-receipt.json>]');process.exitCode=2;return;}
