@@ -31,15 +31,15 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Syntax-check Phase63–78 scripts
+      - name: Syntax-check Phase63–80 scripts
         shell: bash
         run: |
           set -euo pipefail
-          for file in scripts/phase{63..78}-*.mjs; do
+          for file in scripts/phase{63..80}-*.mjs; do
             test -f "$file"
             node --check "$file"
           done
-      - name: Run deterministic Phase63–78 self-tests
+      - name: Run deterministic Phase63–80 self-tests
         shell: bash
         run: |
           set -euo pipefail
@@ -60,3 +60,5 @@ jobs:
           node scripts/phase76-bounded-execution-permit-gate.mjs --self-test
           node scripts/phase77-execution-receipt-audit.mjs --self-test
           node scripts/phase78-independent-reproduction-gate.mjs --self-test
+          node scripts/phase79-repair-outcome-monitor.mjs --self-test
+          node scripts/phase80-release-candidate-gate.mjs --self-test
