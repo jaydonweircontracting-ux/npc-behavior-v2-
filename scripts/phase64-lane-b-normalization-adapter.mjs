@@ -24,7 +24,7 @@ function put(root,dest,value){
 }
 async function normalize({mappingPath,intakePath,manifestPath,rootPath,out44,out45}){
  const mapping=JSON.parse(await fs.readFile(mappingPath,'utf8')),intake=JSON.parse(await fs.readFile(intakePath,'utf8')),manifest=JSON.parse(await fs.readFile(manifestPath,'utf8'));
- const root=await fs.realpath(rootPath),findings=[],sourceCache=new Map(),provenance=[];
+ const root=await fs.realpath(rootPath),findings=[],sourceCache=new Map(),provenance=[],phase44={},phase45={};
  const add=(check,pass,detail)=>{if(!pass)findings.push({check,detail});};
  add('intake_accepted',intake.status==='LANE_B_SOURCE_INTAKE_VERIFIED',{status:intake.status??null});
  add('mapping_schema',mapping.schemaVersion===1,{schemaVersion:mapping.schemaVersion??null});
@@ -45,13 +45,13 @@ async function normalize({mappingPath,intakePath,manifestPath,rootPath,out44,out
     }
     source=pointer(sourceCache.get(rel),pointerPath);
     if(!has(source))throw new Error('JSON pointer missing or resolves to null');
-    const out=role==='phase44'?globalThis.__phase44:globalThis.__phase45;
+    const out=role==='phase44'?phase44:phase45;
     put(out,dest,source);
     provenance.push({target:role+'.'+dest,sourceFile:rel,sourceSha256:entry.sha256,jsonPointer:pointerPath,sourceBytes:entry.bytes});
    }catch(e){findings.push({check:'mapping_'+role+'.'+dest,detail:{file:rel,pointer:pointerPath??null,error:String(e?.message||e)}});}
   }
  }
- const p44=globalThis.__phase44,p45=globalThis.__phase45;
+ const p44=phase44,p45=phase45;
  const base=obj(p44.baseline),candidate=obj(p44.candidate),runs45=arr(p45.runs);
  for(const [name,v] of Object.entries({baselineBuild:base.build,baselineSeed:base.seed,baselineHorizon:base.horizonMinutes,baselineScenario:base.scenarioHash,candidateBuild:candidate.build,candidateSeed:candidate.seed,candidateHorizon:candidate.horizonMinutes,candidateScenario:candidate.scenarioHash}))add('required_phase44_'+name,has(v),{value:v??null});
  add('matched_phase44_conditions',String(base.seed)===String(candidate.seed)&&String(base.horizonMinutes)===String(candidate.horizonMinutes)&&String(base.scenarioHash)===String(candidate.scenarioHash)&&String(base.build)!==String(candidate.build),{baseline:{build:base.build,seed:base.seed,horizonMinutes:base.horizonMinutes,scenarioHash:base.scenarioHash},candidate:{build:candidate.build,seed:candidate.seed,horizonMinutes:candidate.horizonMinutes,scenarioHash:candidate.scenarioHash}});
