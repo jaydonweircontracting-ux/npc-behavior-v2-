@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1257</div>
+<div id="buildNumber">BUILD #1258</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1257 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1258 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -73,6 +73,8 @@ body.high-contrast #worldClock .time{color:#fff!important}
 const pathValidationWorkStats={lineClearCalls:0,blockedAtCalls:0,ringPointsBuilt:0,ringPointsTested:0};
 const yearfastActorHourBatchShadow={checked:0,mismatches:0,enabled:false,disabled:false,last:null};
 window.__yearfastActorHourBatchShadow=()=>({...yearfastActorHourBatchShadow});
+const yearfastClothingSnapshotShadow={checked:0,mismatches:0,enabled:false,disabled:false,last:null};
+window.__yearfastClothingSnapshotShadow=()=>({...yearfastClothingSnapshotShadow});
 let pathValidationDepth=0;
 window.__pathValidationWorkStats=()=>({...pathValidationWorkStats});
 window.__yearfastAnalyticNeedServiceAudit={cohorts:0,foodCandidates:0,foodServed:0,waterCandidates:0,waterServed:0,childWaterCandidates:0,childWaterServed:0,sleepCohorts:0,sleepHours:0,batchActors:0,batchMeals:0,batchWater:0,candidateSearchCohortsSkipped:0,pathSearchCohortsSkipped:0,supplyCallsSkipped:0,gateChecks:0,gateAccepted:0,gateRejects:{actor:0,run:0,reserve:0,longHorizonReview:0,farm:0,home:0,water:0,warmth:0,fire:0},failures:0,last:null};
@@ -2509,26 +2511,40 @@ window.renderEquip=function(p){
   :'No clothing carried';
  return h};
 function clothingTick(mins){
+ const candidateSeason=seasonOf(gameDay),candidateItems=Object.keys(CLOTHING);
+ let useSnapshot=yearfastClothingSnapshotShadow.enabled&&!yearfastClothingSnapshotShadow.disabled;
  for(const p of people){
   if(p.dead||p.age<6)continue;
+  if(!useSnapshot){
+   const referenceSeason=seasonOf(gameDay),referenceItems=Object.keys(CLOTHING);
+   const sameSeason=candidateSeason===referenceSeason;
+   const sameItems=candidateItems.length===referenceItems.length&&candidateItems.every((v,i)=>v===referenceItems[i]);
+   yearfastClothingSnapshotShadow.checked++;
+   if(!sameSeason||!sameItems){yearfastClothingSnapshotShadow.mismatches++;yearfastClothingSnapshotShadow.disabled=true;yearfastClothingSnapshotShadow.enabled=false;useSnapshot=false}
+   else if(yearfastClothingSnapshotShadow.checked>=64){yearfastClothingSnapshotShadow.enabled=true;useSnapshot=true}
+   yearfastClothingSnapshotShadow.last={season:candidateSeason,itemCount:candidateItems.length,sameSeason,sameItems};
+   window.__yearfastClothingSnapshotShadowLast=JSON.stringify(yearfastClothingSnapshotShadow);
+  }
+  const activeSeason=useSnapshot?candidateSeason:seasonOf(gameDay);
+  const activeItems=useSnapshot?candidateItems:Object.keys(CLOTHING);
   if(!p.equipped)p.equipped={};
   if(!p.equipped.feet&&(weather.kind==='Snow'||
-   weather.kind==='Snowstorm'||seasonOf(gameDay)==='Winter')&&
+   weather.kind==='Snowstorm'||activeSeason==='Winter')&&
    simRandom('clothingTick')<mins/1440*0.5){
    p.inventory['Fur shoes']=(p.inventory['Fur shoes']||0)+1;
    p.memories.push('Crafted fur shoes so my feet stay warm');
    p.thought='Fur shoes. No more numb feet in the snow.'}
-  if(seasonOf(gameDay)==='Winter'&&!p.equipped.body&&
+  if(activeSeason==='Winter'&&!p.equipped.body&&
    simRandom('clothingTick')<mins/1440*0.3){
    p.inventory['Fur coat']=(p.inventory['Fur coat']||0)+1;
    p.memories.push('Made a fur coat against the cold');
    p.thought='This fur coat should keep me warm.'}
-  for(const item of Object.keys(CLOTHING)){
+  for(const item of activeItems){
    if(p.inventory[item]>0){
     const cur=p.equipped[CLOTHING[item].slot];
     if(!cur||CLOTHING[item].warmth>CLOTHING[cur].warmth)
      equipItem(p,item)}}
-  if(seasonOf(gameDay)==='Summer'&&p.equipped.body==='Fur coat')
+  if(activeSeason==='Summer'&&p.equipped.body==='Fur coat')
    unequipItem(p,'body')}}
 // Deterministic per-system RNG streams. Persist each stream's internal
 // Mulberry32 state so save/reload continues the exact random sequence.
@@ -13328,7 +13344,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1257
+const MY_BUILD=1258
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
