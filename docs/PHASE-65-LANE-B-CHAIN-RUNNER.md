@@ -146,3 +146,7 @@ These evidence gates validate supplied final sign-off, archive manifests, exact 
 - Phase122 renewal governance review — `npm run verify:lane-b:renewal-governance-review`
 
 These gates validate supplied renewal recommendations and independent governance reviews only. They do not renew, change retention policy, delete or mutate archives, or execute recovery.
+
+## Phase123 renewal authorization packet
+
+Phase123 audits the completeness and separation of a proposed renewal-authorization packet. It checks exact Phase122 review binding, distinct proposed signers, bounded renewal-only scope, pending status and disabled action flags. It does not grant authority or perform renewal. See [Phase123](PHASE-123-RENEWAL-AUTHORIZATION-PACKET.md) and run `npm run verify:lane-b:renewal-authorization-packet`.
