@@ -86,12 +86,16 @@ function audit(input){
  const inventory=arr(obj(input.inventory).symbols);
  const unreviewed=inventory.filter(x=>x.reviewed!==true||x.writeSitesVerified!==true||!x.ownerScope);
  const invNames=new Set(inventory.map(x=>x.symbol));
- const fingerprints=compareFingerprints(runs),firstWrites=firstWriteDivergences(runs),fingerprintCoverageMissing=[];
+ const enoughReplicates=missing.length===0;
+ const fingerprints=enoughReplicates?compareFingerprints(runs):[],firstWrites=enoughReplicates?firstWriteDivergences(runs):[],fingerprintCoverageMissing=[];
+ if(enoughReplicates){
  for(const arm of required)for(let i=0;i<runs[arm].length;i++){const keys=new Set(arr(runs[arm][i].fingerprints).map(x=>x.symbol+'|'+x.checkpoint));for(const row of inventory){if(!keys.has(row.symbol+'|beforeTickOne'))fingerprintCoverageMissing.push({arm,replicate:i+1,symbol:row.symbol,checkpoint:'beforeTickOne'});if(resetArms.has(arm)&&!keys.has(row.symbol+'|postReset'))fingerprintCoverageMissing.push({arm,replicate:i+1,symbol:row.symbol,checkpoint:'postReset'});}}
+ }
  const badIdentity=identity.filter(x=>x.status!=='PASS'),badLifecycle=lifecycle.filter(x=>x.status!=='COMPLETE');
  const requiredHooks=['resetEnter','resetExit','worldConstructEnter','worldConstructExit','firstSimulationTick'];
- const status=missing.length||badIdentity.length||badLifecycle.length||!inventory.length||unreviewed.length||fingerprintCoverageMissing.length?'PARTIAL_UNVERIFIABLE':
-  fingerprints.length||firstWrites.length?'LIFECYCLE_OR_TRANSIENT_MISMATCH_CANDIDATE':'LIFECYCLE_MATCH_NO_CAUSAL_CLAIM';
+ const confirmedMismatch=fingerprints.length>0||firstWrites.length>0;
+ const status=confirmedMismatch?'LIFECYCLE_OR_TRANSIENT_MISMATCH_CANDIDATE':
+  missing.length||badIdentity.length||badLifecycle.length||!inventory.length||unreviewed.length||fingerprintCoverageMissing.length?'PARTIAL_UNVERIFIABLE':'LIFECYCLE_MATCH_NO_CAUSAL_CLAIM';
  return{status,requiredArms:required,missingArmsOrReplicates:missing,identityFailures:badIdentity,lifecycleFailures:badLifecycle,
   inventory:{count:inventory.length,reviewed:inventory.length-unreviewed.length,unreviewed:unreviewed.map(x=>x.symbol),symbols:inventory.map(x=>x.symbol)},
   fingerprintMismatches:fingerprints,fingerprintCoverageMissing,firstWriteDivergences:firstWrites,
@@ -110,8 +114,9 @@ function selfTest(){
  const badArms={...arms,R10:[{...run('R10'),fingerprints:[{symbol:'priceCache',checkpoint:'postReset',digest:'dirty'},{symbol:'priceCache',checkpoint:'beforeTickOne',digest:'dirty'}]},run('R10'),run('R10')]};
  const bad=audit({arms:badArms,inventory});
  const missing=audit({arms:{...arms,R0:[run('R0')]},inventory});
- const pass=good.status==='LIFECYCLE_MATCH_NO_CAUSAL_CLAIM'&&bad.status==='LIFECYCLE_OR_TRANSIENT_MISMATCH_CANDIDATE'&&missing.status==='PARTIAL_UNVERIFIABLE';
- console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',good:good.status,mismatch:bad.status,missing:missing.status},null,2));process.exitCode=pass?0:1;
+ const mismatchAndMissing=audit({arms:{...badArms,R0:[run('R0')]},inventory});
+ const pass=good.status==='LIFECYCLE_MATCH_NO_CAUSAL_CLAIM'&&bad.status==='LIFECYCLE_OR_TRANSIENT_MISMATCH_CANDIDATE'&&missing.status==='PARTIAL_UNVERIFIABLE'&&mismatchAndMissing.status==='LIFECYCLE_OR_TRANSIENT_MISMATCH_CANDIDATE';
+ console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',good:good.status,mismatch:bad.status,missing:missing.status,mismatchAndMissing:mismatchAndMissing.status},null,2));process.exitCode=pass?0:1;
 }
 if(args['self-test'])selfTest();
 else if(!args.input){console.error('Usage: node scripts/phase42-lifecycle-differential.mjs --input <phase39-experiment.json> [--out <phase42-lifecycle-diff.json>]');process.exitCode=2;}
