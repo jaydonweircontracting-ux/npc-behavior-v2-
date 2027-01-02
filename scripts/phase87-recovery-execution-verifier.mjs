@@ -31,14 +31,14 @@ function evaluate({readiness,authorization,receipt,observation,hashes,now=Date.n
 }
 async function selfTest(){
  const now=Date.now(),readiness={status:'RECOVERY_PACKAGE_READY_FOR_SEPARATE_EXECUTION_REVIEW',authority:{executionAuthorized:false},recovery:{recoveryId:'rec-1',rollbackTargetCommitSha:'commit-old',rollbackTargetRuntimeSha256:'a'.repeat(64),rollbackTargetBuildId:'build-old',packageSha256:'b'.repeat(64)}};
- const hashes={readiness:'c'.repeat(64),receipt:'d'.repeat(64),observation:'e'.repeat(64)};
+ const hashes={readiness:'c'.repeat(64),authorization:'5'.repeat(64),receipt:'d'.repeat(64),observation:'e'.repeat(64)};
  const authorization={decision:'AUTHORIZE_RECOVERY_EXECUTION',authorized:true,authorizer:'owner',authorizedAt:new Date(now-120000).toISOString(),expiresAt:new Date(now+120000).toISOString(),readinessSha256:hashes.readiness,recoveryPackageSha256:'b'.repeat(64),recoveryId:'rec-1'};
  const receipt={recoveryId:'rec-1',recoveryPackageSha256:'b'.repeat(64),readinessSha256:hashes.readiness,operator:'operator',executionId:'exec-1',environment:'production',executionSucceeded:true,startedAt:new Date(now-60000).toISOString(),completedAt:new Date(now-30000).toISOString(),executionLogSha256:'f'.repeat(64),operatorAttestationSha256:'1'.repeat(64),recoveryArtifactSha256:'b'.repeat(64)};
  const observation={recoveryId:'rec-1',executionId:'exec-1',observedAt:new Date(now-10000).toISOString(),maxAgeMinutes:10,servedIdentity:{commitSha:'commit-old',runtimeSha256:'a'.repeat(64),buildId:'build-old',verified:true},endpointAvailable:true,pageErrors:0,unhandledRejections:0,crashes:0,smokeTests:[1,2,3].map(n=>({passed:true,evidenceSha256:String(n).repeat(64)})),probeBundleSha256:'2'.repeat(64),servedArtifactSha256:'3'.repeat(64),monitoringEvidenceSha256:'4'.repeat(64)};
  const input={readiness,authorization,receipt,observation,hashes,now};
  const good=evaluate(input),wrongBuild=evaluate({...input,observation:{...observation,servedIdentity:{...observation.servedIdentity,buildId:'unexpected'}}}),noAuth=evaluate({...input,authorization:{...authorization,authorized:false}}),stale=evaluate({...input,observation:{...observation,observedAt:new Date(now-3600000).toISOString()}}),badSmoke=evaluate({...input,observation:{...observation,smokeTests:[]}});
  const pass=good.status==='RECOVERY_EXECUTION_AND_POST_RECOVERY_VERIFIED'&&[wrongBuild,noAuth,stale,badSmoke].every(x=>x.status==='RECOVERY_EXECUTION_VERIFICATION_REJECTED');
- console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',valid:good.status,wrongServedBuild:wrongBuild.status,missingAuthorization:noAuth.status,staleObservation:stale.status,missingSmoke:badSmoke.status},null,2));process.exitCode=pass?0:1;
+ console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',valid:good.status,failedChecks:good.findings.map(x=>x.check),wrongServedBuild:wrongBuild.status,missingAuthorization:noAuth.status,staleObservation:stale.status,missingSmoke:badSmoke.status},null,2));process.exitCode=pass?0:1;
 }
 async function main(){
  if(args['self-test'])return selfTest();
