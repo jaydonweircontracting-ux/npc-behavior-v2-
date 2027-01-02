@@ -5,6 +5,9 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import process from 'node:process';
+import {fileURLToPath} from 'node:url';
+const SCRIPT_DIR=path.dirname(fileURLToPath(import.meta.url));
+const sibling=name=>path.join(SCRIPT_DIR,name);
 const argv=process.argv.slice(2),args=Object.fromEntries(argv.reduce((o,v,i,a)=>{if(v.startsWith('--'))o.push([v.slice(2),a[i+1]&&!a[i+1].startsWith('--')?a[++i]:true]);return o;},[]));
 const sha=async f=>crypto.createHash('sha256').update(await fs.readFile(f)).digest('hex');
 const read=async f=>JSON.parse(await fs.readFile(f,'utf8'));
@@ -18,8 +21,8 @@ function readyGate(g,p44,p45){
 async function execute({gatePath,input44,input45,out44,out45,receiptPath}){
  const gate=await read(gatePath),hash44=await sha(input44),hash45=await sha(input45),pre=readyGate(gate,hash44,hash45);
  if(!pre.pass)return{schemaVersion:1,status:'AUDITORS_BLOCKED_PHASE65_NOT_READY',phase65:{path:path.resolve(gatePath),status:gate.status??null,checks:pre},safety:{inputFilesModified:false,runtimeMutationAllowed:false,simulationExecuted:false}};
- const a=run('scripts/phase44-first-divergence-owner.mjs',['--input',input44,'--out',out44]);
- const b=run('scripts/phase45-population-ledger-auditor.mjs',['--input',input45,'--out',out45]);
+ const a=run(sibling('phase44-first-divergence-owner.mjs'),['--input',input44,'--out',out44]);
+ const b=run(sibling('phase45-population-ledger-auditor.mjs'),['--input',input45,'--out',out45]);
  let r44=null,r45=null,readErrors=[];
  try{r44=await read(out44);}catch(e){readErrors.push({report:'phase44',error:String(e?.message||e)});}
  try{r45=await read(out45);}catch(e){readErrors.push({report:'phase45',error:String(e?.message||e)});}
