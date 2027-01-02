@@ -84,3 +84,25 @@ Commands are exposed as `npm run verify:lane-b:execution-receipt-audit` and `npm
 ## Phase79–80 repair outcome and release-candidate gates
 
 The next two gates monitor the result of any permitted repair and decide whether the candidate satisfies the complete release evidence contract. See [Phase79](PHASE-79-REPAIR-OUTCOME-MONITOR.md) and [Phase80](PHASE-80-RELEASE-CANDIDATE-GATE.md). Commands are exposed as `npm run verify:lane-b:repair-outcome-monitor` and `npm run verify:lane-b:release-candidate`. These remain evidence-only gates; neither executes or deploys a candidate.
+
+## Phase81–89 deployment, drift, alert, recovery and release re-entry
+
+The post-release monitoring chain is exposed through package commands and CI:
+
+- Phase81 deployment receipt audit — `npm run verify:lane-b:deployment-receipt-audit`
+- Phase82 live deployment drift watch — `npm run verify:lane-b:live-drift-watch`
+- Phase83 drift incident evidence ledger — `npm run verify:lane-b:incident-ledger`
+- Phase84 deduplicated human alert plan — `npm run verify:lane-b:drift-alert-policy`
+- Phase85 alert delivery receipt audit — `npm run verify:lane-b:alert-delivery-audit`
+- Phase86 recovery readiness gate — `npm run verify:lane-b:recovery-readiness`
+- Phase87 recovery execution verifier — `npm run verify:lane-b:recovery-execution-verifier`
+- Phase88 post-recovery stability — `npm run verify:lane-b:post-recovery-stability`
+- Phase89 release re-entry gate — `npm run verify:lane-b:release-reentry`
+
+## Phase90–92 production release verification and closure
+
+- [Phase90 release execution verifier](PHASE-90-RELEASE-EXECUTION-VERIFIER.md) — `npm run verify:lane-b:release-execution`
+- [Phase91 post-release stability monitor](PHASE-91-POST-RELEASE-STABILITY-MONITOR.md) — `npm run verify:lane-b:post-release-stability`
+- [Phase92 operational closure gate](PHASE-92-OPERATIONAL-CLOSURE-GATE.md) — `npm run verify:lane-b:operational-closure`
+
+All Phase81–92 tools consume supplied evidence. They do not initiate deployment, rollback, recovery, alert delivery, live polling or runtime mutation. Phase90 audits separately authorized release and served-production proof; Phase91 evaluates supplied immediate, short and extended observations; Phase92 prepares final operational closure review under a distinct authorization. Organizational sign-off remains human-owned.
