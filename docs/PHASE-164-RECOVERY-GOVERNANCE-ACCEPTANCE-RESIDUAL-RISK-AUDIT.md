@@ -23,4 +23,4 @@ node scripts/phase164-recovery-governance-acceptance-residual-risk-audit.mjs --c
 A clean audit returns `GOVERNANCE_RECOVERY_RESIDUAL_RISK_ACCEPTANCE_VERIFIED_READ_ONLY`. Any failed gate returns `GOVERNANCE_RECOVERY_RESIDUAL_RISK_ACCEPTANCE_BLOCKED` with a non-zero exit code.
 
 ## Negative tests
-The self-test verifies blocking for an incorrect Phase163 report hash, a critical residual risk, an unverified control, stale acceptance, a risk owner presented as an approver, an empty risk register, and attempted recovery authorization.
+The self-test verifies blocking for an incorrect Phase163 report hash, a critical residual risk, an unverified control, stale acceptance, a risk owner presented as an approver, an empty risk register, an omitted `riskRegister` input, and attempted recovery authorization.
