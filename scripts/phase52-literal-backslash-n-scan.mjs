@@ -54,8 +54,7 @@ async function main(){
  if(process.argv.includes('--self-test')){
   const slashN=String.fromCharCode(92)+'n';
   const malformed='const a=1;'+slashN+'const b=2;';
-  const valid="const s='"+slashN+"'; // "+slashN+"\nconst t=`"+slashN+"`;";
-const t=`\\n`;`;
+  const valid="const s='"+slashN+"'; // "+slashN+String.fromCharCode(10)+"const t=`"+slashN+"`;";
   const fixture=scanSource(malformed,'phase52-pre-fix-fixture');
   const validHits=scanSource(valid,'valid-escape-fixture');
   const pass=fixture.length===1&&fixture[0].line===1&&validHits.length===0;
