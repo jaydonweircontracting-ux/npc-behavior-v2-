@@ -11,7 +11,7 @@ const patterns=[
  {kind:'collection',re:/\b(?:new\s+)?(?:Map|Set|WeakMap|WeakSet)\s*(?:<[^;=]+>)?\s*\(/},
  {kind:'array',re:/\[\s*(?:\]|[\s\S]{0,120}?\])/},
  {kind:'object',re:/\{\s*[A-Za-z_$][\w$]*\s*:/},
- {kind:'counter-or-generation',re:/\b(?:generation|revision|version|counter|sequence|nextId|jobId|callCount|hitCount|missCount)\w*\s*[:=]\s*(?:0|1|\d+)/i},
+ {kind:'counter-or-generation',re:/\b(?:generation|revision|version|counter|sequence|eventSeq|nextId|jobId|callCount|hitCount|missCount)\w*\s*[:=]\s*(?:0|1|\d+)/i},
  {kind:'queue-or-cache-name',re:/\b[\w$]*(?:cache|memo|queue|heap|jobs|pending|frontier|index|targets|registry|lookup|bucket|trace|stats)[\w$]*\b/i}
 ];
 function scanDeclarators(source){
