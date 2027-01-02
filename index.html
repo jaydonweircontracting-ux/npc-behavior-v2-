@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1229</div>
+<div id="buildNumber">BUILD #1230</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1229 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1230 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -224,8 +224,16 @@ function yearfastFoodProductionStep(mins){
  if(window.__simMode!=='yearfast'||!window.__yearFastRunActive)return false;
  const now=totalGameMins,last=Number(window.__yearfastFarmLastAt);if(Number.isFinite(last)&&now-last<360-0.0001)return false;window.__yearfastFarmLastAt=now;
  const audit=window.__yearfastFarmAudit||(window.__yearfastFarmAudit={days:0,harvests:0,wheat:0,bread:0,seedsGathered:0,seedsPlanted:0,shortageChecks:0,shortages:0,trace:[]});audit.days++;
- const adults=people.filter(p=>p&&!p.dead&&p.age>=13).sort((a,b)=>(Number(b.food)||0)-(Number(a.food)||0));if(!adults.length)return false;
- const farmer=adults[0],inv=farmer.inventory||(farmer.inventory={});
+ // Select the same highest-food adult as the stable descending sort,
+ // retaining the first person on ties without allocating/sorting an array.
+ let farmer=null,farmerFood=-Infinity;
+ for(let i=0;i<people.length;i++){const candidate=people[i];
+  if(!candidate||candidate.dead||candidate.age<13)continue;
+  const food=Number(candidate.food)||0;
+  if(!farmer||food>farmerFood){farmer=candidate;farmerFood=food}
+ }
+ if(!farmer)return false;
+ const inv=farmer.inventory||(farmer.inventory={});
  for(const item of YEARFAST_FARM_INVENTORY_KEYS){const held=Math.max(0,Math.floor(Number(inv[item])||0));if(held){stockpile[item]=(Number(stockpile[item])||0)+held;delete inv[item]}}
  const bake=()=>{const loaves=Math.floor(Math.max(0,Number(stockpile.Wheat)||0)/2);if(loaves){stockpile.Wheat-=loaves*2;if(!stockpile.Wheat)delete stockpile.Wheat;stockpile.Bread=(Number(stockpile.Bread)||0)+loaves;audit.bread+=loaves}};bake();
  const ripe=crops.filter(c=>c&&(Number(c.growth??Math.min(2,(now-(c.plantedAt||now))/1440))>=2)&&Number(c.health??1)>0.15).sort((a,b)=>Math.hypot(a.x-farmer.x,a.y-farmer.y)-Math.hypot(b.x-farmer.x,b.y-farmer.y));
@@ -234,7 +242,9 @@ function yearfastFoodProductionStep(mins){
  bake();const base=hut||homeHutFor(farmer)||{x:farmer.x,y:farmer.y};
  if((Number(stockpile.Seeds)||0)<2&&crops.length<12){const patch=(grass||[]).filter(g=>g&&Number.isFinite(g.x)&&Number.isFinite(g.y)).sort((a,b)=>Math.hypot(a.x-farmer.x,a.y-farmer.y)-Math.hypot(b.x-farmer.x,b.y-farmer.y))[0];if(patch){if(Math.hypot(patch.x-farmer.x,patch.y-farmer.y)>55)walkTo(farmer,{x:patch.x,y:patch.y},Math.max(30,Math.min(180,Number(mins)||360)));if(Math.hypot(patch.x-farmer.x,patch.y-farmer.y)<=55){stockpile.Seeds=(Number(stockpile.Seeds)||0)+2;audit.seedsGathered+=2;changed=true;farmer.action='Gathering grass seed for the wheat field';farmer.thought='I can collect seed from grass and grow food for the settlement.'}}}
  let planted=0;while(crops.length<12&&planted<4&&(Number(stockpile.Seeds)||0)>0){let spot=null;for(let n=0;n<12;n++){const x=base.x-120+(n%4)*70,y=base.y+95+Math.floor(n/4)*58;if(crops.some(c=>Math.hypot(c.x-x,c.y-y)<38))continue;spot=drySpot(x,y);break}if(!spot)break;if(Math.hypot(farmer.x-spot.x,farmer.y-spot.y)>65)walkTo(farmer,spot,Math.max(30,Math.min(180,Number(mins)||360)));if(Math.hypot(farmer.x-spot.x,farmer.y-spot.y)>65)break;stockpile.Seeds--;if(!stockpile.Seeds)delete stockpile.Seeds;crops.push({x:spot.x,y:spot.y,plantedAt:now,by:farmer.name,soil:0.72,fertility:0.7,organicMatter:0.35,growth:0,health:1});audit.seedsPlanted++;planted++;changed=true;farmer.action='Planting wheat for the family food store';farmer.memories=farmer.memories||[];farmer.memories.push('Planted wheat seed in the communal field')}
- const reserve=yearfastStockpileReserveUnits(),foodDue=people.filter(p=>!p.dead&&p.age>=13&&p.food<=7).length;audit.shortageChecks++;if(foodDue>0&&reserve<=0)audit.shortages++;audit.trace.push({day:gameDay,minute:now,farmer:farmer.id,foodDue,reserve,crops:crops.length,ripeBefore:ripe.length,harvested,wheat:Number(stockpile.Wheat)||0,bread:Number(stockpile.Bread)||0,seeds:Number(stockpile.Seeds)||0,planted,changed});if(audit.trace.length>5)audit.trace.shift();return changed;
+ const reserve=yearfastStockpileReserveUnits();let foodDue=0;
+ for(let i=0;i<people.length;i++){const p=people[i];if(!p.dead&&p.age>=13&&p.food<=7)foodDue++}
+ audit.shortageChecks++;if(foodDue>0&&reserve<=0)audit.shortages++;audit.trace.push({day:gameDay,minute:now,farmer:farmer.id,foodDue,reserve,crops:crops.length,ripeBefore:ripe.length,harvested,wheat:Number(stockpile.Wheat)||0,bread:Number(stockpile.Bread)||0,seeds:Number(stockpile.Seeds)||0,planted,changed});if(audit.trace.length>5)audit.trace.shift();return changed;
 }
 function yearfastChildReserveFoodStep(p,mins){
  if(!p||p.dead||p.age>=12||p.food>7)return false;
@@ -7399,14 +7409,21 @@ function relScore(r){if(!r||!r.met)return 0;
  Math.min(20,r.familiarity)/20*2-r.tension/5)*10)/10))}
 function personById(id){return people.find(p=>p&&String(p.id)===String(id))}
 function homeHutFor(p){ // own family hut first, then partner/parents, else communal main hut
- const done=extraHuts.filter(h=>h.stage>=3);
+ // Scan the live hut list in place. The old filter() allocated a completed-hut
+ // array on every lookup, and each priority lookup then rescanned that copy.
  const hasId=(a,b)=>a!=null&&b!=null&&String(a)===String(b);
- const hasAccess=(q,id)=>hasId(q.ownerId,id)||(q.familyAccessIds||[]).some(x=>hasId(x,id));
- let h=done.find(q=>q.ownerId!=null?hasAccess(q,p.id):q.by===p.name);if(h)return h;
+ const findFor=(id,name)=>{
+  for(let i=0;i<extraHuts.length;i++){
+   const q=extraHuts[i];if(!q||q.stage<3)continue;
+   if(q.ownerId!=null?(hasId(q.ownerId,id)||(q.familyAccessIds||[]).some(x=>hasId(x,id))):q.by===name)return q;
+  }
+  return null;
+ };
+ let h=findFor(p.id,p.name);if(h)return h;
  const partner=p.partnerId?personById(p.partnerId):null;
- if(partner&&!partner.dead){h=done.find(q=>q.ownerId!=null?hasAccess(q,partner.id):q.by===partner.name);if(h)return h}
+ if(partner&&!partner.dead){h=findFor(partner.id,partner.name);if(h)return h}
  for(const pid of (p.parentIds||[])){const par=personById(pid);
-  if(par&&!par.dead){h=done.find(q=>q.ownerId!=null?hasAccess(q,par.id):q.by===par.name);if(h)return h}}
+  if(par&&!par.dead){h=findFor(par.id,par.name);if(h)return h}}
  return (hut&&hut.stage>=3)?hut:null}
 // ---------- social system ----------
 const INTERESTS=['nature','food','exploring','building','stories','the weather','animals','making tools'];
@@ -12935,7 +12952,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1229
+const MY_BUILD=1230
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
