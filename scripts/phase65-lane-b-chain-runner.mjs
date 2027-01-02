@@ -40,6 +40,11 @@ async function chain({manifestPath,rootPath,mappingPath,outDir}){
  const normalized=runNode('scripts/phase64-lane-b-normalization-adapter.mjs',['--mapping',path.resolve(mappingPath),'--intake',intakePath,'--manifest',path.resolve(manifestPath),'--root',root,'--out44',out44,'--out45',out45,'--report',normPath],process.cwd());
  stages.push({name:'phase64-normalization',exitCode:normalized.status,stdout:normalized.stdout,stderr:normalized.stderr});
  if(normalized.status!==0)return{schemaVersion:1,status:'CHAIN_REJECTED',preflight:pre,stages,findings:[{stage:'phase64-normalization',detail:'Phase64 rejected explicit mappings or required raw-input envelopes.'}],safety:{sourceFilesModified:false,runtimeMutationAllowed:false,simulationExecuted:false}};
+ const contractPath=path.join(outputRoot,'phase65-normalized-evidence-report.json');
+ const contract=runNode('scripts/phase65-normalized-evidence-contract-gate.mjs',['--phase64-report',normPath,'--phase44-input',out44,'--phase45-input',out45,'--out',contractPath],process.cwd());
+ stages.push({name:'phase65-normalized-evidence-contract',exitCode:contract.status,stdout:contract.stdout,stderr:contract.stderr});
+ if(contract.status!==0)return{schemaVersion:1,status:'CHAIN_REJECTED',preflight:pre,stages,findings:[{stage:'phase65-normalized-evidence-contract',detail:'Normalized outputs failed Phase65 semantic identity/alignment contract.'}],safety:{sourceFilesModified:false,runtimeMutationAllowed:false,simulationExecuted:false}};
+ const contractReport=JSON.parse(await fs.readFile(contractPath,'utf8'));
  const report=JSON.parse(await fs.readFile(normPath,'utf8'));
  const bytes44=await fs.readFile(out44),bytes45=await fs.readFile(out45);
  const checks=[
@@ -49,7 +54,7 @@ async function chain({manifestPath,rootPath,mappingPath,outDir}){
   {name:'phase45_output_bytes_match_report',pass:bytes45.length===report.outputs.phase45Bytes,expected:report.outputs.phase45Bytes,actual:bytes45.length}
  ];
  const failed=checks.filter(x=>!x.pass);
- const receipt={schemaVersion:1,status:failed.length?'CHAIN_REJECTED':'LANE_B_INTAKE_AND_NORMALIZATION_COMPLETE',createdAt:new Date().toISOString(),source:{manifest:path.resolve(manifestPath),manifestSha256:sha(manifestBytes),root,roles:pre.roleCounts},mapping:{path:path.resolve(mappingPath),sha256:sha(mappingBytes)},stages:{phase63:{status:'LANE_B_SOURCE_INTAKE_VERIFIED',reportPath:intakePath,reportSha256:sha(await fs.readFile(intakePath))},phase64:{status:report.status,reportPath:normPath,reportSha256:sha(await fs.readFile(normPath))}},outputs:{phase44:{path:out44,sha256:sha(bytes44),bytes:bytes44.length},phase45:{path:out45,sha256:sha(bytes45),bytes:bytes45.length}},checks,findings:failed,safety:{sourceFilesModified:false,sourceFilesRewritten:false,runtimeMutationAllowed:false,simulationExecuted:false,causalClaimAllowed:false},next:'Run the Phase44 first-divergence/owner auditor and Phase45 population-ledger auditor. This receipt is not downstream acceptance.'};
+ const receipt={schemaVersion:1,status:failed.length?'CHAIN_REJECTED':'LANE_B_INTAKE_NORMALIZATION_AND_CONTRACT_COMPLETE',createdAt:new Date().toISOString(),source:{manifest:path.resolve(manifestPath),manifestSha256:sha(manifestBytes),root,roles:pre.roleCounts},mapping:{path:path.resolve(mappingPath),sha256:sha(mappingBytes)},stages:{phase63:{status:'LANE_B_SOURCE_INTAKE_VERIFIED',reportPath:intakePath,reportSha256:sha(await fs.readFile(intakePath))},phase64:{status:report.status,reportPath:normPath,reportSha256:sha(await fs.readFile(normPath))},phase65Contract:{status:contractReport.status,reportPath:contractPath,reportSha256:sha(await fs.readFile(contractPath))}},outputs:{phase44:{path:out44,sha256:sha(bytes44),bytes:bytes44.length},phase45:{path:out45,sha256:sha(bytes45),bytes:bytes45.length}},checks,findings:failed,safety:{sourceFilesModified:false,sourceFilesRewritten:false,runtimeMutationAllowed:false,simulationExecuted:false,causalClaimAllowed:false},next:'Run the Phase44 first-divergence/owner auditor and Phase45 population-ledger auditor. This receipt is not downstream acceptance.'};
  const receiptPath=path.join(outputRoot,'phase65-chain-receipt.json');
  await fs.writeFile(receiptPath,JSON.stringify(receipt,null,2)+'\n');
  return{...receipt,receiptPath};
@@ -58,9 +63,9 @@ async function selfTest(){
  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'phase65-'));
  try{
   const root=path.join(dir,'source'),out=path.join(dir,'out');await fs.mkdir(root);
-  const baseline={build:1162,seed:42,horizonMinutes:525600,scenarioHash:'scenario-a',runs:[1,2,3].map(n=>({replicateId:'b'+n,identity:{build:1162}}))};
-  const candidate={build:1169,seed:42,horizonMinutes:525600,scenarioHash:'scenario-a',runs:[1,2,3].map(n=>({replicateId:'c'+n,identity:{build:1169}}))};
-  const data={determinism:{baseline,candidate},gate1169:{runs:[1,2,3].map(n=>({replicateId:'p'+n,initialPeople:[],finalPeople:[],populationEvents:[]}))},extractor:{reviewedInventory:[]}};
+  const baseline={build:1162,seed:42,horizonMinutes:525600,scenarioHash:'scenario-a',runs:[1,2,3].map(n=>({replicateId:'r'+n,identity:{rawLabel:1162,expectedBuild:1162,servedBuild:1162,servedBlob:'baseblob',expectedBlob:'baseblob'},pageErrors:[],unhandledRejections:[]}))};
+  const candidate={build:1169,seed:42,horizonMinutes:525600,scenarioHash:'scenario-a',runs:[1,2,3].map(n=>({replicateId:'r'+n,identity:{rawLabel:1169,expectedBuild:1169,servedBuild:1169,servedBlob:'candidateblob',expectedBlob:'candidateblob'},pageErrors:[],unhandledRejections:[]}))};
+  const data={determinism:{baseline,candidate},gate1169:{runs:[1,2,3].map(n=>({replicateId:'r'+n,identity:{rawLabel:1169,expectedBuild:1169,servedBuild:1169,servedBlob:'candidateblob',expectedBlob:'candidateblob'},pageErrors:[],unhandledRejections:[],initialPeople:[],finalPeople:[],populationEvents:[]}))},extractor:{reviewedInventory:[]}};
   const files=[];
   for(const [role,value] of Object.entries(data)){const rel=role+'.json',bytes=Buffer.from(JSON.stringify(value));await fs.writeFile(path.join(root,rel),bytes);files.push({role,path:rel,bytes:bytes.length,sha256:sha(bytes),producer:'phase65-self-test',capturedAt:'2027-01-01T00:00:00Z',evidenceClass:role});}
   const manifestPath=path.join(dir,'manifest.json'),mappingPath=path.join(dir,'mapping.json');
@@ -70,7 +75,7 @@ async function selfTest(){
   const good=await chain({manifestPath,rootPath:root,mappingPath,outDir:out});
   const dupManifest={schemaVersion:1,files:[...files,{...files[0],path:'extra.json'}]};await fs.writeFile(manifestPath,JSON.stringify(dupManifest));
   const duplicate=await chain({manifestPath,rootPath:root,mappingPath,outDir:path.join(dir,'duplicate-out')});
-  const pass=good.status==='LANE_B_INTAKE_AND_NORMALIZATION_COMPLETE'&&good.checks.every(x=>x.pass)&&duplicate.status==='CHAIN_REJECTED'&&duplicate.findings[0]?.stage==='preflight';
+  const pass=good.status==='LANE_B_INTAKE_NORMALIZATION_AND_CONTRACT_COMPLETE'&&good.checks.every(x=>x.pass)&&duplicate.status==='CHAIN_REJECTED'&&duplicate.findings[0]?.stage==='preflight';
   console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',validChain:good.status,outputHashChecks:good.checks?.map(x=>x.pass),duplicateRoleRejected:duplicate.status},null,2));
   process.exitCode=pass?0:1;
  }finally{await fs.rm(dir,{recursive:true,force:true});}
@@ -80,6 +85,6 @@ async function main(){
  const required=['manifest','root','mapping','out'];const missing=required.filter(k=>!args[k]);
  if(missing.length){console.error('Usage: node scripts/phase65-lane-b-chain-runner.mjs --manifest <package-manifest.json> --root <source-root> --mapping <mapping.json> --out <output-directory>');process.exitCode=2;return;}
  const result=await chain({manifestPath:String(args.manifest),rootPath:String(args.root),mappingPath:String(args.mapping),outDir:String(args.out)});
- console.log(JSON.stringify(result,null,2));process.exitCode=result.status==='LANE_B_INTAKE_AND_NORMALIZATION_COMPLETE'?0:2;
+ console.log(JSON.stringify(result,null,2));process.exitCode=result.status==='LANE_B_INTAKE_NORMALIZATION_AND_CONTRACT_COMPLETE'?0:2;
 }
 main().catch(e=>{console.error(JSON.stringify({schemaVersion:1,status:'CHAIN_REJECTED',error:String(e?.stack||e),safety:{sourceFilesModified:false,runtimeMutationAllowed:false,simulationExecuted:false}},null,2));process.exitCode=2;});
