@@ -3931,7 +3931,7 @@ for(let gy=Math.floor(vy0/CELL)*CELL;gy<vy1;gy+=CELL)
    ctx.lineTo(x+11*sc,y+(hug?-4:3)*sc+armSwing+stoop);ctx.stroke();
    ellipse(x-11*sc,y+4*sc-armSwing+stoop,2.2*sc,2.2*sc,L.skin);
    ellipse(x+11*sc,y+4*sc+armSwing+stoop,2.2*sc,2.2*sc,L.skin);
-   const toolKind=pose?.state==='chop'?'axe':pose?.state==='mine'?'pick':pose?.state==='build'&&/building|construct/i.test(p.action||'')?'hammer':null;
+   const toolKind=pose?.toolKind||null;
    if(toolKind&&!p.dead&&!p.sleeping){
     const side=pose.facing,tx=x+side*11*sc,ty=y+4*sc+(side===1?armSwing:-armSwing)+stoop;
     ctx.save();ctx.translate(tx,ty);ctx.rotate(pose.toolSwing*1.7-0.25);
