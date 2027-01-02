@@ -41,7 +41,8 @@ function audit(input){
   if(!ok)identityFailures.push(i+1);
  }
  const reports=runs.map((r,i)=>({replicate:i+1,...reconcile(r)}));
- const status=missing.length||identityFailures.length?'PARTIAL_UNVERIFIABLE':reports.some(r=>r.status!=='POPULATION_LEDGER_RECONCILED')?'POPULATION_LEDGER_MISMATCH':'POPULATION_LEDGER_RECONCILED';
+ const hasMismatch=reports.some(r=>r.status!=='POPULATION_LEDGER_RECONCILED');
+ const status=identityFailures.length?'IDENTITY_REJECTED':hasMismatch?'POPULATION_LEDGER_MISMATCH':missing.length?'PARTIAL_UNVERIFIABLE':'POPULATION_LEDGER_RECONCILED';
  return{status,missing,identityFailures,reports,policy:'Reconcile identities and events before attributing population deltas to pruning. Do not infer causality from count differences.'};
 }
 function selfTest(){
@@ -50,8 +51,10 @@ function selfTest(){
  const good=audit({runs:[run(false),run(false),run(false)]}),bad=audit({runs:[run(true),run(true),run(true)]});
  const pass=good.status==='POPULATION_LEDGER_RECONCILED'&&bad.status==='POPULATION_LEDGER_RECONCILED'&&bad.reports.every(r=>r.pruningCandidates.length===1);
  const malformed=audit({runs:[run(false)]});
- const ok=pass&&malformed.status==='PARTIAL_UNVERIFIABLE';
- console.log(JSON.stringify({selfTest:ok?'PASS':'FAIL',good:good.status,explicitRemoval:bad.status,missingReplicates:malformed.status},null,2));process.exitCode=ok?0:1;
+ const mismatchAndShort=audit({runs:[run(true)]});
+ const staleAndMismatch=audit({runs:[{...run(true),identity:{...identity,rawLabel:44}}]});
+ const ok=pass&&malformed.status==='PARTIAL_UNVERIFIABLE'&&mismatchAndShort.status==='POPULATION_LEDGER_MISMATCH'&&staleAndMismatch.status==='IDENTITY_REJECTED';
+ console.log(JSON.stringify({selfTest:ok?'PASS':'FAIL',good:good.status,explicitRemoval:bad.status,missingReplicates:malformed.status,mismatchAndShort:mismatchAndShort.status,staleAndMismatch:staleAndMismatch.status},null,2));process.exitCode=ok?0:1;
 }
 if(args['self-test'])selfTest();
 else if(!args.input){console.error('Usage: node scripts/phase45-population-ledger-auditor.mjs --input <population-ledger.json> [--out <report.json>]');process.exitCode=2;}
