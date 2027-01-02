@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1214</div>
+<div id="buildNumber">BUILD #1215</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1214 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1215 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -4905,9 +4905,10 @@ function pathSegmentCellsUniformlyClear(ax,ay,bx,by){
  // Strictly interior endpoints make the floor-cell rectangle include every
  // supercover cell. Boundary-touching or out-of-world segments stay sampled.
  if(ax<0||ay<0||bx<0||by<0||ax>=WORLD.w||bx>=WORLD.w||ay>=WORLD.h||by>=WORLD.h)return false;
- if(Math.abs(ax/CELL-Math.round(ax/CELL))<=1e-10||Math.abs(ay/CELL-Math.round(ay/CELL))<=1e-10||
-    Math.abs(bx/CELL-Math.round(bx/CELL))<=1e-10||Math.abs(by/CELL-Math.round(by/CELL))<=1e-10)return false;
- const axc=Math.floor(ax/CELL),ayc=Math.floor(ay/CELL),bxc=Math.floor(bx/CELL),byc=Math.floor(by/CELL);
+ const sax=ax/CELL,say=ay/CELL,sbx=bx/CELL,sby=by/CELL;
+ if(Math.abs(sax-Math.round(sax))<=1e-10||Math.abs(say-Math.round(say))<=1e-10||
+    Math.abs(sbx-Math.round(sbx))<=1e-10||Math.abs(sby-Math.round(sby))<=1e-10)return false;
+ const axc=Math.floor(sax),ayc=Math.floor(say),bxc=Math.floor(sbx),byc=Math.floor(sby);
  // Keep this proof bounded to at most a 2x2 cell rectangle; longer segments
  // retain the exact legacy validator rather than paying area-proportional work.
  if(Math.abs(bxc-axc)>1||Math.abs(byc-ayc)>1)return false;
@@ -5018,15 +5019,16 @@ function lineClear(x1,y1,x2,y2){
  // bucket and pond-envelope predicates; uncertain cases still use the
  // unchanged supercover walk below.
  if(!blockedGrid||terrainGridSeed!==seed)refreshObstacleGrid();
- const fastCx=Math.floor(x1/CELL),fastCy=Math.floor(y1/CELL);
- if(fastCx===Math.floor(x2/CELL)&&fastCy===Math.floor(y2/CELL)&&
+ const fastX1=x1/CELL,fastY1=y1/CELL,fastX2=x2/CELL,fastY2=y2/CELL;
+ const fastCx=Math.floor(fastX1),fastCy=Math.floor(fastY1);
+ if(fastCx===Math.floor(fastX2)&&fastCy===Math.floor(fastY2)&&
     fastCx>=0&&fastCy>=0&&fastCx<GW&&fastCy<GH&&
     x1>=0&&y1>=0&&x2>=0&&y2>=0&&
     x1<WORLD.w&&y1<WORLD.h&&x2<WORLD.w&&y2<WORLD.h&&
-    Math.abs(x1/CELL-Math.round(x1/CELL))>1e-10&&
-    Math.abs(y1/CELL-Math.round(y1/CELL))>1e-10&&
-    Math.abs(x2/CELL-Math.round(x2/CELL))>1e-10&&
-    Math.abs(y2/CELL-Math.round(y2/CELL))>1e-10){
+    Math.abs(fastX1-Math.round(fastX1))>1e-10&&
+    Math.abs(fastY1-Math.round(fastY1))>1e-10&&
+    Math.abs(fastX2-Math.round(fastX2))>1e-10&&
+    Math.abs(fastY2-Math.round(fastY2))>1e-10){
   const fastCell=fastCy*GW+fastCx,fastPx=pond.x,fastPy=pond.y,
    fastPrx=pond.rx*1.081,fastPry=pond.ry*1.081;
   const fastMinX=Math.min(x1,x2),fastMaxX=Math.max(x1,x2),
@@ -12889,7 +12891,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1214
+const MY_BUILD=1215
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
