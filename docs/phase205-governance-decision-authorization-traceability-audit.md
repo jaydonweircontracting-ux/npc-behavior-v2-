@@ -4,7 +4,7 @@
 Verify that governance decisions are traceable to current Phase204 independence evidence, bounded findings and controls, complete source evidence, distinct approval/review authority, and unexpired authorization. This is a read-only audit; it does not approve, execute, or implement decisions.
 
 ## Input contract
-The decision register must be schema version 1, recently reviewed, and explicitly read-only. It binds the exact SHA-256 digests of the Phase204 independence report and review. The Phase204 report must be verified with no findings. Its five decision roles must remain distinct, active, authorized, and conflict-free.
+The decision register must be schema version 1, recently reviewed, and explicitly read-only. It binds the exact SHA-256 digests of the Phase204 independence report and review. The Phase204 report must be verified with no findings. The bound Phase204 review must itself be fresh, read-only, and free of mutation attestations. Its five decision roles must remain distinct, active, authorized, and conflict-free.
 
 Every decision must have a unique ID, finding and control references, a bounded resource/action scope, complete immutable evidence bound by SHA-256, an owner, a separate approver, and a separate independent reviewer. Decisions must be AUTHORIZED or DENIED, timestamped, unexpired, and carry approval and independent-review references. Omitted decisions block the audit.
 
