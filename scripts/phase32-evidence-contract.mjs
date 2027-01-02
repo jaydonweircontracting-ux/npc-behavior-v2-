@@ -67,10 +67,11 @@ function validate(d){
   ]};
 }
 function selfTest(){
+ const clone=value=>JSON.parse(JSON.stringify(value));
  const snap={people:[{id:1,food:3}],rng:{food:8},clock:{minute:60}};
- const snapA=structuredClone(snap),snapB=structuredClone(snap);
+ const snapA=clone(snap),snapB=clone(snap);
  const good={build:1164,seed:42,determinism:{runA:{hash:'h',state:snapA,seed:42,build:1164,simulationMinutes:60},runB:{hash:'h',state:snapB,seed:42,build:1164,simulationMinutes:60},mutationEvents:[]},reserve:{writerInventory:[{symbol:'childMeal',instrumented:true}],initialBalances:{Berries:2},finalBalances:{Berries:1},events:[{sequence:1,minute:60,item:'Berries',delta:-1,before:2,after:1,reason:'childReserveFood',callsite:'childMeal'}]}};
- const bad=structuredClone(good);bad.determinism.runB.state.people[0].food=2;bad.reserve.writerInventory[0].instrumented=false;
+ const bad=clone(good);bad.determinism.runB.state.people[0].food=2;bad.reserve.writerInventory[0].instrumented=false;
  const fixtureIsolation=good.determinism.runA.state!==good.determinism.runB.state&&good.determinism.runA.state.people!==good.determinism.runB.state.people;
  const a=validate(good),b=validate(bad),missing=validate({});
  const pass=fixtureIsolation&&a.overall==='CAPTURE_COMPLETE'&&a.determinism.changedPathCount===0&&b.determinism.status==='DIVERGED'&&b.determinism.changedPaths[0].path==='people[0].food'&&b.reserve.status==='INCOMPLETE'&&missing.overall==='PARTIAL_UNVERIFIABLE';

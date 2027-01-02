@@ -22,7 +22,7 @@ function identity(capture){
   const servedBuild=id.servedBuild??id.actualBuild??id.build;
   const expectedBlob=id.expectedIndexBlob??id.indexBlobExpected??id.expectedBlob;
   const servedBlob=id.servedIndexBlob??id.indexBlob??id.servedBlob;
-  const raw=id.rawServedLabel??id.rawServed;
+  const raw=id.rawServedLabel??id.rawServed??id.rawLabel;
   const header=id.headerLabel??id.servedHeaderLabel;
   const menu=id.menuLabel??id.servedMenuLabel;
   const checks={
@@ -98,6 +98,11 @@ function build(pre,phase33,post1,post2){
   const postHashEqual=!!a&&!!b&&String(a.hash)===String(b.hash);
   const postIdentitiesEqual=post1Id.status==='PASS'&&post2Id.status==='PASS'&&
     String(post1Id.build)===String(post2Id.build)&&String(post1Id.blob)===String(post2Id.blob);
+  const preIdentityMatchesPhase33=preId.status==='PASS'&&phase33Id.status==='PASS'&&
+    String(preId.build)===String(phase33Id.build)&&String(preId.blob)===String(phase33Id.blob);
+  const preRunMetadataEqual=!!preA&&!!preB&&['seed','build','simulationMinutes'].every(key=>String(preA[key])===String(preB[key]));
+  const preBuildMatchesServed=!!preA&&!!preB&&String(preA.build)===String(preId.build)&&String(preB.build)===String(preId.build);
+  const postBuildsMatchServed=!!a&&!!b&&String(a.build)===String(post1Id.build)&&String(b.build)===String(post2Id.build);
   const cleanResets=post1.cleanReset===true&&post2.cleanReset===true;
   const independent=post1.replayId!==undefined&&post2.replayId!==undefined&&String(post1.replayId)!==String(post2.replayId);
   const attribution=phase33?.determinism?.earliestEvidence;
@@ -110,10 +115,14 @@ function build(pre,phase33,post1,post2){
     identitiesPass:idErrors.length===0,
     preRepairSnapshotsComplete:runErrors.length===0,
     preRepairDivergenceReproduced:preDivergence.length>0||preHashesDiffer,
+    preRepairAAndBMetadataEqual:preRunMetadataEqual,
+    preRepairSnapshotsMatchServedBuild:preBuildMatchesServed,
+    phase33UsesSamePreRepairIdentity:preIdentityMatchesPhase33,
     earliestCausalPathReproduced:prePathReproduced,
     attributionReady,
     samePostReplaySeedBuildHorizon:replayMetaEqual,
     postReplayIdentitiesMatch:postIdentitiesEqual,
+    postReplaySnapshotsMatchServedBuild:postBuildsMatchServed,
     twoIndependentReplayIds:independent,
     bothPostReplaysStartedClean:cleanResets,
     postRepairFullStateEqual:postStateEqual,
@@ -137,15 +146,16 @@ function build(pre,phase33,post1,post2){
   };
 }
 function selfTest(){
-  const id={status:'PASS',identityPass:true,expectedBuild:1200,servedBuild:1200,expectedIndexBlob:'blob-x',servedIndexBlob:'blob-x',rawServedLabel:1200,headerLabel:1200,menuLabel:1200};
-  const pre={identity:id,pageErrors:[],determinism:{runA:{hash:'ha',state:{people:[{food:3}]},seed:42,build:1199,simulationMinutes:100},
+  const preId={status:'PASS',identityPass:true,expectedBuild:1199,servedBuild:1199,expectedIndexBlob:'blob-pre',servedIndexBlob:'blob-pre',rawServedLabel:1199,headerLabel:1199,menuLabel:1199};
+  const postId={status:'PASS',identityPass:true,expectedBuild:1200,servedBuild:1200,expectedIndexBlob:'blob-post',servedIndexBlob:'blob-post',rawServedLabel:1200,headerLabel:1200,menuLabel:1200};
+  const pre={identity:preId,pageErrors:[],determinism:{runA:{hash:'ha',state:{people:[{food:3}]},seed:42,build:1199,simulationMinutes:100},
     runB:{hash:'hb',state:{people:[{food:2}]},seed:42,build:1199,simulationMinutes:100}}};
-  const phase33={identity:id,pageErrors:[],overall:'CAUSAL_EVIDENCE_READY',determinism:{earliestEvidence:{kind:'FIELD_WRITE',path:'people[0].food',evidence:{eventA:{minute:5,sequence:2},eventB:{minute:5,sequence:2}}}},
+  const phase33={identity:{status:'PASS',identityPass:true,expectedBuild:1199,servedBuild:1199,expectedBlob:'blob-pre',servedBlob:'blob-pre',rawLabel:1199,checks:{noPageErrors:true}},overall:'CAUSAL_EVIDENCE_READY',determinism:{earliestEvidence:{kind:'FIELD_WRITE',path:'people[0].food',evidence:{eventA:{minute:5,sequence:2},eventB:{minute:5,sequence:2}}}},
     reserve:{single:{status:'RECONCILED',writerInventoryComplete:true,uncoveredWriters:[],mismatches:[],ledgerErrors:[],finalReserve:8,firstZero:{minute:10}}}};
   const replay=(idValue,replayId)=>({identity:idValue,pageErrors:[],cleanReset:true,replayId,run:{hash:'same-hash',state:{people:[{food:3}]},seed:42,build:1200,simulationMinutes:100}});
-  const p1=replay(id,'replay-1'),p2=replay(id,'replay-2');
+  const p1=replay(postId,'replay-1'),p2=replay(postId,'replay-2');
   const good=build(pre,phase33,p1,p2);
-  const stale=build(pre,phase33,{...p1,identity:{...id,rawServedLabel:1157}},p2);
+  const stale=build(pre,phase33,{...p1,identity:{...postId,rawServedLabel:1157}},p2);
   const failed=build(pre,phase33,{...p1,cleanReset:false},p2);
   const pass=good.overall==='CAUSAL_CLOSURE_PROVEN'&&stale.overall==='NOT_CLOSED'&&failed.overall==='NOT_CLOSED';
   console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',good:good.overall,staleIdentity:stale.overall,
