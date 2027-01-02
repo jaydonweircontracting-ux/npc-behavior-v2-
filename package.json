@@ -25,7 +25,19 @@
     "verify:lane-b:repair-outcome-monitor": "node scripts/phase79-repair-outcome-monitor.mjs",
     "verify:lane-b:release-candidate": "node scripts/phase80-release-candidate-gate.mjs",
     "sync:build-manifest": "node development/tools/sync-build-manifest.mjs",
-    "verify:build-manifest": "node development/tools/sync-build-manifest.mjs --check"
+    "verify:build-manifest": "node development/tools/sync-build-manifest.mjs --check",
+    "verify:lane-b:deployment-receipt-audit": "node scripts/phase81-deployment-receipt-audit.mjs",
+    "verify:lane-b:live-drift-watch": "node scripts/phase82-live-deployment-drift-watch.mjs",
+    "verify:lane-b:incident-ledger": "node scripts/phase83-drift-incident-evidence-ledger.mjs",
+    "verify:lane-b:drift-alert-policy": "node scripts/phase84-drift-alert-policy.mjs",
+    "verify:lane-b:alert-delivery-audit": "node scripts/phase85-alert-delivery-receipt-audit.mjs",
+    "verify:lane-b:recovery-readiness": "node scripts/phase86-recovery-readiness-gate.mjs",
+    "verify:lane-b:recovery-execution-verifier": "node scripts/phase87-recovery-execution-verifier.mjs",
+    "verify:lane-b:post-recovery-stability": "node scripts/phase88-post-recovery-stability-monitor.mjs",
+    "verify:lane-b:release-reentry": "node scripts/phase89-release-reentry-gate.mjs",
+    "verify:lane-b:release-execution": "node scripts/phase90-release-execution-verifier.mjs",
+    "verify:lane-b:post-release-stability": "node scripts/phase91-post-release-stability-monitor.mjs",
+    "verify:lane-b:operational-closure": "node scripts/phase92-operational-closure-gate.mjs"
   },
   "devDependencies": {
     "eslint": "^9.0.0",
