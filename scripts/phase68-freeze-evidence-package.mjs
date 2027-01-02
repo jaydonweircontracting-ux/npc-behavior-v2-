@@ -9,7 +9,8 @@ const keys=['phase66-receipt','phase44-input','phase44-report','phase45-input','
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const inside=(a,b)=>a===b||a.startsWith(b+path.sep);
 async function freeze({phase67Path,rootPath,files,out}){
- const root=await fs.realpath(rootPath),phase67Real=await fs.realpath(phase67Path),p67Bytes=await fs.readFile(phase67Real),p67=JSON.parse(p67Bytes.toString('utf8')),findings=[],entries=[];\n if(!inside(phase67Real,root))findings.push({check:'phase67_report_inside_package_root',path:phase67Real});
+ const root=await fs.realpath(rootPath),phase67Real=await fs.realpath(phase67Path),p67Bytes=await fs.readFile(phase67Real),p67=JSON.parse(p67Bytes.toString('utf8')),findings=[],entries=[];
+ if(!inside(phase67Real,root))findings.push({check:'phase67_report_inside_package_root',path:phase67Real});
  if(p67.status!=='PHASE67_CHAIN_VERIFIED')findings.push({check:'phase67_verified',status:p67.status??null});
  for(const key of keys){
   try{
