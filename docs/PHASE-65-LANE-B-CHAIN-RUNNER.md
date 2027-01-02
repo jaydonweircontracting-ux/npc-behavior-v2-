@@ -134,3 +134,7 @@ The final evidence and recovery chain is exposed through package commands and CI
 - Phase108 governance attestation control audit — `npm run verify:lane-b:governance-control-audit`
 
 These are evidence, custody and governance gates. They do not restore archives, execute recovery, transfer custody, authorize deployment or mutate production state.
+
+## Phase109 governance evidence ledger
+
+Phase109 reconciles the hash-bound reports from Phases103–108 into a strict ordered governance evidence ledger. It validates parent links, exact report hashes, statuses and read-only authority boundaries. It does not issue/revoke approvals or authorize execution. See [Phase109](PHASE-109-GOVERNANCE-EVIDENCE-LEDGER.md) and run `npm run verify:lane-b:governance-evidence-ledger` with the exact manifest.
