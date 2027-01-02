@@ -236,6 +236,7 @@ function yearfastFamilyHousingStep(p,mins){
  }
  return true;
 }
+const yearfastSurplusTargetCache=new WeakMap();
 function yearfastSurplusBerryStep(p,mins){
  const audit=window.__yearfastReserveAudit||(window.__yearfastReserveAudit={attempts:0,deposits:0,trace:[]});
  const reserve=yearfastStockpileReserveUnits();
@@ -260,8 +261,9 @@ function yearfastSurplusBerryStep(p,mins){
   audit.deposits+=carried;audit.trace.push({day:gameDay,id:p.id,action:'inventory-deposit',units:carried,reserve:yearfastStockpileReserveUnits()});
   if(audit.trace.length>24)audit.trace.shift();
   p.action='Depositing surplus berries in the communal reserve';
+  if(yearfastStockpileReserveUnits()>600)return true;
  }
- const cached=p._yearfastSurplusTarget;
+ const cached=yearfastSurplusTargetCache.get(p);
  const cachedValid=!!(cached&&cached.bush&&cached.bush.berries&&!cached.bush.depleted&&cached.target);
  const beforeSurplusValidations=(window.__berryLazyValidationStats&&window.__berryLazyValidationStats.byPurpose.surplus.validations)||0;
  const target=cachedValid?{t:{o:cached.bush},tp:cached.target}:nearestObj(p,'berry bush','surplus');
@@ -271,19 +273,19 @@ function yearfastSurplusBerryStep(p,mins){
  const afterSurplusValidations=(window.__berryLazyValidationStats&&window.__berryLazyValidationStats.byPurpose.surplus.validations)||beforeSurplusValidations;
  indexAudit.surplusCandidates=(indexAudit.surplusCandidates||0)+(afterSurplusValidations-beforeSurplusValidations);
  if(!target||!target.t||!target.t.o||!target.t.o.berries||target.t.o.depleted){
-  if(p._yearfastSurplusTarget)delete p._yearfastSurplusTarget;
+  yearfastSurplusTargetCache.delete(p);
   audit.trace.push({day:gameDay,id:p.id,action:'no-fruiting-target',reserve});if(audit.trace.length>24)audit.trace.shift();
   return false;
  }
  const bush=target.t.o;
- p._yearfastSurplusTarget={bush,target:target.tp};
+ yearfastSurplusTargetCache.set(p,{bush,target:target.tp});
  if(!atApproach(p,target.tp,30)){
   p.action='Gathering surplus berries for the communal reserve';
   walkTo(p,target.tp,Math.max(1,Number(mins)||60));
   return true;
  }
  if(consumeBush(bush)){
-  delete p._yearfastSurplusTarget;
+  yearfastSurplusTargetCache.delete(p);
   stockpile.Berries=(stockpile.Berries||0)+2;audit.deposits+=2;
   const fs=window.__foodEconomyStats||(window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0,gatheredUnits:0});
   fs.reserveGatheredUnits=(fs.reserveGatheredUnits||0)+2;
