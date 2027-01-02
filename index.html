@@ -180,7 +180,7 @@ function yearfastCanDeferAdultFoodPlanner(p){
   // a real harvest and has replacement crops in the field. This avoids
   // enabling redundant-search pruning on a merely accumulated starter reserve.
   const farm=window.__yearfastFarmAudit;
-  if(!farm||Number(farm.days)<=0||Number(farm.harvests)<=0||!Array.isArray(crops)||crops.length===0)return reject('production');
+  if(!farm||!(Number(farm.days)>0)||!(Number(farm.harvests)>0)||!Array.isArray(crops)||crops.length===0)return reject('production');
   if(yearfastStockpileReserveUnits()<=120)return reject('reserve');
   audit.gateAccepted=(audit.gateAccepted||0)+1;
   return true;
