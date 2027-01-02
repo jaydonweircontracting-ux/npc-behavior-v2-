@@ -98,8 +98,9 @@ async function selfTest(){
   await fs.writeFile(path.join(root,files['phase47-report'].path),'drift');
   let rejected=false;try{await loadFrozenPackage(mp);}catch{rejected=true;}
   const siblingOk=['phase44-first-divergence-owner.mjs','phase45-population-ledger-auditor.mjs','phase48-population-closure-integration-gate.mjs','phase50-artifact-chain-validator.mjs','phase67-evidence-chain-decision-audit.mjs'].every(n=>path.dirname(sibling(n))===SCRIPT_DIR);
-  const pass=good.verified.length===roles.length&&rejected&&siblingOk;
-  console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',manifestVerified:good.verified.length,driftRejected:rejected,siblingPathsIndependentOfCwd:siblingOk},null,2));process.exitCode=pass?0:1;
+  const cwdProbe=run('phase44-first-divergence-owner.mjs',['--self-test'],dir);
+  const pass=good.verified.length===roles.length&&rejected&&siblingOk&&cwdProbe.exitCode===0&&!cwdProbe.error;
+  console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',manifestVerified:good.verified.length,driftRejected:rejected,siblingPathsIndependentOfCwd:siblingOk,isolatedCwdExecution:cwdProbe.exitCode===0,error:cwdProbe.error},null,2));process.exitCode=pass?0:1;
  }finally{await fs.rm(dir,{recursive:true,force:true});}
 }
 async function main(){
