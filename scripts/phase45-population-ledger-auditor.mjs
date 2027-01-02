@@ -18,6 +18,7 @@ function reconcile(run){
   else if(e.type==='arrival')arrivals.add(id);
   else if(e.type==='departure')departures.add(id);
  }
+ const terminalCollisions=[...deaths].filter(id=>removals.has(id)||departures.has(id)).map(personId=>({personId,death:true,remove:removals.has(personId),departure:departures.has(personId)}));
  const unexplainedMissing=[...initial].filter(id=>!final.has(id)&&!deaths.has(id)&&!removals.has(id)&&!departures.has(id));
  const deadStillAlive=[...deaths].filter(id=>final.has(id));
  const removedStillAlive=[...removals.keys()].filter(id=>final.has(id));
@@ -26,9 +27,9 @@ function reconcile(run){
  const expected=initial.size+births.size+arrivals.size-deaths.size-departures.size-removals.size;
  const countDelta=final.size-expected;
  const pruningCandidates=[...removals].map(([personId,e])=>({personId,reason:e.reason??null,caller:e.caller??null,ownerFunction:e.ownerFunction??null,minute:e.minute??null,sequence:e.sequence??null}));
- const status=errors.length||unexplainedMissing.length||deadStillAlive.length||removedStillAlive.length||orphanDeaths.length||unexplainedFinal.length||countDelta!==0?'POPULATION_LEDGER_MISMATCH':'POPULATION_LEDGER_RECONCILED';
+ const status=errors.length||terminalCollisions.length||unexplainedMissing.length||deadStillAlive.length||removedStillAlive.length||orphanDeaths.length||unexplainedFinal.length||countDelta!==0?'POPULATION_LEDGER_MISMATCH':'POPULATION_LEDGER_RECONCILED';
  return{status,counts:{initial:initial.size,births:births.size,deaths:deaths.size,arrivals:arrivals.size,departures:departures.size,nonDeathRemovals:removals.size,finalAlive:final.size,expectedFinal:expected,countDelta},
-  anomalies:{errors,unexplainedMissing,deadStillAlive,removedStillAlive,orphanDeaths,unexplainedFinal},pruningCandidates,
+  anomalies:{errors,terminalCollisions,unexplainedMissing,deadStillAlive,removedStillAlive,orphanDeaths,unexplainedFinal},pruningCandidates,
   interpretation:'A remove event is not automatically a bug: require reason, owner and intended lifecycle semantics. A missing person without a death/removal/departure event is unexplained. Population totals alone cannot distinguish a lost birth from an unrecorded removal.',
   causalProof:false};
 }
@@ -36,7 +37,7 @@ function audit(input){
  const runs=arr(input.runs),missing=runs.length<3?['at least three matched replicates required']:[];
  const identityFailures=[];
  for(let i=0;i<runs.length;i++){
-  const r=runs[i],id=obj(r.identity),ok=String(id.rawLabel)===String(id.expectedBuild)&&String(id.servedBuild)===String(id.expectedBuild)&&String(id.servedBlob)===String(id.expectedBlob)&&Array.isArray(r.pageErrors)&&r.pageErrors.length===0&&Array.isArray(r.unhandledRejections)&&r.unhandledRejections.length===0;
+  const r=runs[i],id=obj(r.identity),same=(a,b)=>a!==undefined&&a!==null&&b!==undefined&&b!==null&&String(a)===String(b),ok=same(id.rawLabel,id.expectedBuild)&&same(id.servedBuild,id.expectedBuild)&&same(id.servedBlob,id.expectedBlob)&&Array.isArray(r.pageErrors)&&r.pageErrors.length===0&&Array.isArray(r.unhandledRejections)&&r.unhandledRejections.length===0;
   if(!ok)identityFailures.push(i+1);
  }
  const reports=runs.map((r,i)=>({replicate:i+1,...reconcile(r)}));
