@@ -1,8 +1,8 @@
 {
-  "build": 1160,
-  "baseCommit": "4a627d09cdc625566680d0ae226c7a7ab1588919",
-  "indexBlob": "942e255b6c5b62c4b51b688e8a6685b145e8ebc5",
-  "factoryBlob": "f979f3ca38699af00f90ad2a19205e90b1830209",
+  "build": 1161,
+  "baseCommit": "a8d81953af7d23632bac9bac73e7e8c97cbe64be",
+  "indexBlob": "533955c39b38f2f66890899cc67b0b64bea1266a",
+  "factoryBlob": "d70f2c4e661125bd0e219aa4e9ded4a2219f6dcf",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
@@ -128,19 +128,25 @@
     "P0 #1159 root and summary serialize reserveMin and reproduction audit; birth gate evaluates actual parents.",
     "#1160 resets reproduction audit, population gate counters, birth ledger and births-by-path independently before each factory simulation",
     "#1160 serializes reserveMin, reproduction audit, ledger and numeric births at root and summary; removes duplicate summary.reproduction overwrite",
-    "#1160 factory birth gate reads numeric births and nested ledger; rollback baseline is verified #1159"
+    "#1160 factory birth gate reads numeric births and nested ledger; rollback baseline is verified #1159",
+    "#1161: pregnancy-term gate now evaluates the actual mother/father pair; records birth-term health/reserve/capacity/budget/spawn blockers and successful births.",
+    "#1161: both godmode and real +1 year-skip probe serialize exact root and summary keys reserveMin, reproduction, reproductionAudit, reproductionLedger, births, birthsByPath and birthTerms.",
+    "#1161: expose the wrapped lexical goapFoodTick as window.goapFoodTick and publish scope audit for external probes.",
+    "#1161: install early pageerror/unhandled-rejection capture before game scripts; include captured errors in +1 and factory reports.",
+    "#1161: factory requires explicit determinism peopleDiff=0 and fieldDiff=0; missing values fail closed."
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
-  "rollback": "Use verified #1159 baseline commit 4a627d09cdc625566680d0ae226c7a7ab1588919.",
+  "rollback": "Use verified #1160 baseline commit a8d81953af7d23632bac9bac73e7e8c97cbe64be.",
   "schedulerCadenceChanged": true,
-  "undefinedVariableScan": "NOT RUN: parser-backed ESLint no-undef/no-use-before-define/TDZ scan pending local npm ci and npm run verify; NOT RUN is not PASS.",
+  "undefinedVariableScan": "NOT RUN: npm ci cannot resolve registry.npmjs.org in this runtime; parser-backed ESLint no-undef/no-use-before-define/TDZ remains NOT RUN, not PASS.",
   "farmStagesChanged": false,
   "acceptance": [
-    "+1: deaths0 alive>=6 births>0 hutless0 exact518400 save OK reserve>800; root+summary reserveMin, reproduction audit, ledger and numeric births present.",
+    "+1: deaths0 alive>=6 births>0 hutless0 exact518400 save OK reserve>800; summary.reserveMin, summary.reproductionAudit, summary.reproductionLedger and summary.births present.",
     "+1 performance: wall<2000ms intervals<600 candidateSearch<400 pathValidate<300.",
-    "+10: wall<2000ms intervals<6000; peopleDiff0 determinism ×2.",
+    "+10: wall<2000ms intervals<6000; peopleDiff0 fieldDiff0 determinism ×2.",
+    "All probes: pageErrors=[] and unhandledRejections=[]; goapFoodTick scope audit bindingType/windowType=function.",
     "+100 and phone harness complete; undefined/TDZ parser scan PASS, NOT RUN is not PASS.",
-    "Labels/header/menu/MY_BUILD/probe/factory/manifest #1160 sync; raw=served; Actions and Pages manual-only."
+    "Labels/header/menu/MY_BUILD/probe/factory/manifest #1161 sync; raw=served; Pages manual-only."
   ],
   "cachePersistence": "External Map only; excluded from save payload and deterministic state.",
   "supplyBatching": "UNCHANGED FROM #1155: per-actor service due tracking and service-before-drain marker retained. Batch-level coalescing remains a separate measured optimization; no service order or need semantics changed in #1156.",
@@ -148,9 +154,11 @@
   "needServiceAudit": "summary.analyticNeedService and summary.needThresholdCandidates; failures must remain zero.",
   "p0Diagnostics": "Path memo actor-scoped, max 16 exact endpoint proofs, obstacle-generation keyed, differential every 64th hit. Reproduction exposes adult health gate and births ledger. Surplus hysteresis 800 stop / 600 resume.",
   "buildNotes": [
-    "Factory run reset now initializes independent reproduction audit and birth counters before each +1/+10 run.",
-    "Result root and summary now expose reserveMin, reproduction audit, ledger and births without duplicate object keys.",
-    "No reproduction eligibility thresholds, pregnancy probabilities, scheduler cadence, service order, needs, or UI behavior changed; zero-birth cause remains to be established from the next served audit."
+    "Corrected birth-term health gate to use the actual mother/father pair, matching conception and birth() gates; no global unrelated-adult health veto.",
+    "Added birth-term blocker and spawn diagnostics to distinguish no conception, blocked term, and unavailable spawn.",
+    "Added explicit summary serialization to both godmode and real year-skip probe paths.",
+    "Exposed lexical goapFoodTick to window probes and added early pageerror/unhandled-rejection capture.",
+    "Factory determinism gate now fails closed if peopleDiff or fieldDiff is missing."
   ],
   "labels": "HEADER_MENU_MY_BUILD_FACTORY_1160"
 }
