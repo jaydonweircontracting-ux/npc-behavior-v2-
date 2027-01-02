@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1224</div>
+<div id="buildNumber">BUILD #1225</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1224 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1225 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -5788,12 +5788,11 @@ function atApproach(p,tp,radius){
  // Exact square-bound rejection: if either axis alone exceeds the radius,
  // Euclidean distance cannot pass. Keep Math.hypot for all remaining cases.
  if(limit>=0){
-  if(Math.abs(dx)>limit||Math.abs(dy)>limit)return false;
-  // Conservative squared-distance rejection avoids a square root for points
-  // clearly outside the approach circle. The rounding margin preserves the
-  // exact Math.hypot check for boundary-near cases.
+  // One squared-distance test subsumes both axis rejections and avoids a
+  // square root for clearly out-of-radius points. Keep a rounding margin;
+  // Math.hypot remains authoritative for boundary-near cases.
   const distanceSq=dx*dx+dy*dy,limitSq=limit*limit;
-  if(distanceSq>limitSq+8*Number.EPSILON*Math.max(1,distanceSq,limitSq))return false;
+  if(distanceSq>limitSq&&distanceSq-limitSq>8*Number.EPSILON*Math.max(1,distanceSq,limitSq))return false;
  }
  return Math.hypot(dx,dy)<=limit&&pathLineClear(p,tp.x,tp.y)}
 let pathSegmentProof=new WeakMap();
@@ -12921,7 +12920,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1224
+const MY_BUILD=1225
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
