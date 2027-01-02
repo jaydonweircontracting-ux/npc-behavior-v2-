@@ -14,15 +14,39 @@ npm run verify:lane-b -- --manifest artifacts/lane-b-package/package-manifest.js
 1. Preflight requires each mandatory role (determinism, gate1169, extractor) exactly once and every manifest path unique.
 2. Phase63 verifies source file existence, containment, exact byte lengths, SHA-256 and provenance metadata.
 3. Phase64 applies explicit JSON Pointer mappings from only Phase63-verified and rehashed source files.
-4. Phase65 independently hashes the exact emitted Phase44/45 bytes and checks byte counts against the Phase64 report.
-5. A receipt binds the manifest, mapping, Phase63 receipt, Phase64 report and both normalized outputs by SHA-256.
+4. Phase65 normalized-evidence contract gate verifies exact output bytes, build/served identity, page-error/rejection state, three-way replicate alignment and unique replicate IDs.
+5. The runner independently hashes the exact emitted Phase44/45 bytes and checks byte counts against the Phase64 report.
+6. A receipt binds the manifest, mapping, Phase63 receipt, Phase64 report, Phase65 contract report and both normalized outputs by SHA-256.
 
 Any failed stage stops the chain. The output directory must be disjoint from the immutable source root. Original source evidence is never modified.
 
 ## Status boundary
-- `LANE_B_INTAKE_AND_NORMALIZATION_COMPLETE` means only Phase63 intake and Phase64 normalization plus byte-bound output receipt succeeded.
+- `LANE_B_INTAKE_NORMALIZATION_AND_CONTRACT_COMPLETE` means Phase63 intake, Phase64 normalization and the Phase65 normalized-evidence contract all succeeded with byte-bound receipts.
 - It does not mean Phase44 first-divergence/owner analysis passed, Phase45 lifecycle reconciliation passed, or Phase47/48/50/51 accepted.
 - After this command, run the dedicated Phase44 and Phase45 auditors. Continue downstream only on their real accepted reports.
 
 ## Safety
-No simulation is launched. Runtime, RNG, scheduler, save-state and gameplay are not touched. No missing evidence is synthesized. The receipt is not causal proof or permission to change runtime.
+No simulation is launched. Runtime, RNG, scheduler, save-state and gameplay are not touched. No missing evidence is synthesized. The receipt is not causal proof or permission to change runtime. Phase44 owner attribution and Phase45 population reconciliation remain independent downstream gates.
+
+## Phase66 auditor handoff
+After Phase65 returns `LANE_B_INTAKE_NORMALIZATION_AND_CONTRACT_COMPLETE`, run the gated auditors:
+
+```bash
+npm run verify:lane-b:auditors -- --phase65-report artifacts/lane-b-package/chain/phase65-normalized-evidence-report.json --phase44-input artifacts/lane-b-package/chain/phase44-input.json --phase45-input artifacts/lane-b-package/chain/phase45-input.json --out44 artifacts/lane-b-package/chain/phase44-first-divergence-owner.json --out45 artifacts/lane-b-package/chain/phase45-population-ledger.json --receipt artifacts/lane-b-package/chain/phase66-auditor-receipt.json
+```
+
+Only `PHASE44_45_AUDITORS_ACCEPTED` is a handoff to Phase47. A located divergence may still require owner review; acceptance of the Phase44 report is not permission to repair runtime.
+
+## Phase67 decision audit, Phase68 freeze and Phase69 replay
+
+After Phase66 has accepted both auditors and the Phase47/46/48/50/51 reports exist, run the exact chain audit:
+
+```bash
+npm run verify:lane-b:decision -- --phase66-receipt artifacts/lane-b-package/chain/phase66-auditor-receipt.json --phase44-input artifacts/lane-b-package/normalized/phase44-cross-build-runs.json --phase44-report artifacts/lane-b-package/chain/phase44-first-divergence-owner.json --phase45-input artifacts/lane-b-package/normalized/phase45-population-ledger-input.json --phase45-report artifacts/lane-b-package/chain/phase45-population-ledger.json --phase47-report artifacts/lane-b-package/chain/phase47-adapter.json --phase46-report artifacts/lane-b-package/chain/phase46-causal-closure.json --phase48-receipt artifacts/lane-b-package/chain/phase48-integration-receipt.json --phase50-report artifacts/lane-b-package/chain/phase50-artifact-chain-validation.json --phase51-report artifacts/lane-b-package/chain/phase51-policy-decision.json --out artifacts/lane-b-package/chain/phase67-evidence-decision-audit.json
+```
+
+Only `PHASE67_CHAIN_VERIFIED` can be frozen. Then run `npm run verify:lane-b:freeze -- --phase67-report ... --root artifacts/lane-b-package --phase66-receipt ...` with the ten exact evidence file arguments and `--out artifacts/lane-b-package/chain/phase68-frozen-package-manifest.json`. The Phase68 manifest is an index of exact bytes, not a causal verdict.
+
+Finally, run `npm run verify:lane-b:replay -- --manifest artifacts/lane-b-package/chain/phase68-frozen-package-manifest.json --out artifacts/lane-b-package/chain/phase69-replay-report.json`. Replay must reproduce the frozen auditor and chain reports byte-for-byte from an isolated working directory. It does not re-create the original human review; Phase51 remains bound to the replayed Phase50/46 hashes and is independently re-audited.
+
+No stage synthesizes missing source evidence or authorizes runtime changes, commits, deployment or automatic repair.
