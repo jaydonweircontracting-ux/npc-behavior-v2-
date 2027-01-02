@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1255</div>
+<div id="buildNumber">BUILD #1256</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1255 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1256 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -8856,16 +8856,52 @@ function conversationUrgency(p){
  if(warmthOf(p)<=2)return 'to get warm';
  return null;
 }
+const yearfastSocialAdultSnapshotShadow={checked:0,mismatches:0,enabled:false,disabled:false,last:null};
+window.__yearfastSocialAdultSnapshotShadow=yearfastSocialAdultSnapshotShadow;
+window.__yearfastSocialAdultSnapshotShadowStatus=()=>({...yearfastSocialAdultSnapshotShadow});
 function socialTickOne(mins,busyActors){
  if(typeof people==='undefined'||people.length<2)return;
  if(skipping&&!convo&&totalGameMins%1440>=mins)return; // skips: active convo advances, new ones start once/day
- people.forEach(ensureSocial);
- let a,b;
- if(convo){a=convo.a;b=convo.b}
+ let a,b,adults=null;
+ if(convo){people.forEach(ensureSocial);a=convo.a;b=convo.b}
  else{const socialHour=(typeof gameMinutes!=='undefined'?gameMinutes:480)/60;
-  const adults=socialHour>=6&&socialHour<20?people.filter(p=>!p.dead&&p.age>=13&&
-   p.food>6&&p.water>6&&(p.brain?.body?.energy??5)>3&&warmthOf(p)>3&&
-   !(busyActors&&busyActors.has(p))):[];
+  const shadow=yearfastSocialAdultSnapshotShadow;
+  let candidateAdults=null;
+  if(shadow.enabled){
+   candidateAdults=[];
+   for(let i=0;i<people.length;i++){
+    const p=people[i];ensureSocial(p);
+    if(socialHour>=6&&socialHour<20&&!p.dead&&p.age>=13&&p.food>6&&p.water>6&&
+       (p.brain?.body?.energy??5)>3&&warmthOf(p)>3&&
+       !(busyActors&&busyActors.has(p)))candidateAdults.push(p);
+   }
+   adults=candidateAdults;
+  }else if(shadow.disabled){
+   people.forEach(ensureSocial);
+   adults=socialHour>=6&&socialHour<20?people.filter(p=>!p.dead&&p.age>=13&&
+    p.food>6&&p.water>6&&(p.brain?.body?.energy??5)>3&&warmthOf(p)>3&&
+    !(busyActors&&busyActors.has(p))):[];
+  }else{
+   candidateAdults=[];
+   for(let i=0;i<people.length;i++){
+    const p=people[i];ensureSocial(p);
+    if(socialHour>=6&&socialHour<20&&!p.dead&&p.age>=13&&p.food>6&&p.water>6&&
+       (p.brain?.body?.energy??5)>3&&warmthOf(p)>3&&
+       !(busyActors&&busyActors.has(p)))candidateAdults.push(p);
+   }
+   const referenceAdults=socialHour>=6&&socialHour<20?people.filter(p=>!p.dead&&p.age>=13&&
+    p.food>6&&p.water>6&&(p.brain?.body?.energy??5)>3&&warmthOf(p)>3&&
+    !(busyActors&&busyActors.has(p))):[];
+   let identical=candidateAdults.length===referenceAdults.length;
+   if(identical)for(let i=0;i<candidateAdults.length;i++)if(candidateAdults[i]!==referenceAdults[i]){identical=false;break}
+   shadow.checked++;
+   if(!identical){shadow.mismatches++;shadow.disabled=true;shadow.enabled=false;}
+   else if(shadow.checked>=64)shadow.enabled=true;
+   shadow.last={checked:shadow.checked,mismatches:shadow.mismatches,identical,enabled:shadow.enabled,disabled:shadow.disabled,candidateCount:candidateAdults.length,referenceCount:referenceAdults.length};
+   // Publish the full identity/order differential before selecting the candidate list.
+   window.__yearfastSocialAdultSnapshotShadowLast=shadow.last;
+   adults=shadow.enabled?candidateAdults:referenceAdults;
+  }
   // every pair eligible, scored by sociability, loneliness, unmet
   const pairs=[];
   if(adults.length>=64){
@@ -13274,7 +13310,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1255
+const MY_BUILD=1256
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
