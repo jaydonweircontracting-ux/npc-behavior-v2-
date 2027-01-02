@@ -1,7 +1,7 @@
 {
   "build": 1154,
   "baseCommit": "a0a51810b7f41aca8afaf71d679f99a2ebcddd39",
-  "indexBlob": "46537aaddc5d7229837273a4e83e7b91f342ea5b",
+  "indexBlob": "4ab31257a06d0ac001c2a54d70cac73ed53072b6",
   "factoryBlob": "240edf1245ddd1ab747ee12b3f1db6af34a0411d",
   "checks": [
     "raw header/menu/runtime labels",
@@ -105,7 +105,8 @@
     "Full undefined-variable/TDZ parser scan must execute and pass before claiming acceptance; remains NOT RUN if dependencies unavailable.",
     "#1153 syntax correction: restore the dailyServiceCounts assignment in analytic audit block; child water service is skipped when no interval time remains; 720 service invariant increments analyticNeedService.failures before throwing.",
     "P0 #1154: adult and child water-source threshold service is attempted inside the 720-minute cohort; failures record actor, minute, needs and resources, never throw, immediately service and force 288-minute fallback.",
-    "P0 #1154: persist splitReasons, needThresholdCandidates, analyticNeedService, cohort720 and fallback288 diagnostics in save/load without serializing transient caches."
+    "P0 #1154: persist splitReasons, needThresholdCandidates, analyticNeedService, cohort720 and fallback288 diagnostics in save/load without serializing transient caches.",
+    "Recovery dispatch calls exactly one immediate water-source handler per failed cohort; already-serviced children are not sent through a duplicate water trip."
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
   "rollback": "Use #1153 baseline commit a0a51810b7f41aca8afaf71d679f99a2ebcddd39.",
