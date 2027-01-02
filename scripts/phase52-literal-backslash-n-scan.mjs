@@ -3,7 +3,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
-import {execFileSync} from 'node:child_process';
 
 const ROOT=process.cwd();
 const EXT=new Set(['.js','.mjs','.cjs','.jsx','.ts','.tsx']);
@@ -23,6 +22,14 @@ function scanSource(source,file='<fixture>'){
   }
   if(c==='/'&&n==='/'){advance();advance();state='line-comment';continue;}
   if(c==='/'&&n==='*'){advance();advance();state='block-comment';continue;}
+  if(c==='/' ){
+   const prev=source.slice(0,i).match(/\\S(?=\\s*$)/)?.[0]??'';
+   if(!prev||'=(:,[!&|?{};'.includes(prev)){
+    advance();let inClass=false,rxEscaped=false;
+    while(i<source.length){const r=source[i];if(rxEscaped){rxEscaped=false;advance();continue;}if(r==='\\\\'){rxEscaped=true;advance();continue;}if(r==='['){inClass=true;advance();continue;}if(r===']'){inClass=false;advance();continue;}if(r==='/'&&!inClass){advance();while(/[a-z]/i.test(source[i]??''))advance();break;}if(r==='\\n')break;advance();}
+    continue;
+   }
+  }
   if(c==="'" ){advance();state='single';continue;}
   if(c==='"'){advance();state='double';continue;}
   if(c==='`'){advance();state='template';continue;}
