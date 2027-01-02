@@ -11,7 +11,7 @@ const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 const inside=(root,target)=>target===root||target.startsWith(root+path.sep);
 async function inspect(manifestPath,rootPath){
- const root=path.resolve(rootPath),manifest=JSON.parse(await fs.readFile(manifestPath,'utf8')),entries=Array.isArray(manifest.files)?manifest.files:[],findings=[],rows=[];
+ const root=await fs.realpath(path.resolve(rootPath)),manifest=JSON.parse(await fs.readFile(manifestPath,'utf8')),entries=Array.isArray(manifest.files)?manifest.files:[],findings=[],rows=[];
  const add=(check,pass,detail)=>{if(!pass)findings.push({check,detail});};
  add('manifest_schema',manifest.schemaVersion===1,{schemaVersion:manifest.schemaVersion??null});
  add('manifest_files_nonempty',entries.length>0,{count:entries.length});
