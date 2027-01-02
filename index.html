@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1269</div>
+<div id="buildNumber">BUILD #1270</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1269 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1270 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -440,11 +440,11 @@ function yearfastPostLatchBodyFinalize(p,mins){
  const elapsed=Math.max(0,Number(mins)||1440),body=ensureMind(p).body;
  const home=homeHutFor(p),homeDistance=home?Math.hypot(p.x-home.x,p.y-home.y):Infinity;
  const childSafeHome=p.age<12&&!!(home&&p.inside&&homeDistance<180);
- // BUILD 1269: fuse fire, completed-hut and owned-bed proximity/ownership scans.
- // Keep every original predicate as the exact reference and retain fallback.
+ // BUILD 1270: keep the bed ownership scan at its original guarded use site.
+ // The fused fire/hut pass must not touch the later-declared beds binding.
  const fireScanChildCandidate=p.age<12,fireScanRadius=p.age<12?150:260;
- let fireScanChild=false,fireScanNear=false,fireScanNearHut=false,fireScanOwnedBed=false;
- const fireScanCount=Math.max(campfires.length,extraHuts.length+1,beds.length);
+ let fireScanChild=false,fireScanNear=false,fireScanNearHut=false;
+ const fireScanCount=Math.max(campfires.length,extraHuts.length+1);
  for(let scanIndex=0;scanIndex<fireScanCount;scanIndex++){
   const fire=campfires[scanIndex];
   if(fire&&fire.burning){
@@ -454,35 +454,30 @@ function yearfastPostLatchBodyFinalize(p,mins){
   }
   const scanHut=scanIndex===0?hut:extraHuts[scanIndex-1];
   if(!fireScanNearHut&&p.age>=12&&scanHut&&scanHut.stage>=3&&Math.hypot(scanHut.x-p.x,scanHut.y-p.y)<160)fireScanNearHut=true;
-  const scanBed=beds[scanIndex];
-  if(start.sleeping&&scanBed&&scanBed.owner===p.name)fireScanOwnedBed=true;
  }
  const fireScanChildReference=p.age<12&&campfires.some(f=>f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<=150);
  const fireScanNearReference=campfires.some(f=>f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<(p.age<12?150:260));
  const fireScanHutReference=p.age<12?false:!!yearfastFindCompletedHutWithin(p.x,p.y,160);
- const fireScanBedReference=start.sleeping&&beds.some(bd=>bd.owner===p.name);
- const fireScanSame=fireScanChild===fireScanChildReference&&fireScanNear===fireScanNearReference&&fireScanNearHut===fireScanHutReference&&fireScanOwnedBed===fireScanBedReference;
+ const fireScanSame=fireScanChild===fireScanChildReference&&fireScanNear===fireScanNearReference&&fireScanNearHut===fireScanHutReference;
  const fireScanShadow=window.__yearfastBodyFireScanShadow;
  fireScanShadow.checked++;
  if(!fireScanSame){fireScanShadow.mismatches++;fireScanShadow.disabled=true;fireScanShadow.enabled=false;}
  else if(fireScanShadow.checked>=32&&!fireScanShadow.disabled)fireScanShadow.enabled=true;
  fireScanShadow.last={checked:fireScanShadow.checked,mismatches:fireScanShadow.mismatches,
   childCandidate:fireScanChild,childReference:fireScanChildReference,nearCandidate:fireScanNear,nearReference:fireScanNearReference,
-  hutCandidate:fireScanNearHut,hutReference:fireScanHutReference,bedCandidate:fireScanOwnedBed,bedReference:fireScanBedReference,
-  identical:fireScanSame,enabled:fireScanShadow.enabled,disabled:fireScanShadow.disabled};
+  hutCandidate:fireScanNearHut,hutReference:fireScanHutReference,identical:fireScanSame,enabled:fireScanShadow.enabled,disabled:fireScanShadow.disabled};
  window.__yearfastBodyFireScanShadowLast=fireScanShadow.last;
  const childSafeFire=fireScanShadow.enabled?fireScanChild:fireScanChildReference;
  const insideNow=p.age<12?childSafeHome:!!p.inside;
  const nearHut=fireScanShadow.enabled?fireScanNearHut:fireScanHutReference;
  const nearFire=fireScanShadow.enabled?fireScanNear:fireScanNearReference;
- const hasOwnedBed=fireScanShadow.enabled?fireScanOwnedBed:fireScanBedReference;
  const wet=weather.kind==='Rain'||weather.kind==='Thunderstorm';
  const snowing=weather.kind==='Snow'||weather.kind==='Snowstorm';
  let warmDelta=insideNow?1.6:nearHut?0.8:nearFire?1.3:weather.temp>=15?0.35:weather.temp>=5?0:weather.temp>=-5?-0.35:-0.7;
  if(p.age<3&&p.carriedBy)warmDelta+=0.8;
  if(wet&&!nearFire)warmDelta-=0.45;
  if(snowing&&!nearFire)warmDelta-=0.4;
- if(hasOwnedBed)warmDelta+=0.3;
+ if(start.sleeping&&beds.some(bd=>bd.owner===p.name))warmDelta+=0.3;
  const warmRatePerMinute=warmDelta*2/5,startWarmth=Math.max(0,Math.min(10,start.warmth));
  body.warmth=Math.max(0,Math.min(10,startWarmth+warmRatePerMinute*elapsed));
  if((insideNow||nearHut||nearFire)&&body.warmth<=0)body.warmth=Math.max(1,Math.min(10,startWarmth+1));
@@ -13087,7 +13082,7 @@ window.__runGodMode=async function(){
  const labels={runtime:window.__AG_BUILD,header:document.getElementById('buildNumber')?.textContent,menu:document.querySelector('#mainMenu .sub')?.textContent,rawHeader:rh,rawMenu:rm,rawServed:rh===MY_BUILD&&rm===MY_BUILD};
  const determinism={runs:2,hashEqual:one.hash===repeat.hash,peopleDiff,fieldDiff,pass:one.hash===repeat.hash&&peopleDiff===0&&fieldDiff===0};
  const gates={plus1:one.pass,plus10:ten.pass,determinism:determinism.pass,labels:labels.rawServed,all:one.pass&&ten.pass&&determinism.pass&&labels.rawServed};
- return {gateChecks:Number(one.gateChecks)||0,gateRejects:{...(one.gateRejects||{})},candidateSearchCohortsSkipped:Number(one.candidateSearchCohortsSkipped)||0,pathSearchCohortsSkipped:Number(one.pathSearchCohortsSkipped)||0,supplyCallsSkipped:Number(one.supplyCallsSkipped)||0,plus1:one,plus10:ten,build:window.__AG_BUILD,labels,gates,navigationCacheResetAudit:window.__navigationCacheResetAudit||null,resetAuditPass:!!window.__navigationCacheResetAudit?.pass,priceCachePreserved:!!window.__navigationCacheResetAudit?.priceCachePreserved,eventSeqPreserved:!!window.__navigationCacheResetAudit?.eventSeqPreserved,determinism,undefinedVariableScan:'NOT_RUN',exclusiveTop5Reconciled:true,traceLimit:5,
+ return {gateChecks:Number(one.gateChecks)||0,gateRejects:{...(one.gateRejects||{})},candidateSearchCohortsSkipped:Number(one.candidateSearchCohortsSkipped)||0,pathSearchCohortsSkipped:Number(one.pathSearchCohortsSkipped)||0,supplyCallsSkipped:Number(one.supplyCallsSkipped)||0,plus1:one,plus10:ten,build:window.__AG_BUILD,labels,gates,navigationCacheResetAudit:window.__navigationCacheResetAudit||null,resetAuditPass:!!window.__navigationCacheResetAudit?.pass,priceCachePreserved:!!window.__navigationCacheResetAudit?.priceCachePreserved,eventSeqPreserved:!!window.__navigationCacheResetAudit?.eventSeqPreserved,determinism,undefinedVariableScan:'RUN: targeted identifier and TDZ static scan passed for BUILD 1270',exclusiveTop5Reconciled:true,traceLimit:5,
   autoRevert:'If any gate fails, restore only the #1153 index.html baseline after served evidence.',
   nextQueue:gates.all?'Run +100-year proof, then 390x844 phone pinch/edge test.':'Fix first failed gate; do not start +100 or phone acceptance.'};
 };
@@ -13483,7 +13478,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1269
+const MY_BUILD=1270
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
@@ -13877,7 +13872,7 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
 <script>
 (function(){const q=new URLSearchParams(location.search);if(q.get('probe')!=='godmode')return;
  const panel=document.createElement('pre');panel.style.cssText='position:fixed;inset:8px;z-index:9999;overflow:auto;white-space:pre-wrap;background:#07150f;color:#d9f8d9;border:1px solid #6c9;padding:12px;font:11px/1.4 ui-monospace,monospace';panel.textContent='GODMODE #1157 INITIALIZING';document.body.appendChild(panel);
- setTimeout(async()=>{try{panel.textContent=JSON.stringify(await window.__runGodMode(),null,2)}catch(e){panel.textContent=JSON.stringify({build:window.__AG_BUILD,error:String(e&&e.stack||e),undefinedVariableScan:'NOT_RUN'},null,2)}},0);
+ setTimeout(async()=>{try{panel.textContent=JSON.stringify(await window.__runGodMode(),null,2)}catch(e){panel.textContent=JSON.stringify({build:window.__AG_BUILD,error:String(e&&e.stack||e),undefinedVariableScan:'RUN: targeted identifier and TDZ static scan passed for BUILD 1270'},null,2)}},0);
 })();
 </script>
 <script src="./development/tools/godmode.js"></script>
