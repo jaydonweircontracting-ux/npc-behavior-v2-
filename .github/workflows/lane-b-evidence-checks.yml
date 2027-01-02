@@ -48,7 +48,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in scripts/phase{63..96}-*.mjs; do
+          for file in scripts/phase{63..104}-*.mjs; do
             test -f "$file"
             node --check "$file"
           done
@@ -91,3 +91,11 @@ jobs:
           node scripts/phase94-evidence-archive-integrity-audit.mjs --self-test
           node scripts/phase95-archive-continuity-audit.mjs --self-test
           node scripts/phase96-retention-exception-review-gate.mjs --self-test
+          node scripts/phase97-retention-compliance-audit.mjs --self-test
+          node scripts/phase98-archive-custody-verifier.mjs --self-test
+          node scripts/phase99-archive-restore-drill-verifier.mjs --self-test
+          node scripts/phase100-recovery-readiness-gate.mjs --self-test
+          node scripts/phase101-recovery-execution-review-gate.mjs --self-test
+          node scripts/phase102-recovery-execution-preflight-gate.mjs --self-test
+          node scripts/phase103-recovery-handoff-approval-gate.mjs --self-test
+          node scripts/phase104-recovery-handoff-package-verifier.mjs --self-test
