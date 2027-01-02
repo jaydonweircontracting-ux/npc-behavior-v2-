@@ -1,0 +1,60 @@
+name: Lane-B evidence pipeline checks
+
+on:
+  pull_request:
+    paths:
+      - "scripts/phase*.mjs"
+      - "docs/PHASE-*.md"
+      - "package.json"
+      - ".github/workflows/lane-b-evidence-checks.yml"
+  push:
+    branches:
+      - main
+      - 'chatgpt/**'
+    paths:
+      - "scripts/phase*.mjs"
+      - "docs/PHASE-*.md"
+      - "package.json"
+      - ".github/workflows/lane-b-evidence-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  syntax-and-self-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out exact commit
+        uses: actions/checkout@v4
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax-check Phase63–76 scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in scripts/phase{63..76}-*.mjs; do
+            test -f "$file"
+            node --check "$file"
+          done
+      - name: Run deterministic Phase63–76 self-tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/phase63-lane-b-intake-verifier.mjs --self-test
+          node scripts/phase64-lane-b-normalization-adapter.mjs --self-test
+          node scripts/phase65-lane-b-chain-runner.mjs --self-test
+          node scripts/phase65-normalized-evidence-contract-gate.mjs --self-test
+          node scripts/phase66-run-phase44-45-auditors.mjs --self-test
+          node scripts/phase67-evidence-chain-decision-audit.mjs --self-test
+          node scripts/phase68-freeze-evidence-package.mjs --self-test
+          node scripts/phase69-replay-frozen-evidence.mjs --self-test
+          node scripts/phase70-relocate-frozen-evidence.mjs --self-test
+          node scripts/phase71-relocation-replay-equivalence.mjs --self-test
+          node scripts/phase72-repair-proposal-packet-gate.mjs --self-test
+          node scripts/phase73-bounded-repair-authorization-manifest.mjs --self-test
+          node scripts/phase74-explicit-authorization-preflight.mjs --self-test
+          node scripts/phase75-exact-patch-identity-review-gate.mjs --self-test
+          node scripts/phase76-bounded-execution-permit-gate.mjs --self-test
