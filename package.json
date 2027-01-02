@@ -54,7 +54,9 @@
     "verify:lane-b:handoff-release-readiness": "node scripts/phase106-handoff-release-readiness-gate.mjs",
     "verify:lane-b:governance-signoff": "node scripts/phase107-final-governance-signoff-gate.mjs",
     "verify:lane-b:governance-control-audit": "node scripts/phase108-governance-attestation-control-audit.mjs",
-    "verify:lane-b:governance-evidence-ledger": "node scripts/phase109-governance-evidence-ledger.mjs"
+    "verify:lane-b:governance-evidence-ledger": "node scripts/phase109-governance-evidence-ledger.mjs",
+    "verify:lane-b:governance-ledger-seal": "node scripts/phase110-governance-ledger-seal.mjs",
+    "verify:lane-b:governance-retention-manifest": "node scripts/phase111-governance-retention-manifest.mjs"
   },
   "devDependencies": {
     "eslint": "^9.0.0",
