@@ -94,3 +94,7 @@ After a separately approved deployment, Phase81 audits the deployment receipt ag
 - [Phase83 drift incident evidence ledger](PHASE-83-DRIFT-INCIDENT-EVIDENCE-LEDGER.md) — `npm run verify:lane-b:incident-ledger`
 
 Supply the exact evidence paths in each phase document. No phase makes network probes by itself; Phase82 consumes a supplied timestamped probe bundle and rejects stale, incomplete or identity-mismatched observations.
+
+## Phase84 drift alert policy
+
+Phase84 derives a deduplicated, human-review alert plan from the Phase83 incident ledger. It never sends notifications, opens tickets, rolls back or deploys. See [Phase84](PHASE-84-DRIFT-ALERT-POLICY.md) and run `npm run verify:lane-b:drift-alert-policy` with the evidence paths specified there.
