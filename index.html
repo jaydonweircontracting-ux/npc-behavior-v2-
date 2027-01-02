@@ -5300,7 +5300,7 @@ let pathHeapSize=0;
 // findPath refreshes the grid before A*, so one stamp tracks obstacle changes and minute changes.
 const pathEdgeStamp=new Uint32Array(PATH_SEARCH_SIZE),pathEdgeMask=new Uint8Array(PATH_SEARCH_SIZE);
 function findPathUncached(sx,sy,tx,ty,owner){
- if(![sx,sy,tx,ty].every(Number.isFinite)||sx<0||sy<0||tx<0||ty<0||
+ if(!Number.isFinite(sx)||!Number.isFinite(sy)||!Number.isFinite(tx)||!Number.isFinite(ty)||sx<0||sy<0||tx<0||ty<0||
     sx>=WORLD.w||tx>=WORLD.w||sy>=WORLD.h||ty>=WORLD.h)return[];
  // Materialize the seed-scoped river grid once; neighbour reads below
  // access the same backing arrays without repeated helper dispatch.
@@ -5452,7 +5452,7 @@ function findPathUncached(sx,sy,tx,ty,owner){
 }
 const exactPathCache=new Map(),pendingPathJobs=[];
 function findPath(sx,sy,tx,ty,owner){
- if(![sx,sy,tx,ty].every(Number.isFinite))return[];
+ if(!Number.isFinite(sx)||!Number.isFinite(sy)||!Number.isFinite(tx)||!Number.isFinite(ty))return[];
  // Refresh obstacle identity before any cache lookup. A stale blockedSig must
  // never let an exact-path hit bypass a changed obstacle layout.
  refreshObstacleGrid();
