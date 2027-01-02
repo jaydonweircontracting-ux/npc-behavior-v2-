@@ -23,11 +23,11 @@ function decide({phase50,phase46,review,phase50Hash,phase46Hash}){
  const validFinding=confirmed||candidate;
  add('phase46_finding_supported',validFinding,{status});
  if(!checks.phase50_chain_validated.pass||!checks.phase50_phase46_hash_binding.pass||!validFinding){
-  return{schemaVersion:1,status:'DECISION_BLOCKED_INVALID_OR_INCOMPLETE_EVIDENCE',checks,findings,decision:'BLOCKED',phase46Status:status,reviewAccepted:false,repairProposalAuthorized:false,
+  return{schemaVersion:1,sourceHashes:{phase50ReportSha256:phase50Hash??null,phase46ReportSha256:phase46Hash??null},status:'DECISION_BLOCKED_INVALID_OR_INCOMPLETE_EVIDENCE',checks,findings,decision:'BLOCKED',phase46Status:status,reviewAccepted:false,repairProposalAuthorized:false,
    nextEvidence:['Repair the failed Phase50 provenance/identity checks or obtain a supported Phase46 report.'],safety:{runtimeMutationAllowed:false,rngConsumptionAllowed:false,schedulerMutationAllowed:false,automaticFixAllowed:false}};
  }
  if(!confirmed){
-  return{schemaVersion:1,status:'INVESTIGATION_REQUIRED_CANDIDATE_ONLY',checks,findings,decision:'INVESTIGATE',phase46Status:status,reviewAccepted:false,repairProposalAuthorized:false,
+  return{schemaVersion:1,sourceHashes:{phase50ReportSha256:phase50Hash??null,phase46ReportSha256:phase46Hash??null},status:'INVESTIGATION_REQUIRED_CANDIDATE_ONLY',checks,findings,decision:'INVESTIGATE',phase46Status:status,reviewAccepted:false,repairProposalAuthorized:false,
    nextEvidence:['Repeat the same first-divergence owner path across at least three valid independent replicates.','Reconcile population ledgers and person-impact IDs.','Complete owner/write-site review before requesting a policy decision.'],safety:{runtimeMutationAllowed:false,rngConsumptionAllowed:false,schedulerMutationAllowed:false,automaticFixAllowed:false}};
  }
  const reviewChecks={
@@ -43,7 +43,7 @@ function decide({phase50,phase46,review,phase50Hash,phase46Hash}){
  };
  const reviewPass=Object.values(reviewChecks).every(Boolean);
  add('human_policy_review',reviewPass,reviewChecks);
- return{schemaVersion:1,status:reviewPass?'APPROVED_REPAIR_PROPOSAL_READY':'OWNER_PATH_CONFIRMED_REVIEW_REQUIRED',checks,findings,decision:reviewPass?'APPROVE_PROPOSAL':'HOLD_FOR_HUMAN_REVIEW',
+ return{schemaVersion:1,sourceHashes:{phase50ReportSha256:phase50Hash??null,phase46ReportSha256:phase46Hash??null},status:reviewPass?'APPROVED_REPAIR_PROPOSAL_READY':'OWNER_PATH_CONFIRMED_REVIEW_REQUIRED',checks,findings,decision:reviewPass?'APPROVE_PROPOSAL':'HOLD_FOR_HUMAN_REVIEW',
   phase46Status:status,reviewAccepted:reviewPass,repairProposalAuthorized:reviewPass,
   approvedScope:reviewPass?r.proposedScope:null,reviewer:reviewPass?r.reviewer:null,reviewedAt:reviewPass?r.reviewedAt:null,
   boundary:'Approval authorizes preparation/review of a bounded repair proposal only. It does not authorize editing runtime, changing RNG/scheduler semantics, committing, deploying, or applying a patch.',
