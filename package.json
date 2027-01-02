@@ -7,7 +7,8 @@
   },
   "scripts": {
     "verify": "node development/tools/verify.mjs",
-    "verify:served": "node development/tools/verify.mjs --served"
+    "verify:served": "node development/tools/verify.mjs --served",
+    "verify:pipeline": "node scripts/verify-development-pipeline.mjs"
   },
   "devDependencies": {
     "eslint": "^9.0.0",
