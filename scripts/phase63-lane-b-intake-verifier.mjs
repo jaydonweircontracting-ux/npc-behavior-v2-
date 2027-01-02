@@ -26,7 +26,9 @@ async function inspect(manifestPath,rootPath){
   add('contained_path_'+i,inside(root,target),{path:rel});
   if(!inside(root,target)){row.status='REJECTED_PATH_ESCAPE';rows.push(row);continue;}
   try{
-   const st=await fs.stat(target),bytes=await fs.readFile(target),actual=sha(bytes);
+   const realTarget=await fs.realpath(target);
+   if(!inside(root,realTarget)){row.status='REJECTED_SYMLINK_ESCAPE';findings.push({check:'realpath_contained_'+i,detail:{path:rel,realTarget}});rows.push(row);continue;}
+   const st=await fs.stat(realTarget),bytes=await fs.readFile(realTarget),actual=sha(bytes);
    const expectedBytes=Number.isSafeInteger(e.bytes)?e.bytes:null,expectedHash=String(e.sha256??'').toLowerCase();
    const sizeOk=expectedBytes!==null&&st.isFile()&&st.size===expectedBytes;
    const hashOk=/^[a-f0-9]{64}$/.test(expectedHash)&&actual===expectedHash;
