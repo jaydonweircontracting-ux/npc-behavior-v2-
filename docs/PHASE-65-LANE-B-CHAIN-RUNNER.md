@@ -84,3 +84,13 @@ Commands are exposed as `npm run verify:lane-b:execution-receipt-audit` and `npm
 ## Phase79–80 repair outcome and release-candidate gates
 
 The next two gates monitor the result of any permitted repair and decide whether the candidate satisfies the complete release evidence contract. See [Phase79](PHASE-79-REPAIR-OUTCOME-MONITOR.md) and [Phase80](PHASE-80-RELEASE-CANDIDATE-GATE.md). Commands are exposed as `npm run verify:lane-b:repair-outcome-monitor` and `npm run verify:lane-b:release-candidate`. These remain evidence-only gates; neither executes or deploys a candidate.
+
+## Phase81–83 deployment receipt and drift monitoring
+
+After a separately approved deployment, Phase81 audits the deployment receipt against the exact Phase80 release decision and authorization. Phase82 compares supplied fresh live probes against the audited deployment identity. Phase83 records a drift incident ledger from Phase82 reports. These stages are read-only and do not deploy, alert, roll back or remediate automatically.
+
+- [Phase81 deployment receipt audit](PHASE-81-DEPLOYMENT-RECEIPT-AUDIT.md) — `npm run verify:lane-b:deployment-receipt-audit`
+- [Phase82 live deployment drift watch](PHASE-82-LIVE-DEPLOYMENT-DRIFT-WATCH.md) — `npm run verify:lane-b:live-drift-watch`
+- [Phase83 drift incident evidence ledger](PHASE-83-DRIFT-INCIDENT-EVIDENCE-LEDGER.md) — `npm run verify:lane-b:incident-ledger`
+
+Supply the exact evidence paths in each phase document. No phase makes network probes by itself; Phase82 consumes a supplied timestamped probe bundle and rejects stale, incomplete or identity-mismatched observations.
