@@ -15,7 +15,7 @@ node scripts/phase185-governance-control-degradation-response-readiness-audit.mj
 node scripts/phase185-governance-control-degradation-response-readiness-audit.mjs --phase184Report <phase184-report.json> --responseRegister <responses.json> --out <report.json>
 ```
 
-All paths must remain inside the repository. The program recomputes the Phase184 report SHA-256 and requires an exact register binding. Self-tests cover a valid response, wrong source hash, missing response, unauthorized responder, invalid containment timeline, overdue un-escalated work, and attempted response execution.
+All paths must remain inside the repository. The program recomputes the Phase184 report SHA-256 and requires an exact register binding. Incident classification checks `severity` and `type` independently; a populated non-drift severity cannot mask a `DRIFT`, `RECURRENCE`, `DEGRADED`, or `FAILED` type. Self-tests cover valid responses, wrong source hash, missing response, unauthorized responder, invalid containment timeline, overdue un-escalated work, attempted response execution, and drift detection with severity-only, type-only, and both fields populated.
 
 ## Authority boundary
 Successful output is `GOVERNANCE_CONTROL_DEGRADATION_RESPONSE_READINESS_VERIFIED_READ_ONLY`; otherwise output is `GOVERNANCE_CONTROL_DEGRADATION_RESPONSE_READINESS_BLOCKED`. No response, control change, remediation, decision mutation, notification, production write, or runtime mutation is performed.
