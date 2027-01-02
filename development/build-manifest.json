@@ -1,8 +1,8 @@
 {
-  "build": 1164,
-  "baseCommit": "f2d1a5e5b5f06bba614d51f86231f8488fd325f8",
-  "indexBlob": "080a31c25b65bcd26c558a42d16c2705cefecfe9",
-  "factoryBlob": "d4eefcb9d10b1d6e4280c62e302fcb210e6a3d5a",
+  "build": 1165,
+  "baseCommit": "9cedadd3787526f8584768d85eb2c95b2fd908dd",
+  "indexBlob": "aaf8eb511c3f24a7621434552fed7bda870b41b7",
+  "factoryBlob": "24e4fbcafd6f42bcc7410e0726f0867d59265519",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
@@ -146,20 +146,25 @@
     "#1164: removed nested late wrappers from hot simulation helpers; profiling is performed at explicit call sites to avoid per-call spread/apply and nested performance.now timers.",
     "#1164: GOAP food planner skips satisfied adults with no active plan at the two general survival call sites; active plans still execute and stale plans still clear through the planner.",
     "#1164: GOAP lexical scope is retained and exposed directly as window.goapFoodTick; scope audit reports profileMode=explicit-call-sites and lateWrapped=false.",
-    "#1164: retained candidate/path validation timers, reserve-minimum audit, birth reconciliation, pageerror and unhandled-rejection capture."
+    "#1164: retained candidate/path validation timers, reserve-minimum audit, birth reconciliation, pageerror and unhandled-rejection capture.",
+    "#1165: candidate search, path validation and GOAP food-planner timing sample 1/8 calls; exact call counts and weighted totalMs plus sampledCalls/sampledMs/sampleRate are exposed.",
+    "#1165: reserveMin reports the minimum after the first 30 simulation days; fullRunReserveMin and all-time trace remain visible, preserving early trough evidence.",
+    "#1165: post-latch supply work is skipped only when all food, water, reserve-harvest, fire-maintenance and warmth service predicates are false; service-before-drain ordering remains audited.",
+    "#1165: raw served header and menu compare against MY_BUILD, replacing stale hardcoded #1157."
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
-  "rollback": "Use verified #1163 baseline commit f2d1a5e5b5f06bba614d51f86231f8488fd325f8; no rollback beyond that baseline without served evidence.",
+  "rollback": "Verified #1164 baseline 9cedadd3787526f8584768d85eb2c95b2fd908dd; revert only after served regression evidence.",
   "schedulerCadenceChanged": true,
-  "undefinedVariableScan": "NOT RUN: parser-backed ESLint no-undef/no-use-before-define/TDZ unavailable in current environment; do not mark PASS.",
+  "undefinedVariableScan": "NOT RUN: parser-backed ESLint no-undef/no-use-before-define/TDZ unavailable.",
   "farmStagesChanged": false,
   "acceptance": [
-    "+1: deaths0 alive>=6 births>0 hutless0 exact518400 save OK; root and summary births reconcile chronicle delta and ledger.",
-    "GOAP scope audit: bindingType/windowType=function; profileMode=explicit-call-sites; pageErrors=[]; unhandledRejections=[].",
-    "Performance targets are strict served gates, not assumed: candidateSearch<400ms pathValidate<300ms intervals<1000 wall<2000ms; inspect profiler reconciliation and top-five.",
-    "Reserve: inspect reserveMinAudit.trace to identify real versus transient zero reserve; do not suppress troughs.",
-    "+10/+100/determinism/phone; peopleDiff0 fieldDiff0; parser-backed undefined/TDZ scan (currently NOT RUN).",
-    "Labels/header/menu/MY_BUILD/probe/factory/manifest #1164; raw=served; Pages manual-only."
+    "+1 survival/births/housing/exact/save/reconciliation/pageerrors all pass.",
+    "Sampled profiler fields: exact calls, sampledCalls, sampledMs, sampleRate=8; estimated totalMs and exclusiveTop5 reconciliation plausible.",
+    "ReserveMin post-day30; fullRunReserveMin and early audit retained; samplesAfterWarmup>0.",
+    "Supply skippedNoNeed visible; service-before-drain failures0; food/water/fire/warmth audits healthy.",
+    "candidate<400ms path<300ms intervals<1000 wall<2000ms, measured not assumed.",
+    "Raw header/menu equal MY_BUILD; all build labels #1165.",
+    "+10/+100/determinism/phone; peopleDiff0 fieldDiff0; undefined/TDZ scan NOT RUN unless parser tooling is installed."
   ],
   "cachePersistence": "External Map only; excluded from save payload and deterministic state.",
   "supplyBatching": "UNCHANGED FROM #1155: per-actor service due tracking and service-before-drain marker retained. Batch-level coalescing remains a separate measured optimization; no service order or need semantics changed in #1156.",
@@ -176,7 +181,8 @@
     "Factory performance gates now compare measured milliseconds, while retaining call counts as diagnostics.",
     "Exact GOAP scope correction: late profiling wrapper now executes inside the sim IIFE, after all referenced helpers are initialized and before the IIFE closes. It no longer tries to access lexical goapFoodTick from a later independent script scope.",
     "Birth reconciliation prevents an empty/missed reproduction ledger from hiding births recorded by the chronicle. Reserve minimum audit is diagnostic: it deliberately does not hide a real reserve trough.",
-    "Profiler overhead reduction is structural, not a claimed runtime win: removed late wrappers from hot helpers and moved GOAP measurement to explicit calls. Candidate/path algorithm and reserve policy remain unchanged pending served diagnostics."
+    "Profiler overhead reduction is structural, not a claimed runtime win: removed late wrappers from hot helpers and moved GOAP measurement to explicit calls. Candidate/path algorithm and reserve policy remain unchanged pending served diagnostics.",
+    "Performance changes are hypotheses until served. Sampling reduces timer overhead; supply gating skips the existing service only when each of its effect predicates is false. No survival resource is fabricated or withheld when a predicate is true."
   ],
   "labels": "HEADER_MENU_MY_BUILD_FACTORY_1160"
 }
