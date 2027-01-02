@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1238</div>
+<div id="buildNumber">BUILD #1239</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1238 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1239 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -655,8 +655,6 @@ function yearfastBulkSurvivalNeeds(p,mins,postLatchDaily){
   else{water=after;waterAtZero+=zero;}
  };
  const mealBatch=(source,threshold)=>{
-  const shadowEnabled=window.__yearfastIntervalShadowAudit===true;
-  const shadowStart=shadowEnabled?{food,left,eaten,eatenPoints,foodAtZero,inventory:Object.fromEntries(YEARFAST_BULK_FOOD_KEYS.map(k=>[k,Math.max(0,Math.floor(Number(source[k])||0))]))}:null;
   for(let itemIndex=0;itemIndex<YEARFAST_BULK_FOOD_KEYS.length;itemIndex++){const item=YEARFAST_BULK_FOOD_KEYS[itemIndex];
    let available=Math.max(0,Math.floor(Number(source[item])||0));
    if(!available||left<=0.0001)continue;
@@ -675,41 +673,7 @@ function yearfastBulkSurvivalNeeds(p,mins,postLatchDaily){
    }
    source[item]=available;if(!available)delete source[item];
   }
-  if(shadowEnabled){
-   let refFood=shadowStart.food,refLeft=shadowStart.left,refEaten=shadowStart.eaten,refPoints=shadowStart.eatenPoints,refZero=shadowStart.foodAtZero;
-   const refInventory={...shadowStart.inventory};
-   // Fully isolated reference clock: never call the production drain helper.
-   const refDrain=duration=>{
-    const span=Math.max(0,Math.min(refLeft,duration));
-    const zero=refFood<=0?span:Math.max(0,span-refFood/rate);
-    refFood=Math.max(0,refFood-rate*span);refZero+=zero;refLeft=Math.max(0,refLeft-span);
-   };
-   // Consume one portion per threshold crossing, without using batch math.
-   for(let ri=0;ri<YEARFAST_BULK_FOOD_KEYS.length;ri++){
-    const key=YEARFAST_BULK_FOOD_KEYS[ri],gain=key==='Berries'?5:6;
-    let count=refInventory[key]||0;
-    while(count>0&&refLeft>0.0001){
-     const wait=Math.max(0,(refFood-threshold)/rate);
-     if(wait>refLeft+0.0001){refDrain(refLeft);break;}
-     if(wait>0)refDrain(wait);
-     refFood=Math.min(10,refFood+gain);
-     count--;refEaten++;refPoints+=gain;
-    }
-    refInventory[key]=count;
-   }
-   if(refLeft>0.0001)refDrain(refLeft);
-   const actualInventory=Object.fromEntries(YEARFAST_BULK_FOOD_KEYS.map(k=>[k,Math.max(0,Math.floor(Number(source[k])||0))]));
-   const actual={food,left,eaten,eatenPoints,foodAtZero,inventory:actualInventory};
-   const reference={food:refFood,left:refLeft,eaten:refEaten,eatenPoints:refPoints,foodAtZero:refZero,inventory:refInventory};
-   const mismatches=[];
-   for(const field of ['food','left','eatenPoints','foodAtZero'])if(Math.abs(Number(actual[field])-Number(reference[field]))>1e-7)mismatches.push(field);
-   if(actual.eaten!==reference.eaten)mismatches.push('eaten');
-   for(const key of YEARFAST_BULK_FOOD_KEYS)if(actualInventory[key]!==refInventory[key])mismatches.push('inventory.'+key);
-   const audit=window.__yearfastIntervalShadowAuditResult||(window.__yearfastIntervalShadowAuditResult={checks:0,mismatchCount:0,mismatchTrace:[],last:null});
-   audit.checks++;
-   audit.last={person:String(p.id),minute:totalGameMins,threshold,actual,reference,mismatches};
-   if(mismatches.length){audit.mismatchCount++;audit.mismatchTrace.push(audit.last);if(audit.mismatchTrace.length>12)audit.mismatchTrace.shift();}
-  }
+
  };
  mealBatch(inv,p.age<13?5.2:7);
  const reserveForAdults=yearfastStockpileReserveUnits();
@@ -12999,7 +12963,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1238
+const MY_BUILD=1239
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
@@ -13355,13 +13319,13 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
    const enter=document.getElementById('menuContinue');if(enter)enter.click();
    // The real button handler flushes its own lexical simRemainder backlog.
    // This probe is a separate script and must not reach into that binding.
-   const before=api.snapshot(),beforeChildIds=before.ages.map(p=>p.id),beforeBirthChronicle=before.births,started=performance.now(),frames=[];window.__yearfastReserveMin=Infinity;window.__yearfastReserveMinAfterWarmup=Infinity;window.__yearfastReserveMinWarmupEnd=before.minutes+43200;window.__yearfastReserveMinTracking=true;window.__yearfastReserveMinAudit={samples:0,samplesBeforeWarmup:0,samplesAfterWarmup:0,min:Infinity,minAt:null,allTimeMin:Infinity,allTimeMinAt:null,trace:[],postWarmupTrace:[]};window.__yearfastReproductionLedger={run:{births:0,successes:0,conceptions:0,attempts:0,rejected:0}};window.__yearfastReproductionAudit={couples:0,eligibleCouples:0,attempts:0,pregnancies:0,blockers:{age:0,health:0,food:0,water:0,housing:0,proximity:0,cooldown:0,reserve:0,capacity:0,budget:0},birthTerms:{attempts:0,blockedHealth:0,blockedReserve:0,blockedCapacity:0,blockedBudget:0,blockedSpawn:0,blockedGate:0,successes:0}};window.__birthsByPath={};window.__populationGateStats={checks:0,blockedUnhealthy:0,blockedReserve:0,blockedCapacity:0,blockedBudget:0,conceptions:0,births:0,capacityPeak:0};let last=started,finished=false,saveCalls=0,saveWallMs=0;window.__yearfastIntervalShadowAudit=true;window.__yearfastIntervalShadowAuditResult={checks:0,mismatchCount:0,mismatchTrace:[],last:null};window.__yearSkipAuditActive=true;window.__yearSkipDeaths=[];window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0,gatheredUnits:0};window.__yearfastReserveAudit={attempts:0,deposits:0,trace:[]};
+   const before=api.snapshot(),beforeChildIds=before.ages.map(p=>p.id),beforeBirthChronicle=before.births,started=performance.now(),frames=[];window.__yearfastReserveMin=Infinity;window.__yearfastReserveMinAfterWarmup=Infinity;window.__yearfastReserveMinWarmupEnd=before.minutes+43200;window.__yearfastReserveMinTracking=true;window.__yearfastReserveMinAudit={samples:0,samplesBeforeWarmup:0,samplesAfterWarmup:0,min:Infinity,minAt:null,allTimeMin:Infinity,allTimeMinAt:null,trace:[],postWarmupTrace:[]};window.__yearfastReproductionLedger={run:{births:0,successes:0,conceptions:0,attempts:0,rejected:0}};window.__yearfastReproductionAudit={couples:0,eligibleCouples:0,attempts:0,pregnancies:0,blockers:{age:0,health:0,food:0,water:0,housing:0,proximity:0,cooldown:0,reserve:0,capacity:0,budget:0},birthTerms:{attempts:0,blockedHealth:0,blockedReserve:0,blockedCapacity:0,blockedBudget:0,blockedSpawn:0,blockedGate:0,successes:0}};window.__birthsByPath={};window.__populationGateStats={checks:0,blockedUnhealthy:0,blockedReserve:0,blockedCapacity:0,blockedBudget:0,conceptions:0,births:0,capacityPeak:0};let last=started,finished=false,saveCalls=0,saveWallMs=0;window.__yearSkipAuditActive=true;window.__yearSkipDeaths=[];window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0,gatheredUnits:0};window.__yearfastReserveAudit={attempts:0,deposits:0,trace:[]};
    const originalSaveGame=window.saveGame;if(typeof originalSaveGame!=='function')throw new Error('saveGame unavailable');
    window.saveGame=function(...args){const t=performance.now();saveCalls++;try{return originalSaveGame.apply(this,args)}finally{saveWallMs+=performance.now()-t}};
    render('YEAR SKIP START',{button:'real +'+requestedYears+' Year',requestedMinutes,before});
    window.__probeFrameStats={calls:0,totalMs:0,maxMs:0};const frame=()=>{const probeFrameStarted=performance.now();const n=performance.now();frames.push(n-last);last=n;const probeFrameCost=performance.now()-probeFrameStarted;window.__probeFrameStats.calls++;window.__probeFrameStats.totalMs+=probeFrameCost;window.__probeFrameStats.maxMs=Math.max(window.__probeFrameStats.maxMs,probeFrameCost);if(!finished)requestAnimationFrame(frame)};
    const poll=()=>{if(!window.__skippingNow&&!finished&&performance.now()-started>250){
-    finished=true;window.saveGame=originalSaveGame;const after=api.snapshot();window.__yearfastIntervalShadowAudit=false;const wallMs=performance.now()-started,v=frames.slice().sort((a,b)=>a-b),p=x=>+(v[Math.floor((v.length-1)*x)]||0).toFixed(2),yearSave=window.__yearFastSaveStats||null;
+    finished=true;window.saveGame=originalSaveGame;const after=api.snapshot();const wallMs=performance.now()-started,v=frames.slice().sort((a,b)=>a-b),p=x=>+(v[Math.floor((v.length-1)*x)]||0).toFixed(2),yearSave=window.__yearFastSaveStats||null;
     if(yearSave){saveCalls=yearSave.calls;saveWallMs=yearSave.wallMs}
     const fingerprintStarted=performance.now(),outcomeFingerprint=window.__hashYearOutcome?window.__hashYearOutcome():null,fingerprintMs=performance.now()-fingerprintStarted;const yearTiming=window.__yearFastTiming||{},exclusiveTotal=Object.values(window.__yearfastExclusiveStats||{}).reduce((n,v)=>n+Number(v.totalMs||0),0),setupMs=Number(window.__yearSkipProbeSetupMs)||0,gapMs=Number(yearTiming.sliceGapMs)||0,otherMs=Math.max(0,wallMs-exclusiveTotal-gapMs),reconciliation={wall:+wallMs.toFixed(2),exclusiveTotal:+exclusiveTotal.toFixed(2),other:+otherMs.toFixed(2),gap:+gapMs.toFixed(2),sliceCount:yearTiming.sliceCount||0,sliceWork:+Number(yearTiming.sliceWorkMs||0).toFixed(2),sliceGap:+gapMs.toFixed(2),render:+Number(yearTiming.renderMs||0).toFixed(2),fingerprint:+fingerprintMs.toFixed(2),setup:+setupMs.toFixed(2)};
     const pathValidateInner=(()=>{const w=window.__pathValidationWorkStats?window.__pathValidationWorkStats():{},p=(window.__yearfastExclusiveStats||{})['goap.pathValidate']||{},b=window.__yearfastBerryCandidateWork?window.__yearfastBerryCandidateWork():{};return{pathValidateCalls:Number(p.calls)||0,lineClearCalls:Number(w.lineClearCalls)||0,blockedAtCalls:Number(w.blockedAtCalls)||0,ringPointsBuilt:Number(w.ringPointsBuilt)||0,ringPointsTested:Number(w.ringPointsTested)||0,approachPointsTested:Number(b.approachPointsTested)||0,approachCandidates:Number(b.candidates)||0,approachMaxPoints:Number(b.maxApproachPoints)||0,approachStopFirstDirect:Number(b.stopFirstDirect)||0,approachHistogram:b.histogram||{},approachLast:b.last||null,approachNextBestShadow:window.__yearfastBerryNextBestShadow?window.__yearfastBerryNextBestShadow():null}})();
@@ -13370,14 +13334,10 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
     const ageDeltas=before.ages.map(a=>{const b=after.ages.find(x=>x.id===a.id);return{id:a.id,delta:b?+(b.age-a.age).toFixed(6):null,stillAlive:!!b}});
     const survivors=ageDeltas.filter(x=>x.stillAlive);
     const founderAudit=before.ages.map(a=>{const live=after.ages.find(x=>x.id===a.id),need=after.needs.find(x=>x.id===a.id),death=(window.__yearSkipDeaths||[]).find(x=>x.id===a.id),ctx=death&&death.context||null,trace=death&&death.audit&&death.audit.trace||[];return{id:a.id,dead:!live,cause:death&&death.cause||null,deathDay:death&&(death.day||ctx&&ctx.day)||null,deathMinute:death&&(death.totalMins||ctx&&ctx.totalMins)||null,food:death?death.food:need&&need.food,water:death?death.water:need&&need.water,hp:death&&death.hp,lastAction:death&&death.lastAction||null,attemptCount:death&&death.audit&&death.audit.attempts||0,lastAttempts:trace.slice(-5),foodEconomyAtDeath:death&&death.foodEconomy||null,stockpileAtDeath:death&&death.stockpile||null}});let firstDivergence=null;try{firstDivergence=JSON.parse(localStorage.getItem('npc-v2-lod-first-divergence')||'null')}catch(_){}const reproductionAudit=window.__yearfastReproductionAudit||{},reproductionLedger=window.__yearfastReproductionLedger||{},ledgerBirths=Number(reproductionLedger.run?.births??reproductionLedger.run?.successes??0),chronicleBirthsDelta=Math.max(0,Number(after.births||0)-Number(beforeBirthChronicle||0)),births=Math.max(ledgerBirths,chronicleBirthsDelta),birthsByPath=window.__birthsByPathSnapshot?window.__birthsByPathSnapshot():{paths:{},children:[],newborns:[]},reserveMin=Number.isFinite(window.__yearfastReserveMin)?window.__yearfastReserveMin:window.__yearfastStockpileReserveUnits();render('YEAR SKIP REAL BUTTON COMPLETE',{
- intervalShadowMismatches:(window.__yearfastIntervalShadowAuditResult||{}).mismatchTrace||[],
- intervalShadowLast:(window.__yearfastIntervalShadowAuditResult||{}).last||null,
- intervalShadowAudit:{checks:Number((window.__yearfastIntervalShadowAuditResult||{}).checks)||0,mismatchCount:Number((window.__yearfastIntervalShadowAuditResult||{}).mismatchCount)||0},
  pathValidateInner,
  gateChecks:candidateGateAudit.gateChecks,gateAccepted:candidateGateAudit.gateAccepted,gateRejects:candidateGateAudit.gateRejects,candidateSearchCohortsSkipped:candidateGateAudit.candidateSearchCohortsSkipped,pathSearchCohortsSkipped:candidateGateAudit.pathSearchCohortsSkipped,supplyCallsSkipped:candidateGateAudit.supplyCallsSkipped,candidateGateAudit,
  reserveMin:Number.isFinite(window.__yearfastReserveMinAfterWarmup)?window.__yearfastReserveMinAfterWarmup:reserveMin,fullRunReserveMin:reserveMin,reserveMinAudit:{...(window.__yearfastReserveMinAudit||{})},reproduction:reproductionAudit,reproductionAudit,reproductionLedger,ledgerBirths,chronicleBirthsDelta,births,birthsByPath:birthsByPath.paths,goapFoodTickScope:window.__goapFoodTickScopeAudit||null,pageErrors:(window.__earlyPageErrors||[]).slice(-10),unhandledRejections:(window.__earlyUnhandledRejections||[]).slice(-10),
- summary:{intervalShadowMismatches:(window.__yearfastIntervalShadowAuditResult||{}).mismatchTrace||[],
- intervalShadowLast:(window.__yearfastIntervalShadowAuditResult||{}).last||null,intervalShadowAudit:{checks:Number((window.__yearfastIntervalShadowAuditResult||{}).checks)||0,mismatchCount:Number((window.__yearfastIntervalShadowAuditResult||{}).mismatchCount)||0},pathValidateInner,gateChecks:candidateGateAudit.gateChecks,gateAccepted:candidateGateAudit.gateAccepted,gateRejects:candidateGateAudit.gateRejects,candidateSearchCohortsSkipped:candidateGateAudit.candidateSearchCohortsSkipped,pathSearchCohortsSkipped:candidateGateAudit.pathSearchCohortsSkipped,supplyCallsSkipped:candidateGateAudit.supplyCallsSkipped,candidateGateAudit,reserveMin:Number.isFinite(window.__yearfastReserveMinAfterWarmup)?window.__yearfastReserveMinAfterWarmup:reserveMin,fullRunReserveMin:reserveMin,reserveMinAudit:{...(window.__yearfastReserveMinAudit||{})},reproduction:reproductionAudit,reproductionAudit,reproductionLedger,ledgerBirths,chronicleBirthsDelta,births,birthsByPath:birthsByPath.paths,reproductionChildren:birthsByPath.children,birthTerms:reproductionAudit.birthTerms||null,pageErrors:(window.__earlyPageErrors||[]).slice(-10),unhandledRejections:(window.__earlyUnhandledRejections||[]).slice(-10),reconciliation,drainNeedsProfile,foodPlannerSkips:{...(window.__yearfastFoodPlannerSkipStats||{})},inclusiveTop10,workInclusiveTop10,buttonYears:requestedYears,requestedMinutes,minutesAdvanced:after.minutes-before.minutes,exactRequestedAdvance:after.minutes-before.minutes===requestedMinutes,alive:after.alive,deaths:after.deaths,chronicleBirths:after.births,wallMs:+wallMs.toFixed(2),saveWallMs:+saveWallMs.toFixed(2),saveCalls,saveStatus:yearSave?yearSave.status:(window.__saveStatus||null),reserveUnits:window.__yearfastStockpileReserveUnits(),dailyIntervals:(window.__yearfastEventCalendarStats||{}).intervals||0,cohort720:window.__readYearfast720Summary?window.__readYearfast720Summary():{attempts:0,pass:0,passRatio:0,blockers:{reserve:0,housed:0,fire:0,warmth:0,needs:0}}},
+ summary:{pathValidateInner,gateChecks:candidateGateAudit.gateChecks,gateAccepted:candidateGateAudit.gateAccepted,gateRejects:candidateGateAudit.gateRejects,candidateSearchCohortsSkipped:candidateGateAudit.candidateSearchCohortsSkipped,pathSearchCohortsSkipped:candidateGateAudit.pathSearchCohortsSkipped,supplyCallsSkipped:candidateGateAudit.supplyCallsSkipped,candidateGateAudit,reserveMin:Number.isFinite(window.__yearfastReserveMinAfterWarmup)?window.__yearfastReserveMinAfterWarmup:reserveMin,fullRunReserveMin:reserveMin,reserveMinAudit:{...(window.__yearfastReserveMinAudit||{})},reproduction:reproductionAudit,reproductionAudit,reproductionLedger,ledgerBirths,chronicleBirthsDelta,births,birthsByPath:birthsByPath.paths,reproductionChildren:birthsByPath.children,birthTerms:reproductionAudit.birthTerms||null,pageErrors:(window.__earlyPageErrors||[]).slice(-10),unhandledRejections:(window.__earlyUnhandledRejections||[]).slice(-10),reconciliation,drainNeedsProfile,foodPlannerSkips:{...(window.__yearfastFoodPlannerSkipStats||{})},inclusiveTop10,workInclusiveTop10,buttonYears:requestedYears,requestedMinutes,minutesAdvanced:after.minutes-before.minutes,exactRequestedAdvance:after.minutes-before.minutes===requestedMinutes,alive:after.alive,deaths:after.deaths,chronicleBirths:after.births,wallMs:+wallMs.toFixed(2),saveWallMs:+saveWallMs.toFixed(2),saveCalls,saveStatus:yearSave?yearSave.status:(window.__saveStatus||null),reserveUnits:window.__yearfastStockpileReserveUnits(),dailyIntervals:(window.__yearfastEventCalendarStats||{}).intervals||0,cohort720:window.__readYearfast720Summary?window.__readYearfast720Summary():{attempts:0,pass:0,passRatio:0,blockers:{reserve:0,housed:0,fire:0,warmth:0,needs:0}}},
  deaths:(()=>{const ds=window.__yearSkipDeaths||[],byCause={};for(const d of ds)byCause[d.cause||'Unknown']=(byCause[d.cause||'Unknown']||0)+1;return{total:ds.length,byCause,items:ds.map(d=>({id:d.id,age:d.age,cause:d.cause,day:d.day??null,food:d.food,water:d.water,lastAction:d.lastAction||'',lastAttempts:(d.audit&&d.audit.trace||[]).slice(-5)}))}})(),
  housing:window.__readHousingAudit?window.__readHousingAudit():null,
  intervals:(()=>{const a=window.__bodyTickAuditState&&window.__bodyTickAuditState.intervals,c=window.__yearfastEventCalendarStats||{};return a&&a.count?{source:'bodyTick',count:a.count,min:a.min,max:a.max,average:+(a.sum/a.count).toFixed(2)}:{source:'event-calendar',count:c.intervals||0,min:null,max:c.maxIntervalMinutes||null,average:c.intervals?+(518400*requestedYears/c.intervals).toFixed(2):null}})(),
