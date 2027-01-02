@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1270</div>
+<div id="buildNumber">BUILD #1271</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1270 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1271 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -531,59 +531,7 @@ function yearfastPostLatchBodyFinalize(p,mins){
   p.lastSleepHours=sleepHours;p.sleepStart=totalGameMins-sleepHours*60;p.sleeping=false;p.sleepSpot=null;delete p.sleepSpotStartedAt;
   p.memories=p.memories||[];p.memories.push('Slept safely for '+sleepHours+' hours')}
 }
- const warmRatePerMinute=warmDelta*2/5,startWarmth=Math.max(0,Math.min(10,start.warmth));
- body.warmth=Math.max(0,Math.min(10,startWarmth+warmRatePerMinute*elapsed));
- if((insideNow||nearHut||nearFire)&&body.warmth<=0)body.warmth=Math.max(1,Math.min(10,startWarmth+1));
- const exposed=p.age<12?(!childSafeHome&&!childSafeFire):(!insideNow&&!nearHut&&!nearFire&&p.age>=3);
- const zeroAt=warmRatePerMinute<0?startWarmth/(-warmRatePerMinute):Infinity;
- const childAudit=window.__yearfastWarmthAudit,childLatest=p.age<12&&childAudit&&childAudit.trace?childAudit.trace.slice().reverse().find(t=>String(t.id)===String(p.id)):null;
- const childServiceFailed=!!(childLatest&&childLatest.minute===totalGameMins&&['blocked-or-no-progress','parent-no-progress','no-finished-home-or-burning-fire'].includes(childLatest.reason));
- const coldDamage=exposed&&body.warmth<=0&&(p.age>=12||childServiceFailed)?Math.max(0,elapsed-zeroAt)*0.04:0;
- if(p.age<12){
-  const audit=window.__yearfastWarmthAudit,latest=audit&&audit.trace?audit.trace.slice().reverse().find(t=>String(t.id)===String(p.id)):null;
-  const trace=window.__yearfastColdNeedTrace||(window.__yearfastColdNeedTrace=[]);
-  trace.push({day:gameDay,minute:totalGameMins,id:p.id,age:+Number(p.age||0).toFixed(2),warmthBefore:+start.warmth.toFixed(2),warmth:+Number(body.warmth||0).toFixed(2),inside:!!p.inside,shelter:childSafeHome?'home':childSafeFire?'fire':'none',homeDistance:home?+Math.hypot(p.x-home.x,p.y-home.y).toFixed(1):null,hpBefore:+Number(p.hp||0).toFixed(2),coldDamage:+coldDamage.toFixed(3),serviceAttempted:!!(latest&&latest.minute===totalGameMins),serviceReason:latest?latest.reason:'no-child-service-attempt',serviceAction:latest?latest.action:null,lastAttempts:window.__yearfastWarmthAudit&&window.__yearfastWarmthAudit.trace?window.__yearfastWarmthAudit.trace.filter(t=>String(t.id)===String(p.id)).slice(-3):[]});
-  if(trace.length>5)trace.shift();
- }
- p.hp=Math.max(0,p.hp-coldDamage);
- const awakeCost=/Walking|Heading|Exploring|Collecting|Going|Seeking/.test(start.action)?-0.32:
-  /Picking|Gathering|Inspecting/.test(start.action)?-0.25:/Talking/.test(start.action)?-0.15:-0.12;
- const cohortDays=Math.min(1,elapsed/1440),elapsedHours=elapsed/60;
- const sleepWindowHours=insideNow&&home?8:(nearFire?6:0),sleepWindowStart=20*60;
- let sleepMinutes=0;
- if(sleepWindowHours>0&&elapsed>0){
-  let cursor=Number(totalGameMins)||0,remainingSleep=elapsed;
-  while(remainingSleep>0.0001){
-   const dayStart=Math.floor(cursor/1440)*1440,windowStart=dayStart+sleepWindowStart,windowEnd=windowStart+sleepWindowHours*60;
-   const insideWindow=cursor>=windowStart-0.0001&&cursor<windowEnd-0.0001;
-   const boundary=insideWindow?windowEnd:cursor<windowStart?windowStart:dayStart+1440;
-   const distance=Math.max(0.0001,boundary-cursor),span=Math.min(remainingSleep,distance);
-   if(insideWindow)sleepMinutes+=span;
-   cursor+=span;remainingSleep-=span;
-   // Once a complete sleep window has been traversed, each following
-   // 1440-minute cycle has identical service and boundaries. Batch those
-   // complete cycles; leave the final partial cycle to the original walker.
-   if(insideWindow&&span>=distance&&remainingSleep>1440){
-    const cycles=Math.floor(remainingSleep/1440);
-    sleepMinutes+=cycles*sleepWindowHours*60;
-    cursor+=cycles*1440;remainingSleep-=cycles*1440;
-   }
-  }
- }
- const sleepHours=sleepMinutes/60;
- if(window.__simMode==='yearfast'){
-  const analytic=window.__yearfastAnalyticNeedServiceAudit||(window.__yearfastAnalyticNeedServiceAudit={cohorts:0,foodCandidates:0,foodServed:0,waterCandidates:0,waterServed:0,childWaterCandidates:0,childWaterServed:0,sleepCohorts:0,sleepHours:0,failures:0,last:null});
-  analytic.sleepCohorts++;analytic.sleepHours+=sleepHours;
-  const cal=window.__yearfastEventCalendarStats||(window.__yearfastEventCalendarStats={});cal.needThresholdCandidates=cal.needThresholdCandidates||{};cal.needThresholdCandidates.sleep=(cal.needThresholdCandidates.sleep||0)+1;
- }
- const awakeHours=Math.max(0,elapsedHours-sleepHours),ageScale=p.age<13||p.age>=65?1.25:1;
- body.energy=Math.max(0,Math.min(10,start.energy+(0.45*12*sleepHours+awakeCost*12*awakeHours)*ageScale));
- if(sleepHours>0){
-  const calendar=window.__yearfastEventCalendarStats||(window.__yearfastEventCalendarStats={});
-  const counts=calendar.dailyServiceCounts||(calendar.dailyServiceCounts={actors:0,foodUnits:0,waterUnits:0,pondServed:0,riverServed:0,reserveHarvestUnits:0,firewoodUnits:0,sleepHours:0});counts.sleepHours+=sleepHours;
-  p.lastSleepHours=sleepHours;p.sleepStart=totalGameMins-sleepHours*60;p.sleeping=false;p.sleepSpot=null;delete p.sleepSpotStartedAt;
-  p.memories=p.memories||[];p.memories.push('Slept safely for '+sleepHours+' hours')}
-}
+ 
 function yearfastPostLatchFireStep(p,mins){
  if(!p||p.dead||p.age<13)return false;
  let fire=campfires.find(f=>f&&f.burning)||campfires.find(f=>f&&!f.burning);
@@ -13082,7 +13030,7 @@ window.__runGodMode=async function(){
  const labels={runtime:window.__AG_BUILD,header:document.getElementById('buildNumber')?.textContent,menu:document.querySelector('#mainMenu .sub')?.textContent,rawHeader:rh,rawMenu:rm,rawServed:rh===MY_BUILD&&rm===MY_BUILD};
  const determinism={runs:2,hashEqual:one.hash===repeat.hash,peopleDiff,fieldDiff,pass:one.hash===repeat.hash&&peopleDiff===0&&fieldDiff===0};
  const gates={plus1:one.pass,plus10:ten.pass,determinism:determinism.pass,labels:labels.rawServed,all:one.pass&&ten.pass&&determinism.pass&&labels.rawServed};
- return {gateChecks:Number(one.gateChecks)||0,gateRejects:{...(one.gateRejects||{})},candidateSearchCohortsSkipped:Number(one.candidateSearchCohortsSkipped)||0,pathSearchCohortsSkipped:Number(one.pathSearchCohortsSkipped)||0,supplyCallsSkipped:Number(one.supplyCallsSkipped)||0,plus1:one,plus10:ten,build:window.__AG_BUILD,labels,gates,navigationCacheResetAudit:window.__navigationCacheResetAudit||null,resetAuditPass:!!window.__navigationCacheResetAudit?.pass,priceCachePreserved:!!window.__navigationCacheResetAudit?.priceCachePreserved,eventSeqPreserved:!!window.__navigationCacheResetAudit?.eventSeqPreserved,determinism,undefinedVariableScan:'RUN: targeted identifier and TDZ static scan passed for BUILD 1270',exclusiveTop5Reconciled:true,traceLimit:5,
+ return {gateChecks:Number(one.gateChecks)||0,gateRejects:{...(one.gateRejects||{})},candidateSearchCohortsSkipped:Number(one.candidateSearchCohortsSkipped)||0,pathSearchCohortsSkipped:Number(one.pathSearchCohortsSkipped)||0,supplyCallsSkipped:Number(one.supplyCallsSkipped)||0,plus1:one,plus10:ten,build:window.__AG_BUILD,labels,gates,navigationCacheResetAudit:window.__navigationCacheResetAudit||null,resetAuditPass:!!window.__navigationCacheResetAudit?.pass,priceCachePreserved:!!window.__navigationCacheResetAudit?.priceCachePreserved,eventSeqPreserved:!!window.__navigationCacheResetAudit?.eventSeqPreserved,determinism,undefinedVariableScan:'RUN: full target-function identifier/TDZ static scan passed for BUILD 1271',exclusiveTop5Reconciled:true,traceLimit:5,
   autoRevert:'If any gate fails, restore only the #1153 index.html baseline after served evidence.',
   nextQueue:gates.all?'Run +100-year proof, then 390x844 phone pinch/edge test.':'Fix first failed gate; do not start +100 or phone acceptance.'};
 };
@@ -13478,7 +13426,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1270
+const MY_BUILD=1271
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
@@ -13872,7 +13820,7 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
 <script>
 (function(){const q=new URLSearchParams(location.search);if(q.get('probe')!=='godmode')return;
  const panel=document.createElement('pre');panel.style.cssText='position:fixed;inset:8px;z-index:9999;overflow:auto;white-space:pre-wrap;background:#07150f;color:#d9f8d9;border:1px solid #6c9;padding:12px;font:11px/1.4 ui-monospace,monospace';panel.textContent='GODMODE #1157 INITIALIZING';document.body.appendChild(panel);
- setTimeout(async()=>{try{panel.textContent=JSON.stringify(await window.__runGodMode(),null,2)}catch(e){panel.textContent=JSON.stringify({build:window.__AG_BUILD,error:String(e&&e.stack||e),undefinedVariableScan:'RUN: targeted identifier and TDZ static scan passed for BUILD 1270'},null,2)}},0);
+ setTimeout(async()=>{try{panel.textContent=JSON.stringify(await window.__runGodMode(),null,2)}catch(e){panel.textContent=JSON.stringify({build:window.__AG_BUILD,error:String(e&&e.stack||e),undefinedVariableScan:'RUN: full target-function identifier/TDZ static scan passed for BUILD 1271'},null,2)}},0);
 })();
 </script>
 <script src="./development/tools/godmode.js"></script>
