@@ -705,7 +705,7 @@ function yearfastBulkSurvivalNeeds(p,mins,postLatchDaily){
     audit.waterServed++;if(p.age<12)audit.childWaterServed++;
     drain('pwater',remaining);
    }else{drain('water',remaining);}
-  }else{const d=drain(water,remaining);water=d.value;waterAtZero+=d.zero;}
+  }else{drain('water',remaining);}
  }else{
   drain('water',elapsed);
  }
