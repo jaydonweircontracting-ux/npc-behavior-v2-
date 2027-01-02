@@ -75,7 +75,7 @@ async function selfTest(){
   const bytes=Buffer.from(JSON.stringify(src)),hash=sha(bytes);await fs.writeFile(path.join(root,'bundle.json'),bytes);
   const manifest={schemaVersion:1,files:[{role:'determinism',path:'bundle.json',bytes:bytes.length,sha256:hash,producer:'fixture',capturedAt:'2027-01-01',evidenceClass:'fixture'}]};
   const intake={status:'LANE_B_SOURCE_INTAKE_VERIFIED',entries:[{path:'bundle.json',status:'VERIFIED',sha256:hash}]};
-  const mappings={schemaVersion:1,phase44:{'baseline':'/baseline','candidate':'/candidate','inventory':'/inventory'},phase45:{'runs':'/ledger/runs'}};
+  const mappings={schemaVersion:1,phase44:{'baseline':{file:'bundle.json',pointer:'/baseline'},'candidate':{file:'bundle.json',pointer:'/candidate'},'inventory':{file:'bundle.json',pointer:'/inventory'}},phase45:{'runs':{file:'bundle.json',pointer:'/ledger/runs'}}};
   const mp=path.join(dir,'manifest.json'),ip=path.join(dir,'intake.json'),map=path.join(dir,'mapping.json');await fs.writeFile(mp,JSON.stringify(manifest));await fs.writeFile(ip,JSON.stringify(intake));await fs.writeFile(map,JSON.stringify(mappings));
   const ok=await normalize({mappingPath:map,intakePath:ip,manifestPath:mp,rootPath:root,out44:path.join(dir,'out44.json'),out45:path.join(dir,'out45.json')});
   const badMap={...mappings,phase45:{runs:{file:'bundle.json',pointer:'/missing'}}};await fs.writeFile(map,JSON.stringify(badMap));
