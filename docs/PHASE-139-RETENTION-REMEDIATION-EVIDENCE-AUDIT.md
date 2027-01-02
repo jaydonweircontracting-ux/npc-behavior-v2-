@@ -4,6 +4,7 @@
 Verify completion evidence against each Phase138 remediation plan. This phase checks identity continuity, deadlines, independent verification, and evidence integrity. Even a passing result leaves original findings open pending a separate closure decision.
 
 ## Inputs
+- Each completion item uses the `independentReviewer` object, distinct from its remediation owner, with role `INDEPENDENT_REMEDIATION_EVIDENCE_VERIFIER` and explicit independent verification.
 - Clean Phase138 triage report with exact SHA-256.
 - Matching triage, review, schedule, monitor, attestation, transfer, manifest, chain, seal, authorization, policy, successor, and bounded `RETENTION_RENEWAL_ONLY` scope.
 - Exactly one completion record for each triaged remediation item.
