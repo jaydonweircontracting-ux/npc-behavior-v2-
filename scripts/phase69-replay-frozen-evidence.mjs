@@ -19,8 +19,8 @@ async function loadFrozenPackage(manifestPath){
  if(manifest.status!=='EVIDENCE_PACKAGE_FROZEN')throw new Error('Phase68 manifest is not EVIDENCE_PACKAGE_FROZEN');
  const root=await fs.realpath(manifest.root),p67=await fs.realpath(path.resolve(root,manifest.phase67?.path??''));
  if(!inside(p67,root))throw new Error('Phase67 report escapes package root');
- const p67Bytes=await fs.readFile(p67);
- if(manifest.phase67?.status!=='PHASE67_CHAIN_VERIFIED'||sha(p67Bytes)!==manifest.phase67?.sha256)throw new Error('Phase67 report hash/status does not match Phase68 manifest');
+ const p67Bytes=await fs.readFile(p67),phase67=JSON.parse(p67Bytes.toString('utf8'));
+ if(manifest.phase67?.status!=='PHASE67_CHAIN_VERIFIED'||phase67.status!=='PHASE67_CHAIN_VERIFIED'||sha(p67Bytes)!==manifest.phase67?.sha256)throw new Error('Phase67 report hash/status does not match Phase68 manifest');
  const entries=new Map((Array.isArray(manifest.files)?manifest.files:[]).map(x=>[String(x.role),x]));
  if(entries.size!==roles.length||roles.some(k=>!entries.has(k)))throw new Error('Phase68 manifest must contain each of the ten required evidence roles exactly once');
  const files={},verified=[];
@@ -28,7 +28,7 @@ async function loadFrozenPackage(manifestPath){
   const e=entries.get(role),real=await fs.realpath(path.resolve(root,String(e.path??'')));
   if(!inside(real,root))throw new Error(role+' escapes package root');
   const bytes=await fs.readFile(real),actual=sha(bytes);
-  if(bytes.length!==e.bytes||actual!==e.sha256)throw new Error(role+' byte length or SHA-256 differs from frozen manifest');
+  if(bytes.length!==e.bytes||actual!==e.sha256||actual!==phase67.sourceHashes?.[role])throw new Error(role+' byte length/SHA-256 differs from manifest or Phase67 source receipt');
   files[role]=real;verified.push({role,path:e.path,bytes:bytes.length,sha256:actual});
  }
  return{manifest,manifestReal,root,p67,files,verified};
