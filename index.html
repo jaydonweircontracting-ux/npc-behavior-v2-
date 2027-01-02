@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1249</div>
+<div id="buildNumber">BUILD #1250</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1249 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1250 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -5491,6 +5491,10 @@ function fineGridPathOrQueue(sx,sy,tx,ty,cacheKey,owner){
 // workspace at a time, including during offline and accelerated simulation.
 const PATH_NEIGHBORS=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],
  [1,1,Math.SQRT2],[1,-1,Math.SQRT2],[-1,1,Math.SQRT2],[-1,-1,Math.SQRT2]];
+// BUILD 1250: shadow-first fixed A* neighbour-count hoist.
+const yearfastPathNeighborCount=8;
+const yearfastPathNeighborCountShadow={checked:0,mismatches:0,enabled:false,disabled:false,last:null};
+window.__yearfastPathNeighborCountShadow=()=>({...yearfastPathNeighborCountShadow});
 // Flat immutable neighbour lanes avoid nested-array reads in the A* expansion loop.
 const PATH_DX=Int8Array.from(PATH_NEIGHBORS,n=>n[0]);
 const PATH_DY=Int8Array.from(PATH_NEIGHBORS,n=>n[1]);
@@ -5508,6 +5512,16 @@ let pathHeapSize=0;
 // findPath refreshes the grid before A*, so one stamp tracks obstacle changes and minute changes.
 const pathEdgeStamp=new Uint32Array(PATH_SEARCH_SIZE),pathEdgeMask=new Uint8Array(PATH_SEARCH_SIZE);
 function findPathUncached(sx,sy,tx,ty,owner){
+ let pathNeighborCount=PATH_NEIGHBORS.length;
+ if(!yearfastPathNeighborCountShadow.disabled){
+  const identical=PATH_NEIGHBORS.length===yearfastPathNeighborCount;
+  yearfastPathNeighborCountShadow.checked++;
+  if(!identical){yearfastPathNeighborCountShadow.mismatches++;yearfastPathNeighborCountShadow.disabled=true;yearfastPathNeighborCountShadow.enabled=false;}
+  else if(yearfastPathNeighborCountShadow.checked>=64)yearfastPathNeighborCountShadow.enabled=true;
+  yearfastPathNeighborCountShadow.last={checked:yearfastPathNeighborCountShadow.checked,mismatches:yearfastPathNeighborCountShadow.mismatches,legacy:PATH_NEIGHBORS.length,candidate:yearfastPathNeighborCount,identical,enabled:yearfastPathNeighborCountShadow.enabled,disabled:yearfastPathNeighborCountShadow.disabled};
+  window.__yearfastPathNeighborCountShadowLast=yearfastPathNeighborCountShadow.last;
+ }
+ if(yearfastPathNeighborCountShadow.enabled)pathNeighborCount=yearfastPathNeighborCount;
  if(!Number.isFinite(sx)||!Number.isFinite(sy)||!Number.isFinite(tx)||!Number.isFinite(ty)||sx<0||sy<0||tx<0||ty<0||
     sx>=WORLD.w||tx>=WORLD.w||sy>=WORLD.h||ty>=WORLD.h)return[];
  // Materialize the seed-scoped river grid once; neighbour reads below
@@ -5576,7 +5590,7 @@ function findPathUncached(sx,sy,tx,ty,owner){
    const edgeEpoch=obstacleGridGeneration;
    if(pathEdgeStamp[curId]!==edgeEpoch){
     let mask=0;
-    for(let ei=0;ei<PATH_NEIGHBORS.length;ei++){
+    for(let ei=0;ei<pathNeighborCount;ei++){
      const ex=PATH_DX[ei],ey=PATH_DY[ei],nx=cx+ex,ny=cy+ey;
      if(nx<0||ny<0||nx>=GW||ny>=GH)continue;
      const px=nx*CELL+20,py=ny*CELL+20;
@@ -5597,7 +5611,7 @@ function findPathUncached(sx,sy,tx,ty,owner){
    }
    edgeMask=pathEdgeMask[curId];
   }
-  for(let ni=0;ni<PATH_NEIGHBORS.length;ni++){
+  for(let ni=0;ni<pathNeighborCount;ni++){
    const dx=PATH_DX[ni],dy=PATH_DY[ni],stepDistance=PATH_STEP[ni];
    const nx=cx+dx,ny=cy+dy;
    if(nx<0||ny<0||nx>=GW||ny>=GH)continue;
@@ -13126,7 +13140,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1249
+const MY_BUILD=1250
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
