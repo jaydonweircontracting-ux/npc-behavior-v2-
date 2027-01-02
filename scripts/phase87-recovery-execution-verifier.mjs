@@ -13,7 +13,7 @@ function evaluate({readiness,authorization,receipt,observation,hashes,now=Date.n
  const ready=obj(readiness),auth=obj(authorization),r=obj(receipt),o=obj(observation),checks={},findings=[];
  const add=(name,pass,detail)=>{checks[name]={pass:Boolean(pass),detail};if(!pass)findings.push({check:name,detail});};
  const target=obj(obj(ready.recovery)),recoveryId=target.recoveryId;
- add('phase86_readiness_accepted',ready.status==='RECOVERY_PACKAGE_READY_FOR_SEPARATE_EXECUTION_REVIEW'&&ready.authority?.executionAuthorized===false&&hash(hashes.readiness),{status:ready.status??null,readinessSha256:hashes.readiness});
+ add('phase86_readiness_accepted',ready.status==='RECOVERY_PACKAGE_READY_FOR_SEPARATE_EXECUTION_REVIEW'&&ready.authority?.executionAuthorized===false&&hash(hashes.readiness)&&hash(hashes.authorization),{status:ready.status??null,readinessSha256:hashes.readiness});
  add('readiness_recovery_identity_complete',text(recoveryId)&&text(target.rollbackTargetCommitSha)&&hash(target.rollbackTargetRuntimeSha256)&&text(target.rollbackTargetBuildId)&&hash(target.packageSha256),{recoveryId:recoveryId??null,targetCommit:target.rollbackTargetCommitSha??null,targetBuild:target.rollbackTargetBuildId??null});
  add('separate_execution_authorization',auth.decision==='AUTHORIZE_RECOVERY_EXECUTION'&&auth.authorized===true&&text(auth.authorizer)&&auth.readinessSha256===hashes.readiness&&auth.recoveryPackageSha256===target.packageSha256&&auth.recoveryId===recoveryId,{decision:auth.decision??null,authorized:auth.authorized??false,authorizer:auth.authorizer??null});
  const issued=Date.parse(auth.authorizedAt),expires=Date.parse(auth.expiresAt);
