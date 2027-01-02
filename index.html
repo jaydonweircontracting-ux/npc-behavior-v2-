@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1258</div>
+<div id="buildNumber">BUILD #1259</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1258 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1259 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -75,6 +75,8 @@ const yearfastActorHourBatchShadow={checked:0,mismatches:0,enabled:false,disable
 window.__yearfastActorHourBatchShadow=()=>({...yearfastActorHourBatchShadow});
 const yearfastClothingSnapshotShadow={checked:0,mismatches:0,enabled:false,disabled:false,last:null};
 window.__yearfastClothingSnapshotShadow=()=>({...yearfastClothingSnapshotShadow});
+const yearfastHappinessPopulationShadow={checked:0,mismatches:0,enabled:false,disabled:false,last:null};
+window.__yearfastHappinessPopulationShadow=()=>({...yearfastHappinessPopulationShadow});
 let pathValidationDepth=0;
 window.__pathValidationWorkStats=()=>({...pathValidationWorkStats});
 window.__yearfastAnalyticNeedServiceAudit={cohorts:0,foodCandidates:0,foodServed:0,waterCandidates:0,waterServed:0,childWaterCandidates:0,childWaterServed:0,sleepCohorts:0,sleepHours:0,batchActors:0,batchMeals:0,batchWater:0,candidateSearchCohortsSkipped:0,pathSearchCohortsSkipped:0,supplyCallsSkipped:0,gateChecks:0,gateAccepted:0,gateRejects:{actor:0,run:0,reserve:0,longHorizonReview:0,farm:0,home:0,water:0,warmth:0,fire:0},failures:0,last:null};
@@ -10522,8 +10524,10 @@ function happinessTick(mins){
  // Songs of Syx model: happiness from needs/housing/services vs
  // expectations that ratchet; loyalty separate; immigration gated.
  if(typeof people==='undefined')return;
- let sum=0,n=0;
- for(const p of people){if(p.dead||p.age<13)continue;
+ let sum=0,n=0,populationAlive=0,populationHealthy=true;
+ for(const p of people){
+  if(!p.dead){populationAlive++;if(p.food<7||p.water<7||p.hp<5)populationHealthy=false}
+  if(p.dead||p.age<13)continue;
   const home=(typeof homeHutFor==='function')?homeHutFor(p):null;
   const body=ensureMind(p).body;
   const energy=Number.isFinite(body.energy)?body.energy:10;
@@ -10537,8 +10541,17 @@ function happinessTick(mins){
   sum+=p.happiness;n++}
  window.__avgHappiness=n?sum/n:0;
  // immigration: happy settlement with huts + food attracts newcomers
- let alive=0,healthy=true;
- for(const p of people)if(!p.dead){alive++;if(p.food<7||p.water<7||p.hp<5)healthy=false}
+ let alive=populationAlive,healthy=populationHealthy;
+ if(!yearfastHappinessPopulationShadow.enabled&&!yearfastHappinessPopulationShadow.disabled){
+  let referenceAlive=0,referenceHealthy=true;
+  for(const p of people)if(!p.dead){referenceAlive++;if(p.food<7||p.water<7||p.hp<5)referenceHealthy=false}
+  const identical=alive===referenceAlive&&healthy===referenceHealthy;
+  yearfastHappinessPopulationShadow.checked++;
+  if(!identical){yearfastHappinessPopulationShadow.mismatches++;yearfastHappinessPopulationShadow.disabled=true;yearfastHappinessPopulationShadow.enabled=false;alive=referenceAlive;healthy=referenceHealthy}
+  else if(yearfastHappinessPopulationShadow.checked>=64)yearfastHappinessPopulationShadow.enabled=true;
+  yearfastHappinessPopulationShadow.last={checked:yearfastHappinessPopulationShadow.checked,mismatches:yearfastHappinessPopulationShadow.mismatches,alive,referenceAlive,healthy,referenceHealthy,identical,enabled:yearfastHappinessPopulationShadow.enabled,disabled:yearfastHappinessPopulationShadow.disabled};
+  window.__yearfastHappinessPopulationShadowLast=yearfastHappinessPopulationShadow.last;
+ }
  const capacity=populationFoodCapacity();
  const foodReserve=(stockpile.Berries||0)+(stockpile.Bread||0)+(stockpile.Meat||0);
  const foodSupported=alive>0&&foodReserve>=alive*REPRODUCTION_FOOD_PER_PERSON;
@@ -13344,7 +13357,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1258
+const MY_BUILD=1259
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
