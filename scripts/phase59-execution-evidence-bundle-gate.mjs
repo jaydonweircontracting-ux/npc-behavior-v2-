@@ -45,7 +45,10 @@ async function main(){
  const keys=['phase55-report','phase58-report','manifest','review'];
  if(keys.some(k=>!args[k])){console.error('Usage: node scripts/phase59-execution-evidence-bundle-gate.mjs --phase55-report <phase55.json> --phase58-report <phase58.json> --manifest <manifest.json> --review <review.json> [--out <report.json>]');process.exitCode=2;return;}
  const files=Object.fromEntries(keys.map(k=>[k,String(args[k])]));
- const [phase55,phase58,manifest,review]=await Promise.all(keys.map(k=>read(files[k])));
+ const [phase55,phase58,manifestInput,review]=await Promise.all(keys.map(k=>read(files[k])));
+ const manifest=obj(manifestInput);
+ const artifacts=arr(manifest.artifacts);
+ manifest.artifacts=await Promise.all(artifacts.map(async item=>{const entry=obj(item),artifactPath=String(entry.path??'');if(!artifactPath||path.isAbsolute(artifactPath)||artifactPath.split(/[\\/]/).some(part=>part==='..'||part==='.'||part===''))return{...entry,actualSha256:null};try{return{...entry,actualSha256:await sha(artifactPath)};}catch{return{...entry,actualSha256:null};}}));
  const hashes={phase55:await sha(files['phase55-report']),phase58:await sha(files['phase58-report'])};
  const report=validate({phase55,phase58,manifest,review,hashes});
  const out=String(args.out||'artifacts/phase59-execution-evidence-bundle-gate.json');
