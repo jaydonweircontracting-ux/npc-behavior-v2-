@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1250</div>
+<div id="buildNumber">BUILD #1251</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1250 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1251 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -901,6 +901,10 @@ function nextYearfastBushRegrowthAt(){
   if(b.depleted&&Number.isFinite(b.regrowAt)&&b.regrowAt>0)at=Math.min(at,b.regrowAt);
  return at;
 }
+// BUILD 1251: differential state for the supply-service warmth read batch.
+const yearfastSupplyWarmthShadow={checked:0,mismatches:0,enabled:false,disabled:false,last:null};
+window.__yearfastSupplyWarmthShadow=yearfastSupplyWarmthShadow;
+window.__yearfastSupplyWarmthShadowStatus=()=>({...yearfastSupplyWarmthShadow});
 function ensureYearfastSupplyServiceState(){
  let lastAt=window.__yearfastSupplyServiceLastAt;
  if(!(lastAt instanceof Map))lastAt=window.__yearfastSupplyServiceLastAt=new Map();
@@ -987,10 +991,28 @@ if(!safelySheltered||warmthOf(p)<=5){measureYearfastExclusive('drain.childWarmth
       const analytic=window.__yearfastAnalyticNeedServiceAudit||(window.__yearfastAnalyticNeedServiceAudit={cohorts:0,foodCandidates:0,foodServed:0,waterCandidates:0,waterServed:0,childWaterCandidates:0,childWaterServed:0,sleepCohorts:0,sleepHours:0,batchActors:0,batchMeals:0,batchWater:0,candidateSearchCohortsSkipped:0,pathSearchCohortsSkipped:0,supplyCallsSkipped:0,gateChecks:0,gateRejects:{actor:0,run:0,reserve:0,farm:0,home:0,water:0,warmth:0,fire:0},failures:0,last:null});
       analytic.supplyCallsSkipped++;markServiceBeforeDrain('supplyServiceHousedReserveSkip');
      }else{
-      const supplyNeeded=(p.age>=13&&p.food<=7&&reserveNow>0)||(Number(inv.Water)||0)<4||
+      // BUILD 1251: shadow-first supply-service warmth read hoist.
+      // warmthOf is a pure field fallback; retain the exact legacy expression
+      // until 64 service evaluations prove the hoisted value identical.
+      const supplyWarmth=warmthOf(p);
+      const supplyWarmthCandidate=(p.age>=13&&p.food<=7&&reserveNow>0)||(Number(inv.Water)||0)<4||
+       (p.age>=13&&reserveNow<240&&p.food>5&&supplyWarmth>5)||
+       (p.age>=13&&!campfires.some(f=>f&&f.burning&&Number(f.until)>totalGameMins+1440))||
+       (supplyWarmth<=3&&!(p.inside&&homeHutFor(p)));
+      const supplyWarmthReference=(p.age>=13&&p.food<=7&&reserveNow>0)||(Number(inv.Water)||0)<4||
        (p.age>=13&&reserveNow<240&&p.food>5&&warmthOf(p)>5)||
        (p.age>=13&&!campfires.some(f=>f&&f.burning&&Number(f.until)>totalGameMins+1440))||
        (warmthOf(p)<=3&&!(p.inside&&homeHutFor(p)));
+      const supplyWarmthShadow=window.__yearfastSupplyWarmthShadow;
+      supplyWarmthShadow.checked++;
+      const supplyWarmthSame=supplyWarmthCandidate===supplyWarmthReference;
+      if(!supplyWarmthSame){supplyWarmthShadow.mismatches++;supplyWarmthShadow.disabled=true;supplyWarmthShadow.enabled=false;}
+      else if(supplyWarmthShadow.checked>=64&&!supplyWarmthShadow.disabled)supplyWarmthShadow.enabled=true;
+      supplyWarmthShadow.last={checked:supplyWarmthShadow.checked,mismatches:supplyWarmthShadow.mismatches,
+       candidate:supplyWarmthCandidate,reference:supplyWarmthReference,identical:supplyWarmthSame,
+       enabled:supplyWarmthShadow.enabled,disabled:supplyWarmthShadow.disabled};
+      window.__yearfastSupplyWarmthShadowLast=supplyWarmthShadow.last;
+      const supplyNeeded=supplyWarmthShadow.enabled?supplyWarmthCandidate:supplyWarmthReference;
       if(supplyDue&&supplyNeeded){yearfastSupplyState.lastAt.set(p.id,now);supplyAudit.calls++;measureYearfastExclusive('drain.supplyService',()=>yearfastPostLatchSupplyStep(p,dt));markServiceBeforeDrain('supplyService');}
       else{supplyAudit.skipped++;if(supplyDue)supplyAudit.skippedNoNeed=(supplyAudit.skippedNoNeed||0)+1;markServiceBeforeDrain('supplyServiceCohortReuse');}
      }
@@ -13140,7 +13162,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1250
+const MY_BUILD=1251
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
