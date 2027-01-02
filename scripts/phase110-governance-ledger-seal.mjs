@@ -15,7 +15,7 @@ function evaluate({ledger,seal,hashes,now=Date.now()}){
  const l=obj(ledger),s=obj(seal),excluded=arr(s.excludedIdentities),findings=[],witness=s.witness;
  const add=(check,pass,detail)=>{if(!pass)findings.push({check,detail});};
  add('source_ledger_reconciled_and_exactly_hash_bound',l.status==='GOVERNANCE_EVIDENCE_LEDGER_RECONCILED'&&hash(hashes.ledger)&&s.ledgerReportSha256===hashes.ledger&&s.ledgerEntryCount===l.entries?.length&&l.phaseRange?.first===103&&l.phaseRange?.last===108&&l.phaseRange?.count===6&&arr(l.findings).length===0&&l.summary?.failed===0,{ledgerStatus:l.status??null,entryCount:l.entries?.length??null,hashMatches:s.ledgerReportSha256===hashes.ledger});
- add('independent_witness_and_limitations_acknowledged',text(witness)&&excluded.length>=5&&excluded.every(text)&&new Set([...excluded,witness]).size===excluded.length&&s.witnessIndependenceConfirmed===true&&s.limitationsAcknowledged===true&&text(s.acknowledgement),{witness:witness??null,excludedIdentityCount:excluded.length});
+ add('independent_witness_and_limitations_acknowledged',text(witness)&&excluded.length>=5&&excluded.every(text)&&new Set([...excluded,witness]).size===excluded.length+1&&s.witnessIndependenceConfirmed===true&&s.limitationsAcknowledged===true&&text(s.acknowledgement),{witness:witness??null,excludedIdentityCount:excluded.length});
  const issued=Date.parse(s.sealedAt),expires=Date.parse(s.expiresAt),windowOk=Number.isFinite(issued)&&Number.isFinite(expires)&&issued<=now&&expires>now&&expires-issued<=86400000;
  add('seal_window_current_and_max_24_hours',windowOk,{sealedAt:s.sealedAt??null,expiresAt:s.expiresAt??null});
  add('seal_digest_valid_and_unique_id',hash(s.sealSha256)&&s.sealSha256===digest(s)&&text(s.sealId)&&text(s.nonce)&&s.nonce.length>=16,{sealId:s.sealId??null,digestMatches:s.sealSha256===digest(s)});
@@ -28,7 +28,7 @@ async function selfTest(){
  seal.sealSha256=digest(seal);
  const input={ledger,seal,hashes:h,now},good=evaluate(input),wrongHash=evaluate({...input,seal:{...seal,ledgerReportSha256:'0'.repeat(64)}}),sameIdentity=evaluate({...input,seal:{...seal,witness:'operator-a'}}),expired=evaluate({...input,seal:{...seal,expiresAt:new Date(now-1).toISOString()}}),tampered=evaluate({...input,seal:{...seal,acknowledgement:'changed'}}),unsafe=evaluate({...input,seal:{...seal,executionEnabled:true}}),blocked=evaluate({...input,ledger:{...ledger,status:'GOVERNANCE_EVIDENCE_LEDGER_BLOCKED'}});
  const pass=good.status==='GOVERNANCE_EVIDENCE_LEDGER_SEALED'&&[wrongHash,sameIdentity,expired,tampered,unsafe,blocked].every(x=>x.status==='GOVERNANCE_EVIDENCE_LEDGER_SEAL_BLOCKED');
- console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',valid:good.status,wrongLedgerHash:wrongHash.status,witnessCollision:sameIdentity.status,expiredSeal:expired.status,tamperedSeal:tampered.status,executionEnabled:unsafe.status,blockedLedger:blocked.status},null,2));process.exitCode=pass?0:1;
+ console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',valid:good.status,failedChecks:good.findings.map(x=>x.check),wrongLedgerHash:wrongHash.status,witnessCollision:sameIdentity.status,expiredSeal:expired.status,tamperedSeal:tampered.status,executionEnabled:unsafe.status,blockedLedger:blocked.status},null,2));process.exitCode=pass?0:1;
 }
 async function main(){
  if(args['self-test'])return selfTest();
