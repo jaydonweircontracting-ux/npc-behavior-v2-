@@ -159,10 +159,18 @@ function yearfastCanDeferAdultFoodPlanner(p){
  // it suppresses only redundant berry food/surplus target enumeration. Need drain,
  // water service, and supply servicing continue through their original paths.
  function yearfastCanSkipBerryCandidateSearch(p){
-  const audit=window.__yearfastAnalyticNeedServiceAudit||(window.__yearfastAnalyticNeedServiceAudit={cohorts:0,foodCandidates:0,foodServed:0,waterCandidates:0,waterServed:0,childWaterCandidates:0,childWaterServed:0,sleepCohorts:0,sleepHours:0,batchActors:0,batchMeals:0,batchWater:0,candidateSearchCohortsSkipped:0,pathSearchCohortsSkipped:0,supplyCallsSkipped:0,gateChecks:0,gateRejects:{actor:0,run:0,reserve:0},failures:0,last:null});
+  const audit=window.__yearfastAnalyticNeedServiceAudit||(window.__yearfastAnalyticNeedServiceAudit={cohorts:0,foodCandidates:0,foodServed:0,waterCandidates:0,waterServed:0,childWaterCandidates:0,childWaterServed:0,sleepCohorts:0,sleepHours:0,batchActors:0,batchMeals:0,batchWater:0,candidateSearchCohortsSkipped:0,pathSearchCohortsSkipped:0,supplyCallsSkipped:0,gateChecks:0,gateRejects:{actor:0,run:0,reserve:0,longHorizonReview:0},actorRejects:{missing:0,dead:0,underage:0,lowFood:0,lowWater:0,lowHp:0},failures:0,last:null});
   audit.gateChecks=(audit.gateChecks||0)+1;
   const reject=k=>{audit.gateRejects=audit.gateRejects||{};audit.gateRejects[k]=(audit.gateRejects[k]||0)+1;return false};
-  if(!p||p.dead||p.age<13||p.food<=7||p.water<=7||p.hp<=5)return reject('actor');
+  const rejectActor=k=>{audit.actorRejects=audit.actorRejects||{};audit.actorRejects[k]=(audit.actorRejects[k]||0)+1;return reject('actor')};
+  // Preserve service for vulnerable actors; use a moderate safety floor rather
+  // than requiring near-full needs. The bulk meal/water solver remains active.
+  if(!p)return rejectActor('missing');
+  if(p.dead)return rejectActor('dead');
+  if(!(Number(p.age)>=13))return rejectActor('underage');
+  if(!(Number(p.food)>5))return rejectActor('lowFood');
+  if(!(Number(p.water)>5))return rejectActor('lowWater');
+  if(!(Number(p.hp)>5))return rejectActor('lowHp');
   if(!window.__yearFastRunActive)return reject('run');
   // Lane-B +10 evidence showed a survival regression while pruning was active.
   // Keep the candidate shortcut disabled for batched multi-year runs until a
