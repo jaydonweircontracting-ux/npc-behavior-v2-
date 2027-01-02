@@ -106,3 +106,13 @@ The post-release monitoring chain is exposed through package commands and CI:
 - [Phase92 operational closure gate](PHASE-92-OPERATIONAL-CLOSURE-GATE.md) — `npm run verify:lane-b:operational-closure`
 
 All Phase81–92 tools consume supplied evidence. They do not initiate deployment, rollback, recovery, alert delivery, live polling or runtime mutation. Phase90 audits separately authorized release and served-production proof; Phase91 evaluates supplied immediate, short and extended observations; Phase92 prepares final operational closure review under a distinct authorization. Organizational sign-off remains human-owned.
+
+## Phase93–95 final closure and archive integrity
+
+The final operational closure receipt and evidence archive audits are exposed through package commands and CI:
+
+- Phase93 final operational closure receipt — `npm run verify:lane-b:final-closure-receipt`
+- Phase94 evidence archive integrity audit — `npm run verify:lane-b:archive-integrity`
+- Phase95 archive continuity audit — `npm run verify:lane-b:archive-continuity`
+
+These phases verify supplied final sign-off, archive manifests, exact artifact hashes and append-only continuity. They do not create, modify, delete, compact or retain archives; no operational sign-off is inferred from a self-test.
