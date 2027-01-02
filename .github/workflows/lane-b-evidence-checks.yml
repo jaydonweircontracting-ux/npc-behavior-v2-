@@ -83,3 +83,4 @@ jobs:
           node scripts/phase86-recovery-readiness-gate.mjs --self-test
           node scripts/phase87-recovery-execution-verifier.mjs --self-test
           node scripts/phase88-post-recovery-stability-monitor.mjs --self-test
+          node scripts/phase90-release-execution-verifier.mjs --self-test
