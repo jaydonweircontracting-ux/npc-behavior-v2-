@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1231</div>
+<div id="buildNumber">BUILD #1232</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1231 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1232 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -145,9 +145,9 @@ function yearfast720GateState(now){
  const unique=[...new Set(blockers)];
  return{at:Number.isFinite(Number(now))?Number(now):totalGameMins,reserve,living:living.length,pass:unique.length===0,blockers:unique};
 }
-function yearfastCanUse720Cohort(now){
+function yearfastCanUse720Cohort(now,gateState){
  const calendar=window.__yearfastEventCalendarStats||{};
- return window.__simMode==='yearfast'&&!!window.__yearFastRunActive&&!!calendar.dailyMode&&!calendar.force288&&yearfast720GateState(now).pass;
+ return window.__simMode==='yearfast'&&!!window.__yearFastRunActive&&!!calendar.dailyMode&&!calendar.force288&&(gateState||yearfast720GateState(now)).pass;
 }
 function yearfast720Summary(){
  const a=window.__yearfast720IntervalStats||{},b=a.blockers||{};
@@ -768,11 +768,11 @@ function yearfastBulkSurvivalNeeds(p,mins,postLatchDaily){
  if(drank)p.action='Drank '+drank+' carried water portions';
  return true;
 }
-function nextYearfastActorEventDelta(rem,actorAccum,now){
+function nextYearfastActorEventDelta(rem,actorAccum,now,gateState){
  let delta=rem,reason='remaining';
  const calendar=window.__yearfastEventCalendarStats||{};
  const dailyMode=!!calendar.dailyMode;
- const cohortPeriod=dailyMode&&yearfastCanUse720Cohort(now)?720:288;
+ const cohortPeriod=dailyMode&&yearfastCanUse720Cohort(now,gateState)?720:288;
  const cohort=Math.max(0.0001,cohortPeriod-(actorAccum%cohortPeriod));
  const urgentWake=Math.max(0.0001,60-(actorAccum%60));
  const consider=(until,why)=>{
@@ -860,7 +860,7 @@ function nextYearfastActorEventDelta(rem,actorAccum,now){
  calendar.nextSplitReason=reason;
  return Math.max(0.0001,delta);
 }
-function nextYearfastEventDelta(rem,nextMidnight,actorAccum,nextRockEvent,actorEvent,nextBushEvent){
+function nextYearfastEventDelta(rem,nextMidnight,actorAccum,nextRockEvent,actorEvent,nextBushEvent,gateState){
  let delta=rem;
  const consider=(until)=>{if(Number.isFinite(until)&&until>0.0001)delta=Math.min(delta,until)};
  // Post-latch mode runs one complete 1,440-minute actor/world interval.
@@ -872,7 +872,7 @@ function nextYearfastEventDelta(rem,nextMidnight,actorAccum,nextRockEvent,actorE
   consider(nextMidnight);
  }
  // The 720-minute interval is conditional; every failed gate uses 288 minutes.
- const cap=dailyMode&&yearfastCanUse720Cohort(totalGameMins)?720:288;
+ const cap=dailyMode&&yearfastCanUse720Cohort(totalGameMins,gateState)?720:288;
  if(delta>cap+0.0001){
   const calendar=window.__yearfastEventCalendarStats||(window.__yearfastEventCalendarStats={});
   calendar.clampCount=(calendar.clampCount||0)+1;
@@ -922,8 +922,8 @@ function drainNeeds(mins,forceStep){
   while(rem>0.0001&&guard++<300000){
    // Actor work is daily after readiness latches; exact need/fire/sleep thresholds still split earlier.
    const {actorEvent,postLatchDaily,dt}=measureYearfastExclusive('drain.intervalCalendar',()=>{
-    const actorEvent=nextYearfastActorEventDelta(rem,actorAccum,now);
     const gate=yearfast720GateState(now);
+    const actorEvent=nextYearfastActorEventDelta(rem,actorAccum,now,gate);
     const cohortIntervals=window.__yearfast720IntervalStats||(window.__yearfast720IntervalStats={checks:0,attempts:0,passed:0,blockers:{reserve:0,housed:0,fire:0,warmth:0,needs:0}});
     const postLatchDaily=!!calendarStats.dailyMode&&gate.pass;
     if(calendarStats.dailyMode){
@@ -934,7 +934,7 @@ function drainNeeds(mins,forceStep){
       else for(const reason of gate.blockers)cohortIntervals.blockers[reason]=(cohortIntervals.blockers[reason]||0)+1;
      }else cohortIntervals.blockers.reserve++;
     }
-    const dt=nextYearfastEventDelta(rem,nextMidnight,actorAccum,Number.isFinite(nextRockAt)?nextRockAt-now:Infinity,actorEvent,Number.isFinite(nextBushAt)?nextBushAt-now:Infinity);
+    const dt=nextYearfastEventDelta(rem,nextMidnight,actorAccum,Number.isFinite(nextRockAt)?nextRockAt-now:Infinity,actorEvent,Number.isFinite(nextBushAt)?nextBushAt-now:Infinity,gate);
     return{actorEvent,postLatchDaily,dt};
    });
    calendarStats.intervals++;calendarStats.maxIntervalMinutes=Math.max(calendarStats.maxIntervalMinutes,dt);
@@ -12960,7 +12960,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1231
+const MY_BUILD=1232
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
