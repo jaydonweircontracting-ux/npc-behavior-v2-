@@ -3906,7 +3906,7 @@ for(let gy=Math.floor(vy0/CELL)*CELL;gy<vy1;gy+=CELL)
    ctx.strokeStyle=winter?'#5a4a6e':L.shirt;ctx.lineWidth=3.8*sc;
    ctx.beginPath();
    const hug=p.hugUntil&&totalGameMins<p.hugUntil;
-   const armSwing=pose?pose.armSwing*sc:armSwing;
+   const armSwing=pose?pose.armSwing*sc:walk*0.7;
    ctx.moveTo(x-7*sc*bw,y-6*sc+stoop);
    ctx.lineTo(x-11*sc,y+(hug?-4:3)*sc-armSwing+stoop);
    ctx.moveTo(x+7*sc*bw,y-6*sc+stoop);
