@@ -36,7 +36,7 @@ function audit(input){
  const removalConfirmed=results.length>=3&&results.slice(0,3).every(x=>x.removal);
  const birthGateConfirmed=results.length>=3&&results.slice(0,3).every(x=>x.birthGate);
  const explicitPersonImpact=results.length>=3&&results.slice(0,3).every(x=>x.personIds.length>0);
- const confirmedFinding=repeated&&allOwner&&(removalConfirmed||birthGateConfirmed)&&explicitPersonImpact;
+ const confirmedFinding=repeated&&identityFailures.length===0&&allOwner&&allLedger&&(removalConfirmed||birthGateConfirmed)&&explicitPersonImpact;
  const partial=missing.length||identityFailures.length||results.length<3||!allLedger||!allOwner||!repeated;
  const status=confirmedFinding?'REPEATED_POPULATION_OWNER_PATH_CONFIRMED':
   results.some(x=>x.hasDivergence&&(x.removal||x.birthGate))?'POPULATION_CAUSAL_CANDIDATE':
@@ -55,8 +55,9 @@ function selfTest(){
  const good=audit({replicates:[make('npc-a'),make('npc-b'),make('npc-c')]});
  const incomplete=audit({replicates:[make('npc-a')]});
  const unowned=audit({replicates:[make('npc-a'),make('npc-b'),{...make('npc-c'),owner:{symbol:'people'}}]});
- const pass=good.status==='REPEATED_POPULATION_OWNER_PATH_CONFIRMED'&&incomplete.status==='POPULATION_CAUSAL_CANDIDATE'&&unowned.status==='POPULATION_CAUSAL_CANDIDATE';
- console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',good:good.status,incomplete:incomplete.status,unowned:unowned.status},null,2));process.exitCode=pass?0:1;
+ const stale=audit({replicates:[make('npc-a'),make('npc-b'),{...make('npc-c'),identity:{rawLabel:45,expectedBuild:46,servedBuild:46,servedBlob:'blob46',expectedBlob:'blob46'}}]});
+ const pass=good.status==='REPEATED_POPULATION_OWNER_PATH_CONFIRMED'&&incomplete.status==='POPULATION_CAUSAL_CANDIDATE'&&unowned.status==='POPULATION_CAUSAL_CANDIDATE'&&stale.status==='POPULATION_CAUSAL_CANDIDATE';
+ console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',good:good.status,incomplete:incomplete.status,unowned:unowned.status,staleIdentity:stale.status},null,2));process.exitCode=pass?0:1;
 }
 if(args['self-test'])selfTest();
 else if(!args.input){console.error('Usage: node scripts/phase46-population-causal-closure.mjs --input <phase46-evidence.json> [--out <phase46-report.json>]');process.exitCode=2;}
