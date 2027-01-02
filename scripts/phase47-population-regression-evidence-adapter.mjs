@@ -41,9 +41,12 @@ function adapt(input){
  for(let n=0;n<3;n++){
   const cr=candidateRuns[n],lr=ledgerRuns[n],cmp=comparisons[n],ledger=ledgerReports[n];
   if(!cr||!lr||!cmp||!ledger){continue;}
-  const ci=runIdentity(cr),li=runIdentity(lr);
+  const bi=runIdentity(baseRuns[n]),ci=runIdentity(cr),li=runIdentity(lr);
+  if(!identityOk(bi)||!same(bi.expectedBuild,base.build))errors.push({replicate:n+1,kind:'BASELINE_IDENTITY_REJECTED'});
   if(!identityOk(ci)||!identityOk(li))errors.push({replicate:n+1,kind:'IDENTITY_REJECTED',candidateIdentityValid:identityOk(ci),ledgerIdentityValid:identityOk(li)});
   if(JSON.stringify([ci.rawLabel,ci.expectedBuild,ci.servedBuild,ci.servedBlob,ci.expectedBlob])!==JSON.stringify([li.rawLabel,li.expectedBuild,li.servedBuild,li.servedBlob,li.expectedBlob]))errors.push({replicate:n+1,kind:'CANDIDATE_LEDGER_IDENTITY_MISMATCH'});
+  const candidateId=cr.replicateId??null,ledgerId=lr.replicateId??null;
+  if(candidateId!==null&&ledgerId!==null&&!same(candidateId,ledgerId))errors.push({replicate:n+1,kind:'REPLICATE_ID_MISMATCH',candidateId,ledgerId});
   if(!same(ci.expectedBuild,candidate.build))errors.push({replicate:n+1,kind:'CANDIDATE_BUILD_MISMATCH',expected:candidate.build,actual:ci.expectedBuild});
   if(!same(li.expectedBuild,ci.expectedBuild)||!same(li.expectedBlob,ci.expectedBlob))errors.push({replicate:n+1,kind:'MIXED_BUILD_EVIDENCE'});
   const div=obj(cmp.firstDivergence),event=obj(div.candidate??div.baseline);
@@ -53,13 +56,16 @@ function adapt(input){
   const life=lifecycleAudit(lr);
   if(life.status!=='PASS')errors.push({replicate:n+1,kind:'LIFECYCLE_EVENT_CONFLICT',details:life.errors});
   if(!ids.length)errors.push({replicate:n+1,kind:'DIVERGENCE_PERSON_ID_MISSING'});
+  const lifecycleIds=new Set(arr(lr.populationEvents).map(e=>String(e.personId??'')).filter(Boolean));
+  const unlinkedIds=ids.filter(id=>!lifecycleIds.has(id));
+  if(unlinkedIds.length)errors.push({replicate:n+1,kind:'DIVERGENCE_PERSON_NOT_IN_LIFECYCLE_LEDGER',personIds:unlinkedIds});
   const ledgerStatus=ledger.status??'MISSING';
   if(ledgerStatus!=='POPULATION_LEDGER_RECONCILED')errors.push({replicate:n+1,kind:'POPULATION_LEDGER_NOT_RECONCILED',status:ledgerStatus});
   output.push({replicateId:String(cr.replicateId??lr.replicateId??('replicate-'+(n+1))),identity:ci,pageErrors:ci.pageErrors,unhandledRejections:ci.unhandledRejections,
    firstDivergence:div,owner:{symbol:owner.symbol??null,ownerScope:owner.ownerScope??null,ownerFunction:owner.ownerFunction??null,writeSites:arr(owner.writeSites),resetSites:arr(owner.resetSites),reviewed:owner.reviewed===true,writeSitesVerified:owner.writeSitesVerified===true},
    populationLedger:{status:ledgerStatus,anomalies:obj(ledger.anomalies)},populationImpact:{personIds:ids,lifecycleAudit:life}});
  }
- const identityFailures=errors.some(e=>['IDENTITY_REJECTED','CANDIDATE_LEDGER_IDENTITY_MISMATCH','CANDIDATE_BUILD_MISMATCH','MIXED_BUILD_EVIDENCE'].includes(e.kind));
+ const identityFailures=errors.some(e=>['IDENTITY_REJECTED','BASELINE_IDENTITY_REJECTED','CANDIDATE_LEDGER_IDENTITY_MISMATCH','CANDIDATE_BUILD_MISMATCH','MIXED_BUILD_EVIDENCE'].includes(e.kind));
  const conflicts=errors.some(e=>e.kind==='LIFECYCLE_EVENT_CONFLICT');
  const status=identityFailures?'IDENTITY_REJECTED':conflicts?'LIFECYCLE_EVENT_CONFLICT':missing.length||errors.length||output.length!==3?'PARTIAL_UNVERIFIABLE':'ADAPTER_READY';
  return{schemaVersion:1,status,source:{phase44Status:p44.status??null,phase45Status:p45.status??null,baselineBuild:base.build??null,candidateBuild:candidate.build??null,seed:candidate.seed??null,horizonMinutes:candidate.horizonMinutes??null,scenarioHash:candidate.scenarioHash??null},
@@ -80,8 +86,9 @@ function selfTest(){
  const mixed=adapt({phase44Input,phase45Input:{runs:phase45Input.runs.map((r,i)=>i===2?{...r,identity:{...r.identity,expectedBuild:1168}}:r)},phase44,phase45});
  const duplicate=adapt({phase44Input,phase45Input:{runs:phase45Input.runs.map((r,i)=>i===0?{...r,populationEvents:[...r.populationEvents,{type:'remove',personId:'npc-1',sequence:13}]}:r)},phase44,phase45});
  const missing=adapt({phase44Input,phase45Input:{runs:phase45Input.runs.slice(0,1)},phase44,phase45:{...phase45,reports:phase45.reports.slice(0,1)}});
- const pass=good.status==='ADAPTER_READY'&&mixed.status==='IDENTITY_REJECTED'&&duplicate.status==='LIFECYCLE_EVENT_CONFLICT'&&missing.status==='PARTIAL_UNVERIFIABLE';
- console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',good:good.status,mixedBuild:mixed.status,duplicateLifecycle:duplicate.status,missing:missing.status},null,2));process.exitCode=pass?0:1;
+ const misaligned=adapt({phase44Input,phase45Input:{runs:phase45Input.runs.map((r,i)=>i===2?{...r,replicateId:'wrong-r3'}:r)},phase44,phase45});
+ const pass=good.status==='ADAPTER_READY'&&mixed.status==='IDENTITY_REJECTED'&&duplicate.status==='LIFECYCLE_EVENT_CONFLICT'&&missing.status==='PARTIAL_UNVERIFIABLE'&&misaligned.status==='PARTIAL_UNVERIFIABLE';
+ console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',good:good.status,mixedBuild:mixed.status,duplicateLifecycle:duplicate.status,replicateAlignment:misaligned.status,missing:missing.status},null,2));process.exitCode=pass?0:1;
 }
 if(args['self-test'])selfTest();
 else if(!args['phase44-input']||!args['phase44-report']||!args['phase45-input']||!args['phase45-report']){console.error('Usage: node scripts/phase47-population-regression-evidence-adapter.mjs --phase44-input <raw-cross-build.json> --phase44-report <phase44-report.json> --phase45-input <raw-population-ledger.json> --phase45-report <phase45-report.json> [--out <phase46-input.json>]');process.exitCode=2;}
