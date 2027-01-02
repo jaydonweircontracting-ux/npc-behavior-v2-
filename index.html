@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1182</div>
+<div id="buildNumber">BUILD #1183</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1182 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1183 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -105,12 +105,12 @@ function renderStats(p){document.getElementById('npcInfo').innerHTML=[['HP',p.hp
 // Safe, housed adult cohorts can wait one full day between genuine decisions;
 // unsafe, child, exposed, or wolf-threatened actors retain 360-minute service.
 function yearfastStockpileReserveUnits(){
- const units=['Berries','Bread','Meat'].reduce((n,k)=>n+Math.max(0,Number(stockpile[k])||0),0);
+ const units=['Berries','Bread','Meat','Wheat'].reduce((n,k)=>n+Math.max(0,Number(stockpile[k])||0),0);
  if(window.__yearfastReserveMinTracking){
   const audit=window.__yearfastReserveMinAudit||(window.__yearfastReserveMinAudit={samples:0,samplesBeforeWarmup:0,samplesAfterWarmup:0,min:Infinity,minAt:null,allTimeMin:Infinity,allTimeMinAt:null,trace:[],postWarmupTrace:[]});
   audit.samples=(audit.samples||0)+1;
   const warmupEnd=Number(window.__yearfastReserveMinWarmupEnd)||0;
-  const point={minute:totalGameMins,units,berries:Number(stockpile.Berries)||0,bread:Number(stockpile.Bread)||0,meat:Number(stockpile.Meat)||0};
+  const point={minute:totalGameMins,units,berries:Number(stockpile.Berries)||0,bread:Number(stockpile.Bread)||0,meat:Number(stockpile.Meat)||0,wheat:Number(stockpile.Wheat)||0};
   const prior=Number(window.__yearfastReserveMin??Infinity);
   if(units<prior){window.__yearfastReserveMin=units;audit.allTimeMin=units;audit.allTimeMinAt=totalGameMins;audit.trace=audit.trace||[];audit.trace.push(point);if(audit.trace.length>12)audit.trace.shift()}
   if(totalGameMins<warmupEnd)audit.samplesBeforeWarmup++;
@@ -12728,7 +12728,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1182
+const MY_BUILD=1183
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
