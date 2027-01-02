@@ -41,3 +41,6 @@ The proposal must include:
 ## Authority boundary
 
 Phase73 produces a proposal and authorization manifest only. It does not apply patches, execute regression commands, change runtime files, commit, merge, deploy, or alter RNG/scheduler state. A separate explicit human authorization must bind the exact Phase73 manifest hash before any later execution gate may consider implementation.
+
+
+The rollback `restoreCommitSha` must equal the captured baseline commit SHA, and `baselineRuntimeSha256` must equal the captured baseline runtime hash. This prevents a rollback plan from silently pointing at a different recovery point.
