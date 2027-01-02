@@ -67,7 +67,7 @@ async function main(){
  const files=Object.fromEntries(required.map(k=>[k,String(args[k])])),hashes={};
  for(const [k,file] of Object.entries(files))hashes[k]=await sha256(file);
  const data={};
- for(const [k,file] of Object.entries(files))data[k.replaceAll('-','')]=await readJson(file);
+ for(const [k,file] of Object.entries(files))data[k.replace(/-([a-z])/g,(_,c)=>c.toUpperCase())]=await readJson(file);
  const report=inspectChain({...data,hashes}),out=String(args.out||'artifacts/phase50-artifact-chain-validation.json');
  await fs.mkdir(path.dirname(path.resolve(out)),{recursive:true});await fs.writeFile(out,JSON.stringify(report,null,2)+'\n');
  console.log(JSON.stringify(report,null,2));process.exitCode=report.status==='ARTIFACT_CHAIN_VALIDATED'?0:2;
