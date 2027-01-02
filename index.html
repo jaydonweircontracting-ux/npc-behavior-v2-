@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1215</div>
+<div id="buildNumber">BUILD #1216</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1215 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1216 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -4940,10 +4940,12 @@ function pathEdgeClear(ax,ay,bx,by){
 }
 const lineClearScratch=[];
 let lineClearSpatialShadowOrdinal=0;
-function lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy,skipFastPath=false){
+function lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy,skipFastPath=false,gridReady=false){
  // Conservative supercover walk: only certify segments whose touched cells
  // contain no terrain, obstacle candidates, or pond envelope.
- if(!blockedGrid||terrainGridSeed!==seed)refreshObstacleGrid();
+ // lineClear has already refreshed this exact obstacle generation before
+ // dispatch, so its hot path must not repeat the same freshness branch.
+ if(!gridReady&&(!blockedGrid||terrainGridSeed!==seed))refreshObstacleGrid();
  // Most short steering/smoothing segments remain inside one 32px cell.
  // For strictly interior endpoints, that cell is the complete supercover:
  // an empty terrain bit + empty conservative obstacle bucket, and a missed
@@ -4967,7 +4969,7 @@ function lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy,skipFastPath=false){
     // Sample one in every 1024 fast-path hits against the original supercover
     // walk. Any disagreement is a hard assertion, not a silent fallback.
     if(((++lineClearSpatialShadowOrdinal)&1023)===0&&
-       lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy,true)!==true)
+       lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy,true,true)!==true)
      throw new Error('lineClear spatial fast-path shadow mismatch');
     return true;
    }
@@ -5038,7 +5040,7 @@ function lineClear(x1,y1,x2,y2){
      !(fastMaxX>=fastPx-fastPrx&&fastMinX<=fastPx+fastPrx&&
        fastMaxY>=fastPy-fastPry&&fastMinY<=fastPy+fastPry))return true;
  }
- if(lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy,true))return true;
+ if(lineClearSpatialEmpty(x1,y1,x2,y2,dx,dy,true,true))return true;
  const d=Math.hypot(dx,dy),n=Math.max(1,Math.ceil(d));
  // Reuse one candidate buffer across cells and calls (~953k calls per
  // 7-day skip). lineClear never re-enters itself: its callees
