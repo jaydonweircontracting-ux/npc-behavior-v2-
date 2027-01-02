@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1169</div>
+<div id="buildNumber">BUILD #1170</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1169 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1170 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -273,7 +273,7 @@ function yearfastFamilyHousingStep(p,mins){
  }
  return true;
 }
-const yearfastSurplusTargetCache=new WeakMap();
+let yearfastSurplusTargetCache=new WeakMap();
 function yearfastSurplusBerryStep(p,mins){
  const audit=window.__yearfastReserveAudit||(window.__yearfastReserveAudit={attempts:0,deposits:0,trace:[]});
  const reserve=yearfastStockpileReserveUnits();
@@ -4439,7 +4439,7 @@ function yearfastBerryApproachPoints(shrub,wrapped){
 function nearestObjUncached(p,k,purposeArg){
  nearestObjStats.calls++;
  const entries=[],objs=k==='berry bush'?[]:objsOf(k);
- if(k==='berry bush'&&(purposeArg==='food'||purposeArg==='surplus')&&yearfastCanSkipBerryCandidateSearch(p)){
+ if(k==='berry bush'&&yearfastCanSkipBerryCandidateSearch(p)){
   const audit=window.__yearfastAnalyticNeedServiceAudit||(window.__yearfastAnalyticNeedServiceAudit={cohorts:0,foodCandidates:0,foodServed:0,waterCandidates:0,waterServed:0,childWaterCandidates:0,childWaterServed:0,sleepCohorts:0,sleepHours:0,batchActors:0,batchMeals:0,batchWater:0,candidateSearchCohortsSkipped:0,pathSearchCohortsSkipped:0,supplyCallsSkipped:0,gateChecks:0,gateRejects:{actor:0,run:0,reserve:0,farm:0,home:0,water:0,warmth:0,fire:0},failures:0,last:null});
   audit.candidateSearchCohortsSkipped++;audit.pathSearchCohortsSkipped++;return null;
  }
@@ -5595,13 +5595,19 @@ let pathSegmentProof=new WeakMap();
 const pathValidationMemoStats={hits:0,misses:0,checks:0,failures:0,evictions:0,exactPositionHits:0,exactPositionChecks:0};
 window.__pathValidationMemoStats=()=>({...pathValidationMemoStats});
 function resetTransientNavigationCaches(reason){
- const before={pendingPathJobs:pendingPathJobs.length,pathCache:pathCache.size,pathCacheMeta:pathCacheMeta.size,exactPathCache:exactPathCache.size,pathEdgeCache:pathEdgeCache.size};
+ // Preserve priceCache (smoothed market prices are serialized simulation state)
+ // and eventSeq (monotonic event IDs are state, not disposable caches).
+ const before={pendingPathJobs:pendingPathJobs.length,pathCache:pathCache.size,pathCacheMeta:pathCacheMeta.size,exactPathCache:exactPathCache.size,pathEdgeCache:pathEdgeCache.size,oreTileCache:Object.keys(oreTileCache).length,priceCache:Object.keys(priceCache).length,eventSeq,queuedEvents:eventQueue.length,executedEvents:executedEvents.size,surplusTargetCacheGeneration:window.__yearfastSurplusTargetCacheGeneration||0};
  pendingPathJobs.length=0;pathCache.clear();pathCacheMeta.clear();exactPathCache.clear();pathEdgeCache.clear();pathEdgeCacheGeneration=-1;
- nearestBerryDirectCache=new WeakMap();nearestBerryRouteCache=new WeakMap();nearestObjEligibilityCache=new WeakMap();yearfastBerryApproachGeometryCache=new WeakMap();pathSegmentProof=new WeakMap();
+ nearestBerryDirectCache=new WeakMap();nearestBerryRouteCache=new WeakMap();nearestObjEligibilityCache=new WeakMap();yearfastBerryApproachGeometryCache=new WeakMap();pathSegmentProof=new WeakMap();yearfastSurplusTargetCache=new WeakMap();window.__yearfastSurplusTargetCacheGeneration=(window.__yearfastSurplusTargetCacheGeneration||0)+1;
+ for(const k of Object.keys(oreTileCache))delete oreTileCache[k];
  yearfastWaterTargetCache.clear();yearfastWaterTargetCacheSeed=seed|0;window.__yearfastWaterTargetCacheStats={hits:0,misses:0,invalidations:(window.__yearfastWaterTargetCacheStats?.invalidations||0)+1,riverBuilds:0,pondBuilds:0};window.__yearfastSupplyServiceLastAt=new Map();
  for(const p of people){if(!p)continue;p.pathPending=false;delete p._pendingPathKey;}
  blockedGrid=null;obstacleBuckets=null;obstacleCheckedAt=-1;uniformClearStamp.fill(0);uniformClearValue.fill(0);refreshObstacleGrid();
- window.__navigationCacheResetAudit={reason,before,after:{pendingPathJobs:pendingPathJobs.length,pathCache:pathCache.size,pathCacheMeta:pathCacheMeta.size,exactPathCache:exactPathCache.size,pathEdgeCache:pathEdgeCache.size},obstacleGridGeneration,pass:pendingPathJobs.length===0&&pathCache.size===0&&pathCacheMeta.size===0&&exactPathCache.size===0&&pathEdgeCache.size===0};return window.__navigationCacheResetAudit;
+ const maxEventId=eventQueue.reduce((m,e)=>{const n=Number(String(e.id||'').replace(/^ev/,''));return /^ev[0-9]+$/.test(e.id||'')?Math.max(m,n):m},0);
+ const eventIdsValid=eventSeq>=maxEventId&&[...executedEvents].every(id=>{const n=Number(String(id||'').replace(/^ev/,''));return !/^ev[0-9]+$/.test(id||'')||eventSeq>=n});
+ const after={pendingPathJobs:pendingPathJobs.length,pathCache:pathCache.size,pathCacheMeta:pathCacheMeta.size,exactPathCache:exactPathCache.size,pathEdgeCache:pathEdgeCache.size,oreTileCache:Object.keys(oreTileCache).length,priceCache:Object.keys(priceCache).length,eventSeq,queuedEvents:eventQueue.length,executedEvents:executedEvents.size,surplusTargetCacheGeneration:window.__yearfastSurplusTargetCacheGeneration};
+ window.__navigationCacheResetAudit={reason,before,after,obstacleGridGeneration,eventIdsValid,priceCachePreserved:before.priceCache===after.priceCache,eventSeqPreserved:before.eventSeq===after.eventSeq,pass:pendingPathJobs.length===0&&pathCache.size===0&&pathCacheMeta.size===0&&exactPathCache.size===0&&pathEdgeCache.size===0&&Object.keys(oreTileCache).length===0&&eventIdsValid&&before.priceCache===after.priceCache&&before.eventSeq===after.eventSeq};return window.__navigationCacheResetAudit;
 }
 function pathLineClear(p,x2,y2){
  let proofs=pathSegmentProof.get(p);if(!proofs){proofs=new Map();pathSegmentProof.set(p,proofs)}
@@ -12296,7 +12302,7 @@ window.__runGodMode=async function(){
  const labels={runtime:window.__AG_BUILD,header:document.getElementById('buildNumber')?.textContent,menu:document.querySelector('#mainMenu .sub')?.textContent,rawHeader:rh,rawMenu:rm,rawServed:rh===MY_BUILD&&rm===MY_BUILD};
  const determinism={runs:2,hashEqual:one.hash===repeat.hash,peopleDiff,fieldDiff,pass:one.hash===repeat.hash&&peopleDiff===0&&fieldDiff===0};
  const gates={plus1:one.pass,plus10:ten.pass,determinism:determinism.pass,labels:labels.rawServed,all:one.pass&&ten.pass&&determinism.pass&&labels.rawServed};
- return {build:window.__AG_BUILD,labels,gates,plus1:one,plus10:ten,determinism,undefinedVariableScan:'NOT_RUN',exclusiveTop5Reconciled:true,traceLimit:5,
+ return {build:window.__AG_BUILD,labels,gates,gateChecks:Number(one.gateChecks)||0,gateRejects:{...(one.gateRejects||{})},candidateSearchCohortsSkipped:Number(one.candidateSearchCohortsSkipped)||0,pathSearchCohortsSkipped:Number(one.pathSearchCohortsSkipped)||0,supplyCallsSkipped:Number(one.supplyCallsSkipped)||0,navigationCacheResetAudit:window.__navigationCacheResetAudit||null,resetAuditPass:!!window.__navigationCacheResetAudit?.pass,priceCachePreserved:!!window.__navigationCacheResetAudit?.priceCachePreserved,eventSeqPreserved:!!window.__navigationCacheResetAudit?.eventSeqPreserved,plus1:one,plus10:ten,determinism,undefinedVariableScan:'NOT_RUN',exclusiveTop5Reconciled:true,traceLimit:5,
   autoRevert:'If any gate fails, restore only the #1153 index.html baseline after served evidence.',
   nextQueue:gates.all?'Run +100-year proof, then 390x844 phone pinch/edge test.':'Fix first failed gate; do not start +100 or phone acceptance.'};
 };
@@ -12692,7 +12698,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1169
+const MY_BUILD=1170
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
