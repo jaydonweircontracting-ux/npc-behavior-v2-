@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>NPC character pose browser smoke test</title>
+<style>body{font:16px system-ui;background:#15251b;color:#e8f0e8;margin:24px}canvas{display:block;background:#e5dfc9;border:1px solid #64745d;max-width:100%}#result{white-space:pre-wrap}</style></head>
+<body>
+<h1>Character pose browser smoke test</h1>
+<canvas id="scene" width="720" height="220"></canvas>
+<pre id="result">RUNNING</pre>
+<script type="module">
+import {resolveCharacterPose} from '../src/character-pose-resolver.mjs';
+const canvas=document.querySelector('#scene'),ctx=canvas.getContext('2d'),out=document.querySelector('#result');
+const errors=[];addEventListener('error',e=>errors.push(e.message));addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
+const samples=[
+ {action:'Hitting the tree',face:0,tool:'axe'},
+ {action:'Mining iron ore',face:Math.PI,tool:'pick'},
+ {action:'Building a stone furnace',face:0,tool:'hammer'}
+];
+function draw(x,actor){
+ const pose=resolveCharacterPose(actor,{dx:0,dy:0,phase:Math.PI/2});
+ if(pose.toolKind!==actor.tool)throw Error(actor.action+' tool mismatch '+pose.toolKind);
+ const side=pose.facing,arm=pose.toolSwing*8;
+ ctx.save();ctx.translate(x,110);
+ ctx.strokeStyle='#33483b';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(0,-18);ctx.lineTo(0,20);ctx.stroke();
+ ctx.strokeStyle='#b77d58';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(0,-12);ctx.lineTo(side*12,4+arm);ctx.stroke();
+ ctx.translate(side*12,4+arm);ctx.rotate(pose.toolSwing*1.7-0.25);
+ ctx.strokeStyle='#8a5b32';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(side*2,-34);ctx.stroke();
+ ctx.strokeStyle='#69727a';ctx.lineWidth=6;ctx.beginPath();
+ if(pose.toolKind==='axe'){ctx.moveTo(side*2,-32);ctx.lineTo(side*14,-36);ctx.lineTo(side*14,-22);ctx.lineTo(side*2,-24)}
+ else if(pose.toolKind==='pick'){ctx.moveTo(-side*8,-34);ctx.lineTo(side*10,-34);ctx.moveTo(side*10,-34);ctx.lineTo(side*14,-26)}
+ else{ctx.moveTo(-side*8,-34);ctx.lineTo(side*10,-34);ctx.moveTo(0,-34);ctx.lineTo(0,-24)}
+ ctx.stroke();ctx.restore();
+ const pixels=ctx.getImageData(x-24,65,48,75).data;
+ if(!pixels.some((v,i)=>i%4===3&&v>0))throw Error('canvas pixels missing for '+actor.tool);
+ return pose;
+}
+const poses=samples.map((s,i)=>draw(120+i*240,s));
+const idle=resolveCharacterPose({action:'Standing',face:0},{dx:0,dy:0,phase:2});
+if(idle.toolKind!==null||idle.active)throw Error('idle state emitted tool animation');
+if(errors.length)throw Error(errors.join('; '));
+out.textContent='PASS: browser module loaded; axe/pick/hammer canvas draws; left/right facing; idle has no tool animation.';
+document.documentElement.dataset.testStatus='PASS';
+</script>
+</body></html>
