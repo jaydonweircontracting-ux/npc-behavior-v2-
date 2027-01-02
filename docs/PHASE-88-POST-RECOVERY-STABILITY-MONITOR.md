@@ -6,7 +6,7 @@ Evaluate three supplied post-recovery observations—immediate, short and extend
 
 ## Inputs and run
 
-Phase87 report with `RECOVERY_EXECUTION_AND_POST_RECOVERY_VERIFIED`, plus exactly three chronological observations. Each observation includes a unique ID, window, timestamp/freshness limit, served commit/runtime/build identity, endpoint and browser health, at least three passing smoke checks and evidence hashes for probe bundle, served artifact and monitoring capture.
+Phase87 report with `RECOVERY_EXECUTION_AND_POST_RECOVERY_VERIFIED`, plus exactly three chronological observations. Each observation includes a unique ID, window, timestamp/freshness limit, complete non-empty expected rollback commit/runtime/build identity matched by every observation, endpoint and browser health, at least three passing smoke checks and evidence hashes for probe bundle, served artifact and monitoring capture.
 
 ```bash
 node --check scripts/phase88-post-recovery-stability-monitor.mjs
