@@ -126,3 +126,7 @@ These evidence gates validate supplied final sign-off, archive manifests, exact 
 - Phase128 release-decision evidence audit — `npm run verify:lane-b:release-decision-audit`
 
 These gates verify separate human approval, independent review, pre-execution readiness, a bounded freeze/no-drift record and a separate release-decision record. They do not execute, renew, mutate archives, or change production state.
+
+## Phase129 governance evidence-chain seal
+
+Phase129 hashes and seals the Phase124–128 report chain, verifies expected statuses and consecutive links, and confirms the change remains unreleased and non-executing. It is an integrity reference, not a digital signature, trusted timestamp or execution permission. Run `npm run verify:lane-b:evidence-chain-seal` with the five exact reports.
