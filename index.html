@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1256</div>
+<div id="buildNumber">BUILD #1257</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1256 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1257 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -10753,10 +10753,15 @@ function quantumHazard(ratePerDay,mins){
  return p5>=1?1:1-Math.pow(1-p5,n);
 }
 function diseaseAmbientTick(mins){mindTick(mins);tradeTick(mins);experimentTick(mins);happinessTick(mins);jobTick(mins);ignoreTick(mins);feelingTick(mins);lodFamilyTick(mins);settlementTick(mins);haulTick(mins);if(typeof people!=='undefined')people.forEach(ensureTraits)}
+const yearfastDiseaseSickSnapshotShadow={checked:0,mismatches:0,enabled:false,disabled:false,last:null};
+window.__yearfastDiseaseSickSnapshotShadow=yearfastDiseaseSickSnapshotShadow;
+window.__yearfastDiseaseSickSnapshotShadowStatus=()=>({...yearfastDiseaseSickSnapshotShadow});
 function diseaseTick(mins){
  // Plague system (video study): spreads by close contact, sick NPCs
  // weaken, recover with immunity or die; healthy avoid the visibly sick.
  if(typeof people==='undefined')return;
+ const shadow=yearfastDiseaseSickSnapshotShadow;
+ const candidateSick=shadow.disabled?null:[];
  for(const p of people){if(p.dead)continue;
   if(p.sick){p.sick-=mins;
    if(simRandom('diseaseTick')<quantumHazard(0.25,mins))p.hp=Math.max(0,p.hp-0.5);
@@ -10766,8 +10771,21 @@ function diseaseTick(mins){
     chronicleEvent(p.name+' recovered from the sickness')}}
   else if(!p.immune&&simRandom('diseaseTick')<quantumHazard(0.5/365,mins)){
    p.sick=3*1440;p.memories.push('I have fallen sick');
-   chronicleEvent(p.name+' fell sick')}}
- const sick=people.filter(p=>!p.dead&&p.sick);
+   chronicleEvent(p.name+' fell sick')}
+  if(candidateSick&&p.sick)candidateSick.push(p)}
+ let sick;
+ if(shadow.enabled)sick=candidateSick;
+ else if(shadow.disabled)sick=people.filter(p=>!p.dead&&p.sick);
+ else{
+  const referenceSick=people.filter(p=>!p.dead&&p.sick);
+  let identical=candidateSick.length===referenceSick.length;
+  if(identical)for(let i=0;i<candidateSick.length;i++)if(candidateSick[i]!==referenceSick[i]){identical=false;break}
+  shadow.checked++;
+  if(!identical){shadow.mismatches++;shadow.disabled=true;shadow.enabled=false;sick=referenceSick}
+  else{if(shadow.checked>=64)shadow.enabled=true;sick=shadow.enabled?candidateSick:referenceSick}
+  shadow.last={checked:shadow.checked,mismatches:shadow.mismatches,identical,enabled:shadow.enabled,disabled:shadow.disabled,candidateCount:candidateSick.length,referenceCount:referenceSick.length};
+  window.__yearfastDiseaseSickSnapshotShadowLast=shadow.last;
+ }
  for(const p of people){if(p.dead||p.sick||p.immune)continue;
   for(const q of sick)if(Math.hypot(p.x-q.x,p.y-q.y)<70&&
    simRandom('diseaseTick')<quantumHazard(0.35,mins)){p.sick=3*1440;
@@ -13310,7 +13328,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1256
+const MY_BUILD=1257
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
