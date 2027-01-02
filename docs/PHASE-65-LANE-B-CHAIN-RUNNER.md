@@ -98,3 +98,9 @@ Supply the exact evidence paths in each phase document. No phase makes network p
 ## Phase84 drift alert policy
 
 Phase84 derives a deduplicated, human-review alert plan from the Phase83 incident ledger. It never sends notifications, opens tickets, rolls back or deploys. See [Phase84](PHASE-84-DRIFT-ALERT-POLICY.md) and run `npm run verify:lane-b:drift-alert-policy` with the evidence paths specified there.
+
+## Phase85–86 alert receipt and recovery readiness
+
+Phase85 audits a claimed notification delivery against an exact Phase84 plan and separate authorization; it does not contact the provider. Phase86 validates recovery/rollback package completeness and explicit review authorization; it does not execute recovery. See [Phase85](PHASE-85-ALERT-DELIVERY-RECEIPT-AUDIT.md) and [Phase86](PHASE-86-RECOVERY-READINESS-GATE.md).
+
+Commands are exposed as `npm run verify:lane-b:alert-delivery-audit` and `npm run verify:lane-b:recovery-readiness`. Both consume supplied evidence and remain read-only.
