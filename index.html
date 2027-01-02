@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1244</div>
+<div id="buildNumber">BUILD #1245</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1244 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1245 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -4498,6 +4498,14 @@ let nearestObjEligibilityCache=new WeakMap();
 let yearfastBerryApproachGeometryCache=new WeakMap();
 const yearfastBerryApproachCacheStats={hits:0,misses:0,invalidations:0,pointsBuilt:0,pointsUsed:0};
 window.__yearfastBerryApproachCacheStats=()=>({...yearfastBerryApproachCacheStats});
+// BUILD 1245: shadow-first fixed-angle ring geometry batch. The 16
+// direction vectors are the exact Math.cos/Math.sin values used by the
+// legacy n*Math.PI/8 expressions; only point-coordinate generation changes.
+const yearfastBerryRingUnitVectors=Array.from({length:16},(_,n)=>{
+ const a=n*Math.PI/8;return{x:Math.cos(a),y:Math.sin(a)};
+});
+const yearfastBerryRingGeometryShadow={checked:0,mismatches:0,enabled:false,disabled:false,last:null};
+window.__yearfastBerryRingGeometryShadow=()=>({...yearfastBerryRingGeometryShadow});
 function yearfastBerryApproachPoints(shrub,wrapped){
  refreshObstacleGrid();
  const generation=obstacleGridGeneration,radius=targetRadius(wrapped);
@@ -4507,9 +4515,26 @@ function yearfastBerryApproachPoints(shrub,wrapped){
  }
  if(cached)yearfastBerryApproachCacheStats.invalidations++;
  yearfastBerryApproachCacheStats.misses++;
- const points=[];
+ const reference=[],candidate=[];
  for(const extra of[16,36,56,80])for(let n=0;n<16;n++){
-  const a=n*Math.PI/8,pt={x:shrub.x+Math.cos(a)*(radius+extra),y:shrub.y+Math.sin(a)*(radius+extra)};
+  const a=n*Math.PI/8,dist=radius+extra;
+  reference.push({x:shrub.x+Math.cos(a)*dist,y:shrub.y+Math.sin(a)*dist});
+  const unit=yearfastBerryRingUnitVectors[n];
+  candidate.push({x:shrub.x+unit.x*dist,y:shrub.y+unit.y*dist});
+ }
+ if(!yearfastBerryRingGeometryShadow.disabled&&!yearfastBerryRingGeometryShadow.enabled){
+  let same=reference.length===candidate.length;
+  for(let i=0;same&&i<reference.length;i++)
+   same=Object.is(reference[i].x,candidate[i].x)&&Object.is(reference[i].y,candidate[i].y);
+  yearfastBerryRingGeometryShadow.checked+=reference.length;
+  if(!same){yearfastBerryRingGeometryShadow.mismatches++;yearfastBerryRingGeometryShadow.disabled=true;}
+  else if(yearfastBerryRingGeometryShadow.checked>=64)yearfastBerryRingGeometryShadow.enabled=true;
+  yearfastBerryRingGeometryShadow.last={checked:yearfastBerryRingGeometryShadow.checked,mismatches:yearfastBerryRingGeometryShadow.mismatches,compared:reference.length,identical:same,enabled:yearfastBerryRingGeometryShadow.enabled,disabled:yearfastBerryRingGeometryShadow.disabled};
+  // Publish the complete differential before the optimized coordinate batch is used.
+  window.__yearfastBerryRingGeometryShadowLast=yearfastBerryRingGeometryShadow.last;
+ }
+ const coordinates=yearfastBerryRingGeometryShadow.enabled?candidate:reference,points=[];
+ for(const pt of coordinates){
   if(pt.x<0||pt.y<0||pt.x>=WORLD.w||pt.y>=WORLD.h)continue;
   if(['water','mountain'].includes(biomeAt(pt.x,pt.y))||blockedAt(pt.x,pt.y))continue;
   points.push(pt);pathValidationWorkStats.ringPointsBuilt++;
@@ -13015,7 +13040,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1244
+const MY_BUILD=1245
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
