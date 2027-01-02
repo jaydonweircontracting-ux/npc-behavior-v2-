@@ -51,7 +51,7 @@ function selfTest(){
  const baseRuns=[1,2,3].map(()=>({identity:ident(1162,'b0')})),candRuns=[1,2,3].map(()=>({identity:ident(1169,'b1')})),ledgerRuns=[1,2,3].map((_,i)=>({replicateId:'r'+(i+1),identity:ident(1169,'b1')}));
  const p44={status:'FIRST_DIVERGENCE_LOCATED_OWNER_REVIEW_REQUIRED',comparisons:[{},{},{}]},p45={status:'POPULATION_LEDGER_RECONCILED',reports:[{},{},{}]};
  const p47={status:'ADAPTER_READY',source:{phase44Status:p44.status,phase45Status:p45.status},replicates:ledgerRuns.map(r=>({replicateId:r.replicateId,identity:r.identity})),contract:{identityBoundToCandidateAndLedger:true,mixedBuildsRejected:true,missingFieldsInvented:false}};
- const p46={status:'POPULATION_CAUSAL_CANDIDATE',replicates:ledgerRuns.map((r,i)=>({replicate:i+1,identity:{status:'PASS',checks:{rawLabel:true,servedBuild:true,servedBlob:true,pageErrors:true,unhandledRejections:true}}}))};
+ const p46={status:'POPULATION_CAUSAL_CANDIDATE',identityFailures:[],replicates:ledgerRuns.map((r,i)=>({replicate:i+1}))};
  const p48={status:'PHASE46_COMPLETED_REVIEW_REQUIRED',sourceHashes:{'phase44-input':'h1','phase44-report':'h2','phase45-input':'h3','phase45-report':'h4'},adapter:{exitCode:0,status:'ADAPTER_READY',reportSha256:'h5',gate:{pass:true}},phase46:{invoked:true,status:'POPULATION_CAUSAL_CANDIDATE',reportSha256:'h6'}};
  const input={phase44Input:{baseline:{build:1162,runs:baseRuns},candidate:{build:1169,runs:candRuns}},phase44Report:p44,phase45Input:{runs:ledgerRuns},phase45Report:p45,phase47Report:p47,phase46Report:p46,phase48Receipt:p48,hashes};
  const good=inspectChain(input),tampered=inspectChain({...input,hashes:{...hashes,'phase47-report':'wrong'}});
