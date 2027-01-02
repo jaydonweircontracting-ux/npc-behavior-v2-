@@ -36,7 +36,8 @@ function validateSnapshots(d){
  const paths=a?.state&&b?.state?diffPaths(a.state,b.state):[];
  const events=rows(d?.determinism?.mutationEvents||d?.mutationEvents);
  const first=events.filter(e=>e.run==='A'||e.run==='B').sort((x,y)=>Number(x.minute)-Number(y.minute)||Number(x.sequence)-Number(y.sequence))[0]||null;
- return{status:errors.length?'INCOMPLETE':paths.length?'DIVERGED':'IDENTICAL',errors,runA:a?{hash:a.hash,seed:a.seed,build:a.build,simulationMinutes:a.simulationMinutes}:null,runB:b?{hash:b.hash,seed:b.seed,build:b.build,simulationMinutes:b.simulationMinutes}:null,changedPathCount:paths.length,changedPaths:paths.slice(0,1000),truncated:paths.length>1000,firstCapturedMutation:first,mutationEventCount:events.length,hashesEqual:!!a&&!!b&&String(a.hash)===String(b.hash)};
+ const identityMismatch=errors.some(e=>/A\/B mismatch: (seed|build|simulationMinutes)/.test(e));
+ return{status:identityMismatch?'IDENTITY_REJECTED':paths.length?'DIVERGED':errors.length?'INCOMPLETE':'IDENTICAL',errors,runA:a?{hash:a.hash,seed:a.seed,build:a.build,simulationMinutes:a.simulationMinutes}:null,runB:b?{hash:b.hash,seed:b.seed,build:b.build,simulationMinutes:b.simulationMinutes}:null,changedPathCount:paths.length,changedPaths:paths.slice(0,1000),truncated:paths.length>1000,firstCapturedMutation:first,mutationEventCount:events.length,hashesEqual:!!a&&!!b&&String(a.hash)===String(b.hash)};
 }
 function validateReserve(d){
  const inventory=rows(d?.reserve?.writerInventory||d?.writerInventory),events=rows(d?.reserve?.events||d?.events);
@@ -74,8 +75,8 @@ function selfTest(){
  const bad=clone(good);bad.determinism.runB.state.people[0].food=2;bad.reserve.writerInventory[0].instrumented=false;
  const fixtureIsolation=good.determinism.runA.state!==good.determinism.runB.state&&good.determinism.runA.state.people!==good.determinism.runB.state.people;
  const a=validate(good),b=validate(bad),missing=validate({});
- const pass=fixtureIsolation&&a.overall==='CAPTURE_COMPLETE'&&a.determinism.changedPathCount===0&&b.determinism.status==='DIVERGED'&&b.determinism.changedPaths[0].path==='people[0].food'&&b.reserve.status==='INCOMPLETE'&&missing.overall==='PARTIAL_UNVERIFIABLE';
- console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',fixtureIsolation,complete:a.overall,divergentPath:b.determinism.changedPaths[0]?.path,uncoveredWriter:b.reserve.uncoveredWriters.length,missing:missing.overall},null,2));process.exitCode=pass?0:1;
+ const pass=fixtureIsolation&&a.overall==='CAPTURE_COMPLETE'&&a.determinism.changedPathCount===0&&b.determinism.status==='DIVERGED'&&b.determinism.changedPaths[0].path==='people[0].food'&&b.reserve.status==='INCOMPLETE'&&missing.overall==='PARTIAL_UNVERIFIABLE'&&divergenceWithMissing.determinism.status==='DIVERGED';
+ console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',fixtureIsolation,complete:a.overall,divergentPath:b.determinism.changedPaths[0]?.path,uncoveredWriter:b.reserve.uncoveredWriters.length,missing:missing.overall,divergenceWithMissing:divergenceWithMissing.determinism.status},null,2));process.exitCode=pass?0:1;
 }
 if(args['self-test'])selfTest();
 else if(!args.input){console.error('Usage: node scripts/phase32-evidence-contract.mjs --input artifacts/phase32-capture.json [--out artifacts/phase32-validation.json]');process.exitCode=2}
