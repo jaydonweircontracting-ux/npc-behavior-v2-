@@ -8,7 +8,7 @@ const obj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v),str=v=>typeof v===
 const inside=p=>{const q=path.resolve(ROOT,p);return q===ROOT||q.startsWith(ROOT+path.sep);};
 export function evaluate({controls,observations,policy,now=Date.now()}){
  const errors=[],add=(code,detail)=>errors.push({code,detail});
- for(const [n,x] of [['controls',controls],['observations',observations],['policy',policy]])if(!obj(x)||x.schemaVersion!==1||!Array.isArray(x.items))add('INVALID_'+n.toUpperCase(),'Expected schemaVersion 1 and items array.');
+ for(const [n,x] of [['controls',controls],['observations',observations]])if(!obj(x)||x.schemaVersion!==1||!Array.isArray(x.items))add('INVALID_'+n.toUpperCase(),'Expected schemaVersion 1 and items array.');\n if(!obj(policy)||policy.schemaVersion!==1)add('INVALID_POLICY','Expected policy schemaVersion 1; policy items are optional and may be empty.');
  if(errors.length)return {status:FAIL,errors};
  const unique=(items,key,label)=>{const set=new Set();for(const x of items){if(!obj(x)||!str(x[key])||set.has(x[key]))add('INVALID_OR_DUPLICATE_ID',label+': '+String(x?.[key]));else set.add(x[key]);}return set;};
  const cids=unique(controls.items,'controlId','control'),oids=unique(observations.items,'observationId','observation');
