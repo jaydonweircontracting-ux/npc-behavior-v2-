@@ -1,8 +1,8 @@
 {
-  "build": 1159,
-  "baseCommit": "215cb43c088593967b28e0cde332c3103637fe31",
-  "indexBlob": "26303f61719981db1f485de8a74bf7f2950a776c",
-  "factoryBlob": "b562ef4c53688e4436bd64de70d0cd495260fe65",
+  "build": 1160,
+  "baseCommit": "4a627d09cdc625566680d0ae226c7a7ab1588919",
+  "indexBlob": "09b46c614ea31665cafa8aa2016a0671936bd34c",
+  "factoryBlob": "f979f3ca38699af00f90ad2a19205e90b1830209",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
@@ -125,23 +125,31 @@
     "P0 #1158 surplus reserve hysteresis stops at >=800 and resumes only at <=600.",
     "P0 #1158 summary exposes reserveMin, path memo differential counters, reproduction ledger/gate and births-by-path.",
     "P0 #1159 conception evaluates each actual adult pair and completed family homes including extraHuts; removes primary-hut-only gate; audits couples, eligibleCouples, attempts, pregnancies and blockers age/health/food/water/housing/proximity/cooldown/reserve/capacity/budget.",
-    "P0 #1159 root and summary serialize reserveMin and reproduction audit; birth gate evaluates actual parents."
+    "P0 #1159 root and summary serialize reserveMin and reproduction audit; birth gate evaluates actual parents.",
+    "#1160 resets reproduction audit, population gate counters, birth ledger and births-by-path independently before each factory simulation",
+    "#1160 serializes reserveMin, reproduction audit, ledger and numeric births at root and summary; removes duplicate summary.reproduction overwrite",
+    "#1160 factory birth gate reads numeric births and nested ledger; rollback baseline is verified #1159"
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
-  "rollback": "Use #1158 baseline commit 7e919b54021754b74bebd56edfd8ae21c886a5b2.",
+  "rollback": "Use verified #1159 baseline commit 4a627d09cdc625566680d0ae226c7a7ab1588919.",
   "schedulerCadenceChanged": true,
   "undefinedVariableScan": "NOT RUN: parser-backed ESLint no-undef/no-use-before-define/TDZ scan pending local npm ci and npm run verify; NOT RUN is not PASS.",
   "farmStagesChanged": false,
   "acceptance": [
-    "+1: deaths0 alive>=6 births>0 hutless0 exact518400 save OK reserve>800; reserveMin and reproduction audit root+summary.",
+    "+1: deaths0 alive>=6 births>0 hutless0 exact518400 save OK reserve>800; root+summary reserveMin, reproduction audit, ledger and numeric births present.",
     "+1 performance: wall<2000ms intervals<600 candidateSearch<400 pathValidate<300.",
     "+10: wall<2000ms intervals<6000; peopleDiff0 determinism ×2.",
     "+100 and phone harness complete; undefined/TDZ parser scan PASS, NOT RUN is not PASS.",
-    "Labels/header/menu/MY_BUILD/probe/factory/manifest #1159 sync; raw=served; Actions and Pages manual-only."
+    "Labels/header/menu/MY_BUILD/probe/factory/manifest #1160 sync; raw=served; Actions and Pages manual-only."
   ],
   "cachePersistence": "External Map only; excluded from save payload and deterministic state.",
   "supplyBatching": "UNCHANGED FROM #1155: per-actor service due tracking and service-before-drain marker retained. Batch-level coalescing remains a separate measured optimization; no service order or need semantics changed in #1156.",
   "needServiceModel": "Closed-form food and carried-water thresholds; child thirst threshold service inside actor cohort; exact sleep-window overlap.",
   "needServiceAudit": "summary.analyticNeedService and summary.needThresholdCandidates; failures must remain zero.",
-  "p0Diagnostics": "Path memo actor-scoped, max 16 exact endpoint proofs, obstacle-generation keyed, differential every 64th hit. Reproduction exposes adult health gate and births ledger. Surplus hysteresis 800 stop / 600 resume."
+  "p0Diagnostics": "Path memo actor-scoped, max 16 exact endpoint proofs, obstacle-generation keyed, differential every 64th hit. Reproduction exposes adult health gate and births ledger. Surplus hysteresis 800 stop / 600 resume.",
+  "buildNotes": [
+    "Factory run reset now initializes independent reproduction audit and birth counters before each +1/+10 run.",
+    "Result root and summary now expose reserveMin, reproduction audit, ledger and births without duplicate object keys.",
+    "No reproduction eligibility thresholds, pregnancy probabilities, scheduler cadence, service order, needs, or UI behavior changed; zero-birth cause remains to be established from the next served audit."
+  ]
 }
