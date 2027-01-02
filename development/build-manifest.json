@@ -1,7 +1,7 @@
 {
   "build": 1160,
   "baseCommit": "4a627d09cdc625566680d0ae226c7a7ab1588919",
-  "indexBlob": "09b46c614ea31665cafa8aa2016a0671936bd34c",
+  "indexBlob": "942e255b6c5b62c4b51b688e8a6685b145e8ebc5",
   "factoryBlob": "f979f3ca38699af00f90ad2a19205e90b1830209",
   "checks": [
     "raw header/menu/runtime labels",
@@ -151,5 +151,6 @@
     "Factory run reset now initializes independent reproduction audit and birth counters before each +1/+10 run.",
     "Result root and summary now expose reserveMin, reproduction audit, ledger and births without duplicate object keys.",
     "No reproduction eligibility thresholds, pregnancy probabilities, scheduler cadence, service order, needs, or UI behavior changed; zero-birth cause remains to be established from the next served audit."
-  ]
+  ],
+  "labels": "HEADER_MENU_MY_BUILD_FACTORY_1160"
 }
