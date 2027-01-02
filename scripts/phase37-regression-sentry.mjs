@@ -20,17 +20,23 @@ function audit({manifest,candidate,baseline}){const id=identity(manifest,candida
  const metrics=[...gates,...health];
  for(const k of ['alive','births','reserve','reserveMin','wallMs','intervals','candidateSearchMs','pathValidateMs']){const v=value(candidate,k);metrics.push({key:k,value:v,status:v===null?'NOT_RUN':'RECORDED'});}
  const regressions=metrics.filter(x=>x.status==='FAIL'),missing=metrics.filter(x=>x.status==='NOT_RUN');
- return{status:missing.length?'PARTIAL_UNVERIFIABLE':regressions.length?'REGRESSION_DETECTED':'NO_REGRESSION_DETECTED',
+ return{status:regressions.length?'REGRESSION_DETECTED':missing.length?'PARTIAL_UNVERIFIABLE':'NO_REGRESSION_DETECTED',
  candidate:{build:manifest.build,indexBlob:manifest.indexBlob},baseline:{build:baseline.identity.servedBuild,blob:baseline.identity.servedBlob},identity:id,metrics,regressions,missing,
  policy:'No-regression is not certification; repeat determinism and horizon gates remain separate.'};}
-function selfTest(){const manifest={build:12,indexBlob:'b12'},baseline={certified:true,identity:{status:'PASS',servedBuild:11,servedBlob:'b11'}};
- const candidate={identity:{expectedBuild:12,servedBuild:12,rawLabel:12,servedBlob:'b12'},pageErrors:[],unhandledRejections:[],metrics:{peopleDiff:0,fieldDiff:0,deaths:0,hutless:0,alive:8}};
+function selfTest(){
+ const manifest={build:12,indexBlob:'b12'},baseline={certified:true,identity:{status:'PASS',servedBuild:11,servedBlob:'b11'}};
+ const completeMetrics={peopleDiff:false,fieldDiff:false,deaths:0,hutless:0,alive:8,births:2,reserve:900,reserveMin:300,wallMs:1200,intervals:500,candidateSearchMs:100,pathValidateMs:200};
+ const candidate={identity:{expectedBuild:12,servedBuild:12,rawLabel:12,servedBlob:'b12'},pageErrors:[],unhandledRejections:[],metrics:completeMetrics};
  const good=audit({manifest,candidate,baseline}),stale=audit({manifest,candidate:{...candidate,identity:{...candidate.identity,rawLabel:11}},baseline});
- const missing=audit({manifest,candidate:{...candidate,pageErrors:undefined},baseline}),bad=audit({manifest,candidate:{...candidate,metrics:{...candidate.metrics,peopleDiff:347}},baseline});
- const boolDiff=audit({manifest,candidate:{...candidate,metrics:{...candidate.metrics,peopleDiff:false,fieldDiff:false}},baseline});
- const boolRegression=audit({manifest,candidate:{...candidate,metrics:{...candidate.metrics,peopleDiff:true}},baseline});
- const pass=good.status==='NO_REGRESSION_DETECTED'&&boolDiff.status==='NO_REGRESSION_DETECTED'&&boolRegression.status==='REGRESSION_DETECTED'&&stale.status==='IDENTITY_REJECTED'&&missing.status==='IDENTITY_REJECTED'&&bad.status==='REGRESSION_DETECTED';
- console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',good:good.status,stale:stale.status,missing:missing.status,regression:bad.status,booleanDiff:boolDiff.status,booleanRegression:boolRegression.status},null,2));process.exitCode=pass?0:1;}
+ const missingIdentity=audit({manifest,candidate:{...candidate,pageErrors:undefined},baseline});
+ const bad=audit({manifest,candidate:{...candidate,metrics:{...completeMetrics,peopleDiff:347}},baseline});
+ const boolDiff=audit({manifest,candidate:{...candidate,metrics:{...completeMetrics,peopleDiff:false,fieldDiff:false}},baseline});
+ const boolRegression=audit({manifest,candidate:{...candidate,metrics:{...completeMetrics,peopleDiff:true}},baseline});
+ const incompleteWithRegression=audit({manifest,candidate:{...candidate,metrics:{...completeMetrics,peopleDiff:true,fieldDiff:undefined,wallMs:undefined}},baseline});
+ const incompleteOnly=audit({manifest,candidate:{...candidate,metrics:{...completeMetrics,wallMs:undefined}},baseline});
+ const pass=good.status==='NO_REGRESSION_DETECTED'&&boolDiff.status==='NO_REGRESSION_DETECTED'&&boolRegression.status==='REGRESSION_DETECTED'&&stale.status==='IDENTITY_REJECTED'&&missingIdentity.status==='IDENTITY_REJECTED'&&bad.status==='REGRESSION_DETECTED'&&incompleteWithRegression.status==='REGRESSION_DETECTED'&&incompleteOnly.status==='PARTIAL_UNVERIFIABLE';
+ console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',good:good.status,stale:stale.status,missingIdentity:missingIdentity.status,regression:bad.status,booleanDiff:boolDiff.status,booleanRegression:boolRegression.status,incompleteWithRegression:incompleteWithRegression.status,incompleteOnly:incompleteOnly.status},null,2));process.exitCode=pass?0:1;
+}
 if(args['self-test'])selfTest();
 else if(!args.manifest||!args.candidate||!args.baseline){console.error('Usage: node scripts/phase37-regression-sentry.mjs --manifest <manifest.json> --candidate <served.json> --baseline <certified.json> [--out <report.json>]');process.exitCode=2;}
 else{try{const read=async p=>JSON.parse(await fs.readFile(String(p),'utf8'));const report=audit({manifest:await read(args.manifest),candidate:await read(args.candidate),baseline:await read(args.baseline)});const out=String(args.out||'artifacts/phase37-regression-sentry.json'),dir=out.includes('/')?out.slice(0,out.lastIndexOf('/')):'.';await fs.mkdir(dir,{recursive:true});await fs.writeFile(out,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report,null,2));process.exitCode=report.status==='NO_REGRESSION_DETECTED'?0:2;}catch(e){console.error('PARTIAL_UNVERIFIABLE: '+String(e?.message||e));process.exitCode=2;}}
