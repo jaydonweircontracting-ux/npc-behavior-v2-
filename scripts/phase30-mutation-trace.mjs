@@ -54,7 +54,7 @@ function trace(localization,evidence){
  };
 }
 function reserveAnalysis(run,sourceEvidence){
- const summary=run?.summary||run||{},min=Number(summary.reserveMin??run?.reserveMin),end=Number(summary.reserveUnits??summary.endReserve??run?.endReserve??run?.reserveUnits);
+ const summary=run?.summary||run?.probes?.year1?.summary||run?.probes?.year1||run?.probes?.year10?.summary||run?.probes?.year10||run?.probes?.year100?.summary||run?.probes?.year100||run||{},min=Number(summary.reserveMin??run?.reserveMin),end=Number(summary.reserveUnits??summary.endReserve??summary.stockpileReserve??run?.endReserve??run?.reserveUnits);
  const traceRows=arr(sourceEvidence?.reserveEvents||run?.reserveTrace||summary?.reserveTrace);
  const economy=summary.foodEconomy||run?.foodEconomy||{};
  const farm=summary.farm||run?.farm||{};
