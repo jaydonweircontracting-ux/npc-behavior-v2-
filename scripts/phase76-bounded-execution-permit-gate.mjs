@@ -68,7 +68,7 @@ async function main(){
  const [phase73,phase74,phase75,authorization,snapshot]=await Promise.all([read(files.phase73),read(files.phase74),read(files.phase75),read(files.authorization),read(files.snapshot)]);
  const hashes={phase73:sha(await fs.readFile(files.phase73)),phase74:sha(await fs.readFile(files.phase74)),phase75:sha(await fs.readFile(files.phase75)),authorization:sha(await fs.readFile(files.authorization)),snapshot:sha(await fs.readFile(files.snapshot))};
  const report=await audit({phase73,phase74,phase75,authorization,snapshot,repoRoot:repoPath(String(args['repo-root'])),hashes});
- const out=repoPath(String(args.out));await fs.mkdir(path.dirname(out),{recursive:true});await fs.writeFile(out,JSON.stringify(report,null,2)+'\\n');
+ const out=repoPath(String(args.out));await fs.mkdir(path.dirname(out),{recursive:true});await fs.writeFile(out,JSON.stringify(report,null,2)+'\n');
  console.log(JSON.stringify(report,null,2));process.exitCode=report.status==='BOUNDED_EXECUTION_PERMIT_READY'?0:2;
 }
 main().catch(e=>{console.error(JSON.stringify({status:'BOUNDED_EXECUTION_PERMIT_REJECTED',error:String(e?.stack||e)},null,2));process.exitCode=2;});
