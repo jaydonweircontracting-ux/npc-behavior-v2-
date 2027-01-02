@@ -32,7 +32,7 @@ export function evaluate(input, at = new Date()) {
     impactIds.add(b.id);
     if (!ids.has(b.processId)) add(issues, "BIA_PROCESS_UNKNOWN", "high", "Impact assessment references an unknown process.", b.id);
     if (!present(b.assessor) || !present(b.approver) || !dateOk(b.assessedAt) || !dateOk(b.approvedAt)) add(issues, "BIA_APPROVAL_TRACE_MISSING", "high", "Assessment lacks assessor, approver, or dated approval evidence.", b.id);
-    if (!present(b.impactCategories) || !Array.isArray(b.impactCategories) || b.impactCategories.length === 0) add(issues, "BIA_IMPACT_CATEGORIES_MISSING", "high", "Assessment has no documented impact categories.", b.id);
+    if (!Array.isArray(b.impactCategories) || b.impactCategories.length === 0 || b.impactCategories.some(x => !present(x))) add(issues, "BIA_IMPACT_CATEGORIES_MISSING", "high", "Assessment has no documented impact categories.", b.id);
     if (!Number.isFinite(Number(b.maximumTolerableDisruptionHours)) || Number(b.maximumTolerableDisruptionHours) <= 0) add(issues, "MTPD_INVALID", "high", "Maximum tolerable period of disruption is missing or invalid.", b.id);
     if (!Number.isFinite(Number(b.rtoHours)) || Number(b.rtoHours) <= 0 || !Number.isFinite(Number(b.rpoHours)) || Number(b.rpoHours) < 0) add(issues, "BIA_RECOVERY_TARGET_INVALID", "high", "BIA RTO/RPO targets are missing or invalid.", b.id);
     if (Number.isFinite(Number(b.rtoHours)) && Number.isFinite(Number(b.maximumTolerableDisruptionHours)) && Number(b.rtoHours) > Number(b.maximumTolerableDisruptionHours)) add(issues, "RTO_EXCEEDS_TOLERABLE_DISRUPTION", "critical", "RTO exceeds the documented maximum tolerable disruption.", b.id);
