@@ -145,3 +145,7 @@ Phase109 reconciles the hash-bound reports from Phases103–108 into a strict or
 - Phase111 governance retention manifest audit — `npm run verify:lane-b:governance-retention-manifest`
 
 These read-only gates bind the reconciled Phase109 ledger to a separate time-bounded witness and audit the declared retention inventory. They do not create signatures, prove real-world identity, enforce storage immutability, or modify archives.
+
+## Phase112 retained archive byte verification
+
+Phase112 reads every artifact declared by the Phase111 retention manifest and independently compares actual bytes and SHA-256 to the declared inventory. It is read-only and rejects paths outside the repository root. See [Phase112](PHASE-112-GOVERNANCE-ARTIFACT-BYTE-AUDIT.md) and run `npm run verify:lane-b:archive-artifact-bytes` with the exact retention report, manifest and full-sampling plan.
