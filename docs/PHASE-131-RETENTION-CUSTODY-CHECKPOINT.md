@@ -4,6 +4,7 @@
 Verify a recent, read-only custody checkpoint against the Phase130 retention-manifest report. Confirm exact manifest/chain identity, a current checkpoint, independent review, complete evidence, and continued append-only/no-delete controls.
 
 ## Inputs
+- The Phase130 report and checkpoint handoff must both carry `phase129Status=GOVERNANCE_EVIDENCE_CHAIN_SEALED_NOT_EXECUTED`; the values must match.
 - Clean Phase130 manifest report with exact SHA-256 binding.
 - Matching manifest ID, chain ID, seal, authorization, policy, retention deadline, and manifest-record hash.
 - One custody acknowledgement and at least one independent reviewer with no identity overlap.
