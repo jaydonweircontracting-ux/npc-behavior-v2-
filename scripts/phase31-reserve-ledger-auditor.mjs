@@ -49,6 +49,6 @@ function selfTest(){
 if(args['self-test'])selfTest();
 else if(!args.input){console.error('Usage: node scripts/phase31-reserve-ledger-auditor.mjs --input <reserve-ledger.json> [--out <report.json>]');process.exitCode=2}
 else{
- try{const data=JSON.parse(await fs.readFile(String(args.input),'utf8')),result=audit(data),out=String(args.out||'artifacts/phase31-reserve-ledger-audit.json'),dir=out.includes('/')?out.slice(0,out.lastIndexOf('/')):'.';await fs.mkdir(dir,{recursive:true});await fs.writeFile(out,JSON.stringify(result,null,2)+'\\n');console.log(JSON.stringify(result,null,2));process.exitCode=result.status==='PASS'&&result.gates.strictlyPositiveReserveThroughout?0:result.status==='NOT_RUN'?2:1}
+ try{const data=JSON.parse(await fs.readFile(String(args.input),'utf8')),result=audit(data),out=String(args.out||'artifacts/phase31-reserve-ledger-audit.json'),dir=out.includes('/')?out.slice(0,out.lastIndexOf('/')):'.';await fs.mkdir(dir,{recursive:true});await fs.writeFile(out,JSON.stringify(result,null,2)+'\n');console.log(JSON.stringify(result,null,2));process.exitCode=result.status==='PASS'&&result.gates.strictlyPositiveReserveThroughout?0:result.status==='NOT_RUN'?2:1}
  catch(e){console.error('PARTIAL_UNVERIFIABLE: '+String(e?.message||e));process.exitCode=2}
 }
