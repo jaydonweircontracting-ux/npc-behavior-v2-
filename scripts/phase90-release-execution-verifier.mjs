@@ -1,0 +1,50 @@
+#!/usr/bin/env node
+/** Phase90: audit a separately authorized release execution and served-production evidence. */
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import process from 'node:process';
+import {fileURLToPath} from 'node:url';
+const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const argv=process.argv.slice(2),args=Object.fromEntries(argv.reduce((o,v,i,a)=>{if(v.startsWith('--'))o.push([v.slice(2),a[i+1]&&!a[i+1].startsWith('--')?a[++i]:true]);return o;},[]));
+const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{},arr=v=>Array.isArray(v)?v:[],text=v=>typeof v==='string'&&v.trim().length>0,hash=v=>typeof v==='string'&&/^[a-f0-9]{64}$/i.test(v),sha=b=>crypto.createHash('sha256').update(b).digest('hex');
+const file=v=>path.isAbsolute(v)?v:path.resolve(ROOT,v),read=async v=>JSON.parse(await fs.readFile(v,'utf8'));
+function evaluate({gate,authorization,receipt,observation,hashes,now=Date.now()}){
+ const g=obj(gate),target=obj(g.recovery),a=obj(authorization),r=obj(receipt),o=obj(observation),served=obj(o.servedIdentity),checks={},findings=[];
+ const add=(name,pass,detail)=>{checks[name]={pass:Boolean(pass),detail};if(!pass)findings.push({check:name,detail});};
+ const commit=target.rollbackTargetCommitSha,runtime=target.rollbackTargetRuntimeSha256,build=target.rollbackTargetBuildId,recoveryId=target.recoveryId;
+ add('phase89_reentry_gate_accepted',g.status==='RELEASE_REENTRY_REVIEW_READY'&&g.authority?.releaseExecutionAuthorized===false&&hash(hashes.gate)&&text(recoveryId)&&text(commit)&&hash(runtime)&&text(build),{status:g.status??null,recoveryId:recoveryId??null,targetCommit:commit??null,targetBuild:build??null});
+ add('separate_release_execution_authorization',a.decision==='AUTHORIZE_RELEASE_EXECUTION'&&a.authorized===true&&a.scope==='PRODUCTION_RELEASE'&&text(a.authorizer)&&a.gateSha256===hashes.gate&&a.recoveryId===recoveryId&&a.targetCommitSha===commit&&a.targetRuntimeSha256===runtime&&a.targetBuildId===build&&hash(a.attestationSha256),{decision:a.decision??null,scope:a.scope??null,authorizer:a.authorizer??null});
+ const issued=Date.parse(a.authorizedAt),expires=Date.parse(a.expiresAt);
+ add('release_authorization_current',Number.isFinite(issued)&&Number.isFinite(expires)&&issued<=now&&expires>now&&expires-issued<=86400000,{authorizedAt:a.authorizedAt??null,expiresAt:a.expiresAt??null});
+ const started=Date.parse(r.startedAt),completed=Date.parse(r.completedAt);
+ add('release_execution_receipt_bound',r.gateSha256===hashes.gate&&r.recoveryId===recoveryId&&r.releaseId===a.releaseId&&text(r.releaseId)&&text(r.operator)&&text(r.pipelineRunId)&&r.deploymentSucceeded===true&&Number.isFinite(started)&&Number.isFinite(completed)&&started>=issued&&completed>=started&&completed<=now,{releaseId:r.releaseId??null,pipelineRunId:r.pipelineRunId??null,deploymentSucceeded:r.deploymentSucceeded??false,startedAt:r.startedAt??null,completedAt:r.completedAt??null});
+ add('release_execution_provenance',hash(r.deploymentLogSha256)&&hash(r.releaseArtifactSha256)&&hash(r.operatorAttestationSha256)&&r.releaseArtifactSha256===a.releaseArtifactSha256&&hash(a.releaseArtifactSha256),{deploymentLogSha256:r.deploymentLogSha256??null,releaseArtifactSha256:r.releaseArtifactSha256??null,operatorAttestationSha256:r.operatorAttestationSha256??null});
+ add('served_release_identity_matches_target',o.releaseId===r.releaseId&&o.recoveryId===recoveryId&&o.pipelineRunId===r.pipelineRunId&&served.verified===true&&served.commitSha===commit&&served.runtimeSha256===runtime&&served.buildId===build&&o.environment==='production',{releaseId:o.releaseId??null,servedCommit:served.commitSha??null,expectedCommit:commit??null,servedBuild:served.buildId??null,expectedBuild:build??null,environment:o.environment??null});
+ const observed=Date.parse(o.observedAt);
+ add('post_release_health_and_freshness',Number.isFinite(observed)&&observed>=completed&&observed<=now&&Number.isFinite(Number(o.maxAgeMinutes))&&Number(o.maxAgeMinutes)>0&&now-observed<=Number(o.maxAgeMinutes)*60000&&o.endpointAvailable===true&&o.pageErrors===0&&o.unhandledRejections===0&&o.crashes===0&&arr(o.smokeTests).length>=3&&arr(o.smokeTests).every(t=>t?.passed===true&&hash(t.evidenceSha256)),{observedAt:o.observedAt??null,maxAgeMinutes:o.maxAgeMinutes??null,endpointAvailable:o.endpointAvailable??false,pageErrors:o.pageErrors??null,unhandledRejections:o.unhandledRejections??null,crashes:o.crashes??null,smokeTests:arr(o.smokeTests).length});
+ add('evidence_hashes_complete',hash(hashes.authorization)&&hash(hashes.receipt)&&hash(hashes.observation)&&hash(o.probeBundleSha256)&&hash(o.servedArtifactSha256)&&hash(o.monitoringEvidenceSha256),{authorization:hash(hashes.authorization),receipt:hash(hashes.receipt),observation:hash(hashes.observation),probe:hash(o.probeBundleSha256),servedArtifact:hash(o.servedArtifactSha256),monitoring:hash(o.monitoringEvidenceSha256)});
+ const pass=findings.length===0;
+ return{schemaVersion:1,status:pass?'RELEASE_EXECUTION_AND_SERVED_PRODUCTION_VERIFIED':'RELEASE_EXECUTION_VERIFICATION_REJECTED',generatedAt:new Date(now).toISOString(),sourceHashes:{phase89GateSha256:hashes.gate,authorizationSha256:hashes.authorization,receiptSha256:hashes.receipt,observationSha256:hashes.observation},release:{releaseId:r.releaseId??null,recoveryId,operator:r.operator??null,pipelineRunId:r.pipelineRunId??null,targetCommitSha:commit,targetRuntimeSha256:runtime,targetBuildId:build,servedIdentity:served},checks,findings,summary:{checks:Object.keys(checks).length,passed:Object.values(checks).filter(x=>x.pass).length,failed:findings.length},authority:{evidenceAuditOnly:true,releaseExecutedByAuditor:false,deploymentPerformedByAuditor:false,releaseExecutionAuthorizedByAuditor:false,rollbackPerformed:false,runtimeMutationAllowed:false}};
+}
+async function selfTest(){
+ const now=Date.now(),hashes={gate:'a'.repeat(64),authorization:'b'.repeat(64),receipt:'c'.repeat(64),observation:'d'.repeat(64)},gate={status:'RELEASE_REENTRY_REVIEW_READY',authority:{releaseExecutionAuthorized:false},recovery:{recoveryId:'rec-1',rollbackTargetCommitSha:'commit-1',rollbackTargetRuntimeSha256:'e'.repeat(64),rollbackTargetBuildId:'build-1'}};
+ const authorization={decision:'AUTHORIZE_RELEASE_EXECUTION',authorized:true,scope:'PRODUCTION_RELEASE',authorizer:'release-owner',gateSha256:hashes.gate,recoveryId:'rec-1',targetCommitSha:'commit-1',targetRuntimeSha256:'e'.repeat(64),targetBuildId:'build-1',releaseId:'release-1',releaseArtifactSha256:'f'.repeat(64),attestationSha256:'1'.repeat(64),authorizedAt:new Date(now-120000).toISOString(),expiresAt:new Date(now+120000).toISOString()};
+ const receipt={gateSha256:hashes.gate,recoveryId:'rec-1',releaseId:'release-1',operator:'operator',pipelineRunId:'pipeline-1',deploymentSucceeded:true,startedAt:new Date(now-60000).toISOString(),completedAt:new Date(now-30000).toISOString(),deploymentLogSha256:'2'.repeat(64),releaseArtifactSha256:'f'.repeat(64),operatorAttestationSha256:'3'.repeat(64)};
+ const observation={releaseId:'release-1',recoveryId:'rec-1',pipelineRunId:'pipeline-1',environment:'production',observedAt:new Date(now-10000).toISOString(),maxAgeMinutes:10,servedIdentity:{verified:true,commitSha:'commit-1',runtimeSha256:'e'.repeat(64),buildId:'build-1'},endpointAvailable:true,pageErrors:0,unhandledRejections:0,crashes:0,smokeTests:[1,2,3].map(n=>({passed:true,evidenceSha256:String(n).repeat(64)})),probeBundleSha256:'4'.repeat(64),servedArtifactSha256:'5'.repeat(64),monitoringEvidenceSha256:'6'.repeat(64)};
+ const input={gate,authorization,receipt,observation,hashes,now},good=evaluate(input),wrong=evaluate({...input,observation:{...observation,servedIdentity:{...observation.servedIdentity,commitSha:'wrong'}}}),failed=evaluate({...input,receipt:{...receipt,deploymentSucceeded:false}}),expired=evaluate({...input,authorization:{...authorization,expiresAt:new Date(now-1).toISOString()}}),stale=evaluate({...input,observation:{...observation,observedAt:new Date(now-3600000).toISOString()}});
+ const pass=good.status==='RELEASE_EXECUTION_AND_SERVED_PRODUCTION_VERIFIED'&&[wrong,failed,expired,stale].every(x=>x.status==='RELEASE_EXECUTION_VERIFICATION_REJECTED');
+ console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',valid:good.status,servedIdentityMismatch:wrong.status,failedDeployment:failed.status,expiredAuthorization:expired.status,staleObservation:stale.status},null,2));process.exitCode=pass?0:1;
+}
+async function main(){
+ if(args['self-test'])return selfTest();
+ const required=['gate','authorization','receipt','observation','out'],missing=required.filter(k=>!args[k]);
+ if(missing.length){console.error('Usage: node scripts/phase90-release-execution-verifier.mjs --gate artifacts/phase89/reentry-gate.json --authorization artifacts/phase90/release-authorization.json --receipt artifacts/phase90/release-receipt.json --observation artifacts/phase90/served-production-observation.json --out artifacts/phase90/release-verification.json');process.exitCode=2;return;}
+ const paths={gate:file(String(args.gate)),authorization:file(String(args.authorization)),receipt:file(String(args.receipt)),observation:file(String(args.observation))};
+ const [gate,authorization,receipt,observation]=await Promise.all([read(paths.gate),read(paths.authorization),read(paths.receipt),read(paths.observation)]);
+ const hashes={gate:sha(await fs.readFile(paths.gate)),authorization:sha(await fs.readFile(paths.authorization)),receipt:sha(await fs.readFile(paths.receipt)),observation:sha(await fs.readFile(paths.observation))};
+ const report=evaluate({gate,authorization,receipt,observation,hashes}),out=file(String(args.out));
+ await fs.mkdir(path.dirname(out),{recursive:true});await fs.writeFile(out,JSON.stringify(report,null,2)+'\n');
+ console.log(JSON.stringify(report,null,2));process.exitCode=report.status==='RELEASE_EXECUTION_AND_SERVED_PRODUCTION_VERIFIED'?0:2;
+}
+main().catch(e=>{console.error(JSON.stringify({status:'RELEASE_EXECUTION_VERIFICATION_REJECTED',error:String(e?.stack||e)},null,2));process.exitCode=2;});
