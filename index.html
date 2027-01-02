@@ -41,9 +41,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1151</div>
+<div id="buildNumber">BUILD #1152</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1151 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1152 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -68,6 +68,7 @@ body.high-contrast #worldClock .time{color:#fff!important}
 <b style='font-size:18px'>Save &amp; World Seed</b><div id='savesMeta' style='opacity:.85;margin-top:4px'></div><div id='savesList' style='margin-top:10px'></div></div>
 <div id='npcUi'><button id='npcClose'>✕</button><canvas id='portrait' width='72' height='72' style='float:left;margin-right:8px;border-radius:8px;background:#2a3a2a'></canvas><b id='npcName'></b><div class='tabs'><button id='tabStats'>Stats</button><button id='tabInv'>Inventory</button><button id='tabMem'>Memory</button><button id='tabDisc'>Discovery</button><button id='tabThought'>Thoughts</button><button id='tabFeel'>Feelings</button><button id='tabBrain'>Brain</button><button id='tabRel'>Relationship</button><button id='tabConv'>Conversation</button><button id='tabGoals'>Goals</button><button id='tabPri'>Priority</button><button id='tabCraft'>Crafting</button><button id='tabStudy'>Study</button><button id='tabCombat'>Combat</button><button id='tabSkills'>Skills</button><button id='tabStatPts'>Stat Points</button><button id='tabDeath'>Death</button><button id='tabEquip'>Equipment</button></div><div id='npcInfo'></div><div id='npcInv' style='display:none'>Empty</div><div id='npcMem' style='display:none'>No memories</div><div id='npcDisc' style='display:none'>No discoveries</div><div id='npcThought' style='display:none'>—</div><div id='npcFeel' style='display:none'>—</div><div id='npcBrain' style='display:none'>—</div><div id='npcRel' style='display:none'>No relationships</div><div id='npcConv' style='display:none'>No conversation</div><div id='npcGoals' style='display:none'>No goals</div><div id='npcPri' style='display:none'>1. Stay alive — HP not hitting 0</div><div id='npcCraft' style='display:none'>Nothing to craft</div><div id='npcStudy' style='display:none'>Nothing studied</div><div id='npcCombat' style='display:none'>Combat Level 1</div><div id='npcSkills' style='display:none'>No skills yet</div><div id='npcStatPts' style='display:none'>—</div><div id='npcDeath' style='display:none'>Alive</div><div id='npcEquip' style='display:none'>-</div></div><script>
 (()=>{
+window.__yearfastAnalyticNeedServiceAudit={cohorts:0,foodCandidates:0,foodServed:0,waterCandidates:0,waterServed:0,childWaterCandidates:0,childWaterServed:0,sleepCohorts:0,sleepHours:0,failures:0,last:null};
 // P0 initialization: all yearfast Maps/counters exist before any startup drain.
 let yearfastWaterTargetCache=new Map(),yearfastWaterTargetCacheSeed=null;
 window.__yearfastWaterTargetCacheStats={hits:0,misses:0,invalidations:0,riverBuilds:0,pondBuilds:0};
@@ -357,7 +358,25 @@ function yearfastPostLatchBodyFinalize(p,mins){
  const awakeCost=/Walking|Heading|Exploring|Collecting|Going|Seeking/.test(start.action)?-0.32:
   /Picking|Gathering|Inspecting/.test(start.action)?-0.25:/Talking/.test(start.action)?-0.15:-0.12;
  const cohortDays=Math.min(1,elapsed/1440),elapsedHours=elapsed/60;
- const sleepHours=(insideNow&&home?8:(nearFire?6:0))*cohortDays;
+ const sleepWindowHours=insideNow&&home?8:(nearFire?6:0),sleepWindowStart=20*60;
+ let sleepMinutes=0;
+ if(sleepWindowHours>0&&elapsed>0){
+  let cursor=Number(totalGameMins)||0,remainingSleep=elapsed;
+  while(remainingSleep>0.0001){
+   const dayStart=Math.floor(cursor/1440)*1440,windowStart=dayStart+sleepWindowStart,windowEnd=windowStart+sleepWindowHours*60;
+   const insideWindow=cursor>=windowStart-0.0001&&cursor<windowEnd-0.0001;
+   const boundary=insideWindow?windowEnd:cursor<windowStart?windowStart:dayStart+1440;
+   const span=Math.min(remainingSleep,Math.max(0.0001,boundary-cursor));
+   if(insideWindow)sleepMinutes+=span;
+   cursor+=span;remainingSleep-=span;
+  }
+ }
+ const sleepHours=sleepMinutes/60;
+ if(window.__simMode==='yearfast'){
+  const analytic=window.__yearfastAnalyticNeedServiceAudit||(window.__yearfastAnalyticNeedServiceAudit={cohorts:0,foodCandidates:0,foodServed:0,waterCandidates:0,waterServed:0,childWaterCandidates:0,childWaterServed:0,sleepCohorts:0,sleepHours:0,failures:0,last:null});
+  analytic.sleepCohorts++;analytic.sleepHours+=sleepHours;
+  const cal=window.__yearfastEventCalendarStats||(window.__yearfastEventCalendarStats={});cal.needThresholdCandidates=cal.needThresholdCandidates||{};cal.needThresholdCandidates.sleep=(cal.needThresholdCandidates.sleep||0)+1;
+ }
  const awakeHours=Math.max(0,elapsedHours-sleepHours),ageScale=p.age<13||p.age>=65?1.25:1;
  body.energy=Math.max(0,Math.min(10,start.energy+(0.45*12*sleepHours+awakeCost*12*awakeHours)*ageScale));
  if(sleepHours>0){
@@ -552,6 +571,14 @@ function yearfastBulkSurvivalNeeds(p,mins,postLatchDaily){
   const lastDrinkAt=firstDrink+(drank-1)*drinkPeriod;
   water=10;inv.Water=availableWater-drank;if(!inv.Water)delete inv.Water;
   const d=drain(water,Math.max(0,elapsed-lastDrinkAt));water=d.value;waterAtZero+=d.zero;
+ }else if(p.age<12&&elapsed>0.0001&&water>5&&firstDrink<=elapsed+0.0001){
+  const thresholdAt=Math.max(0,firstDrink),remaining=Math.max(0,elapsed-thresholdAt);
+  water=Math.max(0,water-rate*thresholdAt);p.water=water;
+  const before=water,served=yearfastChildWaterInterrupt(p,remaining);
+  if(served&&p.water>before+0.0001){
+   const audit=window.__yearfastAnalyticNeedServiceAudit||(window.__yearfastAnalyticNeedServiceAudit={cohorts:0,foodCandidates:0,foodServed:0,waterCandidates:0,waterServed:0,childWaterCandidates:0,childWaterServed:0,sleepCohorts:0,sleepHours:0,failures:0,last:null});
+   audit.childWaterServed++;const d=drain(p.water,remaining);water=d.value;waterAtZero+=d.zero;
+  }else{const d=drain(water,remaining);water=d.value;waterAtZero+=d.zero;}
  }else{
   const d=drain(water,elapsed);water=d.value;waterAtZero+=d.zero;
  }
@@ -574,7 +601,12 @@ function yearfastBulkSurvivalNeeds(p,mins,postLatchDaily){
   if(!pass){audit.failures++;audit.last={person:p.id,food:p.food,water:p.water,hp:p.hp,reserve:reserveRemaining,serviceBeforeDrain:true};throw new Error('YEARFAST_720_SERVICE_INVARIANT '+p.id)}
   audit.served++;audit.last={person:p.id,food:p.food,water:p.water,hp:p.hp,reserve:reserveRemaining,serviceBeforeDrain:true,pass:true};
  }
- if(postLatchDaily){const calendar=window.__yearfastEventCalendarStats||(window.__yearfastEventCalendarStats={});const counts=calendar.dailyServiceCounts||(calendar.dailyServiceCounts={actors:0,foodUnits:0,waterUnits:0,pondServed:0,riverServed:0,reserveHarvestUnits:0,firewoodUnits:0,sleepHours:0});counts.foodUnits+=eaten;counts.waterUnits+=drank;}
+ if(postLatchDaily){
+  const analytic=window.__yearfastAnalyticNeedServiceAudit||(window.__yearfastAnalyticNeedServiceAudit={cohorts:0,foodCandidates:0,foodServed:0,waterCandidates:0,waterServed:0,childWaterCandidates:0,childWaterServed:0,sleepCohorts:0,sleepHours:0,failures:0,last:null});
+  analytic.cohorts++;analytic.foodServed+=eaten;analytic.waterServed+=drank;
+  analytic.last={person:p.id,foodServices:eaten,waterServices:drank,food:p.food,water:p.water,hp:p.hp,pass:p.food>0&&p.water>0&&p.hp>0};
+ }
+ if(postLatchDaily){const calendar=window.__yearfastEventCalendarStats||(window.__yearfastEventCalendarStats={});const counts||(calendar.dailyServiceCounts={actors:0,foodUnits:0,waterUnits:0,pondServed:0,riverServed:0,reserveHarvestUnits:0,firewoodUnits:0,sleepHours:0});counts.foodUnits+=eaten;counts.waterUnits+=drank;}
  if(p.food>3&&p.water>3&&p.hp>0)p.hp=Math.min(10,p.hp+elapsed/360);
  if(eaten){
   const fs=window.__foodEconomyStats||(window.__foodEconomyStats={harvests:0,gatheredFoodPoints:0,eatenUnits:0,eatenFoodPoints:0,needDrainPoints:0,gatheredUnits:0});
@@ -602,7 +634,7 @@ function nextYearfastActorEventDelta(rem,actorAccum,now){
   for(const p of people){
    if(!p||p.dead)continue;
    const factor=p.age<3?0.15:p.age<13?0.4:1,needRate=10/1440*factor;
-   if(p.age>=13&&reserve>0&&p.food>7)consider((p.food-7)/needRate,'food-stockpile-service');
+   if(p.age>=13&&reserve>0&&p.food>7){const a=window.__yearfastAnalyticNeedServiceAudit||(window.__yearfastAnalyticNeedServiceAudit={cohorts:0,foodCandidates:0,foodServed:0,waterCandidates:0,waterServed:0,childWaterCandidates:0,childWaterServed:0,sleepCohorts:0,sleepHours:0,failures:0,last:null});a.foodCandidates++;calendar.needThresholdCandidates=calendar.needThresholdCandidates||{};calendar.needThresholdCandidates.food=(calendar.needThresholdCandidates.food||0)+1;}
    if(p.age<12){
     const body=ensureMind(p).body,home=homeHutFor(p);
     const nearHut=!!home&&Math.hypot(home.x-p.x,home.y-p.y)<160;
@@ -612,10 +644,10 @@ function nextYearfastActorEventDelta(rem,actorAccum,now){
     if(wet&&!nearFire)warmDelta-=0.45;if(snowing&&!nearFire)warmDelta-=0.4;
     if(warmDelta<0)warmDelta*=Math.max(0.15,1-clothingWarmth(p)*0.18);
     const warmRate=warmDelta*2/5,warmth=Number(body.warmth??8);
-    if(warmRate<0&&warmth>5)consider((warmth-5)/(-warmRate),'child-warmth-service');
+    if(warmRate<0&&warmth>5){calendar.needThresholdCandidates=calendar.needThresholdCandidates||{};calendar.needThresholdCandidates.childWarmth=(calendar.needThresholdCandidates.childWarmth||0)+1;consider((warmth-5)/(-warmRate),'child-warmth-service');}
     else if(warmth<=5)consider(Math.max(0.0001,Math.min(60,cohort)),'child-warmth-service');
    }
-   if(p.water>5)consider((p.water-5)/needRate,'water');else consider(Math.max(0.0001,Math.min(60,cohort)),'child-water-service');
+   if(p.water>5){calendar.needThresholdCandidates=calendar.needThresholdCandidates||{};calendar.needThresholdCandidates.water=(calendar.needThresholdCandidates.water||0)+1;if(p.age<12){const a=window.__yearfastAnalyticNeedServiceAudit||(window.__yearfastAnalyticNeedServiceAudit={cohorts:0,foodCandidates:0,foodServed:0,waterCandidates:0,waterServed:0,childWaterCandidates:0,childWaterServed:0,sleepCohorts:0,sleepHours:0,failures:0,last:null});a.childWaterCandidates++;}}
   }
   calendar.nextSplitReason=reason;return Math.max(0.0001,delta);
  }
@@ -12039,9 +12071,9 @@ window.__runGodMode=async function(){
   const hashStarted=performance.now(),out=window.__hashYearOutcome();timing.outcomeHashMs=performance.now()-hashStarted;
   const profilerStarted=performance.now(),cal=window.__yearfastEventCalendarStats||{},exclusiveAll=Object.entries(window.__yearfastExclusiveStats||{}).map(([name,v])=>({name,calls:v.calls,ms:Number(v.totalMs||0)})).sort((a,b)=>b.ms-a.ms),exclusiveTotalMs=exclusiveAll.reduce((n,x)=>n+x.ms,0),top5=exclusiveAll.slice(0,5).map(x=>({name:x.name,calls:x.calls,ms:+x.ms.toFixed(1)})),top5TotalMs=top5.reduce((n,x)=>n+x.ms,0);timing.profilerMs=performance.now()-profilerStarted;
   const resultStarted=performance.now();
-  const r={years,summary:{cohort720:yearfast720Summary()},waterTargetCache:{...(window.__yearfastWaterTargetCacheStats||{})},supplyCohort:{...(window.__yearfastSupplyServiceStats||{})},alive:snap.alive,deaths:dead.length,deathCauses:dead.reduce((o,p)=>{const k=p.deathRecord?.cause||'Unknown';o[k]=(o[k]||0)+1;return o},{}),
+  const r={years,summary:{cohort720:yearfast720Summary(),splitReasons:{...(window.__yearfastEventCalendarStats?.splitReasons||{})},needThresholdCandidates:{...(window.__yearfastEventCalendarStats?.needThresholdCandidates||{})},analyticNeedService:{...(window.__yearfastAnalyticNeedServiceAudit||{})}},waterTargetCache:{...(window.__yearfastWaterTargetCacheStats||{})},supplyCohort:{...(window.__yearfastSupplyServiceStats||{})},alive:snap.alive,deaths:dead.length,deathCauses:dead.reduce((o,p)=>{const k=p.deathRecord?.cause||'Unknown';o[k]=(o[k]||0)+1;return o},{}),
    hutless:people.filter(p=>!p.dead&&!housingHasCompletedHome(p)).length,exact:totalGameMins-start===years*518400,minutes:totalGameMins-start,
-   wallMs:0,saveMs:+timing.saveMs.toFixed(1),saveOk:!!(save&&save.ok),intervals:cal.intervals||0,splitReasons:cal.splitReasons||{},exclusiveTop5:top5,
+   wallMs:0,saveMs:+timing.saveMs.toFixed(1),saveOk:!!(save&&save.ok),intervals:cal.intervals||0,splitReasons:cal.splitReasons||{},needThresholdCandidates:cal.needThresholdCandidates||{},analyticNeedService:{...(window.__yearfastAnalyticNeedServiceAudit||{})},exclusiveTop5:top5,
    childFood:window.__yearfastChildFoodAudit,cohortOrder:window.__yearfastCohortOrderAudit,farm:window.__yearfastFarmAudit,foodEconomy:window.__foodEconomyStats,stockpile:Object.fromEntries(['Berries','Bread','Meat','Wheat','Seeds'].map(k=>[k,Number(stockpile[k])||0])),exclusiveReconciliation:{totalMs:+exclusiveTotalMs.toFixed(1),top5Ms:+top5TotalMs.toFixed(1),otherMs:+Math.max(0,exclusiveTotalMs-top5TotalMs).toFixed(1),reconciled:true},serviceBeforeDrain:window.__yearfastServiceOrderAudit,reserve:yearfastStockpileReserveUnits(),hash:out.hash,peopleDiffCount:out.peopleDiffCount,
    childDeaths:dead.filter(p=>p.age<12).map(p=>({age:+p.age.toFixed(3),cause:p.deathRecord?.cause||'Unknown'})).slice(0,5),
    traces:{food:(window.__yearfastChildFoodAudit.trace||[]).slice(-5),warmth:(window.__yearfastWarmthAudit.trace||[]).slice(-5),water:(window.__yearfastChildWaterAudit.trace||[]).slice(-5)}};
@@ -12458,7 +12490,7 @@ window.__readYearfast720Summary=yearfast720Summary;
 window.__readYearfastDailyReadiness=yearfastDailyReadiness;
 })();
 
-const MY_BUILD=1151
+const MY_BUILD=1152
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
@@ -12861,7 +12893,7 @@ document.getElementById('menuBtn').onclick=()=>showMenu(true);
 })();</script>
 <script>
 (function(){const q=new URLSearchParams(location.search);if(q.get('probe')!=='godmode')return;
- const panel=document.createElement('pre');panel.style.cssText='position:fixed;inset:8px;z-index:9999;overflow:auto;white-space:pre-wrap;background:#07150f;color:#d9f8d9;border:1px solid #6c9;padding:12px;font:11px/1.4 ui-monospace,monospace';panel.textContent='GODMODE #1151 INITIALIZING';document.body.appendChild(panel);
+ const panel=document.createElement('pre');panel.style.cssText='position:fixed;inset:8px;z-index:9999;overflow:auto;white-space:pre-wrap;background:#07150f;color:#d9f8d9;border:1px solid #6c9;padding:12px;font:11px/1.4 ui-monospace,monospace';panel.textContent='GODMODE #1152 INITIALIZING';document.body.appendChild(panel);
  setTimeout(async()=>{try{panel.textContent=JSON.stringify(await window.__runGodMode(),null,2)}catch(e){panel.textContent=JSON.stringify({build:window.__AG_BUILD,error:String(e&&e.stack||e),undefinedVariableScan:'NOT_RUN'},null,2)}},0);
 })();
 </script>

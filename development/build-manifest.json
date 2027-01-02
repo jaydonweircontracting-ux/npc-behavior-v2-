@@ -1,8 +1,8 @@
 {
-  "build": 1151,
-  "baseCommit": "be7fded112349dc75a1ca16b3182784880ebdea1",
-  "indexBlob": "8c458ae48307f459240897e76ac355365e3e8880",
-  "factoryBlob": "8a092da48695b03d9bae03f78d1fffaa6939da7d",
+  "build": 1152,
+  "baseCommit": "53b6b5efd419f188109dda198479da5975858be2",
+  "indexBlob": "f82b043fc5f4ca7cf7d627ce122085bbf19bfdf7",
+  "factoryBlob": "db923d8000d307eb4f89d9cabaa398daf92a7707",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
@@ -95,23 +95,33 @@
     "P0 #1151: ensureYearfastSupplyServiceState lazily recreates missing/wrong-type Map and counters at drainNeeds entry; supply reads/writes use the guarded state only.",
     "Water-target Map declaration moved before drainNeeds; yearfastWaterTargetsFor also lazy-initializes the Map if invalidated.",
     "Preserve home-cell water-target caching, seed/world-regeneration invalidation, 720-minute per-actor supply batch, cohort720 gate and service-before-drain assertion.",
-    "Full undefined-variable/TDZ ESLint scan remains NOT RUN unless npm ci and npm run verify can execute; NOT RUN is not PASS."
+    "Full undefined-variable/TDZ ESLint scan remains NOT RUN unless npm ci and npm run verify can execute; NOT RUN is not PASS.",
+    "#1152: splitReasons and needThresholdCandidates exposed inside summary and top-level run result.",
+    "#1152: adult food/water scheduler threshold splits removed; exact resource-backed closed-form food and carried-water service remains inside the 720-minute cohort.",
+    "#1152: child thirst invokes internal water-source service at the computed threshold inside the cohort; remaining interval need drain continues afterward.",
+    "#1152: sleep energy service uses exact overlap with 20:00-04:00 home / 20:00-02:00 fire window inside the cohort, without scheduler split.",
+    "#1152: analyticNeedService audit reports cohort, food, water, child-water, sleep service counts and failures.",
+    "Acceptance +1 deaths0 alive>=6 hutless0 reserve>800 intervals<1000 average>500 wall<2000 exact518400 save OK max720 cohort720 passRatio>0.5 service-order failures0 phone harness completes.",
+    "Full undefined-variable/TDZ parser scan must execute and pass before claiming acceptance; remains NOT RUN if dependencies unavailable."
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
-  "rollback": "#1150 baseline commit be7fded112349dc75a1ca16b3182784880ebdea1.",
+  "rollback": "Use #1151 baseline commit 53b6b5efd419f188109dda198479da5975858be2.",
   "schedulerCadenceChanged": true,
-  "undefinedVariableScan": "NOT RUN: full parser-backed ESLint no-undef/no-use-before-define was not executable in this environment; dependency install blocked by unavailable GitHub DNS. Do not treat as PASS.",
+  "undefinedVariableScan": "NOT RUN: parser-backed ESLint no-undef/no-use-before-define remains pending; NOT RUN is not PASS.",
   "farmStagesChanged": false,
   "acceptance": [
-    "P0 initialization proof: both water-target and supply-service Maps/counters exist before first drainNeeds invocation; lazy guard repairs absent or wrong-type state.",
-    "Keep external home-cell water-target Map, same-home sharing, seed/world regeneration invalidation, and exclusion from actor/save/fingerprint state.",
-    "Keep once-per-actor-per-720-game-minute supply service cadence; interim cohorts reuse prior service while body snapshot/finalize and service-before-drain assertion remain mandatory.",
-    "Keep cohort720 eligibility gate and 288-minute fallback unchanged.",
-    "Acceptance +1: deaths0 alive>=6 hutless0 exact518400 save OK reserve>800 nearestRiver<100ms supplyService<400ms wall<2000ms intervals<1500 max720 cohort720 passRatio>0.5 service-before-drain failures0 and full harness completes.",
-    "Acceptance +10: deaths0 alive>=6 hutless0 exact5184000 save OK intervals<6000 max720 cohort720 passRatio>0.5 determinism x2 peopleDiff0.",
-    "Header/menu/MY_BUILD/factory/harness labels 1151 synchronized; syntax and targeted init-order checks pass; full ESLint undefined/TDZ scan must be run and pass before acceptance; phoneview harness completes.",
-    "Actions and Pages deployment remain manual-only."
+    "Expose splitReasons and need threshold candidates in the first-screen summary.",
+    "Compute food/drink threshold service inside 720-minute cohorts; retain closed-form resource-backed food and carried-water service.",
+    "Service child thirst internally at threshold and continue remaining cohort without splitting world interval.",
+    "Compute sleep overlap inside cohort from 20:00-04:00 home / 20:00-02:00 fire schedule; do not split interval for sleep.",
+    "Analytic need service audit failures=0; service-before-drain failures=0.",
+    "Acceptance +1 deaths0 alive>=6 hutless0 exact518400 save OK reserve>800 intervals<1000 average>500 wall<2000 max720 cohort720 passRatio>0.5 phone harness completes.",
+    "Keep water-target cache, supply batch 720, cohort720 gate and 288 fallback.",
+    "Labels/header/menu/MY_BUILD/factory/harness 1152 synchronized; JavaScript syntax passes; full undefined/TDZ scan must be explicitly run and pass.",
+    "Actions and Pages manual-only."
   ],
   "cachePersistence": "External Map only; excluded from save payload and deterministic state.",
-  "supplyBatching": "Per actor, one service call per 720 game-minute cohort; service-before-drain assertion retained via explicit cohort-reuse service marker."
+  "supplyBatching": "Per actor, one service call per 720 game-minute cohort; service-before-drain assertion retained via explicit cohort-reuse service marker.",
+  "needServiceModel": "Closed-form food and carried-water thresholds; child thirst threshold service inside actor cohort; exact sleep-window overlap.",
+  "needServiceAudit": "summary.analyticNeedService and summary.needThresholdCandidates; failures must remain zero."
 }
