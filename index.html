@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1268</div>
+<div id="buildNumber">BUILD #1269</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1268 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1269 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -440,11 +440,11 @@ function yearfastPostLatchBodyFinalize(p,mins){
  const elapsed=Math.max(0,Number(mins)||1440),body=ensureMind(p).body;
  const home=homeHutFor(p),homeDistance=home?Math.hypot(p.x-home.x,p.y-home.y):Infinity;
  const childSafeHome=p.age<12&&!!(home&&p.inside&&homeDistance<180);
- // BUILD 1268: fuse fire and completed-hut proximity walks into one indexed pass.
- // Keep the original campfire predicates and hut helper as the exact reference.
+ // BUILD 1269: fuse fire, completed-hut and owned-bed proximity/ownership scans.
+ // Keep every original predicate as the exact reference and retain fallback.
  const fireScanChildCandidate=p.age<12,fireScanRadius=p.age<12?150:260;
- let fireScanChild=false,fireScanNear=false,fireScanNearHut=false;
- const fireScanCount=Math.max(campfires.length,extraHuts.length+1);
+ let fireScanChild=false,fireScanNear=false,fireScanNearHut=false,fireScanOwnedBed=false;
+ const fireScanCount=Math.max(campfires.length,extraHuts.length+1,beds.length);
  for(let scanIndex=0;scanIndex<fireScanCount;scanIndex++){
   const fire=campfires[scanIndex];
   if(fire&&fire.burning){
@@ -454,31 +454,88 @@ function yearfastPostLatchBodyFinalize(p,mins){
   }
   const scanHut=scanIndex===0?hut:extraHuts[scanIndex-1];
   if(!fireScanNearHut&&p.age>=12&&scanHut&&scanHut.stage>=3&&Math.hypot(scanHut.x-p.x,scanHut.y-p.y)<160)fireScanNearHut=true;
+  const scanBed=beds[scanIndex];
+  if(start.sleeping&&scanBed&&scanBed.owner===p.name)fireScanOwnedBed=true;
  }
  const fireScanChildReference=p.age<12&&campfires.some(f=>f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<=150);
  const fireScanNearReference=campfires.some(f=>f.burning&&Math.hypot(f.x-p.x,f.y-p.y)<(p.age<12?150:260));
  const fireScanHutReference=p.age<12?false:!!yearfastFindCompletedHutWithin(p.x,p.y,160);
- const fireScanSame=fireScanChild===fireScanChildReference&&fireScanNear===fireScanNearReference&&fireScanNearHut===fireScanHutReference;
+ const fireScanBedReference=start.sleeping&&beds.some(bd=>bd.owner===p.name);
+ const fireScanSame=fireScanChild===fireScanChildReference&&fireScanNear===fireScanNearReference&&fireScanNearHut===fireScanHutReference&&fireScanOwnedBed===fireScanBedReference;
  const fireScanShadow=window.__yearfastBodyFireScanShadow;
  fireScanShadow.checked++;
  if(!fireScanSame){fireScanShadow.mismatches++;fireScanShadow.disabled=true;fireScanShadow.enabled=false;}
  else if(fireScanShadow.checked>=32&&!fireScanShadow.disabled)fireScanShadow.enabled=true;
  fireScanShadow.last={checked:fireScanShadow.checked,mismatches:fireScanShadow.mismatches,
   childCandidate:fireScanChild,childReference:fireScanChildReference,nearCandidate:fireScanNear,nearReference:fireScanNearReference,
-  hutCandidate:fireScanNearHut,hutReference:fireScanHutReference,identical:fireScanSame,enabled:fireScanShadow.enabled,disabled:fireScanShadow.disabled};
+  hutCandidate:fireScanNearHut,hutReference:fireScanHutReference,bedCandidate:fireScanOwnedBed,bedReference:fireScanBedReference,
+  identical:fireScanSame,enabled:fireScanShadow.enabled,disabled:fireScanShadow.disabled};
  window.__yearfastBodyFireScanShadowLast=fireScanShadow.last;
  const childSafeFire=fireScanShadow.enabled?fireScanChild:fireScanChildReference;
  const insideNow=p.age<12?childSafeHome:!!p.inside;
  const nearHut=fireScanShadow.enabled?fireScanNearHut:fireScanHutReference;
  const nearFire=fireScanShadow.enabled?fireScanNear:fireScanNearReference;
+ const hasOwnedBed=fireScanShadow.enabled?fireScanOwnedBed:fireScanBedReference;
  const wet=weather.kind==='Rain'||weather.kind==='Thunderstorm';
  const snowing=weather.kind==='Snow'||weather.kind==='Snowstorm';
  let warmDelta=insideNow?1.6:nearHut?0.8:nearFire?1.3:weather.temp>=15?0.35:weather.temp>=5?0:weather.temp>=-5?-0.35:-0.7;
  if(p.age<3&&p.carriedBy)warmDelta+=0.8;
  if(wet&&!nearFire)warmDelta-=0.45;
  if(snowing&&!nearFire)warmDelta-=0.4;
- if(start.sleeping&&beds.some(bd=>bd.owner===p.name))warmDelta+=0.3;
- if(warmDelta<0)warmDelta*=Math.max(0.15,1-clothingWarmth(p)*0.18);
+ if(hasOwnedBed)warmDelta+=0.3;
+ const warmRatePerMinute=warmDelta*2/5,startWarmth=Math.max(0,Math.min(10,start.warmth));
+ body.warmth=Math.max(0,Math.min(10,startWarmth+warmRatePerMinute*elapsed));
+ if((insideNow||nearHut||nearFire)&&body.warmth<=0)body.warmth=Math.max(1,Math.min(10,startWarmth+1));
+ const exposed=p.age<12?(!childSafeHome&&!childSafeFire):(!insideNow&&!nearHut&&!nearFire&&p.age>=3);
+ const zeroAt=warmRatePerMinute<0?startWarmth/(-warmRatePerMinute):Infinity;
+ const childAudit=window.__yearfastWarmthAudit,childLatest=p.age<12&&childAudit&&childAudit.trace?childAudit.trace.slice().reverse().find(t=>String(t.id)===String(p.id)):null;
+ const childServiceFailed=!!(childLatest&&childLatest.minute===totalGameMins&&['blocked-or-no-progress','parent-no-progress','no-finished-home-or-burning-fire'].includes(childLatest.reason));
+ const coldDamage=exposed&&body.warmth<=0&&(p.age>=12||childServiceFailed)?Math.max(0,elapsed-zeroAt)*0.04:0;
+ if(p.age<12){
+  const audit=window.__yearfastWarmthAudit,latest=audit&&audit.trace?audit.trace.slice().reverse().find(t=>String(t.id)===String(p.id)):null;
+  const trace=window.__yearfastColdNeedTrace||(window.__yearfastColdNeedTrace=[]);
+  trace.push({day:gameDay,minute:totalGameMins,id:p.id,age:+Number(p.age||0).toFixed(2),warmthBefore:+start.warmth.toFixed(2),warmth:+Number(body.warmth||0).toFixed(2),inside:!!p.inside,shelter:childSafeHome?'home':childSafeFire?'fire':'none',homeDistance:home?+Math.hypot(p.x-home.x,p.y-home.y).toFixed(1):null,hpBefore:+Number(p.hp||0).toFixed(2),coldDamage:+coldDamage.toFixed(3),serviceAttempted:!!(latest&&latest.minute===totalGameMins),serviceReason:latest?latest.reason:'no-child-service-attempt',serviceAction:latest?latest.action:null,lastAttempts:window.__yearfastWarmthAudit&&window.__yearfastWarmthAudit.trace?window.__yearfastWarmthAudit.trace.filter(t=>String(t.id)===String(p.id)).slice(-3):[]});
+  if(trace.length>5)trace.shift();
+ }
+ p.hp=Math.max(0,p.hp-coldDamage);
+ const awakeCost=/Walking|Heading|Exploring|Collecting|Going|Seeking/.test(start.action)?-0.32:
+  /Picking|Gathering|Inspecting/.test(start.action)?-0.25:/Talking/.test(start.action)?-0.15:-0.12;
+ const cohortDays=Math.min(1,elapsed/1440),elapsedHours=elapsed/60;
+ const sleepWindowHours=insideNow&&home?8:(nearFire?6:0),sleepWindowStart=20*60;
+ let sleepMinutes=0;
+ if(sleepWindowHours>0&&elapsed>0){
+  let cursor=Number(totalGameMins)||0,remainingSleep=elapsed;
+  while(remainingSleep>0.0001){
+   const dayStart=Math.floor(cursor/1440)*1440,windowStart=dayStart+sleepWindowStart,windowEnd=windowStart+sleepWindowHours*60;
+   const insideWindow=cursor>=windowStart-0.0001&&cursor<windowEnd-0.0001;
+   const boundary=insideWindow?windowEnd:cursor<windowStart?windowStart:dayStart+1440;
+   const distance=Math.max(0.0001,boundary-cursor),span=Math.min(remainingSleep,distance);
+   if(insideWindow)sleepMinutes+=span;
+   cursor+=span;remainingSleep-=span;
+   // Once a complete sleep window has been traversed, each following
+   // 1440-minute cycle has identical service and boundaries. Batch those
+   // complete cycles; leave the final partial cycle to the original walker.
+   if(insideWindow&&span>=distance&&remainingSleep>1440){
+    const cycles=Math.floor(remainingSleep/1440);
+    sleepMinutes+=cycles*sleepWindowHours*60;
+    cursor+=cycles*1440;remainingSleep-=cycles*1440;
+   }
+  }
+ }
+ const sleepHours=sleepMinutes/60;
+ if(window.__simMode==='yearfast'){
+  const analytic=window.__yearfastAnalyticNeedServiceAudit||(window.__yearfastAnalyticNeedServiceAudit={cohorts:0,foodCandidates:0,foodServed:0,waterCandidates:0,waterServed:0,childWaterCandidates:0,childWaterServed:0,sleepCohorts:0,sleepHours:0,failures:0,last:null});
+  analytic.sleepCohorts++;analytic.sleepHours+=sleepHours;
+  const cal=window.__yearfastEventCalendarStats||(window.__yearfastEventCalendarStats={});cal.needThresholdCandidates=cal.needThresholdCandidates||{};cal.needThresholdCandidates.sleep=(cal.needThresholdCandidates.sleep||0)+1;
+ }
+ const awakeHours=Math.max(0,elapsedHours-sleepHours),ageScale=p.age<13||p.age>=65?1.25:1;
+ body.energy=Math.max(0,Math.min(10,start.energy+(0.45*12*sleepHours+awakeCost*12*awakeHours)*ageScale));
+ if(sleepHours>0){
+  const calendar=window.__yearfastEventCalendarStats||(window.__yearfastEventCalendarStats={});
+  const counts=calendar.dailyServiceCounts||(calendar.dailyServiceCounts={actors:0,foodUnits:0,waterUnits:0,pondServed:0,riverServed:0,reserveHarvestUnits:0,firewoodUnits:0,sleepHours:0});counts.sleepHours+=sleepHours;
+  p.lastSleepHours=sleepHours;p.sleepStart=totalGameMins-sleepHours*60;p.sleeping=false;p.sleepSpot=null;delete p.sleepSpotStartedAt;
+  p.memories=p.memories||[];p.memories.push('Slept safely for '+sleepHours+' hours')}
+}
  const warmRatePerMinute=warmDelta*2/5,startWarmth=Math.max(0,Math.min(10,start.warmth));
  body.warmth=Math.max(0,Math.min(10,startWarmth+warmRatePerMinute*elapsed));
  if((insideNow||nearHut||nearFire)&&body.warmth<=0)body.warmth=Math.max(1,Math.min(10,startWarmth+1));
@@ -13426,7 +13483,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1268
+const MY_BUILD=1269
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
