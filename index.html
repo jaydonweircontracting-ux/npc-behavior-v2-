@@ -42,9 +42,9 @@ body.high-contrast #worldClock .time{color:#fff!important}
 </style>
 </head>
 <body>
-<div id="buildNumber">BUILD #1200</div>
+<div id="buildNumber">BUILD #1201</div>
 <canvas id="world" aria-label="A green wilderness world with trees, rocks, a pond and two characters"></canvas>
-<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1200 · A living world</div>
+<div id="mainMenu"><div class="menuCard"><h1>NPC Behavior</h1><div class="sub">BUILD #1201 · A living world</div>
 <button id="menuContinue">Enter World</button>
 <details class="menuMore"><summary>More options</summary><button id="menuNew">New Game</button><button id="menuSave">Save Game</button></details>
 <div id="menuMsg"></div></div></div>
@@ -1049,16 +1049,21 @@ if(window.__simMode==='yearfast'){
     // serviced first. Within each actor, thirst/hunger, critical warmth and
     // the normal brain/construction pass all get a turn; no interrupt owns
     // the cohort merely because it returned an action.
-    const cohortOrder=measureYearfastExclusive('drain.cohortOrder',()=>people.filter(p=>!p.dead).map(p=>{
-     const factor=p.age<3?0.15:p.age<13?0.4:1,rate=10/1440*factor;
-     const warmth=warmthOf(p);
-     const urgency=Math.min(
-      p.food/rate,p.water/rate,
-      Math.max(0,p.hp)*120,
-      Math.max(0,warmth)*120
-     );
-     return{p,urgency};
-    }).sort((a,b)=>a.urgency-b.urgency));
+    const cohortOrder=measureYearfastExclusive('drain.cohortOrder',()=>{
+     // Build the living-actor urgency batch in one traversal; retain the same
+     // stable urgency sort and re-check death before each actor is serviced.
+     const ordered=[];
+     for(const p of people){
+      if(p.dead)continue;
+      const factor=p.age<3?0.15:p.age<13?0.4:1,rate=10/1440*factor;
+      const warmth=warmthOf(p);
+      const urgency=Math.min(p.food/rate,p.water/rate,
+       Math.max(0,p.hp)*120,Math.max(0,warmth)*120);
+      ordered.push({p,urgency});
+     }
+     ordered.sort((a,b)=>a.urgency-b.urgency);
+     return ordered;
+    });
     measureYearfastExclusive('drain.actorDecisions',()=>{let fireNeedingFuel=!campfires.some(f=>f&&f.burning&&f.until-totalGameMins>720);for(const entry of cohortOrder){
      const p=entry.p;if(p.dead)continue;
      const hour=(typeof gameMinutes!=='undefined'?gameMinutes:480)/60;
@@ -12822,7 +12827,7 @@ window.goapFoodTick=goapFoodTick;
 window.__goapFoodTickScopeAudit={bindingType:typeof goapFoodTick,windowType:typeof window.goapFoodTick,lateWrapped:false,profileMode:'explicit-call-sites'};
 })();
 
-const MY_BUILD=1200
+const MY_BUILD=1201
 window.__AG_BUILD=MY_BUILD;
 function checkBuildConsistency(){
  const live=document.getElementById('liveMsg');
