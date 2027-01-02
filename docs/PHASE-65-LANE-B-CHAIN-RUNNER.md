@@ -115,3 +115,16 @@ All Phase81–92 tools consume supplied evidence. They do not initiate deploymen
 - Phase96 retention exception review — `npm run verify:lane-b:retention-exception-review`
 
 These evidence gates validate supplied final sign-off, archive manifests, exact artifact hashes, append-only continuity and retention exceptions. They do not create, modify, delete, compact or retain archives; they do not grant organizational sign-off. Human authorization remains separate.
+
+## Phase93–98 final closure, archive integrity and retention compliance
+
+The archive and retention chain is exposed through package commands and CI:
+
+- Phase93 final operational closure receipt — `npm run verify:lane-b:final-closure-receipt`
+- Phase94 evidence archive integrity — `npm run verify:lane-b:archive-integrity`
+- Phase95 archive continuity — `npm run verify:lane-b:archive-continuity`
+- Phase96 retention exception review — `npm run verify:lane-b:retention-exception-review`
+- Phase97 retention compliance — `npm run verify:lane-b:retention-compliance`
+- Phase98 archive custody — `npm run verify:lane-b:archive-custody`
+
+These gates audit supplied manifests, receipts, exception records and custody evidence. They do not create, alter, delete, compact, retain or transfer archive contents; organizational sign-off remains external and explicit.
