@@ -60,7 +60,7 @@ async function normalize({mappingPath,intakePath,manifestPath,rootPath,out44,out
  add('three_phase45_runs',runs45.length===3,{count:runs45.length});
  add('phase44_inventory_present',Array.isArray(p44.inventory),{type:Array.isArray(p44.inventory)?'array':typeof p44.inventory});
  const status=findings.length?'NORMALIZATION_REJECTED':'NORMALIZED_READY';
- const phase44Text=JSON.stringify(p44,null,2)+'\\n',phase45Text=JSON.stringify(p45,null,2)+'\\n';
+ const phase44Text=JSON.stringify(p44,null,2)+'\n',phase45Text=JSON.stringify(p45,null,2)+'\\n';
  const report={schemaVersion:1,status,sourceIntakeStatus:intake.status??null,outputs:{phase44Input:out44,phase45Input:out45,phase44Sha256:sha(Buffer.from(phase44Text)),phase45Sha256:sha(Buffer.from(phase45Text)),phase44Bytes:Buffer.byteLength(phase44Text),phase45Bytes:Buffer.byteLength(phase45Text)},provenance,findings,summary:{mappedFields:provenance.length,failedChecks:findings.length,sourceFilesRehashed:sourceCache.size},contract:{mappingIsExplicit:true,jsonPointerOnly:true,missingFieldsInvented:false,exactlyThreeReplicatesRequired:true,downstreamAuditorsRequired:['phase44-first-divergence-owner','phase45-population-ledger-auditor','phase47-population-regression-evidence-adapter']},safety:{sourceFilesModified:false,sourceFilesRewritten:false,runtimeMutationAllowed:false,simulationExecuted:false,causalClaimAllowed:false}};
  if(status==='NORMALIZED_READY'){
   await fs.mkdir(path.dirname(path.resolve(out44)),{recursive:true});await fs.mkdir(path.dirname(path.resolve(out45)),{recursive:true});
