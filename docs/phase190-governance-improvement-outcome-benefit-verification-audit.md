@@ -4,7 +4,7 @@
 Verify that each reconciled improvement execution produced its declared benefit, met explicit acceptance criteria, and did not breach regression guardrails. This is a read-only evidence audit: it measures and reconciles records but does not execute changes, alter outcomes, or approve further work.
 
 ## Inputs and evidence contract
-Requires a Phase189 report with exact status `GOVERNANCE_IMPROVEMENT_EXECUTION_EVIDENCE_RECONCILED_READ_ONLY`, no findings, and a valid `executionsChecked` count. The outcome register binds the SHA-256 of the exact Phase189 report bytes, carries a review timestamp no older than 30 days, and attests to read-only handling.
+Requires a Phase189 report with exact status `GOVERNANCE_IMPROVEMENT_EXECUTION_EVIDENCE_RECONCILED_READ_ONLY`, no findings, and a positive `executionsChecked` count. The outcome register binds the SHA-256 of the exact Phase189 report bytes, carries a review timestamp no older than 30 days, and attests to read-only handling.
 
 Because Phase189 publishes aggregate execution counts rather than individual execution IDs, the register must supply an `executionOutcomes` manifest with exactly one record per reconciled execution. Each record links execution ID, action ID, approval ID, successful execution evidence, expected benefit, plan owner, executor, outcome owner, ordered baseline/observation windows, and an independent reviewer distinct from both executor and plan owner.
 
