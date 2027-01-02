@@ -20,3 +20,6 @@ node scripts/phase154-control-ownership-succession-audit.mjs --revalidationRepor
 
 ## Boundary
 A clean result verifies supplied ownership and succession evidence only. It does not transfer ownership, activate delegates, send notifications, mutate records or archives, delete evidence, execute workloads, or change production/runtime state.
+
+## Ownership mutation guard correction
+The read-only gate now explicitly requires the register-root field `ownershipChanged` to be `false`. The self-test's valid fixture declares `ownershipChanged: false`, and the `ownershipMutation` negative case sets it to `true`; that case must be blocked. This closes the omission where root-level ownership mutation was not rejected when the succession-event inventory was empty.
