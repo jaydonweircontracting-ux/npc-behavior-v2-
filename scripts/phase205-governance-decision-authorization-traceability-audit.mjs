@@ -57,8 +57,8 @@ async function main(){
  if(!args.phase204Report||!args.phase204Review||!args.register||!args.observed||!args.out){console.error('Usage: node scripts/phase205-governance-decision-authorization-traceability-audit.mjs --phase204Report <report.json> --phase204Review <review.json> --register <decisions.json> --observed <observations.json> --out <report.json>');process.exitCode=2;return;}
  const files={phase204Report:path.resolve(ROOT,String(args.phase204Report)),phase204Review:path.resolve(ROOT,String(args.phase204Review)),register:path.resolve(ROOT,String(args.register)),observed:path.resolve(ROOT,String(args.observed)),out:path.resolve(ROOT,String(args.out))};
  if(Object.values(files).some(file=>!inside(ROOT,file)))throw new Error('path_outside_repository');
- const [reportBytes,reviewBytes,decisionRegister,observed,observedEvidence]=await Promise.all([fs.readFile(files.phase204Report),fs.readFile(files.phase204Review),read(files.register),read(files.observed),read(files.observed)]);
- const result=evaluate({decisionRegister,phase204Report:JSON.parse(reportBytes),phase204Review:JSON.parse(reviewBytes),observed:{phase204ReportSha256:digestBytes(reportBytes),phase204ReviewSha256:digestBytes(reviewBytes),...obj(observed)},observedEvidence:obj(observedEvidence.evidence)});
+ const [reportBytes,reviewBytes,decisionRegister,observed]=await Promise.all([fs.readFile(files.phase204Report),fs.readFile(files.phase204Review),read(files.register),read(files.observed)]);
+ const result=evaluate({decisionRegister,phase204Report:JSON.parse(reportBytes),phase204Review:JSON.parse(reviewBytes),observed:{phase204ReportSha256:digestBytes(reportBytes),phase204ReviewSha256:digestBytes(reviewBytes)},observedEvidence:obj(observed.evidence)});
  await fs.mkdir(path.dirname(files.out),{recursive:true});await fs.writeFile(files.out,JSON.stringify(result,null,2)+'\n');
  console.log(JSON.stringify(result,null,2));process.exitCode=result.status==='GOVERNANCE_DECISION_AUTHORIZATION_TRACEABILITY_VERIFIED_READ_ONLY'?0:2;
 }
