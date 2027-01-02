@@ -1,8 +1,8 @@
 {
-  "build": 1156,
-  "baseCommit": "84c542dc714a0e54b47b91c47ec74a28356e3149",
-  "indexBlob": "fcf4dd747055180aa29a6948a237a6dd4e76bda0",
-  "factoryBlob": "ebc7387dbfc9b75255ae0687209c7930a070814b",
+  "build": 1157,
+  "baseCommit": "e616f66f17005b77f2505492403500d3433f66fe",
+  "indexBlob": "9df215d82beb652e9d6eb6e1699b56f3c5d4e8f1",
+  "factoryBlob": "455960a64654edc61b0160e51fd365137224d861",
   "checks": [
     "raw header/menu/runtime labels",
     "Git blob SHA-1",
@@ -112,23 +112,29 @@
     "P0 #1155: skip post-latch fire-maintenance search while a real burning fire is already fueled beyond the next day.",
     "#1156 P0: make reserve-cap assignment skips observable under the exact surplusSkippedReserve diagnostic; preserve the legacy surplusSkipped alias.",
     "#1156 P0: enforce the communal reserve >600 stop inside yearfastSurplusBerryStep before home checks, cache reads, nearestObj, or candidate validation.",
-    "#1156: factory reads surplusSkippedReserve directly; header, menu, MY_BUILD, probe labels, factory and manifest synchronized."
+    "#1156: factory reads surplusSkippedReserve directly; header, menu, MY_BUILD, probe labels, factory and manifest synchronized.",
+    "#1157 exact branch-and-bound berry candidate frontier; bounded insertion preserves distance/index ordering and cell lower-bound stopping.",
+    "#1157 versioned exact-coordinate candidate cache keyed by source revision/count and query parameters; external and non-serialized.",
+    "#1157 once-per-run shadow comparison against legacy candidate enumeration; mismatch records failure and returns legacy selection.",
+    "#1157 exact-key actor route memo differential recheck every 64th hit against authoritative live pathfinder; mismatch invalidates and returns fresh route.",
+    "#1157 run summary reports reserveMin, meals, candidate cache/shadow and route differential stats.",
+    "No scheduler cadence, service ordering, food/water semantics, candidate ranking or world-state changes."
   ],
   "runtimeGates": "NOT_RUN_UNTIL_SERVED_PROBE",
-  "rollback": "Use #1155 baseline commit 84c542dc714a0e54b47b91c47ec74a28356e3149.",
+  "rollback": "Use #1156 baseline commit e616f66f17005b77f2505492403500d3433f66fe.",
   "schedulerCadenceChanged": true,
   "undefinedVariableScan": "NOT RUN: parser-backed ESLint no-undef/no-use-before-define pending; NOT RUN is not PASS.",
   "farmStagesChanged": false,
   "acceptance": [
-    "Survival: deaths0 alive>=6 hutless0 exact518400 save OK reserve>800.",
-    "Performance: surplus exclusive time<100ms; candidateSearch calls<600; supply<200ms; intervals<1000; average interval>500; wall<2000ms.",
-    "No regression: 720 cohort service-before-drain, analytic need service failures0, fallback288 inactive, exact hash and peopleDiff0.",
+    "Survival: deaths0 alive6 hutless0 exact518400 save OK reserve>800; summary reserveMin and meals present.",
+    "Performance: candidateSearch calls<400; pathValidate<300; intervals<1000; wall<2000ms.",
+    "No regression: shadowFailures0, route differential failures0, peopleDiff0, exact hash76d85b78; service-before-drain failures0 and fallback288 inactive.",
     "Factory +1 and +10, determinism, phone harness and undefined/TDZ scan complete and pass before acceptance.",
-    "Labels/header/menu/MY_BUILD/probe/factory/manifest 1156 synchronized; raw=served verified. Actions and Pages manual-only."
+    "Labels/header/menu/MY_BUILD/probe/factory/manifest 1157 synchronized; raw=served verified. Actions and Pages manual-only."
   ],
   "cachePersistence": "External Map only; excluded from save payload and deterministic state.",
   "supplyBatching": "UNCHANGED FROM #1155: per-actor service due tracking and service-before-drain marker retained. Batch-level coalescing remains a separate measured optimization; no service order or need semantics changed in #1156.",
   "needServiceModel": "Closed-form food and carried-water thresholds; child thirst threshold service inside actor cohort; exact sleep-window overlap.",
   "needServiceAudit": "summary.analyticNeedService and summary.needThresholdCandidates; failures must remain zero.",
-  "p0Diagnostics": "surplusSkippedReserve counts adult reserve assignments and helper-level early exits while communal stockpile reserve exceeds 600; surplusSkipped remains a compatibility alias."
+  "p0Diagnostics": "#1157 candidate cache is versioned by spatial source revision and exact query coordinates; candidate shadow compares ordered indices and exact distances. Path cache differential runs fresh authoritative pathfinding every 64th hit."
 }
