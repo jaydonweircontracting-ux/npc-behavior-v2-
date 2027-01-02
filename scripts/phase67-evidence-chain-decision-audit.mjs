@@ -36,6 +36,9 @@ function audit(d,h){
  add('phase51_decision_status',valid51.includes(p51.status),{status:p51.status??null});
  add('phase51_decision_consistency',p51.status==='APPROVED_REPAIR_PROPOSAL_READY'?(p51.reviewAccepted===true&&p51.repairProposalAuthorized===true&&p51.decision==='APPROVE_PROPOSAL'):p51.repairProposalAuthorized!==true,{status:p51.status??null,decision:p51.decision??null,reviewAccepted:p51.reviewAccepted??false,repairProposalAuthorized:p51.repairProposalAuthorized??false});
  if(p51.status==='APPROVED_REPAIR_PROPOSAL_READY'){
+  const policyChecks=obj(p51.checks),reviewCheck=obj(policyChecks.human_policy_review),reviewDetail=obj(reviewCheck.detail);
+  add('phase51_all_decision_checks_passed',Object.keys(policyChecks).length>0&&Object.values(policyChecks).every(x=>obj(x).pass===true),{checks:Object.fromEntries(Object.entries(policyChecks).map(([k,v])=>[k,obj(v).pass===true]))});
+  add('phase51_human_review_check_passed',reviewCheck.pass===true&&Object.keys(reviewDetail).length>0&&Object.values(reviewDetail).every(v=>v===true),{pass:reviewCheck.pass===true,detail:reviewDetail});
   add('phase51_review_hashes_exact',same(obj(p51.sourceHashes).phase50ReportSha256,h['phase50-report'])&&same(obj(p51.sourceHashes).phase46ReportSha256,h['phase46-report']),{sourceHashes:p51.sourceHashes??null});
   add('phase51_reviewer_present',typeof p51.reviewer==='string'&&p51.reviewer.trim().length>0&&typeof p51.reviewedAt==='string'&&p51.reviewedAt.trim().length>0,{reviewer:p51.reviewer??null,reviewedAt:p51.reviewedAt??null});
   add('phase51_proposal_only_boundary',obj(p51.safety).runtimeMutationAllowed===false&&obj(p51.safety).automaticFixAllowed===false&&obj(p51.safety).proposalOnly===true,{safety:p51.safety??null});
@@ -51,10 +54,12 @@ async function selfTest(){
  const p50={status:'ARTIFACT_CHAIN_VALIDATED',checks:{one:{pass:true}},sourceHashes:Object.fromEntries(['phase44-input','phase44-report','phase45-input','phase45-report','phase47-report','phase46-report'].map(k=>[k,hashes[k]]))};
  const p51={status:'INVESTIGATION_REQUIRED_CANDIDATE_ONLY',sourceHashes:{phase50ReportSha256:hashes['phase50-report'],phase46ReportSha256:hashes['phase46-report']},decision:'INVESTIGATE',repairProposalAuthorized:false};
  const data={phase66:p66,phase47:p47,phase46:p46,phase48:p48,phase50:p50,phase51:p51};
+ const approved={...p51,status:'APPROVED_REPAIR_PROPOSAL_READY',decision:'APPROVE_PROPOSAL',reviewAccepted:true,repairProposalAuthorized:true,reviewer:'Human reviewer',reviewedAt:'2027-01-01T00:00:00Z',checks:{phase50_chain_validated:{pass:true},phase50_phase46_hash_binding:{pass:true},phase46_finding_supported:{pass:true},human_policy_review:{pass:true,detail:{explicitApproval:true,reviewer:true,reviewedAt:true,rationale:true,scope:true,rollback:true,phase50Binding:true,phase46Binding:true,ownerReviewed:true}}},safety:{runtimeMutationAllowed:false,automaticFixAllowed:false,proposalOnly:true}};
+ const approvedGood=audit({...data,phase51:approved},hashes),forgedApproval=audit({...data,phase51:{...approved,checks:{}}},hashes);
  const good=audit(data,hashes),tamper=audit(data,{...hashes,'phase47-report':'wrong'}),swap=audit({...data,phase51:{...p51,sourceHashes:{...p51.sourceHashes,phase50ReportSha256:'wrong'}}},hashes),unsafe=audit({...data,phase51:{...p51,repairProposalAuthorized:true}},hashes);
  const loaderMappingPass=Object.keys(dataKeyByInput).length===10&&dataKeyByInput['phase66-receipt']==='phase66'&&dataKeyByInput['phase47-report']==='phase47'&&dataKeyByInput['phase46-report']==='phase46'&&dataKeyByInput['phase48-receipt']==='phase48'&&dataKeyByInput['phase50-report']==='phase50'&&dataKeyByInput['phase51-report']==='phase51';
- const pass=good.status==='PHASE67_CHAIN_VERIFIED'&&tamper.status==='PHASE67_CHAIN_REJECTED'&&swap.status==='PHASE67_CHAIN_REJECTED'&&unsafe.status==='PHASE67_CHAIN_REJECTED'&&loaderMappingPass;
- console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',valid:good.status,phase47Tamper:tamper.status,phase50Swap:swap.status,unsafeDecision:unsafe.status},null,2));process.exitCode=pass?0:1;
+ const pass=good.status==='PHASE67_CHAIN_VERIFIED'&&approvedGood.status==='PHASE67_CHAIN_VERIFIED'&&forgedApproval.status==='PHASE67_CHAIN_REJECTED'&&tamper.status==='PHASE67_CHAIN_REJECTED'&&swap.status==='PHASE67_CHAIN_REJECTED'&&unsafe.status==='PHASE67_CHAIN_REJECTED'&&loaderMappingPass;
+ console.log(JSON.stringify({selfTest:pass?'PASS':'FAIL',valid:good.status,approved:approvedGood.status,forgedApproval:forgedApproval.status,phase47Tamper:tamper.status,phase50Swap:swap.status,unsafeDecision:unsafe.status},null,2));process.exitCode=pass?0:1;
 }
 async function main(){
  if(args['self-test'])return selfTest();
